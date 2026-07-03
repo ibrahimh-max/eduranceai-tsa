@@ -9,6 +9,7 @@ import {
   Flame,
   Coins,
   Menu,
+  Sparkles,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -24,24 +25,43 @@ function StatChip({
   value,
   label,
   color,
+  pulse,
 }: {
   icon: typeof Trophy;
   value: string | number;
   label: string;
   color: string;
+  pulse?: boolean;
 }) {
   return (
     <div
-      className="glass flex items-center gap-2 rounded-full px-3 py-1.5 shadow-sm"
+      className="glass flex items-center gap-2 rounded-full px-2.5 py-1.5 transition-transform hover:-translate-y-0.5"
       title={label}
     >
       <span
-        className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-white"
+        className={`relative grid h-7 w-7 shrink-0 place-items-center rounded-full text-white ${pulse ? "animate-pulse-ring" : ""}`}
         style={{ backgroundColor: `var(--${color})` }}
       >
-        <Icon className="h-4 w-4" strokeWidth={2.5} />
+        <Icon className="h-3.5 w-3.5" strokeWidth={2.75} />
       </span>
-      <span className="text-sm font-bold text-foreground">{value}</span>
+      <div className="flex items-baseline gap-1">
+        <span className="text-sm font-bold tabular-nums text-foreground">
+          {value}
+        </span>
+        <span className="hidden text-[10px] font-semibold uppercase tracking-wider text-muted-foreground sm:inline">
+          {label}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function EduLogo() {
+  return (
+    <div className="relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-2xl text-white shadow-lg">
+      <div className="absolute inset-0 gradient-mint" />
+      <div className="absolute inset-0 opacity-30" style={{ background: "radial-gradient(circle at 30% 20%, white, transparent 50%)" }} />
+      <Sparkles className="relative h-5 w-5" strokeWidth={2.5} />
     </div>
   );
 }
@@ -57,47 +77,53 @@ export function AppLayout({ children }: { children: ReactNode }) {
     <div className="min-h-screen">
       {/* Top Nav */}
       <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-4">
-        <div className="glass mx-auto flex max-w-7xl items-center gap-3 rounded-3xl px-3 py-2 sm:px-5 sm:py-3">
+        <div className="glass floating mx-auto flex max-w-7xl items-center gap-3 rounded-3xl px-3 py-2 sm:px-4 sm:py-2.5">
           <button
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-white/60 lg:hidden"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-white/70 lg:hidden"
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle menu"
           >
             <Menu className="h-5 w-5" />
           </button>
 
-          <Link to="/" className="flex min-w-0 items-center gap-2">
-            <div
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-white font-black text-lg shadow-md"
-              style={{ background: "var(--gradient-button)" }}
-            >
-              E
+          <Link to="/" className="flex min-w-0 items-center gap-2.5">
+            <EduLogo />
+            <div className="flex min-w-0 flex-col leading-tight">
+              <span className="truncate font-display text-lg font-extrabold tracking-tight text-foreground sm:text-xl">
+                Edurance
+              </span>
+              <span className="hidden text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground sm:inline">
+                Learn · Play · Grow
+              </span>
             </div>
-            <span className="truncate font-display text-xl font-bold text-foreground sm:text-2xl">
-              Edurance
-            </span>
           </Link>
 
-          <div className="ml-auto flex items-center gap-2 sm:gap-3">
-            <StatChip icon={Trophy} value="1,240" label="XP" color="xp" />
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+            <StatChip icon={Trophy} value="1,240" label="XP" color="xp" pulse />
             <StatChip icon={Flame} value="7" label="Streak" color="streak" />
             <StatChip icon={Coins} value="320" label="Coins" color="coin" />
             <div
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full font-bold text-white shadow-md ring-2 ring-white/80"
-              style={{ background: "var(--gradient-time)" }}
+              className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full font-bold text-white shadow-lg ring-2 ring-white"
+              style={{ background: "var(--gradient-hero)" }}
               aria-label="Student avatar"
               title="Aarav"
             >
               A
+              <span className="absolute -bottom-0.5 -right-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-white">
+                <span className="h-2 w-2 rounded-full" style={{ background: "var(--gradient-mint)" }} />
+              </span>
             </div>
           </div>
         </div>
       </header>
 
-      <div className="mx-auto flex max-w-7xl gap-6 px-3 pb-24 pt-4 sm:px-6 lg:pb-8">
+      <div className="mx-auto flex max-w-7xl gap-6 px-3 pb-28 pt-5 sm:px-6 sm:pt-6 lg:pb-10">
         {/* Sidebar (desktop) */}
         <aside className="hidden w-60 shrink-0 lg:block">
-          <nav className="glass sticky top-24 rounded-3xl p-3">
+          <nav className="glass floating sticky top-24 rounded-3xl p-3">
+            <div className="px-3 pb-2 pt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+              Explore
+            </div>
             <ul className="flex flex-col gap-1">
               {navItems.map(({ to, label, icon: Icon }) => {
                 const active = isActive(to);
@@ -105,36 +131,49 @@ export function AppLayout({ children }: { children: ReactNode }) {
                   <li key={to}>
                     <Link
                       to={to}
-                      className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-semibold transition-all ${
+                      className={`group relative flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-semibold transition-all ${
                         active
-                          ? "text-white shadow-md"
-                          : "text-foreground/70 hover:bg-white/50 hover:text-foreground"
+                          ? "text-primary-foreground shadow-lg"
+                          : "text-foreground/70 hover:bg-white/60 hover:text-foreground"
                       }`}
-                      style={
-                        active
-                          ? { background: "var(--gradient-button)" }
-                          : undefined
-                      }
+                      style={active ? { background: "var(--gradient-button)" } : undefined}
                     >
-                      <Icon className="h-5 w-5" strokeWidth={2.5} />
+                      <Icon className="h-4.5 w-4.5" strokeWidth={2.5} />
                       {label}
+                      {active && (
+                        <span className="ml-auto h-2 w-2 rounded-full bg-white/90" />
+                      )}
                     </Link>
                   </li>
                 );
               })}
             </ul>
+
+            <div className="mt-4 rounded-2xl p-3 text-white shadow-lg gradient-hero">
+              <div className="text-[10px] font-bold uppercase tracking-wider opacity-80">
+                Daily quest
+              </div>
+              <div className="mt-1 text-sm font-bold">Finish 1 lesson</div>
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/20">
+                <div className="h-full w-1/2 rounded-full" style={{ background: "var(--gradient-mint)" }} />
+              </div>
+              <div className="mt-2 flex items-center gap-1 text-[11px]">
+                <Trophy className="h-3 w-3" style={{ color: "var(--lime)" }} />
+                +80 XP reward
+              </div>
+            </div>
           </nav>
         </aside>
 
         {/* Mobile sidebar drawer */}
         {mobileOpen && (
           <div
-            className="fixed inset-0 z-50 lg:hidden animate-fade-in"
+            className="fixed inset-0 z-50 lg:hidden animate-fade-up"
             onClick={() => setMobileOpen(false)}
           >
-            <div className="absolute inset-0 bg-foreground/30 backdrop-blur-sm" />
+            <div className="absolute inset-0 bg-foreground/40 backdrop-blur-md" />
             <nav
-              className="glass absolute left-3 top-3 w-64 rounded-3xl p-3 animate-scale-in"
+              className="glass floating absolute left-3 top-3 w-64 rounded-3xl p-3"
               onClick={(e) => e.stopPropagation()}
             >
               <ul className="flex flex-col gap-1">
@@ -146,13 +185,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
                         to={to}
                         onClick={() => setMobileOpen(false)}
                         className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-semibold ${
-                          active ? "text-white" : "text-foreground/70"
+                          active ? "text-primary-foreground" : "text-foreground/70"
                         }`}
-                        style={
-                          active
-                            ? { background: "var(--gradient-button)" }
-                            : undefined
-                        }
+                        style={active ? { background: "var(--gradient-button)" } : undefined}
                       >
                         <Icon className="h-5 w-5" strokeWidth={2.5} />
                         {label}
@@ -166,12 +201,14 @@ export function AppLayout({ children }: { children: ReactNode }) {
         )}
 
         {/* Main */}
-        <main className="min-w-0 flex-1">{children}</main>
+        <main key={pathname} className="min-w-0 flex-1 animate-fade-up">
+          {children}
+        </main>
       </div>
 
       {/* Bottom nav (mobile) */}
       <nav className="fixed inset-x-0 bottom-0 z-40 px-3 pb-3 lg:hidden">
-        <div className="glass mx-auto flex max-w-md items-center justify-around rounded-3xl px-2 py-2">
+        <div className="glass floating mx-auto flex max-w-md items-center justify-around rounded-3xl px-2 py-2">
           {navItems.map(({ to, label, icon: Icon }) => {
             const active = isActive(to);
             return (
@@ -179,11 +216,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 key={to}
                 to={to}
                 className={`flex min-w-0 flex-col items-center gap-0.5 rounded-2xl px-3 py-1.5 text-[11px] font-semibold transition-all ${
-                  active ? "text-white" : "text-foreground/60"
+                  active ? "text-primary-foreground shadow-md" : "text-foreground/60"
                 }`}
-                style={
-                  active ? { background: "var(--gradient-button)" } : undefined
-                }
+                style={active ? { background: "var(--gradient-button)" } : undefined}
               >
                 <Icon className="h-5 w-5" strokeWidth={2.5} />
                 <span className="truncate">{label}</span>
