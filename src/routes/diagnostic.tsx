@@ -1,3 +1,4 @@
+import type React from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { AppLayout } from "@/components/AppLayout";
 import { useMemo, useState } from "react";
@@ -29,7 +30,7 @@ type TopicId = "time" | "plants";
 interface ActivityDef {
   title: string;
   subtitle: string;
-  render: (onDone: (correct: number, total: number) => void) => JSX.Element;
+  render: (onDone: (correct: number, total: number) => void) => React.ReactElement;
 }
 
 function buildTimeActivities(): ActivityDef[] {
@@ -370,7 +371,7 @@ function TopicCard({
   title: string;
   subtitle: string;
   gradient: string;
-  icon: JSX.Element;
+  icon: React.ReactElement;
   onClick: () => void;
 }) {
   return (
