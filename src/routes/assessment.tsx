@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import type React from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { useState, useMemo } from "react";
 import {
@@ -34,7 +35,7 @@ type QResult = { title: string; correct: number; total: number };
 interface Q {
   title: string;
   kind: string;
-  render: (onDone: (c: number, t: number) => void) => JSX.Element;
+  render: (onDone: (c: number, t: number) => void) => React.ReactElement;
 }
 
 function buildQuestions(): Q[] {
