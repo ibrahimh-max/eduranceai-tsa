@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Sun, Droplet, Wind, RotateCcw } from "lucide-react";
+import forest from "@/assets/forest.png.asset.json";
 
 type Input = "sun" | "water" | "co2";
 
@@ -67,14 +68,27 @@ export function PlantSim() {
         onDragLeave={() => setHover(false)}
         onDrop={drop}
         className={`relative h-80 overflow-hidden rounded-3xl transition-all ${
-          hover ? "ring-4 ring-primary/50" : ""
+          hover ? "ring-4 ring-primary/60" : ""
         }`}
-        style={{ background: "var(--gradient-plant)" }}
-        aria-label="Background Placeholder"
+        style={{
+          backgroundImage: `url(${forest.url})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
       >
-        <span className="glass absolute right-3 top-3 rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider">
-          Background Placeholder
-        </span>
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/20" />
+
+        {/* Floating leaves */}
+        <span className="absolute left-6 bottom-24 text-xl opacity-80 animate-[leaf-fall_9s_linear_infinite]">🍃</span>
+        <span className="absolute right-10 bottom-16 text-lg opacity-70 animate-[leaf-fall_11s_linear_infinite_reverse]">🍂</span>
+
+        <style>{`
+          @keyframes leaf-fall {
+            0% { transform: translateY(-10px) rotate(0deg); opacity: 0.85; }
+            50% { transform: translateY(10px) rotate(180deg); opacity: 1; }
+            100% { transform: translateY(-10px) rotate(360deg); opacity: 0.85; }
+          }
+        `}</style>
 
         {/* Sun */}
         {applied.sun && (
