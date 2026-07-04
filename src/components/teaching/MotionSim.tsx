@@ -74,7 +74,7 @@ export function MotionSim() {
       {/* Palette */}
       <div className="glass flex flex-wrap items-center gap-2 rounded-3xl p-3">
         <span className="mr-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-          Drag to track →
+          Drag or tap to place on road →
         </span>
         {vehicles.map((v) => {
           const used = placed.includes(v.id);
@@ -84,6 +84,10 @@ export function MotionSim() {
               draggable={!used}
               onDragStart={() => setDragging(v.id)}
               onDragEnd={() => setDragging(null)}
+              onClick={() => {
+                if (used) return;
+                setPlaced((p) => (p.includes(v.id) ? p : [...p, v.id]));
+              }}
               disabled={used}
               className={`flex cursor-grab items-center gap-2 rounded-2xl bg-white/85 px-3 py-2 text-sm font-semibold shadow-md transition-all active:cursor-grabbing ${
                 used ? "opacity-40" : "hover:-translate-y-0.5"

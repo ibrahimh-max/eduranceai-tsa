@@ -38,46 +38,145 @@ const lessons: Record<"time" | "plants", string[]> = {
 
 const SPEEDS = [0.75, 1, 1.25, 1.5] as const;
 
-const VOICES = [
-  { id: "en-GB-f", label: "British English · Emma", flag: "🇬🇧" },
-  { id: "en-GB-m", label: "British English · Oliver", flag: "🇬🇧" },
-  { id: "en-US-f", label: "American English · Ava", flag: "🇺🇸" },
-  { id: "en-IN-f", label: "Indian English · Priya", flag: "🇮🇳" },
+type VoiceOpt = {
+  id: string;
+  label: string;
+  flag: string;
+  lang: string;
+  gender: "female" | "male";
+};
+
+const VOICES: VoiceOpt[] = [
+  { id: "en-GB-f", label: "British English · Emma", flag: "🇬🇧", lang: "en-GB", gender: "female" },
+  { id: "en-GB-m", label: "British English · Oliver", flag: "🇬🇧", lang: "en-GB", gender: "male" },
+  { id: "en-US-f", label: "American English · Ava", flag: "🇺🇸", lang: "en-US", gender: "female" },
+  { id: "en-IN-f", label: "Indian English · Priya", flag: "🇮🇳", lang: "en-IN", gender: "female" },
 ];
+
+function pickBrowserVoice(opt: VoiceOpt): SpeechSynthesisVoice | undefined {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return undefined;
+  const all = window.speechSynthesis.getVoices();
+  const byLang = all.filter((v) => v.lang?.toLowerCase().startsWith(opt.lang.toLowerCase()));
+  const femaleHint = /female|woman|emma|ava|priya|zira|samantha|karen|kate|libby|sonia|neerja/i;
+  const maleHint = /male|man|oliver|daniel|george|ryan|david|alex/i;
+  const hint = opt.gender === "female" ? femaleHint : maleHint;
+  return (
+    byLang.find((v) => hint.test(v.name)) ??
+    byLang[0] ??
+    all.find((v) => v.lang?.toLowerCase().startsWith("en"))
+  );
+}
 
 export function VoiceTutor({ topic }: { topic: "time" | "plants" }) {
   const sentences = lessons[topic];
-  const words = useMemo(
-    () =>
-      sentences.flatMap((s, si) =>
-        s.split(" ").map((w) => ({ w, si })),
-      ),
-    [sentences],
-  );
+
+  // Flatten to words + compute char offsets for boundary sync
+  const { words, wordStarts, fullText } = useMemo(() => {
+    const ws: { w: string; si: number }[] = [];
+    const starts: number[] = [];
+    let pos = 0;
+    sentences.forEach((s, si) => {
+      const parts = s.split(" ");
+      parts.forEach((w, wi) => {
+        ws.push({ w, si });
+        starts.push(pos);
+        pos += w.length + 1; // + space
+      });
+      // sentence break already counted by trailing space
+    });
+    return { words: ws, wordStarts: starts, fullText: sentences.join(" ") };
+  }, [sentences]);
   const totalWords = words.length;
 
   const [status, setStatus] = useState<Status>("teaching");
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
-  const [voice, setVoice] = useState(VOICES[0]);
+  const [voice, setVoice] = useState<VoiceOpt>(VOICES[0]);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [speedOpen, setSpeedOpen] = useState(false);
   const [wordIdx, setWordIdx] = useState(0);
+  const [ttsAvailable, setTtsAvailable] = useState(true);
 
+  // Fallback timer machinery (when speechSynthesis is not available)
   const timers = useRef<number[]>([]);
   const clearTimers = () => {
     timers.current.forEach((t) => window.clearTimeout(t));
     timers.current = [];
   };
 
-  const scheduleFrom = (fromWord: number) => {
+  // Track whether user has interacted (some browsers require it for TTS)
+  const startedRef = useRef(false);
+
+  const stopAll = () => {
+    clearTimers();
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {}
+    }
+  };
+
+  const wordIdxFromChar = (charIndex: number) => {
+    // binary-ish linear search — small array
+    let idx = 0;
+    for (let i = 0; i < wordStarts.length; i++) {
+      if (wordStarts[i] <= charIndex) idx = i;
+      else break;
+    }
+    return idx;
+  };
+
+  const speakFrom = (fromWord: number) => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      setTtsAvailable(false);
+      scheduleFallback(fromWord);
+      return;
+    }
+    stopAll();
+    setStatus("teaching");
+
+    const text = words
+      .slice(fromWord)
+      .map((x) => x.w)
+      .join(" ");
+    const offsetChars = wordStarts[fromWord] ?? 0;
+
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = speed;
+    u.pitch = 1;
+    u.lang = voice.lang;
+    const bv = pickBrowserVoice(voice);
+    if (bv) u.voice = bv;
+
+    u.onboundary = (e: SpeechSynthesisEvent) => {
+      if (e.name && e.name !== "word") return;
+      const absChar = offsetChars + (e.charIndex ?? 0);
+      const idx = wordIdxFromChar(absChar);
+      setWordIdx(idx);
+    };
+    u.onend = () => {
+      setWordIdx(totalWords - 1);
+      setStatus("finished");
+    };
+    u.onerror = () => {
+      // fall back to timer-driven highlighting so the UI still animates
+      setTtsAvailable(false);
+      scheduleFallback(fromWord);
+    };
+
+    try {
+      window.speechSynthesis.speak(u);
+    } catch {
+      setTtsAvailable(false);
+      scheduleFallback(fromWord);
+    }
+  };
+
+  const scheduleFallback = (fromWord: number) => {
     clearTimers();
     setStatus("teaching");
-    const perWord = 300 / speed;
+    const perWord = 320 / speed;
     for (let i = fromWord; i < totalWords; i++) {
-      const t = window.setTimeout(
-        () => setWordIdx(i),
-        (i - fromWord) * perWord,
-      );
+      const t = window.setTimeout(() => setWordIdx(i), (i - fromWord) * perWord);
       timers.current.push(t);
     }
     const done = window.setTimeout(
@@ -87,34 +186,73 @@ export function VoiceTutor({ topic }: { topic: "time" | "plants" }) {
     timers.current.push(done);
   };
 
-  // Auto-start when topic changes / on mount
+  // Auto-start on mount / topic change
   useEffect(() => {
     setWordIdx(0);
-    const t = window.setTimeout(() => scheduleFrom(0), 500);
-    timers.current.push(t);
-    return clearTimers;
+    const t = window.setTimeout(() => {
+      startedRef.current = true;
+      speakFrom(0);
+    }, 400);
+    return () => {
+      window.clearTimeout(t);
+      stopAll();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [topic]);
 
-  // Re-schedule when speed changes mid-teaching
+  // Load voices lazily (Chrome loads asynchronously)
   useEffect(() => {
-    if (status === "teaching") scheduleFrom(wordIdx);
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const handler = () => {
+      // trigger re-render pickup by touching voice state
+      setVoice((v) => ({ ...v }));
+    };
+    window.speechSynthesis.addEventListener?.("voiceschanged", handler);
+    return () =>
+      window.speechSynthesis.removeEventListener?.("voiceschanged", handler);
+  }, []);
+
+  // Re-speak from current word when speed or voice changes mid-lesson
+  useEffect(() => {
+    if (status === "teaching" && startedRef.current) {
+      speakFrom(wordIdx);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [speed]);
+  }, [speed, voice.id]);
 
   const handlePause = () => {
     if (status !== "teaching") return;
-    clearTimers();
+    if (ttsAvailable && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.pause();
+      } catch {}
+    } else {
+      clearTimers();
+    }
     setStatus("paused");
   };
   const handleResume = () => {
     if (status === "teaching") return;
-    scheduleFrom(status === "finished" ? 0 : wordIdx);
+    if (
+      ttsAvailable &&
+      "speechSynthesis" in window &&
+      window.speechSynthesis.paused &&
+      status === "paused"
+    ) {
+      try {
+        window.speechSynthesis.resume();
+        setStatus("teaching");
+        return;
+      } catch {}
+    }
+    speakFrom(status === "finished" ? 0 : wordIdx);
   };
   const handleReplay = () => {
     setWordIdx(0);
-    scheduleFrom(0);
+    speakFrom(0);
   };
+
+  useEffect(() => () => stopAll(), []);
 
   const progress = Math.min(100, ((wordIdx + 1) / totalWords) * 100);
   const currentSentenceIdx = words[wordIdx]?.si ?? 0;
@@ -174,7 +312,7 @@ export function VoiceTutor({ topic }: { topic: "time" | "plants" }) {
         </div>
         <div className="hidden sm:flex items-center gap-1 rounded-full bg-white/70 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
           <Globe2 className="h-3.5 w-3.5" />
-          {voice.flag} {voice.id.startsWith("en-GB") ? "British" : "English"}
+          {voice.flag} {voice.lang.startsWith("en-GB") ? "British" : voice.lang.startsWith("en-IN") ? "Indian" : "English"}
         </div>
       </div>
 
