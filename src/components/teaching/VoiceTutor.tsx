@@ -1,98 +1,138 @@
-import { useEffect, useRef, useState } from "react";
-import { Mic, Play, Pause, RotateCcw, Sparkles, Volume2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Pause,
+  Play,
+  RotateCcw,
+  Gauge,
+  Globe2,
+  GraduationCap,
+  ChevronDown,
+} from "lucide-react";
 
-type Status = "idle" | "listening" | "speaking" | "paused";
+type Status = "teaching" | "paused" | "finished";
 
-const scripts: Record<"time" | "plants", string> = {
-  time:
-    "Speed is how fast something moves. It equals distance divided by time. A car covering one hundred kilometres in two hours moves at fifty kilometres per hour.",
-  plants:
-    "Plants make food using sunlight, water and carbon dioxide. This amazing process is called photosynthesis and it also gives us oxygen to breathe.",
+const lessons: Record<"time" | "plants", string[]> = {
+  time: [
+    "Hi! I'm your AI Teacher. Today we'll explore motion and time together.",
+    "Motion means a change in position over time.",
+    "Look at the simulation on your left — the car, bicycle and walking boy are all ready.",
+    "When we increase the speed slider, the object covers more distance every second.",
+    "Notice how the car moves faster than the bicycle at the same time.",
+    "Speed is calculated as distance divided by time.",
+    "Try increasing the speed yourself and watch the number change in real time.",
+    "Great! You've just experienced how physics describes the world around you.",
+  ],
+  plants: [
+    "Hello! I'm your AI Teacher. Let's discover how plants live and grow.",
+    "Every plant has roots, a stem, leaves and sometimes flowers.",
+    "Look at the plant in the simulation — each part has a special job.",
+    "Roots absorb water and minerals from the soil.",
+    "The stem carries this water up to the leaves.",
+    "Leaves use sunlight, water and carbon dioxide to make food. This is called photosynthesis.",
+    "Try tapping the sun in the simulation and watch the plant grow.",
+    "Amazing! You now understand how plants feed themselves and give us oxygen.",
+  ],
 };
 
 const SPEEDS = [0.75, 1, 1.25, 1.5] as const;
 
+const VOICES = [
+  { id: "en-GB-f", label: "British English · Emma", flag: "🇬🇧" },
+  { id: "en-GB-m", label: "British English · Oliver", flag: "🇬🇧" },
+  { id: "en-US-f", label: "American English · Ava", flag: "🇺🇸" },
+  { id: "en-IN-f", label: "Indian English · Priya", flag: "🇮🇳" },
+];
+
 export function VoiceTutor({ topic }: { topic: "time" | "plants" }) {
-  const [status, setStatus] = useState<Status>("idle");
+  const sentences = lessons[topic];
+  const words = useMemo(
+    () =>
+      sentences.flatMap((s, si) =>
+        s.split(" ").map((w) => ({ w, si })),
+      ),
+    [sentences],
+  );
+  const totalWords = words.length;
+
+  const [status, setStatus] = useState<Status>("teaching");
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
-  const [wordIdx, setWordIdx] = useState(-1);
+  const [voice, setVoice] = useState(VOICES[0]);
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  const [speedOpen, setSpeedOpen] = useState(false);
+  const [wordIdx, setWordIdx] = useState(0);
+
   const timers = useRef<number[]>([]);
-
-  const script = scripts[topic];
-  const words = script.split(" ");
-
   const clearTimers = () => {
     timers.current.forEach((t) => window.clearTimeout(t));
     timers.current = [];
   };
 
-  useEffect(() => () => clearTimers(), []);
-  useEffect(() => {
+  const scheduleFrom = (fromWord: number) => {
     clearTimers();
-    setStatus("idle");
-    setWordIdx(-1);
-  }, [topic]);
-
-  const startSpeaking = (fromWord = 0) => {
-    clearTimers();
-    setStatus("speaking");
-    const perWord = 320 / speed;
-    words.forEach((_, i) => {
-      if (i < fromWord) return;
-      const t = window.setTimeout(() => setWordIdx(i), (i - fromWord) * perWord);
+    setStatus("teaching");
+    const perWord = 300 / speed;
+    for (let i = fromWord; i < totalWords; i++) {
+      const t = window.setTimeout(
+        () => setWordIdx(i),
+        (i - fromWord) * perWord,
+      );
       timers.current.push(t);
-    });
+    }
     const done = window.setTimeout(
-      () => {
-        setStatus("idle");
-        setWordIdx(-1);
-      },
-      (words.length - fromWord) * perWord + 400,
+      () => setStatus("finished"),
+      (totalWords - fromWord) * perWord + 400,
     );
     timers.current.push(done);
   };
 
-  const handleMic = () => {
-    clearTimers();
-    setStatus("listening");
-    setWordIdx(-1);
-    const t = window.setTimeout(() => startSpeaking(0), 1800);
+  // Auto-start when topic changes / on mount
+  useEffect(() => {
+    setWordIdx(0);
+    const t = window.setTimeout(() => scheduleFrom(0), 500);
     timers.current.push(t);
-  };
+    return clearTimers;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [topic]);
 
-  const handlePlay = () => {
-    if (status === "speaking") return;
-    startSpeaking(status === "paused" ? Math.max(wordIdx, 0) : 0);
-  };
+  // Re-schedule when speed changes mid-teaching
+  useEffect(() => {
+    if (status === "teaching") scheduleFrom(wordIdx);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [speed]);
 
   const handlePause = () => {
-    if (status !== "speaking") return;
+    if (status !== "teaching") return;
     clearTimers();
     setStatus("paused");
   };
-
+  const handleResume = () => {
+    if (status === "teaching") return;
+    scheduleFrom(status === "finished" ? 0 : wordIdx);
+  };
   const handleReplay = () => {
-    setWordIdx(-1);
-    startSpeaking(0);
+    setWordIdx(0);
+    scheduleFrom(0);
   };
 
-  const statusLabel =
-    status === "listening"
-      ? "Listening…"
-      : status === "speaking"
-        ? "AI is explaining…"
-        : status === "paused"
-          ? "Paused"
-          : "Idle · Tap the mic";
+  const progress = Math.min(100, ((wordIdx + 1) / totalWords) * 100);
+  const currentSentenceIdx = words[wordIdx]?.si ?? 0;
+  const visibleSentences = sentences.slice(
+    Math.max(0, currentSentenceIdx - 1),
+    currentSentenceIdx + 2,
+  );
 
+  const statusLabel =
+    status === "teaching"
+      ? "Teaching…"
+      : status === "paused"
+        ? "Paused"
+        : "Lesson complete";
   const statusColor =
-    status === "listening"
-      ? "var(--streak, #ff7849)"
-      : status === "speaking"
-        ? "var(--mint, #2dd4a8)"
-        : status === "paused"
-          ? "var(--coin, #f5c518)"
-          : "hsl(var(--muted-foreground))";
+    status === "teaching"
+      ? "var(--mint, #2dd4a8)"
+      : status === "paused"
+        ? "var(--coin, #f5c518)"
+        : "var(--lime, #73ffb8)";
 
   return (
     <div className="glass relative flex flex-col overflow-hidden rounded-3xl">
@@ -100,169 +140,258 @@ export function VoiceTutor({ topic }: { topic: "time" | "plants" }) {
       <div className="flex items-center justify-between gap-3 border-b border-white/40 p-4">
         <div className="flex items-center gap-3 min-w-0">
           <div
-            className="relative grid h-10 w-10 place-items-center rounded-2xl text-white shadow-md"
+            className="relative grid h-11 w-11 place-items-center rounded-2xl text-white shadow-md"
             style={{ background: "var(--gradient-button)" }}
           >
-            <Sparkles className="h-5 w-5" />
-            {status === "speaking" && (
+            <GraduationCap className="h-5 w-5" />
+            {status === "teaching" && (
               <span className="absolute inset-0 rounded-2xl border-2 border-white/70 animate-ping" />
             )}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 truncate font-bold">
-              <span>🎙</span> AI Teacher
+              <span>🤖</span> AI Teacher
             </div>
             <div className="flex items-center gap-1.5 text-xs">
               <span
                 className="h-2 w-2 rounded-full"
                 style={{
                   backgroundColor: statusColor,
-                  boxShadow:
-                    status !== "idle" ? `0 0 10px ${statusColor}` : undefined,
+                  boxShadow: `0 0 10px ${statusColor}`,
                   animation:
-                    status !== "idle" ? "pulse 1.2s ease-in-out infinite" : undefined,
+                    status === "teaching"
+                      ? "pulse 1.2s ease-in-out infinite"
+                      : undefined,
                 }}
               />
               <span className="font-semibold" style={{ color: statusColor }}>
-                {statusLabel}
+                Status: {statusLabel}
               </span>
             </div>
           </div>
         </div>
-        <div className="hidden sm:flex items-center gap-1 rounded-full bg-white/70 px-2 py-1 text-xs text-muted-foreground">
-          <Volume2 className="h-3.5 w-3.5" /> Demo
+        <div className="hidden sm:flex items-center gap-1 rounded-full bg-white/70 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+          <Globe2 className="h-3.5 w-3.5" />
+          {voice.flag} {voice.id.startsWith("en-GB") ? "British" : "English"}
         </div>
       </div>
 
-      {/* Mic + waveform */}
-      <div className="relative flex flex-col items-center gap-4 p-6">
-        <div className="relative grid place-items-center">
-          {/* pulse rings when active */}
-          {(status === "listening" || status === "speaking") && (
-            <>
-              <span
-                className="absolute h-28 w-28 rounded-full opacity-40 animate-ping"
-                style={{ backgroundColor: statusColor }}
-              />
-              <span
-                className="absolute h-24 w-24 rounded-full opacity-30"
-                style={{
-                  backgroundColor: statusColor,
-                  animation: "pulse 1.6s ease-in-out infinite",
-                }}
-              />
-            </>
-          )}
-          <button
-            onClick={handleMic}
-            aria-label="Talk to AI Teacher"
-            className="relative grid h-20 w-20 place-items-center rounded-full text-white shadow-xl transition-transform hover:scale-105 active:scale-95"
-            style={{
-              background:
-                status === "listening"
-                  ? "linear-gradient(135deg,#ff7849,#ff4d6d)"
-                  : "var(--gradient-button)",
-            }}
-          >
-            <Mic className="h-8 w-8" />
-          </button>
+      {/* Teaching panel */}
+      <div className="relative flex flex-col gap-4 p-5">
+        {/* Speaking animation orb + waveform */}
+        <div className="relative flex items-center gap-4 rounded-2xl bg-white/60 p-4">
+          <div className="relative grid h-16 w-16 shrink-0 place-items-center">
+            {status === "teaching" && (
+              <>
+                <span
+                  className="absolute h-16 w-16 rounded-full opacity-40 animate-ping"
+                  style={{ backgroundColor: "var(--mint, #2dd4a8)" }}
+                />
+                <span
+                  className="absolute h-14 w-14 rounded-full opacity-30"
+                  style={{
+                    backgroundColor: "var(--mint, #2dd4a8)",
+                    animation: "pulse 1.6s ease-in-out infinite",
+                  }}
+                />
+              </>
+            )}
+            <div
+              className="relative grid h-14 w-14 place-items-center rounded-full text-white shadow-lg"
+              style={{ background: "var(--gradient-button)" }}
+            >
+              <span className="text-2xl">🤖</span>
+            </div>
+          </div>
+
+          <div className="flex h-14 flex-1 items-end gap-1">
+            {Array.from({ length: 28 }).map((_, i) => {
+              const active = status === "teaching";
+              const h = active ? 6 + ((i * 11) % 34) + 6 : 6;
+              return (
+                <span
+                  key={i}
+                  className="w-1.5 flex-1 rounded-full"
+                  style={{
+                    height: `${h}px`,
+                    background: active
+                      ? "linear-gradient(180deg,var(--mint,#2dd4a8),var(--lime,#73ffb8))"
+                      : "hsl(var(--muted))",
+                    animation: active
+                      ? `eq-bar ${0.55 + (i % 6) * 0.11}s ease-in-out ${i * 0.03}s infinite alternate`
+                      : undefined,
+                    transition: "height 200ms",
+                  }}
+                />
+              );
+            })}
+          </div>
         </div>
 
-        {/* Equalizer / waveform */}
-        <div className="flex h-12 items-end gap-1">
-          {Array.from({ length: 22 }).map((_, i) => {
-            const active = status === "speaking" || status === "listening";
-            const h = active ? 6 + ((i * 7) % 30) + 6 : 6;
-            return (
-              <span
-                key={i}
-                className="w-1.5 rounded-full"
-                style={{
-                  height: `${h}px`,
-                  background: active
-                    ? "linear-gradient(180deg,var(--mint,#2dd4a8),var(--lime,#73ffb8))"
-                    : "hsl(var(--muted))",
-                  animation: active
-                    ? `eq-bar ${0.6 + (i % 5) * 0.12}s ease-in-out ${i * 0.04}s infinite alternate`
-                    : undefined,
-                  transition: "height 200ms",
-                }}
-              />
-            );
-          })}
+        {/* Progress */}
+        <div>
+          <div className="mb-1 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            <span>Lesson narration</span>
+            <span>{Math.round(progress)}%</span>
+          </div>
+          <div className="relative h-2 w-full overflow-hidden rounded-full bg-white/70">
+            <div
+              className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-200"
+              style={{
+                width: `${progress}%`,
+                background:
+                  "linear-gradient(90deg,var(--mint,#2dd4a8),var(--lime,#73ffb8))",
+                boxShadow: "0 0 12px var(--mint,#2dd4a8)",
+              }}
+            />
+          </div>
         </div>
 
         {/* Controls */}
-        <div className="flex items-center gap-2">
-          <button
-            onClick={handlePlay}
-            className="grid h-10 w-10 place-items-center rounded-full bg-white/80 text-foreground shadow hover:bg-white transition-transform hover:scale-105"
-            aria-label="Play"
-          >
-            <Play className="h-4 w-4" />
-          </button>
-          <button
-            onClick={handlePause}
-            className="grid h-10 w-10 place-items-center rounded-full bg-white/80 text-foreground shadow hover:bg-white transition-transform hover:scale-105"
-            aria-label="Pause"
-          >
-            <Pause className="h-4 w-4" />
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {status === "teaching" ? (
+            <button
+              onClick={handlePause}
+              className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3.5 py-2 text-xs font-bold shadow hover:bg-white transition-transform hover:scale-105"
+            >
+              <Pause className="h-3.5 w-3.5" /> Pause
+            </button>
+          ) : (
+            <button
+              onClick={handleResume}
+              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold text-white shadow transition-transform hover:scale-105"
+              style={{ background: "var(--gradient-button)" }}
+            >
+              <Play className="h-3.5 w-3.5" /> Resume
+            </button>
+          )}
           <button
             onClick={handleReplay}
-            className="grid h-10 w-10 place-items-center rounded-full bg-white/80 text-foreground shadow hover:bg-white transition-transform hover:scale-105"
-            aria-label="Replay"
+            className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3.5 py-2 text-xs font-bold shadow hover:bg-white transition-transform hover:scale-105"
           >
-            <RotateCcw className="h-4 w-4" />
+            <RotateCcw className="h-3.5 w-3.5" /> Replay
           </button>
-        </div>
 
-        {/* Speed */}
-        <div className="flex items-center gap-1 rounded-full bg-white/70 p-1 text-xs font-bold">
-          {SPEEDS.map((s) => (
+          {/* Speed dropdown */}
+          <div className="relative">
             <button
-              key={s}
-              onClick={() => setSpeed(s)}
-              className={`rounded-full px-2.5 py-1 transition-colors ${
-                speed === s
-                  ? "bg-primary text-primary-foreground shadow"
-                  : "text-foreground/70 hover:bg-white"
-              }`}
+              onClick={() => {
+                setSpeedOpen((v) => !v);
+                setVoiceOpen(false);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3.5 py-2 text-xs font-bold shadow hover:bg-white"
             >
-              {s}x
+              <Gauge className="h-3.5 w-3.5" /> {speed}x
+              <ChevronDown className="h-3 w-3" />
             </button>
-          ))}
+            {speedOpen && (
+              <div className="absolute right-0 z-20 mt-1 flex flex-col overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-black/5 animate-scale-in">
+                {SPEEDS.map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => {
+                      setSpeed(s);
+                      setSpeedOpen(false);
+                    }}
+                    className={`px-4 py-2 text-left text-xs font-bold hover:bg-muted ${
+                      s === speed ? "text-primary" : ""
+                    }`}
+                  >
+                    {s}x {s === 1 ? "· Normal" : ""}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Voice dropdown */}
+          <div className="relative">
+            <button
+              onClick={() => {
+                setVoiceOpen((v) => !v);
+                setSpeedOpen(false);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3.5 py-2 text-xs font-bold shadow hover:bg-white"
+            >
+              <Globe2 className="h-3.5 w-3.5" /> {voice.flag} Voice
+              <ChevronDown className="h-3 w-3" />
+            </button>
+            {voiceOpen && (
+              <div className="absolute right-0 z-20 mt-1 flex w-56 flex-col overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-black/5 animate-scale-in">
+                {VOICES.map((v) => (
+                  <button
+                    key={v.id}
+                    onClick={() => {
+                      setVoice(v);
+                      setVoiceOpen(false);
+                    }}
+                    className={`flex items-center gap-2 px-3 py-2 text-left text-xs font-semibold hover:bg-muted ${
+                      v.id === voice.id ? "text-primary" : ""
+                    }`}
+                  >
+                    <span className="text-base">{v.flag}</span>
+                    {v.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Subtitles */}
-      <div className="border-t border-white/40 p-4">
-        <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-          Subtitles
+      {/* Live subtitles */}
+      <div className="border-t border-white/40 bg-white/40 p-4">
+        <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+          <span>Live subtitles</span>
+          <span>
+            {currentSentenceIdx + 1} / {sentences.length}
+          </span>
         </div>
-        <p className="text-sm leading-relaxed">
-          {words.map((w, i) => {
-            const spoken = i <= wordIdx;
-            const current = i === wordIdx;
+        <div className="flex flex-col gap-1.5">
+          {visibleSentences.map((sentence, offset) => {
+            const si =
+              Math.max(0, currentSentenceIdx - 1) + offset;
+            const isCurrent = si === currentSentenceIdx;
             return (
-              <span
-                key={i}
-                className="transition-all duration-150"
-                style={{
-                  color: spoken ? "var(--foreground)" : "hsl(var(--muted-foreground))",
-                  fontWeight: current ? 800 : spoken ? 600 : 500,
-                  background: current
-                    ? "linear-gradient(120deg,var(--mint,#2dd4a8)33,var(--lime,#73ffb8)55)"
-                    : "transparent",
-                  padding: current ? "1px 4px" : undefined,
-                  borderRadius: 6,
-                }}
+              <p
+                key={si}
+                className="text-sm leading-relaxed transition-opacity"
+                style={{ opacity: isCurrent ? 1 : 0.45 }}
               >
-                {w}{" "}
-              </span>
+                {sentence.split(" ").map((w, wi) => {
+                  const globalIdx = words.findIndex(
+                    (x, idx) =>
+                      x.si === si &&
+                      words
+                        .slice(0, idx)
+                        .filter((y) => y.si === si).length === wi,
+                  );
+                  const spoken = globalIdx <= wordIdx && globalIdx !== -1;
+                  const current = globalIdx === wordIdx;
+                  return (
+                    <span
+                      key={wi}
+                      className="transition-all duration-150"
+                      style={{
+                        color: spoken
+                          ? "var(--foreground)"
+                          : "hsl(var(--muted-foreground))",
+                        fontWeight: current ? 800 : spoken ? 600 : 500,
+                        background: current
+                          ? "linear-gradient(120deg,var(--mint,#2dd4a8)44,var(--lime,#73ffb8)66)"
+                          : "transparent",
+                        padding: current ? "1px 4px" : undefined,
+                        borderRadius: 6,
+                      }}
+                    >
+                      {w}{" "}
+                    </span>
+                  );
+                })}
+              </p>
             );
           })}
-        </p>
+        </div>
       </div>
 
       <style>{`
