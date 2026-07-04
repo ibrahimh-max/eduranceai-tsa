@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Play, Pause, RotateCcw, Car, Bike, PersonStanding } from "lucide-react";
+import cityRoad from "@/assets/city-road.png.asset.json";
 
 type Vehicle = "car" | "bike" | "walker";
 
