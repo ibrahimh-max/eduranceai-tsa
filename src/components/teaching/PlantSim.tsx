@@ -37,7 +37,7 @@ export function PlantSim() {
       {/* Palette */}
       <div className="glass flex flex-wrap items-center gap-2 rounded-3xl p-3">
         <span className="mr-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-          Drag onto plant →
+          Drag or tap to feed the plant →
         </span>
         {inputs.map((i) => {
           const used = applied[i.id];
@@ -47,6 +47,10 @@ export function PlantSim() {
               draggable={!used}
               onDragStart={() => setDragging(i.id)}
               onDragEnd={() => setDragging(null)}
+              onClick={() => {
+                if (used) return;
+                setApplied((a) => ({ ...a, [i.id]: true }));
+              }}
               disabled={used}
               className={`flex cursor-grab items-center gap-2 rounded-2xl bg-white/85 px-3 py-2 text-sm font-semibold shadow-md transition-all active:cursor-grabbing ${
                 used ? "opacity-40" : "hover:-translate-y-0.5"
