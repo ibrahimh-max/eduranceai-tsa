@@ -90,6 +90,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Edurance — Learn, Play, Grow" },
+      { name: "description", content: "A colorful, AI-powered learning adventure for Grade 7 students. Explore science topics with interactive lessons." },
+      { property: "og:description", content: "A colorful, AI-powered learning adventure for Grade 7 students. Explore science topics with interactive lessons." },
+      { name: "twitter:description", content: "A colorful, AI-powered learning adventure for Grade 7 students. Explore science topics with interactive lessons." },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/8e0768b5-e4c6-41e6-bffe-42f0282a79df" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/8e0768b5-e4c6-41e6-bffe-42f0282a79df" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
