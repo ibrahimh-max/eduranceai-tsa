@@ -104,27 +104,26 @@ export function MotionSim() {
         }}
         onDragLeave={() => setHover(false)}
         onDrop={drop}
-        className={`relative h-72 overflow-hidden rounded-3xl transition-all ${
-          hover ? "ring-4 ring-primary/50" : ""
+        className={`relative h-80 overflow-hidden rounded-3xl transition-all ${
+          hover ? "ring-4 ring-primary/60" : ""
         }`}
-        style={{ background: "var(--gradient-time)" }}
-        aria-label="Background Placeholder"
+        style={{
+          backgroundImage: `url(${cityRoad.url})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
       >
-        <span className="glass absolute right-3 top-3 rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider">
-          Background Placeholder
-        </span>
+        {/* readability overlay */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/25" />
 
-        {/* Sky decoration */}
-        <div className="absolute inset-x-0 top-0 h-1/2">
-          <span className="absolute left-8 top-6 text-3xl">☁️</span>
-          <span className="absolute right-24 top-10 text-2xl">☁️</span>
-          <span className="absolute right-8 top-4 text-3xl">☀️</span>
-        </div>
+        {/* Floating clouds */}
+        <span className="absolute left-4 top-6 text-3xl opacity-90 animate-[cloud-drift_18s_ease-in-out_infinite]">☁️</span>
+        <span className="absolute right-10 top-12 text-2xl opacity-80 animate-[cloud-drift_22s_ease-in-out_infinite_reverse]">☁️</span>
 
         {placed.length === 0 && (
-          <div className="absolute inset-0 grid place-items-center">
-            <div className="glass rounded-2xl px-4 py-3 text-center text-sm font-semibold">
-              Drop a vehicle here to start the simulation
+          <div className="absolute inset-x-0 top-6 grid place-items-center">
+            <div className="glass rounded-2xl px-4 py-2 text-center text-xs font-semibold shadow-md">
+              Drag a vehicle onto the road to begin
             </div>
           </div>
         )}
