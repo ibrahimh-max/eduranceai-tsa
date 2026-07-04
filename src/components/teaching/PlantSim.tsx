@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Sun, Droplet, Wind, RotateCcw } from "lucide-react";
+import forest from "@/assets/forest.png.asset.json";
 
 type Input = "sun" | "water" | "co2";
 
