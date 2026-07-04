@@ -135,7 +135,8 @@ function TeachingPage() {
             </div>
           </section>
 
-          <aside className="lg:sticky lg:top-24 lg:h-fit">
+          <aside className="flex flex-col gap-5 lg:sticky lg:top-24 lg:h-fit">
+            <VoiceTutor topic={topic} />
             <DoubtBox topic={topic} />
           </aside>
         </div>
