@@ -4,6 +4,7 @@ import { useState } from "react";
 import { MotionSim } from "@/components/teaching/MotionSim";
 import { PlantSim } from "@/components/teaching/PlantSim";
 import { DoubtBox } from "@/components/teaching/DoubtBox";
+import { VoiceTutor } from "@/components/teaching/VoiceTutor";
 import {
   Lightbulb,
   StickyNote,
@@ -134,7 +135,8 @@ function TeachingPage() {
             </div>
           </section>
 
-          <aside className="lg:sticky lg:top-24 lg:h-fit">
+          <aside className="flex flex-col gap-5 lg:sticky lg:top-24 lg:h-fit">
+            <VoiceTutor topic={topic} />
             <DoubtBox topic={topic} />
           </aside>
         </div>
