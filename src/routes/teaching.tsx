@@ -4,6 +4,7 @@ import { useState } from "react";
 import { MotionSim } from "@/components/teaching/MotionSim";
 import { PlantSim } from "@/components/teaching/PlantSim";
 import { DoubtBox } from "@/components/teaching/DoubtBox";
+import { VoiceTutor } from "@/components/teaching/VoiceTutor";
 import {
   Lightbulb,
   StickyNote,
