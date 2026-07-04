@@ -152,6 +152,13 @@ export function MotionSim() {
             );
           })}
         </div>
+
+        <style>{`
+          @keyframes cloud-drift {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(24px); }
+          }
+        `}</style>
       </div>
 
       {/* Controls */}
