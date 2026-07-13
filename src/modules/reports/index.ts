@@ -1,1 +1,3 @@
-// Module barrel — populated as features migrate here.
+// Reports module — public API.
+export * from "./generator";
+export { LearningMRI } from "./components/LearningMRI";
