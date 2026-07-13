@@ -13,6 +13,7 @@ import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as TeachingRouteImport } from './routes/teaching'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as DiagnosticRouteImport } from './routes/diagnostic'
 import { Route as AssessmentRouteImport } from './routes/assessment'
 import { Route as IndexRouteImport } from './routes/index'
@@ -37,6 +38,11 @@ const SignupRoute = SignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DiagnosticRoute = DiagnosticRouteImport.update({
   id: '/diagnostic',
   path: '/diagnostic',
@@ -57,6 +63,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/assessment': typeof AssessmentRoute
   '/diagnostic': typeof DiagnosticRoute
+  '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/teaching': typeof TeachingRoute
   '/verify-email': typeof VerifyEmailRoute
@@ -66,6 +73,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/assessment': typeof AssessmentRoute
   '/diagnostic': typeof DiagnosticRoute
+  '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/teaching': typeof TeachingRoute
   '/verify-email': typeof VerifyEmailRoute
@@ -76,6 +84,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/assessment': typeof AssessmentRoute
   '/diagnostic': typeof DiagnosticRoute
+  '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
   '/teaching': typeof TeachingRoute
   '/verify-email': typeof VerifyEmailRoute
@@ -87,6 +96,7 @@ export interface FileRouteTypes {
     | '/'
     | '/assessment'
     | '/diagnostic'
+    | '/login'
     | '/signup'
     | '/teaching'
     | '/verify-email'
@@ -96,6 +106,7 @@ export interface FileRouteTypes {
     | '/'
     | '/assessment'
     | '/diagnostic'
+    | '/login'
     | '/signup'
     | '/teaching'
     | '/verify-email'
@@ -105,6 +116,7 @@ export interface FileRouteTypes {
     | '/'
     | '/assessment'
     | '/diagnostic'
+    | '/login'
     | '/signup'
     | '/teaching'
     | '/verify-email'
@@ -115,6 +127,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AssessmentRoute: typeof AssessmentRoute
   DiagnosticRoute: typeof DiagnosticRoute
+  LoginRoute: typeof LoginRoute
   SignupRoute: typeof SignupRoute
   TeachingRoute: typeof TeachingRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
@@ -151,6 +164,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/diagnostic': {
       id: '/diagnostic'
       path: '/diagnostic'
@@ -179,6 +199,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AssessmentRoute: AssessmentRoute,
   DiagnosticRoute: DiagnosticRoute,
+  LoginRoute: LoginRoute,
   SignupRoute: SignupRoute,
   TeachingRoute: TeachingRoute,
   VerifyEmailRoute: VerifyEmailRoute,
