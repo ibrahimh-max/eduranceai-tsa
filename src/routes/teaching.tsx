@@ -82,7 +82,9 @@ const meta: Record<TopicId, {
 };
 
 function TeachingPage() {
-  const [topic, setTopic] = useState<TopicId | null>(null);
+  const search = Route.useSearch();
+  const initial = topicForConcept(search.lecture);
+  const [topic, setTopic] = useState<TopicId | null>(initial);
   const [notes, setNotes] = useState("");
 
   if (!topic) {
