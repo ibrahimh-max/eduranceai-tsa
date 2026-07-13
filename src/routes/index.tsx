@@ -25,6 +25,13 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    const s = session.get();
+    if (!s.user) navigate({ to: "/welcome" });
+    else if (!s.onboardingComplete) navigate({ to: "/onboarding/board" });
+  }, [navigate]);
+
   return (
     <AppLayout>
       <div className="flex flex-col gap-8">
