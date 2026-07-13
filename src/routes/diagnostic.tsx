@@ -1,15 +1,27 @@
-import type React from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
-import { useMemo, useState } from "react";
 import {
-  DragCategorize,
-  SortOrder,
-  MatchPairs,
-  DragLabels,
-} from "@/components/diagnostic/Activities";
-import { DiagnosticReport } from "@/components/diagnostic/Report";
-import { ArrowRight, Sparkles, Clock, Leaf } from "lucide-react";
+  ArrowRight,
+  BookOpen,
+  Clock,
+  HeartHandshake,
+  Loader2,
+  Sparkles,
+} from "lucide-react";
+import { getConcept, questions as allQuestions } from "@/modules/content";
+import type { Question } from "@/modules/content";
+import {
+  diagnosticStorage,
+  isAnswerCorrect,
+  nextDifficulty,
+  pickNextQuestion,
+  QuestionRenderer,
+  summarizeByConcept,
+  type AnswerValue,
+  type DiagnosticAnswer,
+  type DiagnosticState,
+} from "@/modules/diagnostic";
 
 export const Route = createFileRoute("/diagnostic")({
   head: () => ({
@@ -18,389 +30,380 @@ export const Route = createFileRoute("/diagnostic")({
       {
         name: "description",
         content:
-          "Interactive diagnostic activities to see what you already know.",
+          "A concept-level adaptive diagnostic that reveals exactly how you learn.",
       },
     ],
   }),
   component: DiagnosticPage,
 });
 
-type TopicId = "time" | "plants";
+const MAX_QUESTIONS = 8;
 
-interface ActivityDef {
-  title: string;
-  subtitle: string;
-  render: (onDone: (correct: number, total: number) => void) => React.ReactElement;
-}
-
-function buildTimeActivities(): ActivityDef[] {
-  return [
-    {
-      title: "Motion or No Motion?",
-      subtitle: "Drag each object into the correct box.",
-      render: (onDone) => (
-        <DragCategorize
-          onComplete={onDone}
-          buckets={[
-            { id: "motion", label: "In Motion", gradient: "gradient-time" },
-            { id: "still", label: "No Motion", gradient: "gradient-plant" },
-          ]}
-          items={[
-            { id: "car", label: "Moving car", emoji: "🚗", bucket: "motion" },
-            { id: "tree", label: "Standing tree", emoji: "🌳", bucket: "still" },
-            { id: "ball", label: "Rolling ball", emoji: "⚽", bucket: "motion" },
-            { id: "book", label: "Book on desk", emoji: "📚", bucket: "still" },
-            { id: "kid", label: "Running kid", emoji: "🏃", bucket: "motion" },
-            { id: "rock", label: "Rock", emoji: "🪨", bucket: "still" },
-          ]}
-        />
-      ),
-    },
-    {
-      title: "Slowest to Fastest",
-      subtitle: "Reorder these from slowest at top to fastest at bottom.",
-      render: (onDone) => (
-        <SortOrder
-          hintLow="Slowest"
-          hintHigh="Fastest"
-          onComplete={(ok) => onDone(ok ? 1 : 0, 1)}
-          correctOrder={["snail", "turtle", "kid", "car", "plane", "rocket"]}
-          items={[
-            { id: "plane", label: "Airplane", emoji: "✈️" },
-            { id: "snail", label: "Snail", emoji: "🐌" },
-            { id: "rocket", label: "Rocket", emoji: "🚀" },
-            { id: "car", label: "Car", emoji: "🚗" },
-            { id: "kid", label: "Kid running", emoji: "🏃" },
-            { id: "turtle", label: "Turtle", emoji: "🐢" },
-          ]}
-        />
-      ),
-    },
-    {
-      title: "Match the Instrument",
-      subtitle: "Tap an instrument, then tap its correct use.",
-      render: (onDone) => (
-        <MatchPairs
-          onComplete={onDone}
-          pairs={[
-            {
-              id: "stopwatch",
-              left: "Stopwatch",
-              leftEmoji: "⏱️",
-              right: "Time a race",
-            },
-            {
-              id: "clock",
-              left: "Clock",
-              leftEmoji: "🕐",
-              right: "Tell time of day",
-            },
-            {
-              id: "speedo",
-              left: "Speedometer",
-              leftEmoji: "🏁",
-              right: "Measure car's speed",
-            },
-            {
-              id: "calendar",
-              left: "Calendar",
-              leftEmoji: "📅",
-              right: "Track days and months",
-            },
-          ]}
-        />
-      ),
-    },
-    {
-      title: "Label the Moving Car",
-      subtitle: "Drag each label to the correct part of the diagram.",
-      render: (onDone) => (
-        <DragLabels
-          onComplete={onDone}
-          backgroundClass="gradient-time"
-          slots={[
-            { id: "start", label: "Starting Point", x: 15, y: 75 },
-            { id: "end", label: "End Point", x: 85, y: 75 },
-            { id: "distance", label: "Distance", x: 50, y: 55 },
-            { id: "direction", label: "Direction", x: 65, y: 30 },
-          ]}
-          diagram={
-            <>
-              <div className="absolute bottom-16 left-0 right-0 h-1 bg-white/70" />
-              <div className="absolute bottom-14 left-[12%] text-3xl">🏁</div>
-              <div className="absolute bottom-14 right-[10%] text-3xl">🎯</div>
-              <div className="absolute bottom-16 left-1/2 -translate-x-1/2 text-4xl">
-                🚗➡️
-              </div>
-            </>
-          }
-        />
-      ),
-    },
-  ];
-}
-
-function buildPlantActivities(): ActivityDef[] {
-  return [
-    {
-      title: "Label the Plant",
-      subtitle: "Drag each label onto the matching plant part.",
-      render: (onDone) => (
-        <DragLabels
-          onComplete={onDone}
-          backgroundClass="gradient-plant"
-          slots={[
-            { id: "flower", label: "Flower", x: 50, y: 15 },
-            { id: "leaves", label: "Leaves", x: 30, y: 40 },
-            { id: "stem", label: "Stem", x: 50, y: 55 },
-            { id: "roots", label: "Roots", x: 50, y: 85 },
-          ]}
-          diagram={
-            <div className="absolute inset-0 grid place-items-center text-7xl">
-              🌷
-            </div>
-          }
-        />
-      ),
-    },
-    {
-      title: "Match the Plant Part",
-      subtitle: "Match each part with what it does.",
-      render: (onDone) => (
-        <MatchPairs
-          onComplete={onDone}
-          pairs={[
-            { id: "roots", left: "Roots", leftEmoji: "🌱", right: "Absorb water & nutrients" },
-            { id: "stem", left: "Stem", leftEmoji: "🌿", right: "Supports the plant" },
-            { id: "leaves", left: "Leaves", leftEmoji: "🍃", right: "Make food from sunlight" },
-            { id: "flower", left: "Flower", leftEmoji: "🌸", right: "Helps in reproduction" },
-          ]}
-        />
-      ),
-    },
-    {
-      title: "Plant Growth Stages",
-      subtitle: "Order the stages from earliest to fully grown.",
-      render: (onDone) => (
-        <SortOrder
-          hintLow="Earliest"
-          hintHigh="Fully Grown"
-          onComplete={(ok) => onDone(ok ? 1 : 0, 1)}
-          correctOrder={["seed", "sprout", "seedling", "sapling", "tree"]}
-          items={[
-            { id: "sapling", label: "Sapling", emoji: "🪴" },
-            { id: "seed", label: "Seed", emoji: "🌰" },
-            { id: "tree", label: "Full Tree", emoji: "🌳" },
-            { id: "sprout", label: "Sprout", emoji: "🌱" },
-            { id: "seedling", label: "Seedling", emoji: "🌿" },
-          ]}
-        />
-      ),
-    },
-    {
-      title: "Match Life Processes",
-      subtitle: "Connect each process to what it means.",
-      render: (onDone) => (
-        <MatchPairs
-          onComplete={onDone}
-          pairs={[
-            { id: "photo", left: "Photosynthesis", leftEmoji: "☀️", right: "Using sunlight to make food" },
-            { id: "water", left: "Water Absorption", leftEmoji: "💧", right: "Roots pulling water from soil" },
-            { id: "food", left: "Food Making", leftEmoji: "🍽️", right: "Turning CO₂ + water into sugar" },
-            { id: "resp", left: "Respiration", leftEmoji: "🌬️", right: "Releasing energy from food" },
-          ]}
-        />
-      ),
-    },
-  ];
-}
+type Phase = "intro" | "quiz" | "done";
 
 function DiagnosticPage() {
-  const [topic, setTopic] = useState<TopicId | null>(null);
-  const [step, setStep] = useState(0);
-  const [results, setResults] = useState<{ activity: string; correct: number; total: number }[]>([]);
-  const [showReport, setShowReport] = useState(false);
+  const [phase, setPhase] = useState<Phase>("intro");
 
-  const activities = useMemo(
-    () => (topic === "time" ? buildTimeActivities() : topic === "plants" ? buildPlantActivities() : []),
-    [topic],
-  );
+  // Question pool: every placeholder question for the MVP.
+  const pool: Question[] = useMemo(() => allQuestions, []);
 
-  const current = activities[step];
+  const conceptsCovered = useMemo(() => {
+    const ids = Array.from(new Set(pool.map((q) => q.conceptId)));
+    return ids
+      .map((id) => getConcept(id)?.name)
+      .filter((n): n is string => Boolean(n));
+  }, [pool]);
 
-  const handleDone = (correct: number, total: number) => {
-    setResults((r) => [...r, { activity: current.title, correct, total }]);
-  };
+  const estTimeMin = useMemo(() => {
+    const sec = pool
+      .slice(0, MAX_QUESTIONS)
+      .reduce((sum, q) => sum + q.estimatedTimeSec, 0);
+    return Math.max(1, Math.round(sec / 60));
+  }, [pool]);
 
-  const nextActivity = () => {
-    if (step + 1 < activities.length) {
-      setStep(step + 1);
-    } else {
-      setShowReport(true);
-    }
-  };
-
-  const restart = () => {
-    setTopic(null);
-    setStep(0);
-    setResults([]);
-    setShowReport(false);
-  };
-
-  const alreadyAnswered = results.some((r) => r.activity === current?.title);
-
-  if (!topic) {
+  if (phase === "intro") {
     return (
       <AppLayout>
-        <div className="flex flex-col gap-6 animate-fade-in">
-          <div className="glass rounded-3xl p-6 sm:p-8">
-            <p className="text-xs font-bold uppercase tracking-wider text-primary">
-              Diagnostic
-            </p>
-            <h1 className="mt-1 text-3xl font-bold sm:text-4xl">
-              Choose a topic to explore
-            </h1>
-            <p className="mt-2 text-muted-foreground">
-              A few playful activities so we can tune your lesson perfectly.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <TopicCard
-              onClick={() => setTopic("time")}
-              title="Measurement of Time and Motion"
-              subtitle="Sort, match & label activities"
-              gradient="gradient-time"
-              icon={<Clock className="h-6 w-6" />}
-            />
-            <TopicCard
-              onClick={() => setTopic("plants")}
-              title="Life Processes in Plants"
-              subtitle="Explore how plants live and grow"
-              gradient="gradient-plant"
-              icon={<Leaf className="h-6 w-6" />}
-            />
-          </div>
-        </div>
-      </AppLayout>
-    );
-  }
-
-  if (showReport) {
-    return (
-      <AppLayout>
-        <DiagnosticReport
-          topic={
-            topic === "time"
-              ? "Measurement of Time and Motion"
-              : "Life Processes in Plants"
-          }
-          results={results}
+        <IntroScreen
+          totalQuestions={Math.min(MAX_QUESTIONS, pool.length)}
+          estTimeMin={estTimeMin}
+          concepts={conceptsCovered}
+          onStart={() => setPhase("quiz")}
         />
-        <div className="mt-4 flex justify-center">
-          <button
-            onClick={restart}
-            className="rounded-2xl bg-white/70 px-5 py-2 text-sm font-bold text-foreground/70 shadow"
-          >
-            Try another topic
-          </button>
-        </div>
       </AppLayout>
     );
   }
 
-  const pct = ((step + (alreadyAnswered ? 1 : 0)) / activities.length) * 100;
+  if (phase === "quiz") {
+    return (
+      <AppLayout>
+        <QuizFlow pool={pool} onFinish={() => setPhase("done")} />
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout>
-      <div className="flex flex-col gap-5 animate-fade-in">
-        <div className="glass rounded-3xl p-5 sm:p-6">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-primary">
-                Activity {step + 1} of {activities.length}
-              </p>
-              <h2 className="mt-0.5 truncate text-xl font-bold sm:text-2xl">
-                {current.title}
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {current.subtitle}
-              </p>
-            </div>
-            <div className="glass hidden shrink-0 items-center gap-2 rounded-full px-3 py-1.5 sm:flex">
-              <Sparkles className="h-4 w-4 text-primary" />
-              <span className="text-xs font-bold">
-                {topic === "time" ? "Time & Motion" : "Plants"}
-              </span>
-            </div>
-          </div>
-          <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-white/60">
-            <div
-              className="h-full rounded-full transition-all duration-500"
-              style={{ width: `${pct}%`, background: "var(--gradient-button)" }}
-            />
-          </div>
-        </div>
-
-        <div key={step} className="animate-fade-in">
-          {current.render(handleDone)}
-        </div>
-
-        <div className="flex justify-end">
-          <button
-            onClick={nextActivity}
-            disabled={!alreadyAnswered}
-            className="inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-white shadow-lg transition-all hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40"
-            style={{ background: "var(--gradient-button)" }}
-          >
-            {step + 1 === activities.length ? "See my report" : "Next activity"}
-            <ArrowRight className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
+      <CompleteScreen onRestart={() => setPhase("intro")} />
     </AppLayout>
   );
 }
 
-function TopicCard({
-  title,
-  subtitle,
-  gradient,
-  icon,
-  onClick,
+// ---------------- Intro ----------------
+function IntroScreen({
+  totalQuestions,
+  estTimeMin,
+  concepts,
+  onStart,
 }: {
-  title: string;
-  subtitle: string;
-  gradient: string;
-  icon: React.ReactElement;
-  onClick: () => void;
+  totalQuestions: number;
+  estTimeMin: number;
+  concepts: string[];
+  onStart: () => void;
 }) {
   return (
-    <button
-      onClick={onClick}
-      className="glass group flex flex-col overflow-hidden rounded-3xl text-left transition-transform hover:-translate-y-1 hover:shadow-xl"
-    >
-      <div
-        className={`relative h-32 w-full ${gradient}`}
-        aria-label="Background Placeholder"
+    <div className="animate-fade-in flex flex-col gap-6">
+      <div className="glass floating rounded-[32px] p-6 sm:p-10">
+        <div className="inline-flex items-center gap-2 rounded-full bg-white/70 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-primary shadow-sm">
+          <Sparkles className="h-3.5 w-3.5" />
+          Learning Diagnostic
+        </div>
+        <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight sm:text-4xl">
+          Let&apos;s see how you learn
+        </h1>
+        <p className="mt-2 max-w-2xl text-base text-muted-foreground sm:text-lg">
+          This is <b>not a test</b>. There are <b>no marks</b>. We simply want
+          to understand how you learn — the moments that click, and the ones we
+          can make easier.
+        </p>
+
+        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+          <InfoTile
+            icon={<BookOpen className="h-5 w-5" />}
+            label="Questions"
+            value={`${totalQuestions} adaptive`}
+          />
+          <InfoTile
+            icon={<Clock className="h-5 w-5" />}
+            label="Estimated time"
+            value={`≈ ${estTimeMin} min`}
+          />
+          <InfoTile
+            icon={<HeartHandshake className="h-5 w-5" />}
+            label="Pressure"
+            value="Zero"
+          />
+        </div>
+
+        <div className="mt-6">
+          <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+            Concepts covered
+          </div>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {concepts.map((c) => (
+              <span
+                key={c}
+                className="glass rounded-full px-3 py-1 text-xs font-semibold"
+              >
+                {c}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <button
+          onClick={onStart}
+          className="mt-8 inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]"
+          style={{ background: "var(--gradient-button)" }}
+        >
+          Start Diagnostic
+          <ArrowRight className="h-4 w-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function InfoTile({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="glass flex items-center gap-3 rounded-2xl p-4">
+      <span
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-white shadow"
+        style={{ background: "var(--gradient-button)" }}
       >
-        <div className="absolute inset-0 grid place-items-center">
-          <span className="glass rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider">
-            Background Placeholder
+        {icon}
+      </span>
+      <div className="min-w-0">
+        <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+          {label}
+        </div>
+        <div className="truncate text-sm font-bold">{value}</div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------- Quiz ----------------
+function QuizFlow({
+  pool,
+  onFinish,
+}: {
+  pool: Question[];
+  onFinish: () => void;
+}) {
+  const [state, setState] = useState<DiagnosticState>(() => ({
+    startedAt: Date.now(),
+    asked: [],
+    answers: [],
+    currentDifficulty: "easy",
+    finished: false,
+  }));
+
+  const [current, setCurrent] = useState<Question | undefined>(() =>
+    pickNextQuestion(pool, {
+      startedAt: Date.now(),
+      asked: [],
+      answers: [],
+      currentDifficulty: "easy",
+      finished: false,
+    }),
+  );
+
+  const [answer, setAnswer] = useState<AnswerValue>(null);
+  const [askedAt, setAskedAt] = useState<number>(() => Date.now());
+
+  // Register the first served question in state.
+  useEffect(() => {
+    if (current && !state.asked.includes(current.id)) {
+      setState((s) => ({ ...s, asked: [...s.asked, current.id] }));
+      setAskedAt(Date.now());
+      setAnswer(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current?.id]);
+
+  const totalAnswered = state.answers.length;
+  const progressPct = Math.min(
+    100,
+    Math.round((totalAnswered / MAX_QUESTIONS) * 100),
+  );
+
+  if (!current) {
+    // Pool exhausted before hitting the cap.
+    finalizeAndExit(state, onFinish);
+    return null;
+  }
+
+  const concept = getConcept(current.conceptId);
+  const conceptQuestionCount = pool.filter(
+    (q) => q.conceptId === current.conceptId,
+  ).length;
+  const conceptAnswered = state.answers.filter(
+    (a) => a.conceptId === current.conceptId,
+  ).length;
+
+  const submit = () => {
+    const correct = isAnswerCorrect(current, answer);
+    const timeTakenSec = Math.max(1, Math.round((Date.now() - askedAt) / 1000));
+    const record: DiagnosticAnswer = {
+      questionId: current.id,
+      conceptId: current.conceptId,
+      bloom: current.bloom,
+      difficulty: current.difficulty,
+      correct,
+      timeTakenSec,
+      confidence: correct ? 0.75 : 0.4, // placeholder
+    };
+    const nextState: DiagnosticState = {
+      ...state,
+      answers: [...state.answers, record],
+      currentDifficulty: nextDifficulty(state.currentDifficulty, correct),
+    };
+    setState(nextState);
+
+    if (nextState.answers.length >= MAX_QUESTIONS) {
+      finalizeAndExit(nextState, onFinish);
+      return;
+    }
+
+    const next = pickNextQuestion(pool, nextState);
+    if (!next) {
+      finalizeAndExit(nextState, onFinish);
+      return;
+    }
+    setState((s) => ({ ...s, asked: [...s.asked, next.id] }));
+    setCurrent(next);
+    setAnswer(null);
+    setAskedAt(Date.now());
+  };
+
+  const canSubmit = answer !== null && !(Array.isArray(answer) && answer.length === 0);
+  const remaining = Math.max(0, MAX_QUESTIONS - totalAnswered);
+
+  return (
+    <div className="animate-fade-in flex flex-col gap-5">
+      {/* Progress header */}
+      <div className="glass rounded-3xl p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">
+              Question {totalAnswered + 1} of {MAX_QUESTIONS}
+            </p>
+            <h2 className="mt-1 truncate text-xl font-bold sm:text-2xl">
+              {concept?.name ?? "Concept"}
+            </h2>
+            <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              {current.bloom} · {current.difficulty}
+            </p>
+          </div>
+          <div className="glass hidden shrink-0 items-center gap-2 rounded-full px-3 py-1.5 sm:flex">
+            <Sparkles className="h-4 w-4 text-primary" />
+            <span className="text-xs font-bold">
+              {remaining} left
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-white/60">
+          <div
+            className="h-full rounded-full transition-all duration-500"
+            style={{
+              width: `${progressPct}%`,
+              background: "var(--gradient-button)",
+            }}
+          />
+        </div>
+
+        <div className="mt-3 flex items-center justify-between text-[11px] font-semibold text-muted-foreground">
+          <span>Overall {progressPct}%</span>
+          <span>
+            {concept?.name}: {conceptAnswered}/{conceptQuestionCount}
           </span>
         </div>
       </div>
-      <div className="flex items-start gap-3 p-5">
-        <div
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-white shadow-md"
-          style={{ background: "var(--gradient-button)" }}
-        >
-          {icon}
-        </div>
-        <div className="min-w-0">
-          <h3 className="truncate text-base font-bold">{title}</h3>
-          <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p>
+
+      {/* Question card */}
+      <div key={current.id} className="glass animate-fade-in rounded-3xl p-5 sm:p-6">
+        <h3 className="text-lg font-bold sm:text-xl">{current.prompt}</h3>
+        <div className="mt-5">
+          <QuestionRenderer
+            question={current}
+            value={answer}
+            onChange={setAnswer}
+          />
         </div>
       </div>
-    </button>
+
+      <div className="flex justify-end">
+        <button
+          onClick={submit}
+          disabled={!canSubmit}
+          className="inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-white shadow-lg transition-all hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40"
+          style={{ background: "var(--gradient-button)" }}
+        >
+          {totalAnswered + 1 >= MAX_QUESTIONS ? "Submit" : "Next"}
+          <ArrowRight className="h-4 w-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function finalizeAndExit(state: DiagnosticState, onFinish: () => void) {
+  const durationSec = Math.round((Date.now() - state.startedAt) / 1000);
+  diagnosticStorage.save({
+    completedAt: Date.now(),
+    durationSec,
+    answers: state.answers,
+  });
+  // Fire-and-forget summarization so the console shows the concept-level shape.
+  const summary = summarizeByConcept(
+    state.answers,
+    (id) => getConcept(id)?.name ?? id,
+  );
+  if (typeof console !== "undefined") {
+    console.debug("[diagnostic] concept summary", summary);
+  }
+  onFinish();
+}
+
+// ---------------- Complete ----------------
+function CompleteScreen({ onRestart }: { onRestart: () => void }) {
+  return (
+    <div className="animate-fade-in grid min-h-[60vh] place-items-center">
+      <div className="glass floating flex max-w-lg flex-col items-center gap-4 rounded-[32px] p-8 text-center sm:p-10">
+        <div
+          className="grid h-16 w-16 place-items-center rounded-3xl text-white shadow-lg"
+          style={{ background: "var(--gradient-button)" }}
+        >
+          <Sparkles className="h-7 w-7" />
+        </div>
+        <h1 className="font-display text-3xl font-extrabold sm:text-4xl">
+          Diagnostic Completed
+        </h1>
+        <p className="max-w-md text-base text-muted-foreground">
+          Amazing work. We&apos;re turning your answers into a personalised
+          learning report.
+        </p>
+        <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/70 px-4 py-2 text-sm font-semibold text-primary shadow-sm">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          Preparing Learning Report…
+        </div>
+        <button
+          onClick={onRestart}
+          className="mt-4 text-xs font-bold uppercase tracking-wider text-muted-foreground underline-offset-4 hover:underline"
+        >
+          Restart diagnostic
+        </button>
+      </div>
+    </div>
   );
 }
