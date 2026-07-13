@@ -1,7 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { LessonCard } from "@/components/LessonCard";
 import { Trophy, Flame, Coins, Sparkles, ChevronRight } from "lucide-react";
+import { session } from "@/modules/auth/session";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -23,6 +25,13 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    const s = session.get();
+    if (!s.user) navigate({ to: "/welcome" });
+    else if (!s.onboardingComplete) navigate({ to: "/onboarding/board" });
+  }, [navigate]);
+
   return (
     <AppLayout>
       <div className="flex flex-col gap-8">

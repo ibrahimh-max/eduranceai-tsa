@@ -9,14 +9,41 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as WelcomeRouteImport } from './routes/welcome'
+import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as TeachingRouteImport } from './routes/teaching'
+import { Route as SignupRouteImport } from './routes/signup'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as DiagnosticRouteImport } from './routes/diagnostic'
 import { Route as AssessmentRouteImport } from './routes/assessment'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as OnboardingProfileRouteImport } from './routes/onboarding.profile'
+import { Route as OnboardingGradeRouteImport } from './routes/onboarding.grade'
+import { Route as OnboardingBoardRouteImport } from './routes/onboarding.board'
 
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerifyEmailRoute = VerifyEmailRouteImport.update({
+  id: '/verify-email',
+  path: '/verify-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TeachingRoute = TeachingRouteImport.update({
   id: '/teaching',
   path: '/teaching',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DiagnosticRoute = DiagnosticRouteImport.update({
@@ -34,48 +61,153 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OnboardingProfileRoute = OnboardingProfileRouteImport.update({
+  id: '/onboarding/profile',
+  path: '/onboarding/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingGradeRoute = OnboardingGradeRouteImport.update({
+  id: '/onboarding/grade',
+  path: '/onboarding/grade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingBoardRoute = OnboardingBoardRouteImport.update({
+  id: '/onboarding/board',
+  path: '/onboarding/board',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/assessment': typeof AssessmentRoute
   '/diagnostic': typeof DiagnosticRoute
+  '/login': typeof LoginRoute
+  '/signup': typeof SignupRoute
   '/teaching': typeof TeachingRoute
+  '/verify-email': typeof VerifyEmailRoute
+  '/welcome': typeof WelcomeRoute
+  '/onboarding/board': typeof OnboardingBoardRoute
+  '/onboarding/grade': typeof OnboardingGradeRoute
+  '/onboarding/profile': typeof OnboardingProfileRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/assessment': typeof AssessmentRoute
   '/diagnostic': typeof DiagnosticRoute
+  '/login': typeof LoginRoute
+  '/signup': typeof SignupRoute
   '/teaching': typeof TeachingRoute
+  '/verify-email': typeof VerifyEmailRoute
+  '/welcome': typeof WelcomeRoute
+  '/onboarding/board': typeof OnboardingBoardRoute
+  '/onboarding/grade': typeof OnboardingGradeRoute
+  '/onboarding/profile': typeof OnboardingProfileRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/assessment': typeof AssessmentRoute
   '/diagnostic': typeof DiagnosticRoute
+  '/login': typeof LoginRoute
+  '/signup': typeof SignupRoute
   '/teaching': typeof TeachingRoute
+  '/verify-email': typeof VerifyEmailRoute
+  '/welcome': typeof WelcomeRoute
+  '/onboarding/board': typeof OnboardingBoardRoute
+  '/onboarding/grade': typeof OnboardingGradeRoute
+  '/onboarding/profile': typeof OnboardingProfileRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/assessment' | '/diagnostic' | '/teaching'
+  fullPaths:
+    | '/'
+    | '/assessment'
+    | '/diagnostic'
+    | '/login'
+    | '/signup'
+    | '/teaching'
+    | '/verify-email'
+    | '/welcome'
+    | '/onboarding/board'
+    | '/onboarding/grade'
+    | '/onboarding/profile'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/assessment' | '/diagnostic' | '/teaching'
-  id: '__root__' | '/' | '/assessment' | '/diagnostic' | '/teaching'
+  to:
+    | '/'
+    | '/assessment'
+    | '/diagnostic'
+    | '/login'
+    | '/signup'
+    | '/teaching'
+    | '/verify-email'
+    | '/welcome'
+    | '/onboarding/board'
+    | '/onboarding/grade'
+    | '/onboarding/profile'
+  id:
+    | '__root__'
+    | '/'
+    | '/assessment'
+    | '/diagnostic'
+    | '/login'
+    | '/signup'
+    | '/teaching'
+    | '/verify-email'
+    | '/welcome'
+    | '/onboarding/board'
+    | '/onboarding/grade'
+    | '/onboarding/profile'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AssessmentRoute: typeof AssessmentRoute
   DiagnosticRoute: typeof DiagnosticRoute
+  LoginRoute: typeof LoginRoute
+  SignupRoute: typeof SignupRoute
   TeachingRoute: typeof TeachingRoute
+  VerifyEmailRoute: typeof VerifyEmailRoute
+  WelcomeRoute: typeof WelcomeRoute
+  OnboardingBoardRoute: typeof OnboardingBoardRoute
+  OnboardingGradeRoute: typeof OnboardingGradeRoute
+  OnboardingProfileRoute: typeof OnboardingProfileRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verify-email': {
+      id: '/verify-email'
+      path: '/verify-email'
+      fullPath: '/verify-email'
+      preLoaderRoute: typeof VerifyEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/teaching': {
       id: '/teaching'
       path: '/teaching'
       fullPath: '/teaching'
       preLoaderRoute: typeof TeachingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/diagnostic': {
@@ -99,6 +231,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/onboarding/profile': {
+      id: '/onboarding/profile'
+      path: '/onboarding/profile'
+      fullPath: '/onboarding/profile'
+      preLoaderRoute: typeof OnboardingProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding/grade': {
+      id: '/onboarding/grade'
+      path: '/onboarding/grade'
+      fullPath: '/onboarding/grade'
+      preLoaderRoute: typeof OnboardingGradeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding/board': {
+      id: '/onboarding/board'
+      path: '/onboarding/board'
+      fullPath: '/onboarding/board'
+      preLoaderRoute: typeof OnboardingBoardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -106,7 +259,14 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AssessmentRoute: AssessmentRoute,
   DiagnosticRoute: DiagnosticRoute,
+  LoginRoute: LoginRoute,
+  SignupRoute: SignupRoute,
   TeachingRoute: TeachingRoute,
+  VerifyEmailRoute: VerifyEmailRoute,
+  WelcomeRoute: WelcomeRoute,
+  OnboardingBoardRoute: OnboardingBoardRoute,
+  OnboardingGradeRoute: OnboardingGradeRoute,
+  OnboardingProfileRoute: OnboardingProfileRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
