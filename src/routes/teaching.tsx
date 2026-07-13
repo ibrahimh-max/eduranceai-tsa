@@ -1,21 +1,29 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppLayout } from "@/components/AppLayout";
-import { useState } from "react";
-import { MotionSim } from "@/components/teaching/MotionSim";
-import { PlantSim } from "@/components/teaching/PlantSim";
+import { useMemo, useState } from "react";
 import { DoubtBox } from "@/components/teaching/DoubtBox";
 import { VoiceTutor } from "@/components/teaching/VoiceTutor";
 import {
+  getLesson,
+  SimulationStage,
+  TeacherVideoPlaceholder,
+} from "@/modules/teaching";
+import {
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  Clock,
+  Coins,
+  Flame,
+  GraduationCap,
+  Leaf,
   Lightbulb,
   StickyNote,
-  BookOpen,
+  Target,
   Trophy,
-  Flame,
-  Coins,
-  ArrowRight,
-  Clock,
-  Leaf,
 } from "lucide-react";
+
+type TopicId = "time" | "plants";
 
 export const Route = createFileRoute("/teaching")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -26,7 +34,8 @@ export const Route = createFileRoute("/teaching")({
       { title: "Teaching — Edurance" },
       {
         name: "description",
-        content: "Interactive lesson with live simulation and AI doubt box.",
+        content:
+          "Interactive lesson with drag, drop, match, sort, ordering and live simulations.",
       },
     ],
   }),
@@ -43,51 +52,20 @@ function topicForConcept(conceptId?: string): TopicId | null {
   ) {
     return "plants";
   }
-  // Default all motion/time/force concepts to the time-and-motion simulation.
   return "time";
 }
-
-type TopicId = "time" | "plants";
-
-const meta: Record<TopicId, {
-  title: string;
-  insight: string;
-  summary: string[];
-  gradient: string;
-}> = {
-  time: {
-    title: "Measurement of Time and Motion",
-    insight:
-      "Speed tells you how fast something moves. It equals the distance travelled divided by the time taken.",
-    summary: [
-      "Motion = a change in position over time.",
-      "Time is measured in seconds, minutes, hours.",
-      "Speed = Distance ÷ Time.",
-      "Common tools: stopwatch, clock, speedometer.",
-    ],
-    gradient: "gradient-time",
-  },
-  plants: {
-    title: "Life Processes in Plants",
-    insight:
-      "Plants make their own food through photosynthesis using sunlight, water and carbon dioxide.",
-    summary: [
-      "Roots absorb water and minerals.",
-      "Leaves make food via photosynthesis.",
-      "Stem transports water and food.",
-      "Plants breathe out oxygen — we need it too!",
-    ],
-    gradient: "gradient-plant",
-  },
-};
 
 function TeachingPage() {
   const search = Route.useSearch();
   const initial = topicForConcept(search.lecture);
   const [topic, setTopic] = useState<TopicId | null>(initial);
   const [notes, setNotes] = useState("");
+  const [activityIdx, setActivityIdx] = useState(0);
+  const [completed, setCompleted] = useState<Set<number>>(new Set());
 
-  if (!topic) {
+  const lesson = useMemo(() => (topic ? getLesson(topic) : null), [topic]);
+
+  if (!topic || !lesson) {
     return (
       <AppLayout>
         <div className="flex flex-col gap-6 animate-fade-in">
@@ -99,31 +77,70 @@ function TeachingPage() {
               Pick a lesson to explore
             </h1>
             <p className="mt-2 text-muted-foreground">
-              Learn by playing with live simulations. Ask Edu anything along the way.
+              Every lesson mixes video, live simulations and interactive challenges.
             </p>
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <PickCard onClick={() => setTopic("time")} title="Measurement of Time and Motion" gradient="gradient-time" icon={<Clock className="h-6 w-6" />} />
-            <PickCard onClick={() => setTopic("plants")} title="Life Processes in Plants" gradient="gradient-plant" icon={<Leaf className="h-6 w-6" />} />
+            <PickCard
+              onClick={() => setTopic("time")}
+              title="Measurement of Time and Motion"
+              gradient="gradient-time"
+              icon={<Clock className="h-6 w-6" />}
+            />
+            <PickCard
+              onClick={() => setTopic("plants")}
+              title="Life Processes in Plants"
+              gradient="gradient-plant"
+              icon={<Leaf className="h-6 w-6" />}
+            />
           </div>
         </div>
       </AppLayout>
     );
   }
 
-  const t = meta[topic];
+  const total = lesson.activities.length;
+  const activity = lesson.activities[activityIdx];
+  const progressPct = Math.round((completed.size / total) * 100);
+
+  const goPrev = () => setActivityIdx((i) => Math.max(0, i - 1));
+  const goNext = () => setActivityIdx((i) => Math.min(total - 1, i + 1));
+  const markComplete = () =>
+    setCompleted((c) => {
+      const n = new Set(c);
+      n.add(activityIdx);
+      return n;
+    });
+
+  const resetLesson = () => {
+    setTopic(null);
+    setActivityIdx(0);
+    setCompleted(new Set());
+    setNotes("");
+  };
 
   return (
     <AppLayout>
       <div className="flex flex-col gap-6 animate-fade-in">
-        {/* Top */}
-        <div className="glass rounded-3xl p-5 sm:p-6">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:flex-wrap sm:justify-between">
+        {/* ============ HEADER ============ */}
+        <section className="glass floating relative overflow-hidden rounded-[32px] p-5 sm:p-6">
+          <div
+            className="pointer-events-none absolute -right-24 -top-24 h-60 w-60 rounded-full opacity-30 blur-3xl"
+            style={{ background: "var(--gradient-hero)" }}
+          />
+          <div className="relative grid gap-4 sm:flex sm:flex-wrap sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-primary">
-                Lesson
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-primary shadow-sm">
+                <GraduationCap className="h-3 w-3" />
+                {lesson.subject}
+              </div>
+              <h1 className="mt-2 font-display text-2xl font-extrabold leading-tight sm:text-3xl">
+                {lesson.conceptName}
+              </h1>
+              <p className="mt-1 flex items-start gap-2 text-sm text-foreground/80">
+                <Target className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                {lesson.learningObjective}
               </p>
-              <h1 className="truncate text-2xl font-bold sm:text-3xl">{t.title}</h1>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <MiniStat icon={Trophy} value="+50" label="XP" color="var(--xp)" />
@@ -131,13 +148,46 @@ function TeachingPage() {
               <MiniStat icon={Flame} value="7" label="Streak" color="var(--streak)" />
             </div>
           </div>
-        </div>
 
-        {/* Simulation + Doubt Box */}
+          {/* Lesson progress */}
+          <div className="relative mt-5">
+            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              <span>Lesson Progress</span>
+              <span className="tabular-nums text-primary">
+                {completed.size} / {total} activities
+              </span>
+            </div>
+            <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-white/60">
+              <div
+                className="h-full rounded-full transition-all duration-500"
+                style={{
+                  width: `${progressPct}%`,
+                  background: "var(--gradient-button)",
+                }}
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* ============ TEACHER VIDEO ============ */}
+        <TeacherVideoPlaceholder
+          gradientClass={lesson.heroGradient}
+          label={lesson.heroPlaceholderLabel}
+        />
+
+        {/* ============ SIMULATION + SIDEBAR ============ */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <section className="flex flex-col gap-5">
-            {topic === "time" ? <MotionSim /> : <PlantSim />}
+            <SimulationStage
+              activity={activity}
+              index={activityIdx}
+              total={total}
+              onPrev={goPrev}
+              onNext={goNext}
+              onComplete={markComplete}
+            />
 
+            {/* Key Insight */}
             <div className="glass rounded-3xl p-5 sm:p-6">
               <div className="flex items-start gap-3">
                 <div
@@ -148,7 +198,9 @@ function TeachingPage() {
                 </div>
                 <div className="min-w-0">
                   <h3 className="text-lg font-bold">Key Insight</h3>
-                  <p className="mt-1 text-sm text-foreground/80">{t.insight}</p>
+                  <p className="mt-1 text-sm text-foreground/80">
+                    {lesson.keyTakeaways[0]}
+                  </p>
                 </div>
               </div>
             </div>
@@ -160,7 +212,7 @@ function TeachingPage() {
           </aside>
         </div>
 
-        {/* Notes + Summary */}
+        {/* ============ NOTES + TAKEAWAYS ============ */}
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <div className="glass rounded-3xl p-5 sm:p-6">
             <div className="flex items-center gap-3">
@@ -188,12 +240,15 @@ function TeachingPage() {
               >
                 <BookOpen className="h-5 w-5" />
               </div>
-              <h3 className="text-lg font-bold">Concept Summary</h3>
+              <h3 className="text-lg font-bold">Key Takeaways</h3>
             </div>
             <ul className="mt-3 flex flex-col gap-2">
-              {t.summary.map((s) => (
-                <li key={s} className="flex items-start gap-2 rounded-2xl bg-white/70 px-3 py-2 text-sm">
-                  <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+              {lesson.keyTakeaways.map((s) => (
+                <li
+                  key={s}
+                  className="flex items-start gap-2 rounded-2xl bg-white/70 px-3 py-2 text-sm"
+                >
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
                   {s}
                 </li>
               ))}
@@ -201,9 +256,10 @@ function TeachingPage() {
           </div>
         </div>
 
+        {/* ============ BOTTOM ACTIONS ============ */}
         <div className="flex flex-col justify-between gap-3 sm:flex-row">
           <button
-            onClick={() => setTopic(null)}
+            onClick={resetLesson}
             className="rounded-2xl bg-white/70 px-5 py-3 text-center text-sm font-bold text-foreground shadow"
           >
             ← Change topic
