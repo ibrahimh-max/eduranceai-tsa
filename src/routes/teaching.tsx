@@ -18,6 +18,9 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/teaching")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    lecture: typeof search.lecture === "string" ? search.lecture : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Teaching — Edurance" },
@@ -29,6 +32,20 @@ export const Route = createFileRoute("/teaching")({
   }),
   component: TeachingPage,
 });
+
+// Map a placeholder conceptId → available teaching topic.
+function topicForConcept(conceptId?: string): TopicId | null {
+  if (!conceptId) return null;
+  if (
+    conceptId.includes("photosynth") ||
+    conceptId.includes("plant") ||
+    conceptId.includes("transpiration")
+  ) {
+    return "plants";
+  }
+  // Default all motion/time/force concepts to the time-and-motion simulation.
+  return "time";
+}
 
 type TopicId = "time" | "plants";
 
@@ -65,7 +82,9 @@ const meta: Record<TopicId, {
 };
 
 function TeachingPage() {
-  const [topic, setTopic] = useState<TopicId | null>(null);
+  const search = Route.useSearch();
+  const initial = topicForConcept(search.lecture);
+  const [topic, setTopic] = useState<TopicId | null>(initial);
   const [notes, setNotes] = useState("");
 
   if (!topic) {
