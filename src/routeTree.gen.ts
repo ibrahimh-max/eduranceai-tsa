@@ -9,11 +9,17 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as TeachingRouteImport } from './routes/teaching'
 import { Route as DiagnosticRouteImport } from './routes/diagnostic'
 import { Route as AssessmentRouteImport } from './routes/assessment'
 import { Route as IndexRouteImport } from './routes/index'
 
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TeachingRoute = TeachingRouteImport.update({
   id: '/teaching',
   path: '/teaching',
@@ -40,12 +46,14 @@ export interface FileRoutesByFullPath {
   '/assessment': typeof AssessmentRoute
   '/diagnostic': typeof DiagnosticRoute
   '/teaching': typeof TeachingRoute
+  '/welcome': typeof WelcomeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/assessment': typeof AssessmentRoute
   '/diagnostic': typeof DiagnosticRoute
   '/teaching': typeof TeachingRoute
+  '/welcome': typeof WelcomeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +61,20 @@ export interface FileRoutesById {
   '/assessment': typeof AssessmentRoute
   '/diagnostic': typeof DiagnosticRoute
   '/teaching': typeof TeachingRoute
+  '/welcome': typeof WelcomeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/assessment' | '/diagnostic' | '/teaching'
+  fullPaths: '/' | '/assessment' | '/diagnostic' | '/teaching' | '/welcome'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/assessment' | '/diagnostic' | '/teaching'
-  id: '__root__' | '/' | '/assessment' | '/diagnostic' | '/teaching'
+  to: '/' | '/assessment' | '/diagnostic' | '/teaching' | '/welcome'
+  id:
+    | '__root__'
+    | '/'
+    | '/assessment'
+    | '/diagnostic'
+    | '/teaching'
+    | '/welcome'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,10 +82,18 @@ export interface RootRouteChildren {
   AssessmentRoute: typeof AssessmentRoute
   DiagnosticRoute: typeof DiagnosticRoute
   TeachingRoute: typeof TeachingRoute
+  WelcomeRoute: typeof WelcomeRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/teaching': {
       id: '/teaching'
       path: '/teaching'
@@ -107,6 +130,7 @@ const rootRouteChildren: RootRouteChildren = {
   AssessmentRoute: AssessmentRoute,
   DiagnosticRoute: DiagnosticRoute,
   TeachingRoute: TeachingRoute,
+  WelcomeRoute: WelcomeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
