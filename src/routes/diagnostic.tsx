@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import {
@@ -377,6 +377,11 @@ function finalizeAndExit(state: DiagnosticState, onFinish: () => void) {
 
 // ---------------- Complete ----------------
 function CompleteScreen({ onRestart }: { onRestart: () => void }) {
+  const navigate = useNavigate();
+  useEffect(() => {
+    const t = window.setTimeout(() => navigate({ to: "/report" }), 1200);
+    return () => window.clearTimeout(t);
+  }, [navigate]);
   return (
     <div className="animate-fade-in grid min-h-[60vh] place-items-center">
       <div className="glass floating flex max-w-lg flex-col items-center gap-4 rounded-[32px] p-8 text-center sm:p-10">
@@ -390,8 +395,7 @@ function CompleteScreen({ onRestart }: { onRestart: () => void }) {
           Diagnostic Completed
         </h1>
         <p className="max-w-md text-base text-muted-foreground">
-          Amazing work. We&apos;re turning your answers into a personalised
-          learning report.
+          Amazing work. Generating your Learning MRI…
         </p>
         <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/70 px-4 py-2 text-sm font-semibold text-primary shadow-sm">
           <Loader2 className="h-4 w-4 animate-spin" />
