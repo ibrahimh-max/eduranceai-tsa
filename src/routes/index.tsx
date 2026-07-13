@@ -1,7 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { LessonCard } from "@/components/LessonCard";
 import { Trophy, Flame, Coins, Sparkles, ChevronRight } from "lucide-react";
+import { session } from "@/modules/auth/session";
 
 export const Route = createFileRoute("/")({
   head: () => ({

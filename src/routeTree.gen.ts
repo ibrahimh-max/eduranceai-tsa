@@ -17,6 +17,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as DiagnosticRouteImport } from './routes/diagnostic'
 import { Route as AssessmentRouteImport } from './routes/assessment'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as OnboardingProfileRouteImport } from './routes/onboarding.profile'
 import { Route as OnboardingGradeRouteImport } from './routes/onboarding.grade'
 import { Route as OnboardingBoardRouteImport } from './routes/onboarding.board'
 
@@ -60,6 +61,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OnboardingProfileRoute = OnboardingProfileRouteImport.update({
+  id: '/onboarding/profile',
+  path: '/onboarding/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OnboardingGradeRoute = OnboardingGradeRouteImport.update({
   id: '/onboarding/grade',
   path: '/onboarding/grade',
@@ -82,6 +88,7 @@ export interface FileRoutesByFullPath {
   '/welcome': typeof WelcomeRoute
   '/onboarding/board': typeof OnboardingBoardRoute
   '/onboarding/grade': typeof OnboardingGradeRoute
+  '/onboarding/profile': typeof OnboardingProfileRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -94,6 +101,7 @@ export interface FileRoutesByTo {
   '/welcome': typeof WelcomeRoute
   '/onboarding/board': typeof OnboardingBoardRoute
   '/onboarding/grade': typeof OnboardingGradeRoute
+  '/onboarding/profile': typeof OnboardingProfileRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -107,6 +115,7 @@ export interface FileRoutesById {
   '/welcome': typeof WelcomeRoute
   '/onboarding/board': typeof OnboardingBoardRoute
   '/onboarding/grade': typeof OnboardingGradeRoute
+  '/onboarding/profile': typeof OnboardingProfileRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -121,6 +130,7 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/onboarding/board'
     | '/onboarding/grade'
+    | '/onboarding/profile'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -133,6 +143,7 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/onboarding/board'
     | '/onboarding/grade'
+    | '/onboarding/profile'
   id:
     | '__root__'
     | '/'
@@ -145,6 +156,7 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/onboarding/board'
     | '/onboarding/grade'
+    | '/onboarding/profile'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -158,6 +170,7 @@ export interface RootRouteChildren {
   WelcomeRoute: typeof WelcomeRoute
   OnboardingBoardRoute: typeof OnboardingBoardRoute
   OnboardingGradeRoute: typeof OnboardingGradeRoute
+  OnboardingProfileRoute: typeof OnboardingProfileRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -218,6 +231,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/onboarding/profile': {
+      id: '/onboarding/profile'
+      path: '/onboarding/profile'
+      fullPath: '/onboarding/profile'
+      preLoaderRoute: typeof OnboardingProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/onboarding/grade': {
       id: '/onboarding/grade'
       path: '/onboarding/grade'
@@ -246,6 +266,7 @@ const rootRouteChildren: RootRouteChildren = {
   WelcomeRoute: WelcomeRoute,
   OnboardingBoardRoute: OnboardingBoardRoute,
   OnboardingGradeRoute: OnboardingGradeRoute,
+  OnboardingProfileRoute: OnboardingProfileRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
