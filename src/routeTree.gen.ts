@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as TeachingRouteImport } from './routes/teaching'
+import { Route as SignupRouteImport } from './routes/signup'
 import { Route as DiagnosticRouteImport } from './routes/diagnostic'
 import { Route as AssessmentRouteImport } from './routes/assessment'
 import { Route as IndexRouteImport } from './routes/index'
@@ -23,6 +24,11 @@ const WelcomeRoute = WelcomeRouteImport.update({
 const TeachingRoute = TeachingRouteImport.update({
   id: '/teaching',
   path: '/teaching',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DiagnosticRoute = DiagnosticRouteImport.update({
@@ -45,6 +51,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/assessment': typeof AssessmentRoute
   '/diagnostic': typeof DiagnosticRoute
+  '/signup': typeof SignupRoute
   '/teaching': typeof TeachingRoute
   '/welcome': typeof WelcomeRoute
 }
@@ -52,6 +59,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/assessment': typeof AssessmentRoute
   '/diagnostic': typeof DiagnosticRoute
+  '/signup': typeof SignupRoute
   '/teaching': typeof TeachingRoute
   '/welcome': typeof WelcomeRoute
 }
@@ -60,19 +68,27 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/assessment': typeof AssessmentRoute
   '/diagnostic': typeof DiagnosticRoute
+  '/signup': typeof SignupRoute
   '/teaching': typeof TeachingRoute
   '/welcome': typeof WelcomeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/assessment' | '/diagnostic' | '/teaching' | '/welcome'
+  fullPaths:
+    | '/'
+    | '/assessment'
+    | '/diagnostic'
+    | '/signup'
+    | '/teaching'
+    | '/welcome'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/assessment' | '/diagnostic' | '/teaching' | '/welcome'
+  to: '/' | '/assessment' | '/diagnostic' | '/signup' | '/teaching' | '/welcome'
   id:
     | '__root__'
     | '/'
     | '/assessment'
     | '/diagnostic'
+    | '/signup'
     | '/teaching'
     | '/welcome'
   fileRoutesById: FileRoutesById
@@ -81,6 +97,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AssessmentRoute: typeof AssessmentRoute
   DiagnosticRoute: typeof DiagnosticRoute
+  SignupRoute: typeof SignupRoute
   TeachingRoute: typeof TeachingRoute
   WelcomeRoute: typeof WelcomeRoute
 }
@@ -99,6 +116,13 @@ declare module '@tanstack/react-router' {
       path: '/teaching'
       fullPath: '/teaching'
       preLoaderRoute: typeof TeachingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/diagnostic': {
@@ -129,6 +153,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AssessmentRoute: AssessmentRoute,
   DiagnosticRoute: DiagnosticRoute,
+  SignupRoute: SignupRoute,
   TeachingRoute: TeachingRoute,
   WelcomeRoute: WelcomeRoute,
 }
