@@ -177,10 +177,36 @@ function AssessmentPage() {
             setResult(null);
             setPhase("reflection");
           }}
+          onViewComparison={() => setPhase("comparison")}
         />
       </AppLayout>
     );
   }
+
+  if (phase === "comparison" && result) {
+    const list = questions.map<AssessmentAnswer>(
+      (q) => answers[q.id] ?? { questionId: q.id, response: null, timeSpentSec: 0 },
+    );
+    const stored = diagnosticStorage.load();
+    const improvement = buildImprovementReport({
+      diagnosticAnswers: stored?.answers ?? [],
+      assessmentQuestions: questions,
+      assessmentAnswers: list,
+      assessment: result,
+      // Placeholder: assume ~4 min of teaching time per completed lesson.
+      teachingTimeSec: 4 * 60,
+    });
+    return (
+      <AppLayout>
+        <ComparisonReport
+          conceptName={conceptName}
+          report={improvement}
+          onBack={() => setPhase("summary")}
+        />
+      </AppLayout>
+    );
+  }
+
 
   const q = questions[idx];
   const qConcept = getConcept(q.conceptId);
