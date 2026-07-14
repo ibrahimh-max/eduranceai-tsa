@@ -123,7 +123,7 @@ export function AdminLayout({
           </nav>
         </aside>
 
-        <main className="min-w-0 flex-1 animate-fade-up">
+        <main id="main-content" className="min-w-0 flex-1 animate-fade-up">
           {/* Mobile nav pills */}
           <div className="mb-4 flex gap-2 overflow-x-auto pb-1 lg:hidden">
             {adminNav.map(({ to, label, icon: Icon, end }) => {

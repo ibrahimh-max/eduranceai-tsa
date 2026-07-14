@@ -158,13 +158,16 @@
   html {
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    color-scheme: light;
   }
+  html.dark { color-scheme: dark; }
   body {
     background: var(--gradient-bg);
     background-attachment: fixed;
     color: var(--color-foreground);
     font-family: var(--font-sans);
     font-feature-settings: "ss01", "cv11";
+    min-height: 100dvh;
   }
   h1, h2, h3, h4 {
     font-family: var(--font-display);
@@ -172,6 +175,35 @@
     font-weight: 700;
   }
   h1 { letter-spacing: -0.03em; }
+
+  /* Accessible focus ring for all interactive elements */
+  :where(a, button, [role="button"], input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  /* Skip-to-content link */
+  .skip-link {
+    position: fixed;
+    top: -100px;
+    left: 12px;
+    z-index: 100;
+    padding: 10px 16px;
+    border-radius: 12px;
+    background: var(--gradient-button);
+    color: var(--primary-foreground);
+    font-weight: 700;
+    font-size: 14px;
+    box-shadow: var(--shadow-float);
+    transition: top 0.2s ease;
+  }
+  .skip-link:focus,
+  .skip-link:focus-visible {
+    top: 12px;
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
 
   /* Prettier range slider */
   input[type="range"] {
@@ -212,7 +244,18 @@
     background-clip: padding-box;
   }
   ::-webkit-scrollbar-thumb:hover { background: color-mix(in oklab, var(--forest) 60%, transparent); background-clip: padding-box; }
+
+  /* Respect reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
+
 
 /* Glassmorphism */
 @utility glass {

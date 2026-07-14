@@ -205,7 +205,11 @@ export function AppLayout({ children }: { children: ReactNode }) {
         )}
 
         {/* Main */}
-        <main key={pathname} className="min-w-0 flex-1 animate-fade-up">
+        <main
+          id="main-content"
+          key={pathname}
+          className="min-w-0 flex-1 animate-fade-up"
+        >
           {children}
         </main>
       </div>
