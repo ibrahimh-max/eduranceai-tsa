@@ -149,6 +149,16 @@ function ParentDashboard() {
               </div>
             </div>
 
+            <Link
+              to="/parent/weekly-report"
+              className="inline-flex items-center gap-2 self-start rounded-full px-4 py-2 text-sm font-bold text-white shadow-lg transition-transform hover:-translate-y-0.5"
+              style={{ background: "var(--gradient-button)" }}
+            >
+              <BarChart3 className="h-4 w-4" /> View Weekly Report
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+
+
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <MiniStat icon={TrendingUp} label="Progress" value={`${overview.overallProgress}%`} tint="var(--gradient-hero)" />
               <MiniStat icon={Flame} label="Streak" value={`${overview.streakDays} days`} tint="var(--streak)" />

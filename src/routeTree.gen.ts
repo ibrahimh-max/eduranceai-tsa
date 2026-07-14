@@ -21,6 +21,7 @@ import { Route as DiagnosticRouteImport } from './routes/diagnostic'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as AssessmentRouteImport } from './routes/assessment'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ParentWeeklyReportRouteImport } from './routes/parent.weekly-report'
 import { Route as OnboardingProfileRouteImport } from './routes/onboarding.profile'
 import { Route as OnboardingGradeRouteImport } from './routes/onboarding.grade'
 import { Route as OnboardingBoardRouteImport } from './routes/onboarding.board'
@@ -85,6 +86,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ParentWeeklyReportRoute = ParentWeeklyReportRouteImport.update({
+  id: '/weekly-report',
+  path: '/weekly-report',
+  getParentRoute: () => ParentRoute,
+} as any)
 const OnboardingProfileRoute = OnboardingProfileRouteImport.update({
   id: '/onboarding/profile',
   path: '/onboarding/profile',
@@ -107,7 +113,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRoute
   '/diagnostic': typeof DiagnosticRoute
   '/login': typeof LoginRoute
-  '/parent': typeof ParentRoute
+  '/parent': typeof ParentRouteWithChildren
   '/queue': typeof QueueRoute
   '/report': typeof ReportRoute
   '/signup': typeof SignupRoute
@@ -117,6 +123,7 @@ export interface FileRoutesByFullPath {
   '/onboarding/board': typeof OnboardingBoardRoute
   '/onboarding/grade': typeof OnboardingGradeRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
+  '/parent/weekly-report': typeof ParentWeeklyReportRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -124,7 +131,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardRoute
   '/diagnostic': typeof DiagnosticRoute
   '/login': typeof LoginRoute
-  '/parent': typeof ParentRoute
+  '/parent': typeof ParentRouteWithChildren
   '/queue': typeof QueueRoute
   '/report': typeof ReportRoute
   '/signup': typeof SignupRoute
@@ -134,6 +141,7 @@ export interface FileRoutesByTo {
   '/onboarding/board': typeof OnboardingBoardRoute
   '/onboarding/grade': typeof OnboardingGradeRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
+  '/parent/weekly-report': typeof ParentWeeklyReportRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -142,7 +150,7 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRoute
   '/diagnostic': typeof DiagnosticRoute
   '/login': typeof LoginRoute
-  '/parent': typeof ParentRoute
+  '/parent': typeof ParentRouteWithChildren
   '/queue': typeof QueueRoute
   '/report': typeof ReportRoute
   '/signup': typeof SignupRoute
@@ -152,6 +160,7 @@ export interface FileRoutesById {
   '/onboarding/board': typeof OnboardingBoardRoute
   '/onboarding/grade': typeof OnboardingGradeRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
+  '/parent/weekly-report': typeof ParentWeeklyReportRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -171,6 +180,7 @@ export interface FileRouteTypes {
     | '/onboarding/board'
     | '/onboarding/grade'
     | '/onboarding/profile'
+    | '/parent/weekly-report'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -188,6 +198,7 @@ export interface FileRouteTypes {
     | '/onboarding/board'
     | '/onboarding/grade'
     | '/onboarding/profile'
+    | '/parent/weekly-report'
   id:
     | '__root__'
     | '/'
@@ -205,6 +216,7 @@ export interface FileRouteTypes {
     | '/onboarding/board'
     | '/onboarding/grade'
     | '/onboarding/profile'
+    | '/parent/weekly-report'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -213,7 +225,7 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRoute
   DiagnosticRoute: typeof DiagnosticRoute
   LoginRoute: typeof LoginRoute
-  ParentRoute: typeof ParentRoute
+  ParentRoute: typeof ParentRouteWithChildren
   QueueRoute: typeof QueueRoute
   ReportRoute: typeof ReportRoute
   SignupRoute: typeof SignupRoute
@@ -311,6 +323,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/parent/weekly-report': {
+      id: '/parent/weekly-report'
+      path: '/weekly-report'
+      fullPath: '/parent/weekly-report'
+      preLoaderRoute: typeof ParentWeeklyReportRouteImport
+      parentRoute: typeof ParentRoute
+    }
     '/onboarding/profile': {
       id: '/onboarding/profile'
       path: '/onboarding/profile'
@@ -335,13 +354,24 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface ParentRouteChildren {
+  ParentWeeklyReportRoute: typeof ParentWeeklyReportRoute
+}
+
+const ParentRouteChildren: ParentRouteChildren = {
+  ParentWeeklyReportRoute: ParentWeeklyReportRoute,
+}
+
+const ParentRouteWithChildren =
+  ParentRoute._addFileChildren(ParentRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AssessmentRoute: AssessmentRoute,
   DashboardRoute: DashboardRoute,
   DiagnosticRoute: DiagnosticRoute,
   LoginRoute: LoginRoute,
-  ParentRoute: ParentRoute,
+  ParentRoute: ParentRouteWithChildren,
   QueueRoute: QueueRoute,
   ReportRoute: ReportRoute,
   SignupRoute: SignupRoute,
