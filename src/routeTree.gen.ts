@@ -15,6 +15,7 @@ import { Route as TeachingRouteImport } from './routes/teaching'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as ReportRouteImport } from './routes/report'
 import { Route as QueueRouteImport } from './routes/queue'
+import { Route as ParentRouteImport } from './routes/parent'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as DiagnosticRouteImport } from './routes/diagnostic'
 import { Route as DashboardRouteImport } from './routes/dashboard'
@@ -52,6 +53,11 @@ const ReportRoute = ReportRouteImport.update({
 const QueueRoute = QueueRouteImport.update({
   id: '/queue',
   path: '/queue',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ParentRoute = ParentRouteImport.update({
+  id: '/parent',
+  path: '/parent',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -101,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRoute
   '/diagnostic': typeof DiagnosticRoute
   '/login': typeof LoginRoute
+  '/parent': typeof ParentRoute
   '/queue': typeof QueueRoute
   '/report': typeof ReportRoute
   '/signup': typeof SignupRoute
@@ -117,6 +124,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardRoute
   '/diagnostic': typeof DiagnosticRoute
   '/login': typeof LoginRoute
+  '/parent': typeof ParentRoute
   '/queue': typeof QueueRoute
   '/report': typeof ReportRoute
   '/signup': typeof SignupRoute
@@ -134,6 +142,7 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRoute
   '/diagnostic': typeof DiagnosticRoute
   '/login': typeof LoginRoute
+  '/parent': typeof ParentRoute
   '/queue': typeof QueueRoute
   '/report': typeof ReportRoute
   '/signup': typeof SignupRoute
@@ -152,6 +161,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/diagnostic'
     | '/login'
+    | '/parent'
     | '/queue'
     | '/report'
     | '/signup'
@@ -168,6 +178,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/diagnostic'
     | '/login'
+    | '/parent'
     | '/queue'
     | '/report'
     | '/signup'
@@ -184,6 +195,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/diagnostic'
     | '/login'
+    | '/parent'
     | '/queue'
     | '/report'
     | '/signup'
@@ -201,6 +213,7 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRoute
   DiagnosticRoute: typeof DiagnosticRoute
   LoginRoute: typeof LoginRoute
+  ParentRoute: typeof ParentRoute
   QueueRoute: typeof QueueRoute
   ReportRoute: typeof ReportRoute
   SignupRoute: typeof SignupRoute
@@ -254,6 +267,13 @@ declare module '@tanstack/react-router' {
       path: '/queue'
       fullPath: '/queue'
       preLoaderRoute: typeof QueueRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/parent': {
+      id: '/parent'
+      path: '/parent'
+      fullPath: '/parent'
+      preLoaderRoute: typeof ParentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -321,6 +341,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRoute,
   DiagnosticRoute: DiagnosticRoute,
   LoginRoute: LoginRoute,
+  ParentRoute: ParentRoute,
   QueueRoute: QueueRoute,
   ReportRoute: ReportRoute,
   SignupRoute: SignupRoute,
