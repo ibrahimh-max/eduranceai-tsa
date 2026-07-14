@@ -26,7 +26,7 @@ function Login() {
     e.preventDefault();
     session.login(email.trim());
     const s = session.get();
-    if (s.onboardingComplete) navigate({ to: "/" });
+    if (s.onboardingComplete) navigate({ to: "/dashboard" });
     else navigate({ to: "/onboarding/board" });
   };
 
