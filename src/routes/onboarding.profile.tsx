@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   OnboardingShell,
   PrimaryButton,
@@ -17,20 +17,23 @@ const AVATARS = ["🦊", "🐼", "🦁", "🐧", "🐨", "🦄", "🐵", "🐯"]
 
 function ProfileStep() {
   const navigate = useNavigate();
-  const existing = session.get().onboarding;
 
-  const [name, setName] = useState(existing.profile?.name ?? "");
-  const [age, setAge] = useState<string>(
-    existing.profile?.age ? String(existing.profile.age) : "",
-  );
-  const [school, setSchool] = useState(existing.profile?.school ?? "");
-  const [grade, setGrade] = useState<Grade>(
-    existing.profile?.grade ?? existing.grade ?? 7,
-  );
-  const [board, setBoard] = useState<Board>(
-    existing.profile?.board ?? existing.board ?? "CBSE",
-  );
-  const [avatar, setAvatar] = useState(existing.profile?.avatar ?? AVATARS[0]);
+  const [name, setName] = useState("");
+  const [age, setAge] = useState<string>("");
+  const [school, setSchool] = useState("");
+  const [grade, setGrade] = useState<Grade>(7);
+  const [board, setBoard] = useState<Board>("CBSE");
+  const [avatar, setAvatar] = useState(AVATARS[0]);
+
+  useEffect(() => {
+    const existing = session.get().onboarding;
+    if (existing.profile?.name) setName(existing.profile.name);
+    if (existing.profile?.age) setAge(String(existing.profile.age));
+    if (existing.profile?.school) setSchool(existing.profile.school);
+    setGrade(existing.profile?.grade ?? existing.grade ?? 7);
+    setBoard(existing.profile?.board ?? existing.board ?? "CBSE");
+    if (existing.profile?.avatar) setAvatar(existing.profile.avatar);
+  }, []);
 
   const valid = name.trim().length > 0 && age.trim().length > 0;
 
