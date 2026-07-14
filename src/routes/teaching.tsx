@@ -122,12 +122,13 @@ function TeachingPage() {
   const conceptItems = useMemo(
     () =>
       lesson.activities.map((a, i) => ({
-        id: a.id ?? `${lesson.id}-${i}`,
+        id: `${lesson.id}-${i}`,
         name: a.title,
         done: progress.completedIndexes.includes(i),
       })),
     [lesson, progress.completedIndexes],
   );
+
 
   const goPrev = () => setActivityIdx((i) => Math.max(0, i - 1));
   const goNext = () => setActivityIdx((i) => Math.min(total - 1, i + 1));
