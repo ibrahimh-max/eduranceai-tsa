@@ -7,4 +7,6 @@ export { TeacherVideoPlaceholder } from "./components/TeacherVideoPlaceholder";
 export { AITeacher } from "./components/AITeacher";
 export { getNarration } from "./ai/narration";
 export type { NarrationSegment, NarrationTopic } from "./ai/narration";
+export * from "./progress";
+
 
