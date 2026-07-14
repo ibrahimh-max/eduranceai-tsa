@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BookOpen } from "lucide-react";
 import {
   OnboardingShell,
@@ -22,9 +22,10 @@ const BOARDS: { id: Board; name: string; blurb: string }[] = [
 
 function BoardStep() {
   const navigate = useNavigate();
-  const [selected, setSelected] = useState<Board | undefined>(
-    session.get().onboarding.board,
-  );
+  const [selected, setSelected] = useState<Board | undefined>(undefined);
+  useEffect(() => {
+    setSelected(session.get().onboarding.board);
+  }, []);
 
   const next = () => {
     if (!selected) return;

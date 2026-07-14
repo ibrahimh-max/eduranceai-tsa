@@ -1,7 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import {
-  Home,
+  LayoutDashboard,
   Stethoscope,
   GraduationCap,
   ClipboardCheck,
@@ -14,7 +14,7 @@ import {
 import { useState } from "react";
 
 const navItems = [
-  { to: "/", label: "Home", icon: Home },
+  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/diagnostic", label: "Diagnostic", icon: Stethoscope },
   { to: "/teaching", label: "Teaching", icon: GraduationCap },
   { to: "/assessment", label: "Assessment", icon: ClipboardCheck },
@@ -71,7 +71,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isActive = (to: string) =>
-    to === "/" ? pathname === "/" : pathname.startsWith(to);
+    to === "/dashboard"
+      ? pathname === "/dashboard" || pathname === "/"
+      : pathname.startsWith(to);
 
   return (
     <div className="min-h-screen">
@@ -86,7 +88,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <Menu className="h-5 w-5" />
           </button>
 
-          <Link to="/" className="flex min-w-0 items-center gap-2.5">
+          <Link to="/dashboard" className="flex min-w-0 items-center gap-2.5">
             <EduLogo />
             <div className="flex min-w-0 flex-col leading-tight">
               <span className="truncate font-display text-lg font-extrabold tracking-tight text-foreground sm:text-xl">

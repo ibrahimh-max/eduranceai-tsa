@@ -143,10 +143,10 @@ export function DiagnosticReport({
 
       <div className="flex flex-col justify-end gap-3 sm:flex-row">
         <Link
-          to="/"
+          to="/dashboard"
           className="rounded-2xl bg-white/70 px-6 py-3 text-center text-sm font-bold text-foreground shadow-md"
         >
-          Back to Home
+          Back to Dashboard
         </Link>
         <Link
           to="/teaching"
