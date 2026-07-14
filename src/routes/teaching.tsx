@@ -1,28 +1,32 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppLayout } from "@/components/AppLayout";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DoubtBox } from "@/components/teaching/DoubtBox";
 import {
+  ActivityCounter,
   AITeacher,
+  ConceptProgress,
   getLesson,
+  LearningStreakCard,
+  LessonProgressBar,
+  LessonTimer,
   SimulationStage,
   TeacherVideoPlaceholder,
+  useLessonProgress,
+  XPCounter,
 } from "@/modules/teaching";
 
 import {
   ArrowRight,
   BookOpen,
-  CheckCircle2,
   Clock,
-  Coins,
-  Flame,
   GraduationCap,
   Leaf,
   Lightbulb,
   StickyNote,
   Target,
-  Trophy,
 } from "lucide-react";
+
 
 type TopicId = "time" | "plants";
 
