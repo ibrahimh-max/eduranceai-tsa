@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
-import { Send, Bot, User } from "lucide-react";
+import { Send, Bot, User, Mic, Square } from "lucide-react";
+
 
 interface Msg {
   from: "user" | "bot";
