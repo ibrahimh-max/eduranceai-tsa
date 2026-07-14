@@ -6,28 +6,37 @@ import type { Question } from "@/modules/content/types";
 import {
   pickAssessmentQuestions,
   gradeAssessment,
+  buildImprovementReport,
   type AssessmentAnswer,
   type AssessmentResult,
+  type ImprovementReport,
+  type ConceptComparison,
+  type BloomComparison,
 } from "@/modules/assessment";
+import { diagnosticStorage } from "@/modules/diagnostic";
 import {
   ArrowDown,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  BarChart3,
   BookOpen,
   Brain,
   CheckCircle2,
   Clock,
   Coins,
   Compass,
+  LineChart,
   Mic,
   PartyPopper,
   RotateCcw,
   Sparkles,
   Target,
+  TrendingUp,
   Trophy,
   XCircle,
 } from "lucide-react";
+
 
 export const Route = createFileRoute("/assessment")({
   validateSearch: (search: Record<string, unknown>) => ({
