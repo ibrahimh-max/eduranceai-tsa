@@ -55,7 +55,7 @@ export const Route = createFileRoute("/assessment")({
   component: AssessmentPage,
 });
 
-type Phase = "reflection" | "quiz" | "summary";
+type Phase = "reflection" | "quiz" | "summary" | "comparison";
 
 function formatSec(sec: number) {
   const m = Math.floor(sec / 60);
