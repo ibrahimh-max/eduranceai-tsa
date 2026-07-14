@@ -20,11 +20,25 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as DiagnosticRouteImport } from './routes/diagnostic'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as AssessmentRouteImport } from './routes/assessment'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as ParentWeeklyReportRouteImport } from './routes/parent.weekly-report'
 import { Route as OnboardingProfileRouteImport } from './routes/onboarding.profile'
 import { Route as OnboardingGradeRouteImport } from './routes/onboarding.grade'
 import { Route as OnboardingBoardRouteImport } from './routes/onboarding.board'
+import { Route as AdminWaitlistRouteImport } from './routes/admin.waitlist'
+import { Route as AdminTagsRouteImport } from './routes/admin.tags'
+import { Route as AdminSubjectsRouteImport } from './routes/admin.subjects'
+import { Route as AdminStudentsRouteImport } from './routes/admin.students'
+import { Route as AdminReportsRouteImport } from './routes/admin.reports'
+import { Route as AdminQuestionsRouteImport } from './routes/admin.questions'
+import { Route as AdminLecturesRouteImport } from './routes/admin.lectures'
+import { Route as AdminGradesRouteImport } from './routes/admin.grades'
+import { Route as AdminConceptsRouteImport } from './routes/admin.concepts'
+import { Route as AdminChaptersRouteImport } from './routes/admin.chapters'
+import { Route as AdminBoardsRouteImport } from './routes/admin.boards'
+import { Route as AdminBloomRouteImport } from './routes/admin.bloom'
 
 const WelcomeRoute = WelcomeRouteImport.update({
   id: '/welcome',
@@ -81,10 +95,20 @@ const AssessmentRoute = AssessmentRouteImport.update({
   path: '/assessment',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
 } as any)
 const ParentWeeklyReportRoute = ParentWeeklyReportRouteImport.update({
   id: '/weekly-report',
@@ -106,9 +130,70 @@ const OnboardingBoardRoute = OnboardingBoardRouteImport.update({
   path: '/onboarding/board',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminWaitlistRoute = AdminWaitlistRouteImport.update({
+  id: '/waitlist',
+  path: '/waitlist',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminTagsRoute = AdminTagsRouteImport.update({
+  id: '/tags',
+  path: '/tags',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSubjectsRoute = AdminSubjectsRouteImport.update({
+  id: '/subjects',
+  path: '/subjects',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminStudentsRoute = AdminStudentsRouteImport.update({
+  id: '/students',
+  path: '/students',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminReportsRoute = AdminReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminQuestionsRoute = AdminQuestionsRouteImport.update({
+  id: '/questions',
+  path: '/questions',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminLecturesRoute = AdminLecturesRouteImport.update({
+  id: '/lectures',
+  path: '/lectures',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminGradesRoute = AdminGradesRouteImport.update({
+  id: '/grades',
+  path: '/grades',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminConceptsRoute = AdminConceptsRouteImport.update({
+  id: '/concepts',
+  path: '/concepts',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminChaptersRoute = AdminChaptersRouteImport.update({
+  id: '/chapters',
+  path: '/chapters',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminBoardsRoute = AdminBoardsRouteImport.update({
+  id: '/boards',
+  path: '/boards',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminBloomRoute = AdminBloomRouteImport.update({
+  id: '/bloom',
+  path: '/bloom',
+  getParentRoute: () => AdminRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/assessment': typeof AssessmentRoute
   '/dashboard': typeof DashboardRoute
   '/diagnostic': typeof DiagnosticRoute
@@ -120,10 +205,23 @@ export interface FileRoutesByFullPath {
   '/teaching': typeof TeachingRoute
   '/verify-email': typeof VerifyEmailRoute
   '/welcome': typeof WelcomeRoute
+  '/admin/bloom': typeof AdminBloomRoute
+  '/admin/boards': typeof AdminBoardsRoute
+  '/admin/chapters': typeof AdminChaptersRoute
+  '/admin/concepts': typeof AdminConceptsRoute
+  '/admin/grades': typeof AdminGradesRoute
+  '/admin/lectures': typeof AdminLecturesRoute
+  '/admin/questions': typeof AdminQuestionsRoute
+  '/admin/reports': typeof AdminReportsRoute
+  '/admin/students': typeof AdminStudentsRoute
+  '/admin/subjects': typeof AdminSubjectsRoute
+  '/admin/tags': typeof AdminTagsRoute
+  '/admin/waitlist': typeof AdminWaitlistRoute
   '/onboarding/board': typeof OnboardingBoardRoute
   '/onboarding/grade': typeof OnboardingGradeRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
   '/parent/weekly-report': typeof ParentWeeklyReportRoute
+  '/admin/': typeof AdminIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -138,14 +236,28 @@ export interface FileRoutesByTo {
   '/teaching': typeof TeachingRoute
   '/verify-email': typeof VerifyEmailRoute
   '/welcome': typeof WelcomeRoute
+  '/admin/bloom': typeof AdminBloomRoute
+  '/admin/boards': typeof AdminBoardsRoute
+  '/admin/chapters': typeof AdminChaptersRoute
+  '/admin/concepts': typeof AdminConceptsRoute
+  '/admin/grades': typeof AdminGradesRoute
+  '/admin/lectures': typeof AdminLecturesRoute
+  '/admin/questions': typeof AdminQuestionsRoute
+  '/admin/reports': typeof AdminReportsRoute
+  '/admin/students': typeof AdminStudentsRoute
+  '/admin/subjects': typeof AdminSubjectsRoute
+  '/admin/tags': typeof AdminTagsRoute
+  '/admin/waitlist': typeof AdminWaitlistRoute
   '/onboarding/board': typeof OnboardingBoardRoute
   '/onboarding/grade': typeof OnboardingGradeRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
   '/parent/weekly-report': typeof ParentWeeklyReportRoute
+  '/admin': typeof AdminIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/assessment': typeof AssessmentRoute
   '/dashboard': typeof DashboardRoute
   '/diagnostic': typeof DiagnosticRoute
@@ -157,15 +269,29 @@ export interface FileRoutesById {
   '/teaching': typeof TeachingRoute
   '/verify-email': typeof VerifyEmailRoute
   '/welcome': typeof WelcomeRoute
+  '/admin/bloom': typeof AdminBloomRoute
+  '/admin/boards': typeof AdminBoardsRoute
+  '/admin/chapters': typeof AdminChaptersRoute
+  '/admin/concepts': typeof AdminConceptsRoute
+  '/admin/grades': typeof AdminGradesRoute
+  '/admin/lectures': typeof AdminLecturesRoute
+  '/admin/questions': typeof AdminQuestionsRoute
+  '/admin/reports': typeof AdminReportsRoute
+  '/admin/students': typeof AdminStudentsRoute
+  '/admin/subjects': typeof AdminSubjectsRoute
+  '/admin/tags': typeof AdminTagsRoute
+  '/admin/waitlist': typeof AdminWaitlistRoute
   '/onboarding/board': typeof OnboardingBoardRoute
   '/onboarding/grade': typeof OnboardingGradeRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
   '/parent/weekly-report': typeof ParentWeeklyReportRoute
+  '/admin/': typeof AdminIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/assessment'
     | '/dashboard'
     | '/diagnostic'
@@ -177,10 +303,23 @@ export interface FileRouteTypes {
     | '/teaching'
     | '/verify-email'
     | '/welcome'
+    | '/admin/bloom'
+    | '/admin/boards'
+    | '/admin/chapters'
+    | '/admin/concepts'
+    | '/admin/grades'
+    | '/admin/lectures'
+    | '/admin/questions'
+    | '/admin/reports'
+    | '/admin/students'
+    | '/admin/subjects'
+    | '/admin/tags'
+    | '/admin/waitlist'
     | '/onboarding/board'
     | '/onboarding/grade'
     | '/onboarding/profile'
     | '/parent/weekly-report'
+    | '/admin/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -195,13 +334,27 @@ export interface FileRouteTypes {
     | '/teaching'
     | '/verify-email'
     | '/welcome'
+    | '/admin/bloom'
+    | '/admin/boards'
+    | '/admin/chapters'
+    | '/admin/concepts'
+    | '/admin/grades'
+    | '/admin/lectures'
+    | '/admin/questions'
+    | '/admin/reports'
+    | '/admin/students'
+    | '/admin/subjects'
+    | '/admin/tags'
+    | '/admin/waitlist'
     | '/onboarding/board'
     | '/onboarding/grade'
     | '/onboarding/profile'
     | '/parent/weekly-report'
+    | '/admin'
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/assessment'
     | '/dashboard'
     | '/diagnostic'
@@ -213,14 +366,28 @@ export interface FileRouteTypes {
     | '/teaching'
     | '/verify-email'
     | '/welcome'
+    | '/admin/bloom'
+    | '/admin/boards'
+    | '/admin/chapters'
+    | '/admin/concepts'
+    | '/admin/grades'
+    | '/admin/lectures'
+    | '/admin/questions'
+    | '/admin/reports'
+    | '/admin/students'
+    | '/admin/subjects'
+    | '/admin/tags'
+    | '/admin/waitlist'
     | '/onboarding/board'
     | '/onboarding/grade'
     | '/onboarding/profile'
     | '/parent/weekly-report'
+    | '/admin/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRouteWithChildren
   AssessmentRoute: typeof AssessmentRoute
   DashboardRoute: typeof DashboardRoute
   DiagnosticRoute: typeof DiagnosticRoute
@@ -316,12 +483,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AssessmentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/parent/weekly-report': {
       id: '/parent/weekly-report'
@@ -351,8 +532,126 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnboardingBoardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/waitlist': {
+      id: '/admin/waitlist'
+      path: '/waitlist'
+      fullPath: '/admin/waitlist'
+      preLoaderRoute: typeof AdminWaitlistRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/tags': {
+      id: '/admin/tags'
+      path: '/tags'
+      fullPath: '/admin/tags'
+      preLoaderRoute: typeof AdminTagsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/subjects': {
+      id: '/admin/subjects'
+      path: '/subjects'
+      fullPath: '/admin/subjects'
+      preLoaderRoute: typeof AdminSubjectsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/students': {
+      id: '/admin/students'
+      path: '/students'
+      fullPath: '/admin/students'
+      preLoaderRoute: typeof AdminStudentsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/reports': {
+      id: '/admin/reports'
+      path: '/reports'
+      fullPath: '/admin/reports'
+      preLoaderRoute: typeof AdminReportsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/questions': {
+      id: '/admin/questions'
+      path: '/questions'
+      fullPath: '/admin/questions'
+      preLoaderRoute: typeof AdminQuestionsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/lectures': {
+      id: '/admin/lectures'
+      path: '/lectures'
+      fullPath: '/admin/lectures'
+      preLoaderRoute: typeof AdminLecturesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/grades': {
+      id: '/admin/grades'
+      path: '/grades'
+      fullPath: '/admin/grades'
+      preLoaderRoute: typeof AdminGradesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/concepts': {
+      id: '/admin/concepts'
+      path: '/concepts'
+      fullPath: '/admin/concepts'
+      preLoaderRoute: typeof AdminConceptsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/chapters': {
+      id: '/admin/chapters'
+      path: '/chapters'
+      fullPath: '/admin/chapters'
+      preLoaderRoute: typeof AdminChaptersRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/boards': {
+      id: '/admin/boards'
+      path: '/boards'
+      fullPath: '/admin/boards'
+      preLoaderRoute: typeof AdminBoardsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/bloom': {
+      id: '/admin/bloom'
+      path: '/bloom'
+      fullPath: '/admin/bloom'
+      preLoaderRoute: typeof AdminBloomRouteImport
+      parentRoute: typeof AdminRoute
+    }
   }
 }
+
+interface AdminRouteChildren {
+  AdminBloomRoute: typeof AdminBloomRoute
+  AdminBoardsRoute: typeof AdminBoardsRoute
+  AdminChaptersRoute: typeof AdminChaptersRoute
+  AdminConceptsRoute: typeof AdminConceptsRoute
+  AdminGradesRoute: typeof AdminGradesRoute
+  AdminLecturesRoute: typeof AdminLecturesRoute
+  AdminQuestionsRoute: typeof AdminQuestionsRoute
+  AdminReportsRoute: typeof AdminReportsRoute
+  AdminStudentsRoute: typeof AdminStudentsRoute
+  AdminSubjectsRoute: typeof AdminSubjectsRoute
+  AdminTagsRoute: typeof AdminTagsRoute
+  AdminWaitlistRoute: typeof AdminWaitlistRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminBloomRoute: AdminBloomRoute,
+  AdminBoardsRoute: AdminBoardsRoute,
+  AdminChaptersRoute: AdminChaptersRoute,
+  AdminConceptsRoute: AdminConceptsRoute,
+  AdminGradesRoute: AdminGradesRoute,
+  AdminLecturesRoute: AdminLecturesRoute,
+  AdminQuestionsRoute: AdminQuestionsRoute,
+  AdminReportsRoute: AdminReportsRoute,
+  AdminStudentsRoute: AdminStudentsRoute,
+  AdminSubjectsRoute: AdminSubjectsRoute,
+  AdminTagsRoute: AdminTagsRoute,
+  AdminWaitlistRoute: AdminWaitlistRoute,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface ParentRouteChildren {
   ParentWeeklyReportRoute: typeof ParentWeeklyReportRoute
@@ -367,6 +666,7 @@ const ParentRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRouteWithChildren,
   AssessmentRoute: AssessmentRoute,
   DashboardRoute: DashboardRoute,
   DiagnosticRoute: DiagnosticRoute,
