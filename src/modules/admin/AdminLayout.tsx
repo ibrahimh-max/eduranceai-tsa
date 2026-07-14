@@ -105,7 +105,7 @@ export function AdminLayout({
                 return (
                   <li key={to}>
                     <Link
-                      to={to}
+                      to={to as "/"}
                       className={`group flex items-center gap-3 rounded-2xl px-3 py-2 text-sm font-semibold transition-all ${
                         active
                           ? "text-primary-foreground shadow-lg"
