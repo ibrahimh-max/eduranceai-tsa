@@ -66,12 +66,14 @@ function topicForConcept(conceptId?: string): TopicId | null {
 
 function TeachingPage() {
   const search = Route.useSearch();
+  const navigate = useNavigate();
   const initial = topicForConcept(search.lecture);
   const [topic, setTopic] = useState<TopicId | null>(initial);
   const [notes, setNotes] = useState("");
   const [activityIdx, setActivityIdx] = useState(0);
   const [completed, setCompleted] = useState<Set<number>>(new Set());
   const [completeToken, setCompleteToken] = useState(0);
+  const [summaryShown, setSummaryShown] = useState(false);
 
 
   const lesson = useMemo(() => (topic ? getLesson(topic) : null), [topic]);
