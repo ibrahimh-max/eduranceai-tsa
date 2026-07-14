@@ -318,34 +318,6 @@ function TeachingPage() {
   );
 }
 
-function MiniStat({
-  icon: Icon,
-  value,
-  label,
-  color,
-}: {
-  icon: typeof Trophy;
-  value: string;
-  label: string;
-  color: string;
-}) {
-  return (
-    <div className="flex items-center gap-1.5 rounded-full bg-white/80 px-2.5 py-1 shadow-sm">
-      <span
-        className="grid h-6 w-6 place-items-center rounded-full text-white"
-        style={{ backgroundColor: color }}
-      >
-        <Icon className="h-3.5 w-3.5" strokeWidth={2.5} />
-      </span>
-      <span className="text-xs font-bold">
-        {value}
-        <span className="ml-0.5 text-[10px] font-semibold text-muted-foreground">
-          {label}
-        </span>
-      </span>
-    </div>
-  );
-}
 
 function PickCard({
   title,
