@@ -1,28 +1,32 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppLayout } from "@/components/AppLayout";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DoubtBox } from "@/components/teaching/DoubtBox";
 import {
+  ActivityCounter,
   AITeacher,
+  ConceptProgress,
   getLesson,
+  LearningStreakCard,
+  LessonProgressBar,
+  LessonTimer,
   SimulationStage,
   TeacherVideoPlaceholder,
+  useLessonProgress,
+  XPCounter,
 } from "@/modules/teaching";
 
 import {
   ArrowRight,
   BookOpen,
-  CheckCircle2,
   Clock,
-  Coins,
-  Flame,
   GraduationCap,
   Leaf,
   Lightbulb,
   StickyNote,
   Target,
-  Trophy,
 } from "lucide-react";
+
 
 type TopicId = "time" | "plants";
 
@@ -104,11 +108,32 @@ function TeachingPage() {
 
   const total = lesson.activities.length;
   const activity = lesson.activities[activityIdx];
-  const progressPct = Math.round((completed.size / total) * 100);
+
+  const progress = useLessonProgress({
+    lessonId: lesson.id,
+    totalActivities: total,
+  });
+
+  // Auto-start the lesson clock as soon as the student lands on the activity.
+  useEffect(() => {
+    progress.markStarted();
+  }, [progress]);
+
+  const conceptItems = useMemo(
+    () =>
+      lesson.activities.map((a, i) => ({
+        id: `${lesson.id}-${i}`,
+        name: a.title,
+        done: progress.completedIndexes.includes(i),
+      })),
+    [lesson, progress.completedIndexes],
+  );
+
 
   const goPrev = () => setActivityIdx((i) => Math.max(0, i - 1));
   const goNext = () => setActivityIdx((i) => Math.min(total - 1, i + 1));
   const markComplete = () => {
+    progress.markActivityComplete(activityIdx);
     setCompleted((c) => {
       const n = new Set(c);
       n.add(activityIdx);
@@ -124,7 +149,9 @@ function TeachingPage() {
     setActivityIdx(0);
     setCompleted(new Set());
     setNotes("");
+    progress.reset();
   };
+
 
   return (
     <AppLayout>
@@ -149,32 +176,26 @@ function TeachingPage() {
                 {lesson.learningObjective}
               </p>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <MiniStat icon={Trophy} value="+50" label="XP" color="var(--xp)" />
-              <MiniStat icon={Coins} value="+10" label="Coins" color="var(--coin)" />
-              <MiniStat icon={Flame} value="7" label="Streak" color="var(--streak)" />
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <XPCounter xp={progress.xp} coins={progress.coins} />
+              <LessonTimer
+                seconds={progress.timeSpentSec}
+                running={progress.isStarted && !progress.isFinished}
+              />
             </div>
           </div>
 
           {/* Lesson progress */}
           <div className="relative mt-5">
-            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-              <span>Lesson Progress</span>
-              <span className="tabular-nums text-primary">
-                {completed.size} / {total} activities
-              </span>
-            </div>
-            <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-white/60">
-              <div
-                className="h-full rounded-full transition-all duration-500"
-                style={{
-                  width: `${progressPct}%`,
-                  background: "var(--gradient-button)",
-                }}
-              />
-            </div>
+            <LessonProgressBar
+              completed={progress.completedCount}
+              total={progress.totalActivities}
+              pct={progress.completionPct}
+            />
           </div>
         </section>
+
+
 
         {/* ============ TEACHER VIDEO ============ */}
         <TeacherVideoPlaceholder
@@ -214,6 +235,12 @@ function TeachingPage() {
           </section>
 
           <aside className="flex flex-col gap-5 lg:sticky lg:top-24 lg:h-fit">
+            <LearningStreakCard streak={progress.streak} />
+            <ActivityCounter
+              completed={progress.completedCount}
+              total={progress.totalActivities}
+            />
+            <ConceptProgress concepts={conceptItems} title="Concepts covered" />
             <AITeacher
               topic={topic}
               activityIndex={activityIdx}
@@ -223,6 +250,7 @@ function TeachingPage() {
             <DoubtBox topic={topic} />
           </aside>
         </div>
+
 
         {/* ============ NOTES + TAKEAWAYS ============ */}
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -260,7 +288,7 @@ function TeachingPage() {
                   key={s}
                   className="flex items-start gap-2 rounded-2xl bg-white/70 px-3 py-2 text-sm"
                 >
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                  <span className="mt-0.5 inline-block h-4 w-4 shrink-0 rounded-full bg-emerald-500/20 text-center text-[10px] font-bold leading-4 text-emerald-600">✓</span>
                   {s}
                 </li>
               ))}
@@ -290,34 +318,6 @@ function TeachingPage() {
   );
 }
 
-function MiniStat({
-  icon: Icon,
-  value,
-  label,
-  color,
-}: {
-  icon: typeof Trophy;
-  value: string;
-  label: string;
-  color: string;
-}) {
-  return (
-    <div className="flex items-center gap-1.5 rounded-full bg-white/80 px-2.5 py-1 shadow-sm">
-      <span
-        className="grid h-6 w-6 place-items-center rounded-full text-white"
-        style={{ backgroundColor: color }}
-      >
-        <Icon className="h-3.5 w-3.5" strokeWidth={2.5} />
-      </span>
-      <span className="text-xs font-bold">
-        {value}
-        <span className="ml-0.5 text-[10px] font-semibold text-muted-foreground">
-          {label}
-        </span>
-      </span>
-    </div>
-  );
-}
 
 function PickCard({
   title,
