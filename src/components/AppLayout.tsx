@@ -10,6 +10,7 @@ import {
   Coins,
   Menu,
   Sparkles,
+  Users,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -18,6 +19,7 @@ const navItems = [
   { to: "/diagnostic", label: "Diagnostic", icon: Stethoscope },
   { to: "/teaching", label: "Teaching", icon: GraduationCap },
   { to: "/assessment", label: "Assessment", icon: ClipboardCheck },
+  { to: "/parent", label: "Parent", icon: Users },
 ] as const;
 
 function StatChip({
