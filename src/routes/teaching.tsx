@@ -158,6 +158,80 @@ function TeachingPage() {
     progress.reset();
   };
 
+  // Persist lesson completion + compute the next unlocked lesson.
+  useEffect(() => {
+    if (progress.isFinished && lesson) {
+      learningProgress.markCompleted(lesson.conceptId);
+    }
+  }, [progress.isFinished, lesson]);
+
+  const nextTopic = useMemo<TopicId | null>(() => {
+    if (!lesson) return null;
+    // 1) Try the built lecture queue — pick the next non-completed card
+    //    after the just-finished concept that maps to a known lesson topic.
+    const stored = diagnosticStorage.load();
+    if (stored) {
+      const report = generateReport(stored.answers);
+      const queue = buildQueue(report);
+      const idx = queue.cards.findIndex((c) => c.conceptId === lesson.conceptId);
+      const after = idx >= 0 ? queue.cards.slice(idx + 1) : queue.cards;
+      for (const card of after) {
+        const t = topicForConcept(card.conceptId);
+        if (t && t !== topic) return t;
+      }
+    }
+    // 2) Fallback — offer the other placeholder topic if not yet completed.
+    const other: TopicId = topic === "time" ? "plants" : "time";
+    const otherConceptId = other === "time" ? "cn-speed" : "cn-photosynthesis";
+    if (!learningProgress.isCompleted(otherConceptId)) return other;
+    return null;
+  }, [lesson, topic, progress.isFinished]);
+
+  const handleContinue = () => {
+    if (!nextTopic) return;
+    const nextConceptId = nextTopic === "time" ? "cn-speed" : "cn-photosynthesis";
+    // Fully reset local state, then swap topic.
+    setActivityIdx(0);
+    setCompleted(new Set());
+    setNotes("");
+    progress.reset();
+    setTopic(nextTopic);
+    navigate({ to: "/teaching", search: { lecture: nextConceptId } });
+  };
+
+  const handleRetake = () => {
+    if (!lesson) return;
+    learningProgress.clear(lesson.conceptId);
+    setActivityIdx(0);
+    setCompleted(new Set());
+    progress.reset();
+  };
+
+  const handleBackToRoadmap = () => {
+    navigate({ to: "/queue" });
+  };
+
+  if (progress.isFinished) {
+    return (
+      <AppLayout>
+        <LessonSummary
+          lesson={lesson}
+          timeSpentSec={progress.timeSpentSec}
+          completedActivities={progress.completedCount}
+          totalActivities={progress.totalActivities}
+          completionPct={progress.completionPct}
+          xp={progress.xp}
+          coins={progress.coins}
+          conceptsLearned={lesson.activities.map((a) => a.title)}
+          quickNotes={notes}
+          hasNext={nextTopic !== null}
+          onContinue={handleContinue}
+          onBackToRoadmap={handleBackToRoadmap}
+          onRetake={handleRetake}
+        />
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout>
