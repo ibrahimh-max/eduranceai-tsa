@@ -17,9 +17,10 @@ const GRADES: Grade[] = [6, 7, 8, 9, 10];
 
 function GradeStep() {
   const navigate = useNavigate();
-  const [selected, setSelected] = useState<Grade | undefined>(
-    session.get().onboarding.grade,
-  );
+  const [selected, setSelected] = useState<Grade | undefined>(undefined);
+  useEffect(() => {
+    setSelected(session.get().onboarding.grade);
+  }, []);
 
   const next = () => {
     if (!selected) return;
