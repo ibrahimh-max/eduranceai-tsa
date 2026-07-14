@@ -214,7 +214,12 @@ function TeachingPage() {
           </section>
 
           <aside className="flex flex-col gap-5 lg:sticky lg:top-24 lg:h-fit">
-            <VoiceTutor topic={topic} />
+            <AITeacher
+              topic={topic}
+              activityIndex={activityIdx}
+              interactionCompleteToken={completeToken}
+            />
+
             <DoubtBox topic={topic} />
           </aside>
         </div>
