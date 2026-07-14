@@ -39,11 +39,25 @@ export function DoubtBox({ topic }: { topic: "time" | "plants" }) {
   ]);
   const [text, setText] = useState("");
   const [typing, setTyping] = useState(false);
+  const [recording, setRecording] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 99999, behavior: "smooth" });
   }, [messages, typing]);
+
+  // Voice-record UI only — real transcription will hook in later.
+  const toggleRecord = () => {
+    setRecording((r) => {
+      const next = !r;
+      if (r) {
+        // Stopping — drop a placeholder transcript into the input.
+        setText((t) => (t ? t : "🎙️ Voice doubt (placeholder transcript)"));
+      }
+      return next;
+    });
+  };
+
 
   const send = () => {
     const q = text.trim();
