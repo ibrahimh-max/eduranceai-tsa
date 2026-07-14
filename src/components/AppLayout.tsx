@@ -88,7 +88,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <Menu className="h-5 w-5" />
           </button>
 
-          <Link to="/" className="flex min-w-0 items-center gap-2.5">
+          <Link to="/dashboard" className="flex min-w-0 items-center gap-2.5">
             <EduLogo />
             <div className="flex min-w-0 flex-col leading-tight">
               <span className="truncate font-display text-lg font-extrabold tracking-tight text-foreground sm:text-xl">
