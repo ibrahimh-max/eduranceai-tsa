@@ -56,7 +56,7 @@ function AssessmentPlaceholder() {
               Back to Roadmap
             </Link>
             <Link
-              to="/"
+              to="/dashboard"
               className="inline-flex items-center justify-center rounded-2xl border-2 border-white/70 bg-white/70 px-5 py-3 font-display text-sm font-bold text-foreground transition-all hover:-translate-y-0.5 hover:border-primary/40"
             >
               Dashboard
