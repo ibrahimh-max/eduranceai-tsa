@@ -288,7 +288,7 @@ function TeachingPage() {
                   key={s}
                   className="flex items-start gap-2 rounded-2xl bg-white/70 px-3 py-2 text-sm"
                 >
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                  <span className="mt-0.5 inline-block h-4 w-4 shrink-0 rounded-full bg-emerald-500/20 text-center text-[10px] font-bold leading-4 text-emerald-600">✓</span>
                   {s}
                 </li>
               ))}
