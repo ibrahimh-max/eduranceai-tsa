@@ -176,32 +176,26 @@ function TeachingPage() {
                 {lesson.learningObjective}
               </p>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <MiniStat icon={Trophy} value="+50" label="XP" color="var(--xp)" />
-              <MiniStat icon={Coins} value="+10" label="Coins" color="var(--coin)" />
-              <MiniStat icon={Flame} value="7" label="Streak" color="var(--streak)" />
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <XPCounter xp={progress.xp} coins={progress.coins} />
+              <LessonTimer
+                seconds={progress.timeSpentSec}
+                running={progress.isStarted && !progress.isFinished}
+              />
             </div>
           </div>
 
           {/* Lesson progress */}
           <div className="relative mt-5">
-            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-              <span>Lesson Progress</span>
-              <span className="tabular-nums text-primary">
-                {completed.size} / {total} activities
-              </span>
-            </div>
-            <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-white/60">
-              <div
-                className="h-full rounded-full transition-all duration-500"
-                style={{
-                  width: `${progressPct}%`,
-                  background: "var(--gradient-button)",
-                }}
-              />
-            </div>
+            <LessonProgressBar
+              completed={progress.completedCount}
+              total={progress.totalActivities}
+              pct={progress.completionPct}
+            />
           </div>
         </section>
+
+
 
         {/* ============ TEACHER VIDEO ============ */}
         <TeacherVideoPlaceholder
