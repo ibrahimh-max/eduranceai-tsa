@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AppLayout } from "@/components/AppLayout";
 import { useEffect, useMemo, useState } from "react";
 import { DoubtBox } from "@/components/teaching/DoubtBox";
@@ -9,12 +9,16 @@ import {
   getLesson,
   LearningStreakCard,
   LessonProgressBar,
+  LessonSummary,
   LessonTimer,
   SimulationStage,
   TeacherVideoPlaceholder,
   useLessonProgress,
   XPCounter,
 } from "@/modules/teaching";
+import { buildQueue, learningProgress } from "@/modules/learning";
+import { diagnosticStorage } from "@/modules/diagnostic";
+import { generateReport } from "@/modules/reports";
 
 import {
   ArrowRight,
