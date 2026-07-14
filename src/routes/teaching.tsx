@@ -2,12 +2,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppLayout } from "@/components/AppLayout";
 import { useMemo, useState } from "react";
 import { DoubtBox } from "@/components/teaching/DoubtBox";
-import { VoiceTutor } from "@/components/teaching/VoiceTutor";
 import {
+  AITeacher,
   getLesson,
   SimulationStage,
   TeacherVideoPlaceholder,
 } from "@/modules/teaching";
+
 import {
   ArrowRight,
   BookOpen,
@@ -62,6 +63,8 @@ function TeachingPage() {
   const [notes, setNotes] = useState("");
   const [activityIdx, setActivityIdx] = useState(0);
   const [completed, setCompleted] = useState<Set<number>>(new Set());
+  const [completeToken, setCompleteToken] = useState(0);
+
 
   const lesson = useMemo(() => (topic ? getLesson(topic) : null), [topic]);
 
@@ -105,12 +108,16 @@ function TeachingPage() {
 
   const goPrev = () => setActivityIdx((i) => Math.max(0, i - 1));
   const goNext = () => setActivityIdx((i) => Math.min(total - 1, i + 1));
-  const markComplete = () =>
+  const markComplete = () => {
     setCompleted((c) => {
       const n = new Set(c);
       n.add(activityIdx);
       return n;
     });
+    // Signal the AI Teacher to resume narration.
+    setCompleteToken((t) => t + 1);
+  };
+
 
   const resetLesson = () => {
     setTopic(null);
@@ -207,7 +214,12 @@ function TeachingPage() {
           </section>
 
           <aside className="flex flex-col gap-5 lg:sticky lg:top-24 lg:h-fit">
-            <VoiceTutor topic={topic} />
+            <AITeacher
+              topic={topic}
+              activityIndex={activityIdx}
+              interactionCompleteToken={completeToken}
+            />
+
             <DoubtBox topic={topic} />
           </aside>
         </div>
