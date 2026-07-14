@@ -235,6 +235,12 @@ function TeachingPage() {
           </section>
 
           <aside className="flex flex-col gap-5 lg:sticky lg:top-24 lg:h-fit">
+            <LearningStreakCard streak={progress.streak} />
+            <ActivityCounter
+              completed={progress.completedCount}
+              total={progress.totalActivities}
+            />
+            <ConceptProgress concepts={conceptItems} title="Concepts covered" />
             <AITeacher
               topic={topic}
               activityIndex={activityIdx}
@@ -244,6 +250,7 @@ function TeachingPage() {
             <DoubtBox topic={topic} />
           </aside>
         </div>
+
 
         {/* ============ NOTES + TAKEAWAYS ============ */}
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
