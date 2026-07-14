@@ -15,6 +15,7 @@ import {
   PLACEHOLDER_THUMBNAIL_GRADIENTS,
   PLACEHOLDER_VIDEO_URLS,
 } from "./data/placeholders";
+import { learningProgress } from "./storage";
 import type { LearningQueue, LectureCard, LectureStatus } from "./types";
 
 function hash(s: string): number {
