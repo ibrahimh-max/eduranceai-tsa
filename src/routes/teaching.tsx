@@ -2,12 +2,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppLayout } from "@/components/AppLayout";
 import { useMemo, useState } from "react";
 import { DoubtBox } from "@/components/teaching/DoubtBox";
-import { VoiceTutor } from "@/components/teaching/VoiceTutor";
 import {
+  AITeacher,
   getLesson,
   SimulationStage,
   TeacherVideoPlaceholder,
 } from "@/modules/teaching";
+
 import {
   ArrowRight,
   BookOpen,
