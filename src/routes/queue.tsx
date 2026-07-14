@@ -282,21 +282,23 @@ function QueuePage() {
                   : `${queue.cards.length - completed} lesson${queue.cards.length - completed === 1 ? "" : "s"} left · about ${remainingMinutes} min of learning to go.`}
               </p>
             </div>
-            <Link
-              to="/assessment"
-              disabled={!allDone}
-              className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold shadow-lg transition-transform hover:scale-[1.02] ${
-                allDone
-                  ? "bg-white text-primary"
-                  : "cursor-not-allowed bg-white/60 text-muted-foreground opacity-70"
-              }`}
-              onClick={(e) => {
-                if (!allDone) e.preventDefault();
-              }}
-            >
-              {allDone ? "Take the Assessment" : "Locked"}
-              <ArrowRight className="h-4 w-4" />
-            </Link>
+            {allDone ? (
+              <Link
+                to="/assessment"
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-white px-6 py-3 text-sm font-bold text-primary shadow-lg transition-transform hover:scale-[1.02]"
+              >
+                Take the Assessment
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            ) : (
+              <button
+                disabled
+                className="inline-flex shrink-0 cursor-not-allowed items-center justify-center gap-2 rounded-2xl bg-white/60 px-6 py-3 text-sm font-bold text-muted-foreground opacity-70 shadow-lg"
+              >
+                <Lock className="h-4 w-4" />
+                Locked
+              </button>
+            )}
           </div>
         </section>
 
