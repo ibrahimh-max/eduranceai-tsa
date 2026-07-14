@@ -162,9 +162,20 @@ export function DoubtBox({ topic }: { topic: "time" | "plants" }) {
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Type your doubt…"
-            className="min-w-0 flex-1 rounded-2xl border border-white/60 bg-white/80 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary"
+            placeholder={recording ? "🎙️ Recording… tap stop when done" : "Type your doubt…"}
+            disabled={recording}
+            className="min-w-0 flex-1 rounded-2xl border border-white/60 bg-white/80 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary disabled:opacity-70"
           />
+          <button
+            type="button"
+            onClick={toggleRecord}
+            aria-label={recording ? "Stop recording" : "Record voice doubt"}
+            className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl shadow-md transition-transform hover:scale-105 ${
+              recording ? "bg-red-500 text-white animate-pulse" : "bg-white/80 text-foreground"
+            }`}
+          >
+            {recording ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+          </button>
           <button
             type="submit"
             className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-white shadow-md transition-transform hover:scale-105"
@@ -173,6 +184,7 @@ export function DoubtBox({ topic }: { topic: "time" | "plants" }) {
           >
             <Send className="h-4 w-4" />
           </button>
+
         </form>
       </div>
     </div>
