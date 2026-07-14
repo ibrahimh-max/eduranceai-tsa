@@ -108,12 +108,16 @@ function TeachingPage() {
 
   const goPrev = () => setActivityIdx((i) => Math.max(0, i - 1));
   const goNext = () => setActivityIdx((i) => Math.min(total - 1, i + 1));
-  const markComplete = () =>
+  const markComplete = () => {
     setCompleted((c) => {
       const n = new Set(c);
       n.add(activityIdx);
       return n;
     });
+    // Signal the AI Teacher to resume narration.
+    setCompleteToken((t) => t + 1);
+  };
+
 
   const resetLesson = () => {
     setTopic(null);
