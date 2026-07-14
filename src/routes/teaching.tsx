@@ -108,11 +108,31 @@ function TeachingPage() {
 
   const total = lesson.activities.length;
   const activity = lesson.activities[activityIdx];
-  const progressPct = Math.round((completed.size / total) * 100);
+
+  const progress = useLessonProgress({
+    lessonId: lesson.id,
+    totalActivities: total,
+  });
+
+  // Auto-start the lesson clock as soon as the student lands on the activity.
+  useEffect(() => {
+    progress.markStarted();
+  }, [progress]);
+
+  const conceptItems = useMemo(
+    () =>
+      lesson.activities.map((a, i) => ({
+        id: a.id ?? `${lesson.id}-${i}`,
+        name: a.title,
+        done: progress.completedIndexes.includes(i),
+      })),
+    [lesson, progress.completedIndexes],
+  );
 
   const goPrev = () => setActivityIdx((i) => Math.max(0, i - 1));
   const goNext = () => setActivityIdx((i) => Math.min(total - 1, i + 1));
   const markComplete = () => {
+    progress.markActivityComplete(activityIdx);
     setCompleted((c) => {
       const n = new Set(c);
       n.add(activityIdx);
@@ -128,7 +148,9 @@ function TeachingPage() {
     setActivityIdx(0);
     setCompleted(new Set());
     setNotes("");
+    progress.reset();
   };
+
 
   return (
     <AppLayout>
