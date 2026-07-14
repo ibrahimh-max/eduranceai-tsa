@@ -1,7 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import {
-  Home,
+  LayoutDashboard,
   Stethoscope,
   GraduationCap,
   ClipboardCheck,
@@ -14,7 +14,7 @@ import {
 import { useState } from "react";
 
 const navItems = [
-  { to: "/", label: "Home", icon: Home },
+  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/diagnostic", label: "Diagnostic", icon: Stethoscope },
   { to: "/teaching", label: "Teaching", icon: GraduationCap },
   { to: "/assessment", label: "Assessment", icon: ClipboardCheck },
