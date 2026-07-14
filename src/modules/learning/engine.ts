@@ -89,11 +89,14 @@ export function buildQueue(report: LearningReport): LearningQueue {
     };
   });
 
-  // Patch status. First non-completed = current; rest after = locked; already-strong = completed.
+  // Merge in local completions (student finished a lesson locally).
+  const localCompleted = new Set(learningProgress.getCompleted());
+
+  // Patch status. First non-completed = current; rest after = locked; already-strong or locally-completed = completed.
   let currentAssigned = false;
   let currentLectureId: string | null = null;
   cards.forEach((c) => {
-    if (c.band === "strong") {
+    if (c.band === "strong" || localCompleted.has(c.conceptId)) {
       c.status = "completed";
       c.completionPct = 100;
       return;
