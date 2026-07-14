@@ -533,6 +533,32 @@ function AssessmentSummary({
         </section>
       )}
 
+      <section className="glass rounded-3xl p-5 text-center sm:p-6">
+        <div className="flex flex-col items-center gap-3">
+          <div
+            className="grid h-12 w-12 place-items-center rounded-2xl text-white shadow-md"
+            style={{ background: "var(--gradient-hero)" }}
+          >
+            <TrendingUp className="h-6 w-6" />
+          </div>
+          <h3 className="font-display text-lg font-extrabold sm:text-xl">
+            See how far you've come
+          </h3>
+          <p className="max-w-md text-sm text-muted-foreground">
+            Compare your diagnostic to this assessment — improvement per
+            concept, per Bloom level, and total learning time.
+          </p>
+          <button
+            onClick={onViewComparison}
+            className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]"
+            style={{ background: "var(--gradient-button)" }}
+          >
+            <BarChart3 className="h-4 w-4" />
+            View Before vs After Report
+          </button>
+        </div>
+      </section>
+
       <section className="flex flex-col gap-3 pb-4 sm:flex-row sm:justify-between">
         <button
           onClick={onRetake}
@@ -560,6 +586,7 @@ function AssessmentSummary({
     </div>
   );
 }
+
 
 function HeroChip({
   icon,
