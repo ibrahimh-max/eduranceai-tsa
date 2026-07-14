@@ -44,7 +44,7 @@ function ProfileStep() {
       board,
       avatar,
     });
-    navigate({ to: "/" });
+    navigate({ to: "/dashboard" });
   };
 
   return (
