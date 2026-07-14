@@ -405,12 +405,15 @@ function AssessmentSummary({
   result,
   reflection,
   onRetake,
+  onViewComparison,
 }: {
   conceptName: string;
   result: AssessmentResult;
   reflection: string;
   onRetake: () => void;
+  onViewComparison: () => void;
 }) {
+
   const passed = result.scorePct >= 60;
   return (
     <div className="animate-fade-in flex flex-col gap-6">
