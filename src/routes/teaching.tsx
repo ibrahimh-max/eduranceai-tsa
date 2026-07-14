@@ -73,7 +73,7 @@ function TeachingPage() {
   const [activityIdx, setActivityIdx] = useState(0);
   const [completed, setCompleted] = useState<Set<number>>(new Set());
   const [completeToken, setCompleteToken] = useState(0);
-  const [summaryShown, setSummaryShown] = useState(false);
+  
 
 
   const lesson = useMemo(() => (topic ? getLesson(topic) : null), [topic]);
