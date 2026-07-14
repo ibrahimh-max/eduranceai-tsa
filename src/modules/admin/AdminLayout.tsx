@@ -18,7 +18,14 @@ import {
   ArrowLeft,
 } from "lucide-react";
 
-export const adminNav = [
+type NavItem = {
+  to: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  end?: boolean;
+};
+
+export const adminNav: readonly NavItem[] = [
   { to: "/admin", label: "Overview", icon: LayoutDashboard, end: true },
   { to: "/admin/boards", label: "Boards", icon: BookOpen },
   { to: "/admin/grades", label: "Grades", icon: GraduationCap },
@@ -32,7 +39,8 @@ export const adminNav = [
   { to: "/admin/students", label: "Students", icon: Users },
   { to: "/admin/reports", label: "Reports", icon: FileBarChart2 },
   { to: "/admin/waitlist", label: "Content Waitlist", icon: Clock3 },
-] as const;
+];
+
 
 export function AdminLayout({
   title,
