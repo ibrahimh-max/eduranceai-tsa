@@ -131,7 +131,7 @@ export function AdminLayout({
               return (
                 <Link
                   key={to}
-                  to={to}
+                  to={to as "/"}
                   className={`glass flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${
                     active ? "text-white" : "text-foreground/70"
                   }`}
