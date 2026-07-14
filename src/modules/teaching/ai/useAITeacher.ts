@@ -79,14 +79,15 @@ export function useAITeacher({ topic, activityIndex, interactionCompleteToken }:
   // TODO(openai): replace body with fetch → /api/ai-teacher/tts SSE and play PCM.
   const speakSegment = useCallback((text: string): Promise<void> => {
     return new Promise((resolve) => {
-      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-        // Fallback: fake duration based on words × speed
+      const hasTTS = typeof window !== "undefined" && "speechSynthesis" in window;
+      if (!hasTTS) {
         const words = text.split(/\s+/).length;
         const ms = Math.max(1200, (words / 2.6) * 1000 / speed);
         const t = window.setTimeout(resolve, ms);
         fallbackTimers.current.push(t);
         return;
       }
+
       try {
         const u = new SpeechSynthesisUtterance(text);
         u.rate = speed;
