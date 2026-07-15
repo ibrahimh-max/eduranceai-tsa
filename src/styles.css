@@ -192,12 +192,6 @@
   h2 { line-height: 1.15; }
   /* Prevent unreadable silver text on light surfaces */
   .text-muted-foreground { color: var(--secondary-text); }
-  h1, h2, h3, h4 {
-    font-family: var(--font-display);
-    letter-spacing: -0.02em;
-    font-weight: 700;
-  }
-  h1 { letter-spacing: -0.03em; }
 
   /* Accessible focus ring for all interactive elements */
   :where(a, button, [role="button"], input, select, textarea, [tabindex]):focus-visible {
