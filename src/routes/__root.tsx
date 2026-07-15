@@ -8,6 +8,7 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { Sparkles } from "lucide-react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -17,32 +18,36 @@ function NotFoundComponent() {
     <main className="flex min-h-dvh items-center justify-center px-4 animate-fade-up">
       <div className="glass floating max-w-md rounded-3xl p-8 text-center">
         <div
-          className="mx-auto grid h-16 w-16 place-items-center rounded-2xl text-white shadow-lg"
+          className="mx-auto grid h-16 w-16 place-items-center rounded-2xl text-white shadow-lg animate-float-slow"
           style={{ background: "var(--gradient-hero)" }}
           aria-hidden="true"
         >
-          <span className="font-display text-2xl font-extrabold">404</span>
+          <Sparkles className="h-7 w-7" strokeWidth={2.5} />
         </div>
         <h1 className="mt-4 font-display text-2xl font-extrabold text-foreground">
-          Page not found
+          Coming Soon
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+          This feature is currently under development. Check back soon — we're
+          building something great for you.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Link
             to="/dashboard"
-            className="inline-flex items-center justify-center rounded-2xl px-4 py-2 text-sm font-bold text-white shadow-lg transition-transform hover:-translate-y-0.5"
+            className="inline-flex items-center justify-center rounded-2xl px-4 py-2 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:-translate-y-0.5"
             style={{ background: "var(--gradient-button)" }}
           >
-            Go to Dashboard
+            Return to Dashboard
           </Link>
-          <Link
-            to="/"
+          <button
+            type="button"
+            onClick={() => {
+              if (typeof window !== "undefined") window.history.back();
+            }}
             className="inline-flex items-center justify-center rounded-2xl bg-white/70 px-4 py-2 text-sm font-bold text-foreground/80 hover:text-foreground"
           >
-            Home
-          </Link>
+            Go Back
+          </button>
         </div>
       </div>
     </main>
