@@ -69,24 +69,30 @@
   --lime: #73ffb8;
 
   --background: oklch(0.98 0.01 175);
-  --foreground: oklch(0.22 0.04 245); /* deep navy text */
+  --foreground: oklch(0.20 0.045 220); /* deep slate-teal body text */
+
+  /* Typography role tokens */
+  --heading: oklch(0.28 0.06 200);   /* deep teal for headings */
+  --body: oklch(0.24 0.035 230);     /* softer dark neutral for body */
+  --secondary-text: oklch(0.42 0.025 230); /* medium graphite for secondary */
+  --caption: oklch(0.50 0.02 230);   /* captions/labels */
 
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.04 245);
+  --card-foreground: oklch(0.22 0.045 220);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.04 245);
+  --popover-foreground: oklch(0.22 0.045 220);
 
   --primary: oklch(0.78 0.16 165);          /* mint */
-  --primary-foreground: oklch(0.2 0.04 240); /* navy on mint */
+  --primary-foreground: oklch(0.18 0.05 220); /* deep teal on mint for contrast */
 
   --secondary: oklch(0.94 0.03 175);
-  --secondary-foreground: oklch(0.22 0.04 245);
+  --secondary-foreground: oklch(0.22 0.045 220);
 
   --muted: oklch(0.95 0.02 175);
-  --muted-foreground: oklch(0.48 0.03 240);
+  --muted-foreground: oklch(0.42 0.025 230); /* WCAG AA on white */
 
   --accent: oklch(0.86 0.15 155);
-  --accent-foreground: oklch(0.22 0.04 245);
+  --accent-foreground: oklch(0.20 0.05 220);
 
   --destructive: oklch(0.65 0.24 25);
   --destructive-foreground: oklch(0.99 0 0);
