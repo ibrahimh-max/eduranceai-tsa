@@ -170,11 +170,28 @@
   body {
     background: var(--gradient-bg);
     background-attachment: fixed;
-    color: var(--color-foreground);
+    color: var(--body);
     font-family: var(--font-sans);
     font-feature-settings: "ss01", "cv11";
+    font-weight: 450;
+    line-height: 1.6;
     min-height: 100dvh;
   }
+  p { line-height: 1.65; margin-block: 0; color: var(--body); }
+  p + p { margin-top: 0.75em; }
+  small, .caption { color: var(--caption); font-size: 0.8125rem; }
+  label { color: var(--secondary-text); font-weight: 600; letter-spacing: 0.005em; }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    font-weight: 700;
+    color: var(--heading);
+    line-height: 1.2;
+  }
+  h1 { letter-spacing: -0.03em; font-weight: 800; line-height: 1.1; }
+  h2 { line-height: 1.15; }
+  /* Prevent unreadable silver text on light surfaces */
+  .text-muted-foreground { color: var(--secondary-text); }
   h1, h2, h3, h4 {
     font-family: var(--font-display);
     letter-spacing: -0.02em;
