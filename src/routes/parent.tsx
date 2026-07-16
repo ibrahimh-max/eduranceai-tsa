@@ -151,7 +151,7 @@ function ParentDashboard() {
 
             <Link
               to="/parent/weekly-report"
-              className="inline-flex items-center gap-2 self-start rounded-full px-4 py-2 text-sm font-bold text-white shadow-lg transition-transform hover:-translate-y-0.5"
+              className="inline-flex items-center gap-2 self-start rounded-full px-4 py-2 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:-translate-y-0.5"
               style={{ background: "var(--gradient-button)" }}
             >
               <BarChart3 className="h-4 w-4" /> View Weekly Report
@@ -264,7 +264,7 @@ function ParentDashboard() {
                   className="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-3 py-1.5 text-xs font-bold text-foreground shadow-sm"
                 >
                   <span
-                    className="grid h-4 w-4 place-items-center rounded-full text-white"
+                    className="grid h-4 w-4 place-items-center rounded-full text-primary-foreground"
                     style={{ background: "var(--gradient-mint)" }}
                   >
                     <CheckCircle2 className="h-3 w-3" strokeWidth={3} />
@@ -311,7 +311,7 @@ function ParentDashboard() {
                   className="flex items-center gap-3 rounded-2xl bg-white/60 p-3"
                 >
                   <span
-                    className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-white shadow-md"
+                    className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-primary-foreground shadow-md"
                     style={{ background: "var(--gradient-mint)" }}
                   >
                     <CheckCircle2 className="h-5 w-5" strokeWidth={2.5} />
@@ -367,7 +367,7 @@ function ParentDashboard() {
               return (
                 <li key={r.name} className="flex items-center gap-3">
                   <span
-                    className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-white shadow-md ${current ? "animate-pulse-ring" : ""}`}
+                    className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-primary-foreground shadow-md ${current ? "animate-pulse-ring" : ""}`}
                     style={{
                       background: done
                         ? "var(--gradient-mint)"
@@ -406,7 +406,7 @@ function ParentDashboard() {
               <ScorePill label="Diagnostic" value={improvement.diagnostic} tone="muted" />
               <div className="grid place-items-center">
                 <div
-                  className="rounded-full px-3 py-1 text-xs font-bold text-white shadow-md"
+                  className="rounded-full px-3 py-1 text-xs font-bold text-primary-foreground shadow-md"
                   style={{ background: "var(--gradient-mint)" }}
                 >
                   +{improvement.assessment - improvement.diagnostic}%

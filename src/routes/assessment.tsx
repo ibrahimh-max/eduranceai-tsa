@@ -137,7 +137,7 @@ function AssessmentPage() {
           </p>
           <Link
             to="/queue"
-            className="mt-6 inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold text-white shadow"
+            className="mt-6 inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold text-primary-foreground shadow"
             style={{ background: "var(--gradient-button)" }}
           >
             <Compass className="h-4 w-4" />
@@ -302,7 +302,7 @@ function AssessmentPage() {
           ) : (
             <button
               onClick={submit}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]"
+              className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
               style={{ background: "var(--gradient-button)" }}
             >
               Submit Assessment
@@ -387,7 +387,7 @@ function ReflectionScreen({
         </button>
         <button
           onClick={onContinue}
-          className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]"
+          className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
           style={{ background: "var(--gradient-button)" }}
         >
           Start Assessment
@@ -481,7 +481,7 @@ function AssessmentSummary({
       <section className="glass rounded-3xl p-5 sm:p-6">
         <div className="flex items-center gap-3">
           <div
-            className="grid h-10 w-10 place-items-center rounded-2xl text-white shadow-md"
+            className="grid h-10 w-10 place-items-center rounded-2xl text-primary-foreground shadow-md"
             style={{ background: "var(--gradient-button)" }}
           >
             <Sparkles className="h-5 w-5" />
@@ -550,7 +550,7 @@ function AssessmentSummary({
           </p>
           <button
             onClick={onViewComparison}
-            className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]"
+            className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
             style={{ background: "var(--gradient-button)" }}
           >
             <BarChart3 className="h-4 w-4" />
@@ -576,7 +576,7 @@ function AssessmentSummary({
         </Link>
         <Link
           to="/dashboard"
-          className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]"
+          className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
           style={{ background: "var(--gradient-button)" }}
         >
           Back to Dashboard
@@ -782,7 +782,7 @@ function OrderInput({
           className="flex items-center gap-3 rounded-2xl bg-white/80 px-3 py-2.5 shadow-sm"
         >
           <span
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-xl font-display text-sm font-extrabold text-white shadow"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-xl font-display text-sm font-extrabold text-primary-foreground shadow"
             style={{ background: "var(--gradient-button)" }}
           >
             {i + 1}
@@ -979,7 +979,7 @@ function ComparisonReport({
       <section className="glass rounded-3xl p-5 sm:p-6">
         <div className="flex items-center gap-3">
           <div
-            className="grid h-10 w-10 place-items-center rounded-2xl text-white shadow-md"
+            className="grid h-10 w-10 place-items-center rounded-2xl text-primary-foreground shadow-md"
             style={{ background: "var(--gradient-button)" }}
           >
             <BarChart3 className="h-5 w-5" />
@@ -1094,7 +1094,7 @@ function ComparisonReport({
           </Link>
           <Link
             to="/dashboard"
-            className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]"
+            className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
             style={{ background: "var(--gradient-button)" }}
           >
             Back to Dashboard

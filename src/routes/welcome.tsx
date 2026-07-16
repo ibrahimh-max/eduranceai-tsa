@@ -19,7 +19,7 @@ function Welcome() {
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-10">
       <div className="glass floating w-full max-w-lg rounded-[32px] p-8 text-center sm:p-12">
-        <div className="mx-auto grid h-16 w-16 place-items-center overflow-hidden rounded-3xl text-white shadow-lg" style={{ background: "var(--gradient-mint)" }}>
+        <div className="mx-auto grid h-16 w-16 place-items-center overflow-hidden rounded-3xl text-primary-foreground shadow-lg" style={{ background: "var(--gradient-mint)" }}>
           <Sparkles className="h-8 w-8" strokeWidth={2.5} />
         </div>
         <h1 className="mt-6 font-display text-4xl font-extrabold tracking-tight sm:text-5xl">

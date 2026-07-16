@@ -153,7 +153,7 @@ function IntroScreen({
 
         <button
           onClick={onStart}
-          className="mt-8 inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]"
+          className="mt-8 inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
           style={{ background: "var(--gradient-button)" }}
         >
           Start Diagnostic
@@ -176,7 +176,7 @@ function InfoTile({
   return (
     <div className="glass flex items-center gap-3 rounded-2xl p-4">
       <span
-        className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-white shadow"
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-primary-foreground shadow"
         style={{ background: "var(--gradient-button)" }}
       >
         {icon}
@@ -346,7 +346,7 @@ function QuizFlow({
         <button
           onClick={submit}
           disabled={!canSubmit}
-          className="inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-white shadow-lg transition-all hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-all hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40"
           style={{ background: "var(--gradient-button)" }}
         >
           {totalAnswered + 1 >= MAX_QUESTIONS ? "Submit" : "Next"}
@@ -386,7 +386,7 @@ function CompleteScreen({ onRestart }: { onRestart: () => void }) {
     <div className="animate-fade-in grid min-h-[60vh] place-items-center">
       <div className="glass floating flex max-w-lg flex-col items-center gap-4 rounded-[32px] p-8 text-center sm:p-10">
         <div
-          className="grid h-16 w-16 place-items-center rounded-3xl text-white shadow-lg"
+          className="grid h-16 w-16 place-items-center rounded-3xl text-primary-foreground shadow-lg"
           style={{ background: "var(--gradient-button)" }}
         >
           <Sparkles className="h-7 w-7" />

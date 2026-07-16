@@ -155,7 +155,7 @@ export function SelectableCard({
     >
       {icon && (
         <div
-          className={`grid h-10 w-10 place-items-center rounded-xl text-white transition ${
+          className={`grid h-10 w-10 place-items-center rounded-xl text-primary-foreground transition ${
             active ? "" : "opacity-90"
           }`}
           style={{ background: "var(--gradient-mint)" }}

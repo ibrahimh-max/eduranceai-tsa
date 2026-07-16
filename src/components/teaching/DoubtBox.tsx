@@ -80,7 +80,7 @@ export function DoubtBox({ topic }: { topic: "time" | "plants" }) {
     <div className="glass flex h-full min-h-96 flex-col overflow-hidden rounded-3xl">
       <div className="flex items-center gap-3 border-b border-white/40 p-4">
         <div
-          className="grid h-10 w-10 place-items-center rounded-2xl text-white shadow-md"
+          className="grid h-10 w-10 place-items-center rounded-2xl text-primary-foreground shadow-md"
           style={{ background: "var(--gradient-button)" }}
         >
           <Bot className="h-5 w-5" />
@@ -178,7 +178,7 @@ export function DoubtBox({ topic }: { topic: "time" | "plants" }) {
           </button>
           <button
             type="submit"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-white shadow-md transition-transform hover:scale-105"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-primary-foreground shadow-md transition-transform hover:scale-105"
             style={{ background: "var(--gradient-button)" }}
             aria-label="Send"
           >

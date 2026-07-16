@@ -299,7 +299,7 @@ function TeachingPage() {
             <div className="glass rounded-3xl p-5 sm:p-6">
               <div className="flex items-start gap-3">
                 <div
-                  className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white shadow-md"
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-primary-foreground shadow-md"
                   style={{ background: "var(--gradient-button)" }}
                 >
                   <Lightbulb className="h-5 w-5" />
@@ -337,7 +337,7 @@ function TeachingPage() {
           <div className="glass rounded-3xl p-5 sm:p-6">
             <div className="flex items-center gap-3">
               <div
-                className="grid h-10 w-10 place-items-center rounded-2xl text-white shadow-md"
+                className="grid h-10 w-10 place-items-center rounded-2xl text-primary-foreground shadow-md"
                 style={{ background: "var(--gradient-time)" }}
               >
                 <StickyNote className="h-5 w-5" />
@@ -387,7 +387,7 @@ function TeachingPage() {
           <Link
             to="/assessment"
             search={{ concept: lesson.conceptId }}
-            className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]"
+            className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
             style={{ background: "var(--gradient-button)" }}
           >
             Take Assessment
@@ -425,7 +425,7 @@ function PickCard({
       </div>
       <div className="flex items-center gap-3 p-5">
         <div
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-white shadow-md"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-primary-foreground shadow-md"
           style={{ background: "var(--gradient-button)" }}
         >
           {icon}

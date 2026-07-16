@@ -122,7 +122,7 @@ function QueuePage() {
             <button
               onClick={startLearning}
               disabled={!currentCard || allDone}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02] disabled:opacity-60"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02] disabled:opacity-60"
               style={{ background: "var(--gradient-button)" }}
             >
               <Rocket className="h-4 w-4" />
@@ -187,7 +187,7 @@ function QueuePage() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex min-w-0 items-center gap-4">
                 <div
-                  className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-white shadow-lg"
+                  className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-primary-foreground shadow-lg"
                   style={{ background: "var(--gradient-button)" }}
                 >
                   <Play className="h-6 w-6" />
@@ -221,7 +221,7 @@ function QueuePage() {
         <section className="flex flex-col gap-3">
           <div className="flex items-center gap-3 px-1">
             <span
-              className="grid h-9 w-9 place-items-center rounded-2xl text-white shadow"
+              className="grid h-9 w-9 place-items-center rounded-2xl text-primary-foreground shadow"
               style={{ background: "var(--gradient-button)" }}
             >
               <Compass className="h-5 w-5" />
@@ -486,7 +486,7 @@ function StatCard({
     <div className="glass rounded-2xl p-3 sm:p-4">
       <div className="flex items-center gap-3">
         <div
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white shadow"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-primary-foreground shadow"
           style={{ background: "var(--gradient-button)" }}
         >
           {icon}
@@ -558,7 +558,7 @@ function StatusPill({ status }: { status: LectureStatus }) {
   if (status === "current")
     return (
       <span
-        className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold text-white shadow"
+        className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold text-primary-foreground shadow"
         style={{ background: "var(--gradient-button)" }}
       >
         <Play className="h-3 w-3" /> Current
@@ -576,7 +576,7 @@ function PreparingScreen() {
     <div className="animate-fade-in grid min-h-[60vh] place-items-center">
       <div className="glass floating flex max-w-lg flex-col items-center gap-4 rounded-[32px] p-8 text-center sm:p-10">
         <div
-          className="grid h-16 w-16 place-items-center rounded-3xl text-white shadow-lg"
+          className="grid h-16 w-16 place-items-center rounded-3xl text-primary-foreground shadow-lg"
           style={{ background: "var(--gradient-button)" }}
         >
           <Compass className="h-7 w-7" />

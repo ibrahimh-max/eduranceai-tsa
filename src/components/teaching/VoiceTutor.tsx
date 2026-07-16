@@ -280,7 +280,7 @@ export function VoiceTutor({ topic }: { topic: "time" | "plants" }) {
       <div className="flex items-center justify-between gap-3 border-b border-white/40 p-4">
         <div className="flex items-center gap-3 min-w-0">
           <div
-            className="relative grid h-11 w-11 place-items-center rounded-2xl text-white shadow-md"
+            className="relative grid h-11 w-11 place-items-center rounded-2xl text-primary-foreground shadow-md"
             style={{ background: "var(--gradient-button)" }}
           >
             <GraduationCap className="h-5 w-5" />
@@ -337,7 +337,7 @@ export function VoiceTutor({ topic }: { topic: "time" | "plants" }) {
               </>
             )}
             <div
-              className="relative grid h-14 w-14 place-items-center rounded-full text-white shadow-lg"
+              className="relative grid h-14 w-14 place-items-center rounded-full text-primary-foreground shadow-lg"
               style={{ background: "var(--gradient-button)" }}
             >
               <span className="text-2xl">🤖</span>
@@ -399,7 +399,7 @@ export function VoiceTutor({ topic }: { topic: "time" | "plants" }) {
           ) : (
             <button
               onClick={handleResume}
-              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold text-white shadow transition-transform hover:scale-105"
+              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold text-primary-foreground shadow transition-transform hover:scale-105"
               style={{ background: "var(--gradient-button)" }}
             >
               <Play className="h-3.5 w-3.5" /> Resume

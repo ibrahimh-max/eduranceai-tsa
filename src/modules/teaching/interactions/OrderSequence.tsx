@@ -57,7 +57,7 @@ export function OrderSequence({ prompt, items, onComplete }: OrderSequenceProps)
               }`}
             >
               <span
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-xl font-display text-sm font-extrabold text-white shadow"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-xl font-display text-sm font-extrabold text-primary-foreground shadow"
                 style={{ background: "var(--gradient-button)" }}
               >
                 {i + 1}

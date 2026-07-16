@@ -192,7 +192,7 @@ export function ActivityFooter({
           type="button"
           onClick={onCheck}
           disabled={disabled}
-          className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold text-white shadow disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold text-primary-foreground shadow disabled:opacity-50"
           style={{ background: "var(--gradient-button)" }}
         >
           <Check className="h-3.5 w-3.5" />

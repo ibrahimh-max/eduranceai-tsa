@@ -133,7 +133,7 @@ export function AdminLayout({
                   key={to}
                   to={to as "/"}
                   className={`glass flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${
-                    active ? "text-white" : "text-foreground/70"
+                    active ? "text-primary-foreground" : "text-foreground/70"
                   }`}
                   style={active ? { background: "var(--gradient-button)" } : undefined}
                 >

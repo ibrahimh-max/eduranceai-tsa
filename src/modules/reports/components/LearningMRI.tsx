@@ -98,7 +98,7 @@ function ReportHeader({
         </div>
 
         <div
-          className="inline-flex shrink-0 items-center gap-2 rounded-2xl px-4 py-3 text-white shadow-lg"
+          className="inline-flex shrink-0 items-center gap-2 rounded-2xl px-4 py-3 text-primary-foreground shadow-lg"
           style={{ background: "var(--gradient-button)" }}
         >
           <Award className="h-5 w-5" />
@@ -264,7 +264,7 @@ function StatCard({
   return (
     <div className="glass flex items-center gap-4 rounded-3xl p-5">
       <span
-        className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-white shadow"
+        className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-primary-foreground shadow"
         style={{ background: "var(--gradient-button)" }}
       >
         {icon}
@@ -484,7 +484,7 @@ function PrescriptionSection({ items }: { items: PrescriptionItem[] }) {
               className="glass flex flex-col gap-3 rounded-3xl p-5 sm:flex-row sm:items-center"
             >
               <div
-                className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-white shadow-lg"
+                className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-primary-foreground shadow-lg"
                 style={{ background: "var(--gradient-button)" }}
               >
                 <span className="font-display text-lg font-extrabold">
@@ -542,7 +542,7 @@ function RoadmapSection({ steps }: { steps: RoadmapStep[] }) {
               <li key={s.conceptId} className="flex flex-col">
                 <div className="flex items-center gap-3 rounded-2xl bg-white/85 p-3 shadow-sm">
                   <span
-                    className="grid h-9 w-9 shrink-0 place-items-center rounded-xl font-display text-sm font-extrabold text-white shadow"
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-xl font-display text-sm font-extrabold text-primary-foreground shadow"
                     style={{ background: "var(--gradient-button)" }}
                   >
                     {s.order}
@@ -616,7 +616,7 @@ function BottomActions() {
       </Link>
       <Link
         to="/queue"
-        className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]"
+        className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
         style={{ background: "var(--gradient-button)" }}
       >
         <Rocket className="h-4 w-4" />
@@ -645,7 +645,7 @@ function Section({
       <div className="flex items-center gap-3 px-1">
         {icon && (
           <span
-            className="grid h-9 w-9 place-items-center rounded-2xl text-white shadow"
+            className="grid h-9 w-9 place-items-center rounded-2xl text-primary-foreground shadow"
             style={{ background: "var(--gradient-button)" }}
           >
             {icon}
