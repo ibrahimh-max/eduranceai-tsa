@@ -71,7 +71,7 @@ export function DragDrop({ prompt, items, zones, onComplete }: DragDropProps) {
                   placed
                     ? "bg-white/40 text-muted-foreground line-through"
                     : selected
-                      ? "scale-105 bg-primary text-white"
+                      ? "scale-105 bg-primary text-primary-foreground"
                       : "bg-white text-foreground hover:-translate-y-0.5"
                 }`}
               >

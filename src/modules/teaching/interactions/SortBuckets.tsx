@@ -53,7 +53,7 @@ export function SortBuckets({ prompt, items, buckets, onComplete }: SortBucketsP
               type="button"
               onClick={() => setSelected((s) => (s === it.id ? null : it.id))}
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold shadow-sm transition-transform ${
-                selected === it.id ? "scale-105 bg-primary text-white" : "bg-white"
+                selected === it.id ? "scale-105 bg-primary text-primary-foreground" : "bg-white"
               }`}
             >
               {it.emoji && <span>{it.emoji}</span>}

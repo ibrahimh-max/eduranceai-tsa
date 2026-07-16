@@ -700,7 +700,7 @@ function ChoiceInput({
             onClick={() => onChange(opt.id)}
             className={`rounded-2xl px-4 py-3 text-left text-sm font-semibold shadow-sm transition-transform ${
               selected
-                ? "scale-[1.01] bg-primary text-white"
+                ? "scale-[1.01] bg-primary text-primary-foreground"
                 : "bg-white/80 hover:bg-white"
             }`}
           >
@@ -738,7 +738,7 @@ function MultiSelectInput({
               type="button"
               onClick={() => toggle(opt.id)}
               className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold shadow-sm ${
-                on ? "bg-primary text-white" : "bg-white/80 text-foreground"
+                on ? "bg-primary text-primary-foreground" : "bg-white/80 text-foreground"
               }`}
             >
               {on ? <CheckCircle2 className="h-4 w-4" /> : null}
@@ -855,7 +855,7 @@ function MatchInput({
               type="button"
               onClick={() => setActiveLeft(active ? null : id)}
               className={`flex items-center justify-between gap-2 rounded-2xl px-3 py-2 text-left text-sm font-bold shadow-sm ${
-                active ? "bg-primary text-white" : "bg-white/80"
+                active ? "bg-primary text-primary-foreground" : "bg-white/80"
               }`}
             >
               <span>{labelFor(id)}</span>
