@@ -170,16 +170,15 @@
   body {
     background: var(--gradient-bg);
     background-attachment: fixed;
-    color: var(--body);
+    color: var(--heading);
     font-family: var(--font-sans);
     font-feature-settings: "ss01", "cv11";
     font-weight: 450;
     line-height: 1.6;
     min-height: 100dvh;
   }
-  /* Headings & paragraphs inherit color from their container so
-     `text-white` on a dark hero cascades correctly. Default dark color
-     comes from body. */
+  /* Headings & paragraphs inherit color so `text-white` on a dark hero
+     cascades to children. Default dark color comes from body. */
   p { line-height: 1.65; margin-block: 0; color: inherit; }
   p + p { margin-top: 0.75em; }
   small, .caption { color: inherit; opacity: 0.85; font-size: 0.8125rem; }
@@ -193,10 +192,6 @@
   }
   h1 { letter-spacing: -0.03em; font-weight: 800; line-height: 1.1; }
   h2 { line-height: 1.15; }
-  /* Default heading tint on light surfaces (body color is dark). Any
-     ancestor with an explicit text color (e.g. text-white on a hero)
-     overrides via inheritance. */
-  body { color: var(--heading); }
   /* Prevent unreadable silver text on light surfaces */
   .text-muted-foreground { color: var(--secondary-text); }
 
