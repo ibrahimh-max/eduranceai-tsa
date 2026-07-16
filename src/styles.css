@@ -135,26 +135,37 @@
 }
 
 .dark {
-  --background: oklch(0.18 0.03 240);
-  --foreground: oklch(0.97 0.01 180);
-  --card: oklch(0.24 0.03 240);
-  --card-foreground: oklch(0.97 0.01 180);
-  --popover: oklch(0.24 0.03 240);
-  --popover-foreground: oklch(0.97 0.01 180);
+  /* Keep typography dark because the Edurance shell intentionally uses
+     light mint/glass surfaces even when the browser prefers dark mode.
+     Dark cards opt into white text explicitly via .gradient-hero/text-white. */
+  --background: oklch(0.98 0.01 175);
+  --foreground: oklch(0.20 0.045 220);
+  --heading: oklch(0.28 0.06 200);
+  --body: oklch(0.24 0.035 230);
+  --secondary-text: oklch(0.42 0.025 230);
+  --caption: oklch(0.50 0.02 230);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0.045 220);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.22 0.045 220);
   --primary: oklch(0.82 0.16 165);
-  --primary-foreground: oklch(0.18 0.03 240);
-  --secondary: oklch(0.28 0.04 235);
-  --secondary-foreground: oklch(0.97 0.01 180);
-  --muted: oklch(0.28 0.04 235);
-  --muted-foreground: oklch(0.72 0.03 200);
-  --accent: oklch(0.35 0.09 175);
-  --accent-foreground: oklch(0.97 0.01 180);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 15%);
+  --primary-foreground: oklch(0.18 0.05 220);
+  --secondary: oklch(0.94 0.03 175);
+  --secondary-foreground: oklch(0.22 0.045 220);
+  --muted: oklch(0.95 0.02 175);
+  --muted-foreground: oklch(0.42 0.025 230);
+  --accent: oklch(0.86 0.15 155);
+  --accent-foreground: oklch(0.20 0.05 220);
+  --border: oklch(0.9 0.02 180);
+  --input: oklch(0.92 0.02 180);
   --ring: oklch(0.78 0.16 165);
-  --sidebar: oklch(0.22 0.04 240);
-  --sidebar-foreground: oklch(0.97 0.01 180);
-  --sidebar-border: oklch(1 0 0 / 12%);
+  --sidebar: oklch(0.98 0.01 175);
+  --sidebar-foreground: oklch(0.22 0.04 245);
+  --sidebar-primary: oklch(0.78 0.16 165);
+  --sidebar-primary-foreground: oklch(0.2 0.04 240);
+  --sidebar-accent: oklch(0.94 0.05 165);
+  --sidebar-accent-foreground: oklch(0.22 0.04 245);
+  --sidebar-border: oklch(0.9 0.02 180);
 }
 
 @layer base {
@@ -304,6 +315,15 @@
 @utility gradient-button { background: var(--gradient-button); }
 @utility gradient-hero { background: var(--gradient-hero); }
 @utility gradient-mint { background: var(--gradient-mint); }
+
+/* Contrast guardrails for the two shared surface families. Light mint CTA
+   gradients should never inherit white text; dark hero surfaces should. */
+:where(.gradient-button, .gradient-mint, .gradient-time, [style*="--gradient-button"], [style*="--gradient-mint"], [style*="--gradient-time"]) {
+  color: var(--primary-foreground);
+}
+:where(.gradient-hero, [style*="--gradient-hero"]) {
+  color: white;
+}
 
 /* Interactive button — press + shimmer */
 @utility btn-primary {
