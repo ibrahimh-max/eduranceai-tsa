@@ -35,7 +35,7 @@ function VerifyEmail() {
     >
       <div className="flex flex-col items-center gap-4 py-4">
         <div
-          className="grid h-16 w-16 place-items-center rounded-3xl text-white shadow-lg"
+          className="grid h-16 w-16 place-items-center rounded-3xl text-primary-foreground shadow-lg"
           style={{ background: "var(--gradient-mint)" }}
         >
           <MailCheck className="h-8 w-8" strokeWidth={2.25} />

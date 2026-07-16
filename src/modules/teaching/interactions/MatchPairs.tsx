@@ -71,7 +71,7 @@ export function MatchPairs({ prompt, pairs, onComplete }: MatchPairsProps) {
                   onClick={() => setLeft(p.id)}
                   className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm font-bold shadow-sm transition-colors ${
                     selected
-                      ? "bg-primary text-white"
+                      ? "bg-primary text-primary-foreground"
                       : correct
                         ? "bg-emerald-500 text-white"
                         : wrong

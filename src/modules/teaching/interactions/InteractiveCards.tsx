@@ -33,7 +33,7 @@ export function InteractiveCards({ prompt, cards, onComplete }: InteractiveCards
               type="button"
               onClick={() => toggle(c.id)}
               className={`relative min-h-[120px] rounded-2xl p-4 text-left shadow-md transition-transform hover:-translate-y-0.5 ${
-                isFlipped ? "bg-primary text-white" : "bg-white"
+                isFlipped ? "bg-primary text-primary-foreground" : "bg-white"
               }`}
             >
               <div className="text-[10px] font-bold uppercase tracking-wider opacity-70">

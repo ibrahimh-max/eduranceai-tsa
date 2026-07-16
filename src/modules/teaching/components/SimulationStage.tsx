@@ -78,7 +78,7 @@ export function SimulationStage({
           type="button"
           onClick={onNext}
           disabled={index === total - 1}
-          className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold text-white shadow disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold text-primary-foreground shadow disabled:opacity-40"
           style={{ background: "var(--gradient-button)" }}
         >
           Next

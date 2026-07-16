@@ -144,7 +144,7 @@ export function CrudTable({
           </span>
           <button
             onClick={startCreate}
-            className="flex items-center gap-1.5 rounded-2xl px-3 py-2 text-sm font-bold text-white shadow-lg hover:-translate-y-0.5 transition-transform"
+            className="flex items-center gap-1.5 rounded-2xl px-3 py-2 text-sm font-bold text-primary-foreground shadow-lg hover:-translate-y-0.5 transition-transform"
             style={{ background: "var(--gradient-button)" }}
           >
             <Plus className="h-4 w-4" />
@@ -360,7 +360,7 @@ function RowFormModal({
           </button>
           <button
             onClick={onSave}
-            className="rounded-2xl px-4 py-2 text-sm font-bold text-white shadow-lg hover:-translate-y-0.5 transition-transform"
+            className="rounded-2xl px-4 py-2 text-sm font-bold text-primary-foreground shadow-lg hover:-translate-y-0.5 transition-transform"
             style={{ background: "var(--gradient-button)" }}
           >
             Save

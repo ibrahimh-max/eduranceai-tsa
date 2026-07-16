@@ -77,7 +77,7 @@ function GeneratingScreen() {
     <div className="animate-fade-in grid min-h-[60vh] place-items-center">
       <div className="glass floating flex max-w-lg flex-col items-center gap-4 rounded-[32px] p-8 text-center sm:p-10">
         <div
-          className="grid h-16 w-16 place-items-center rounded-3xl text-white shadow-lg"
+          className="grid h-16 w-16 place-items-center rounded-3xl text-primary-foreground shadow-lg"
           style={{ background: "var(--gradient-button)" }}
         >
           <Sparkles className="h-7 w-7" />

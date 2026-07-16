@@ -188,7 +188,7 @@ export function SortOrder({
       {!done && (
         <button
           onClick={check}
-          className="self-end rounded-2xl px-5 py-2.5 text-sm font-bold text-white shadow-lg"
+          className="self-end rounded-2xl px-5 py-2.5 text-sm font-bold text-primary-foreground shadow-lg"
           style={{ background: "var(--gradient-button)" }}
         >
           Check my order

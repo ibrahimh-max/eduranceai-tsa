@@ -244,7 +244,7 @@ Week: ${report.weekLabel}
           </button>
           <button
             onClick={handleDownloadPdf}
-            className="flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold text-white shadow-lg hover:-translate-y-0.5 transition-transform"
+            className="flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold text-primary-foreground shadow-lg hover:-translate-y-0.5 transition-transform"
             style={{ background: "var(--gradient-button)" }}
           >
             <Download className="h-4 w-4" />
@@ -407,7 +407,7 @@ Week: ${report.weekLabel}
               {report.mastered.map((c) => (
                 <span
                   key={c}
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-white shadow-sm"
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-primary-foreground shadow-sm"
                   style={{ background: "var(--gradient-mint)" }}
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
@@ -476,7 +476,7 @@ Week: ${report.weekLabel}
           </div>
 
           <div
-            className="relative overflow-hidden rounded-3xl p-5 text-white shadow-lg"
+            className="relative overflow-hidden rounded-3xl p-5 text-primary-foreground shadow-lg"
             style={{ background: "var(--gradient-button)" }}
           >
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] opacity-90">

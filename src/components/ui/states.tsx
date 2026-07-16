@@ -144,7 +144,7 @@ export function ErrorState({
         <button
           type="button"
           onClick={onRetry}
-          className="rounded-2xl px-4 py-2 text-sm font-bold text-white shadow-lg hover:-translate-y-0.5 transition-transform"
+          className="rounded-2xl px-4 py-2 text-sm font-bold text-primary-foreground shadow-lg hover:-translate-y-0.5 transition-transform"
           style={{ background: "var(--gradient-button)" }}
         >
           Try again

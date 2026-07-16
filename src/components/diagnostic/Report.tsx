@@ -34,7 +34,7 @@ export function DiagnosticReport({
     <div className="flex flex-col gap-5 animate-fade-in">
       <div className="glass rounded-3xl p-6 sm:p-8 text-center">
         <div
-          className="mx-auto grid h-20 w-20 place-items-center rounded-full text-white shadow-xl"
+          className="mx-auto grid h-20 w-20 place-items-center rounded-full text-primary-foreground shadow-xl"
           style={{ background: "var(--gradient-button)" }}
         >
           <Award className="h-10 w-10" />
@@ -92,7 +92,7 @@ export function DiagnosticReport({
         <div className="glass rounded-3xl p-6">
           <div className="flex items-center gap-3">
             <div
-              className="grid h-10 w-10 place-items-center rounded-2xl text-white"
+              className="grid h-10 w-10 place-items-center rounded-2xl text-primary-foreground"
               style={{ background: "var(--gradient-button)" }}
             >
               <Brain className="h-5 w-5" />
@@ -150,7 +150,7 @@ export function DiagnosticReport({
         </Link>
         <Link
           to="/teaching"
-          className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02]"
+          className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
           style={{ background: "var(--gradient-button)" }}
         >
           <Zap className="h-4 w-4" />

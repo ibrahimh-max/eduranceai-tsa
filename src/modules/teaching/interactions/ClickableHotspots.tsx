@@ -58,7 +58,7 @@ export function ClickableHotspots({
             }`}
           >
             <span
-              className={`grid h-9 w-9 place-items-center rounded-full text-xs font-bold text-white ${
+              className={`grid h-9 w-9 place-items-center rounded-full text-xs font-bold text-primary-foreground ${
                 seen[h.id] ? "bg-emerald-500" : ""
               }`}
               style={!seen[h.id] ? { background: "var(--gradient-button)" } : undefined}

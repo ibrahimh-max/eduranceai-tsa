@@ -154,7 +154,7 @@ export function LessonTimer({
   return (
     <div className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-2.5 py-1 shadow-sm">
       <span
-        className={`grid h-6 w-6 place-items-center rounded-full text-white ${
+        className={`grid h-6 w-6 place-items-center rounded-full text-primary-foreground ${
           running ? "animate-pulse" : ""
         }`}
         style={{ background: "var(--gradient-button)" }}
@@ -185,7 +185,7 @@ export function ActivityCounter({
     <div className="glass rounded-3xl p-4">
       <div className="flex items-center gap-3">
         <div
-          className="grid h-10 w-10 place-items-center rounded-2xl text-white shadow-md"
+          className="grid h-10 w-10 place-items-center rounded-2xl text-primary-foreground shadow-md"
           style={{ background: "var(--gradient-button)" }}
         >
           <ListChecks className="h-5 w-5" />

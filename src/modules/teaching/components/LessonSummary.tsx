@@ -126,7 +126,7 @@ export function LessonSummary({
         <div className="glass rounded-3xl p-5 sm:p-6">
           <div className="flex items-center gap-3">
             <div
-              className="grid h-10 w-10 place-items-center rounded-2xl text-white shadow-md"
+              className="grid h-10 w-10 place-items-center rounded-2xl text-primary-foreground shadow-md"
               style={{ background: "var(--gradient-button)" }}
             >
               <Sparkles className="h-5 w-5" />
@@ -177,7 +177,7 @@ export function LessonSummary({
       <div className="glass rounded-3xl p-5 sm:p-6">
         <div className="flex items-center gap-3">
           <div
-            className="grid h-10 w-10 place-items-center rounded-2xl text-white shadow-md"
+            className="grid h-10 w-10 place-items-center rounded-2xl text-primary-foreground shadow-md"
             style={{ background: "var(--gradient-time)" }}
           >
             <BookOpen className="h-5 w-5" />
@@ -221,7 +221,7 @@ export function LessonSummary({
         <button
           onClick={onContinue}
           disabled={!hasNext}
-          className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-white shadow-lg transition-transform hover:scale-[1.02] disabled:opacity-60"
+          className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02] disabled:opacity-60"
           style={{ background: "var(--gradient-button)" }}
         >
           {hasNext ? "Continue to Next Lesson" : "All lessons complete"}
