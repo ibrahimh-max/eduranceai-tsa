@@ -109,7 +109,7 @@ export function AdminLayout({
                       className={`group flex items-center gap-3 rounded-2xl px-3 py-2 text-sm font-semibold transition-all ${
                         active
                           ? "text-primary-foreground shadow-lg"
-                          : "text-foreground/70 hover:bg-white/60 hover:text-foreground"
+                          : "text-foreground hover:bg-white/60"
                       }`}
                       style={active ? { background: "var(--gradient-button)" } : undefined}
                     >
@@ -133,7 +133,7 @@ export function AdminLayout({
                   key={to}
                   to={to as "/"}
                   className={`glass flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${
-                    active ? "text-primary-foreground" : "text-foreground/70"
+                    active ? "text-primary-foreground" : "text-foreground"
                   }`}
                   style={active ? { background: "var(--gradient-button)" } : undefined}
                 >
