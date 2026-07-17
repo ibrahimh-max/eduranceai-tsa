@@ -11,7 +11,7 @@ import {
   Sparkles,
   Timer,
 } from "lucide-react";
-import { session } from "@/modules/auth";
+import { session } from "@/modules/auth/session";
 import {
   DIAGNOSTIC_SUBJECT_LABEL,
   loadDiagnosticPaper,
