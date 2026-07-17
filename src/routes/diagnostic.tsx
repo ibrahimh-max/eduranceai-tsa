@@ -1,27 +1,24 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import {
   ArrowRight,
   BookOpen,
+  Check,
   Clock,
   HeartHandshake,
   Loader2,
   Sparkles,
+  Timer,
 } from "lucide-react";
-import { getConcept, questions as allQuestions } from "@/modules/content";
-import type { Question } from "@/modules/content";
+import { session } from "@/modules/auth/session";
 import {
-  diagnosticStorage,
-  isAnswerCorrect,
-  nextDifficulty,
-  pickNextQuestion,
-  QuestionRenderer,
-  summarizeByConcept,
-  type AnswerValue,
-  type DiagnosticAnswer,
-  type DiagnosticState,
-} from "@/modules/diagnostic";
+  DIAGNOSTIC_SUBJECT_LABEL,
+  loadDiagnosticPaper,
+  type DiagnosticPaper,
+  type DiagnosticQuestion,
+} from "@/data/diagnostics";
+import { diagnosticStorage } from "@/modules/diagnostic";
 
 export const Route = createFileRoute("/diagnostic")({
   head: () => ({
@@ -37,39 +34,35 @@ export const Route = createFileRoute("/diagnostic")({
   component: DiagnosticPage,
 });
 
-const MAX_QUESTIONS = 8;
-
-type Phase = "intro" | "quiz" | "done";
+type Phase = "instructions" | "quiz" | "done";
 
 function DiagnosticPage() {
-  const [phase, setPhase] = useState<Phase>("intro");
+  const [phase, setPhase] = useState<Phase>("instructions");
+  const [paper, setPaper] = useState<DiagnosticPaper | null>(null);
 
-  // Question pool: every placeholder question for the MVP.
-  const pool: Question[] = useMemo(() => allQuestions, []);
+  // Load the correct paper for the student's Board + Grade after mount so
+  // we read localStorage on the client only (avoids SSR hydration drift).
+  useEffect(() => {
+    const s = session.get();
+    setPaper(
+      loadDiagnosticPaper(s.onboarding.board, s.onboarding.grade),
+    );
+  }, []);
 
-  const conceptsCovered = useMemo(() => {
-    const ids = Array.from(new Set(pool.map((q) => q.conceptId)));
-    return ids
-      .map((id) => getConcept(id)?.name)
-      .filter((n): n is string => Boolean(n));
-  }, [pool]);
-
-  const estTimeMin = useMemo(() => {
-    const sec = pool
-      .slice(0, MAX_QUESTIONS)
-      .reduce((sum, q) => sum + q.estimatedTimeSec, 0);
-    return Math.max(1, Math.round(sec / 60));
-  }, [pool]);
-
-  if (phase === "intro") {
+  if (!paper) {
     return (
       <AppLayout>
-        <IntroScreen
-          totalQuestions={Math.min(MAX_QUESTIONS, pool.length)}
-          estTimeMin={estTimeMin}
-          concepts={conceptsCovered}
-          onStart={() => setPhase("quiz")}
-        />
+        <div className="grid min-h-[50vh] place-items-center">
+          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+        </div>
+      </AppLayout>
+    );
+  }
+
+  if (phase === "instructions") {
+    return (
+      <AppLayout>
+        <InstructionsScreen paper={paper} onStart={() => setPhase("quiz")} />
       </AppLayout>
     );
   }
@@ -77,30 +70,42 @@ function DiagnosticPage() {
   if (phase === "quiz") {
     return (
       <AppLayout>
-        <QuizFlow pool={pool} onFinish={() => setPhase("done")} />
+        <QuizFlow paper={paper} onFinish={() => setPhase("done")} />
       </AppLayout>
     );
   }
 
   return (
     <AppLayout>
-      <CompleteScreen onRestart={() => setPhase("intro")} />
+      <CompleteScreen onRestart={() => setPhase("instructions")} />
     </AppLayout>
   );
 }
 
-// ---------------- Intro ----------------
-function IntroScreen({
-  totalQuestions,
-  estTimeMin,
-  concepts,
+// ---------------- Instructions ----------------
+function InstructionsScreen({
+  paper,
   onStart,
 }: {
-  totalQuestions: number;
-  estTimeMin: number;
-  concepts: string[];
+  paper: DiagnosticPaper;
   onStart: () => void;
 }) {
+  const subjectCounts = paper.questions.reduce<Record<string, number>>(
+    (acc, q) => {
+      acc[q.subject] = (acc[q.subject] ?? 0) + 1;
+      return acc;
+    },
+    {},
+  );
+  const types = Array.from(new Set(paper.questions.map((q) => q.type))).map(
+    (t) =>
+      t === "mcq"
+        ? "MCQ"
+        : t === "fill_blank"
+          ? "Fill in the blanks"
+          : "One-word answer",
+  );
+
   return (
     <div className="animate-fade-in flex flex-col gap-6">
       <div className="glass floating rounded-[32px] p-6 sm:p-10">
@@ -109,46 +114,64 @@ function IntroScreen({
           Learning Diagnostic
         </div>
         <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight sm:text-4xl">
-          Let&apos;s see how you learn
+          {paper.title}
         </h1>
         <p className="mt-2 max-w-2xl text-base text-muted-foreground sm:text-lg">
-          This is <b>not a test</b>. There are <b>no marks</b>. We simply want
-          to understand how you learn — the moments that click, and the ones we
-          can make easier.
+          This is <b>not an exam</b>. There is <b>no negative marking</b>. Answer
+          honestly — your personalized Learning MRI Report is generated the
+          moment you finish.
         </p>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+        <div className="mt-6 grid gap-3 sm:grid-cols-4">
+          <InfoTile
+            icon={<Timer className="h-5 w-5" />}
+            label="Time limit"
+            value={`${paper.durationMin} minutes`}
+          />
           <InfoTile
             icon={<BookOpen className="h-5 w-5" />}
-            label="Questions"
-            value={`${totalQuestions} adaptive`}
+            label="Total questions"
+            value={`${paper.questions.length}`}
           />
           <InfoTile
             icon={<Clock className="h-5 w-5" />}
-            label="Estimated time"
-            value={`≈ ${estTimeMin} min`}
+            label="Subjects"
+            value={Object.keys(subjectCounts)
+              .map(
+                (k) =>
+                  `${DIAGNOSTIC_SUBJECT_LABEL[k as keyof typeof DIAGNOSTIC_SUBJECT_LABEL]} (${subjectCounts[k]})`,
+              )
+              .join(" · ")}
           />
           <InfoTile
             icon={<HeartHandshake className="h-5 w-5" />}
-            label="Pressure"
-            value="Zero"
+            label="Question types"
+            value={types.join(", ")}
           />
         </div>
 
-        <div className="mt-6">
-          <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
-            Concepts covered
+        <div className="mt-6 rounded-3xl bg-white/70 p-5">
+          <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">
+            Instructions
           </div>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {concepts.map((c) => (
-              <span
-                key={c}
-                className="glass rounded-full px-3 py-1 text-xs font-semibold"
-              >
-                {c}
-              </span>
+          <ul className="mt-3 space-y-2 text-sm">
+            {[
+              "This is not an exam. Answer honestly.",
+              "There is no negative marking.",
+              "Complete the diagnostic in one sitting.",
+              "Your personalized Learning MRI will be generated afterwards.",
+            ].map((t) => (
+              <li key={t} className="flex items-start gap-2">
+                <span
+                  className="mt-1 grid h-4 w-4 shrink-0 place-items-center rounded-full text-primary-foreground"
+                  style={{ background: "var(--gradient-button)" }}
+                >
+                  <Check className="h-3 w-3" />
+                </span>
+                <span>{t}</span>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
 
         <button
@@ -156,7 +179,7 @@ function IntroScreen({
           className="mt-8 inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
           style={{ background: "var(--gradient-button)" }}
         >
-          Start Diagnostic
+          Begin Diagnostic
           <ArrowRight className="h-4 w-4" />
         </button>
       </div>
@@ -174,7 +197,7 @@ function InfoTile({
   value: string;
 }) {
   return (
-    <div className="glass flex items-center gap-3 rounded-2xl p-4">
+    <div className="glass flex items-start gap-3 rounded-2xl p-4">
       <span
         className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-primary-foreground shadow"
         style={{ background: "var(--gradient-button)" }}
@@ -185,129 +208,121 @@ function InfoTile({
         <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
           {label}
         </div>
-        <div className="truncate text-sm font-bold">{value}</div>
+        <div className="text-sm font-bold leading-snug">{value}</div>
       </div>
     </div>
   );
 }
 
 // ---------------- Quiz ----------------
+type AnswerMap = Record<string, string>;
+
 function QuizFlow({
-  pool,
+  paper,
   onFinish,
 }: {
-  pool: Question[];
+  paper: DiagnosticPaper;
   onFinish: () => void;
 }) {
-  const [state, setState] = useState<DiagnosticState>(() => ({
-    startedAt: Date.now(),
-    asked: [],
-    answers: [],
-    currentDifficulty: "easy",
-    finished: false,
-  }));
+  const [idx, setIdx] = useState(0);
+  const [answers, setAnswers] = useState<AnswerMap>({});
+  const [remainingSec, setRemainingSec] = useState(paper.durationMin * 60);
+  const startedAtRef = useRef<number>(Date.now());
+  const finishedRef = useRef(false);
 
-  const [current, setCurrent] = useState<Question | undefined>(() =>
-    pickNextQuestion(pool, {
-      startedAt: Date.now(),
-      asked: [],
-      answers: [],
-      currentDifficulty: "easy",
-      finished: false,
-    }),
-  );
+  const current = paper.questions[idx];
+  const total = paper.questions.length;
+  const progressPct = Math.round(((idx + (answers[current.id] ? 1 : 0)) / total) * 100);
 
-  const [answer, setAnswer] = useState<AnswerValue>(null);
-  const [askedAt, setAskedAt] = useState<number>(() => Date.now());
-
-  // Register the first served question in state.
-  useEffect(() => {
-    if (current && !state.asked.includes(current.id)) {
-      setState((s) => ({ ...s, asked: [...s.asked, current.id] }));
-      setAskedAt(Date.now());
-      setAnswer(null);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current?.id]);
-
-  const totalAnswered = state.answers.length;
-  const progressPct = Math.min(
-    100,
-    Math.round((totalAnswered / MAX_QUESTIONS) * 100),
-  );
-
-  if (!current) {
-    // Pool exhausted before hitting the cap.
-    finalizeAndExit(state, onFinish);
-    return null;
-  }
-
-  const concept = getConcept(current.conceptId);
-  const conceptQuestionCount = pool.filter(
-    (q) => q.conceptId === current.conceptId,
-  ).length;
-  const conceptAnswered = state.answers.filter(
-    (a) => a.conceptId === current.conceptId,
-  ).length;
-
-  const submit = () => {
-    const correct = isAnswerCorrect(current, answer);
-    const timeTakenSec = Math.max(1, Math.round((Date.now() - askedAt) / 1000));
-    const record: DiagnosticAnswer = {
-      questionId: current.id,
-      conceptId: current.conceptId,
-      bloom: current.bloom,
-      difficulty: current.difficulty,
-      correct,
-      timeTakenSec,
-      confidence: correct ? 0.75 : 0.4, // placeholder
-    };
-    const nextState: DiagnosticState = {
-      ...state,
-      answers: [...state.answers, record],
-      currentDifficulty: nextDifficulty(state.currentDifficulty, correct),
-    };
-    setState(nextState);
-
-    if (nextState.answers.length >= MAX_QUESTIONS) {
-      finalizeAndExit(nextState, onFinish);
-      return;
-    }
-
-    const next = pickNextQuestion(pool, nextState);
-    if (!next) {
-      finalizeAndExit(nextState, onFinish);
-      return;
-    }
-    setState((s) => ({ ...s, asked: [...s.asked, next.id] }));
-    setCurrent(next);
-    setAnswer(null);
-    setAskedAt(Date.now());
+  const finalize = () => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    const durationSec = Math.round((Date.now() - startedAtRef.current) / 1000);
+    const records = paper.questions.map((q) => {
+      const given = (answers[q.id] ?? "").trim();
+      const correct = given
+        ? given.toLowerCase() === q.answer.trim().toLowerCase()
+        : false;
+      return {
+        questionId: q.id,
+        conceptId: q.subject, // subject-level bucket for placeholder reports
+        bloom: "remember" as const,
+        difficulty: "easy" as const,
+        correct,
+        timeTakenSec: Math.max(1, Math.round(durationSec / total)),
+        confidence: correct ? 0.75 : 0.4,
+      };
+    });
+    diagnosticStorage.save({
+      completedAt: Date.now(),
+      durationSec,
+      answers: records,
+    });
+    onFinish();
   };
 
-  const canSubmit = answer !== null && !(Array.isArray(answer) && answer.length === 0);
-  const remaining = Math.max(0, MAX_QUESTIONS - totalAnswered);
+  // Countdown timer
+  useEffect(() => {
+    if (finishedRef.current) return;
+    const t = window.setInterval(() => {
+      setRemainingSec((s) => {
+        if (s <= 1) {
+          window.clearInterval(t);
+          finalize();
+          return 0;
+        }
+        return s - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const setAnswer = (val: string) =>
+    setAnswers((m) => ({ ...m, [current.id]: val }));
+
+  const submit = () => {
+    if (idx + 1 >= total) {
+      finalize();
+      return;
+    }
+    setIdx(idx + 1);
+  };
+
+  const value = answers[current.id] ?? "";
+  const canSubmit = value.trim().length > 0;
+
+  const mm = Math.floor(remainingSec / 60)
+    .toString()
+    .padStart(2, "0");
+  const ss = (remainingSec % 60).toString().padStart(2, "0");
 
   return (
     <div className="animate-fade-in flex flex-col gap-5">
-      {/* Progress header */}
       <div className="glass rounded-3xl p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">
-              Question {totalAnswered + 1} of {MAX_QUESTIONS}
+              Question {idx + 1} of {total}
             </p>
             <h2 className="mt-1 truncate text-xl font-bold sm:text-2xl">
-              {concept?.name ?? "Concept"}
+              {DIAGNOSTIC_SUBJECT_LABEL[current.subject]}
             </h2>
             <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {current.bloom} · {current.difficulty}
+              {current.type === "mcq"
+                ? "Multiple choice"
+                : current.type === "fill_blank"
+                  ? "Fill in the blank"
+                  : "One-word answer"}
             </p>
           </div>
-          <div className="glass hidden shrink-0 items-center gap-2 rounded-full px-3 py-1.5 sm:flex">
-            <Sparkles className="h-4 w-4 text-primary" />
-            <span className="text-xs font-bold">
-              {remaining} left
+          <div
+            className="glass inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5"
+            aria-label="Time remaining"
+          >
+            <Timer className="h-4 w-4 text-primary" />
+            <span className="text-xs font-bold tabular-nums">
+              {mm}:{ss}
             </span>
           </div>
         </div>
@@ -321,22 +336,18 @@ function QuizFlow({
             }}
           />
         </div>
-
         <div className="mt-3 flex items-center justify-between text-[11px] font-semibold text-muted-foreground">
           <span>Overall {progressPct}%</span>
-          <span>
-            {concept?.name}: {conceptAnswered}/{conceptQuestionCount}
-          </span>
+          <span>{total - idx - 1} remaining</span>
         </div>
       </div>
 
-      {/* Question card */}
       <div key={current.id} className="glass animate-fade-in rounded-3xl p-5 sm:p-6">
         <h3 className="text-lg font-bold sm:text-xl">{current.prompt}</h3>
         <div className="mt-5">
-          <QuestionRenderer
+          <DiagnosticAnswerInput
             question={current}
-            value={answer}
+            value={value}
             onChange={setAnswer}
           />
         </div>
@@ -349,7 +360,7 @@ function QuizFlow({
           className="inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-all hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40"
           style={{ background: "var(--gradient-button)" }}
         >
-          {totalAnswered + 1 >= MAX_QUESTIONS ? "Submit" : "Next"}
+          {idx + 1 >= total ? "Submit" : "Next"}
           <ArrowRight className="h-4 w-4" />
         </button>
       </div>
@@ -357,22 +368,63 @@ function QuizFlow({
   );
 }
 
-function finalizeAndExit(state: DiagnosticState, onFinish: () => void) {
-  const durationSec = Math.round((Date.now() - state.startedAt) / 1000);
-  diagnosticStorage.save({
-    completedAt: Date.now(),
-    durationSec,
-    answers: state.answers,
-  });
-  // Fire-and-forget summarization so the console shows the concept-level shape.
-  const summary = summarizeByConcept(
-    state.answers,
-    (id) => getConcept(id)?.name ?? id,
-  );
-  if (typeof console !== "undefined") {
-    console.debug("[diagnostic] concept summary", summary);
+function DiagnosticAnswerInput({
+  question,
+  value,
+  onChange,
+}: {
+  question: DiagnosticQuestion;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  if (question.type === "mcq") {
+    return (
+      <div className="grid gap-2 sm:grid-cols-2">
+        {(question.options ?? []).map((opt) => {
+          const selected = value === opt;
+          return (
+            <button
+              key={opt}
+              type="button"
+              onClick={() => onChange(opt)}
+              className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-left text-sm font-semibold shadow-md transition-all ${
+                selected
+                  ? "text-primary-foreground ring-2 ring-primary"
+                  : "bg-white/85 hover:-translate-y-0.5"
+              }`}
+              style={
+                selected ? { background: "var(--gradient-button)" } : undefined
+              }
+            >
+              <span
+                className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${
+                  selected ? "border-white bg-white/20" : "border-foreground/20"
+                }`}
+              >
+                {selected ? <Check className="h-3.5 w-3.5" /> : null}
+              </span>
+              <span>{opt}</span>
+            </button>
+          );
+        })}
+      </div>
+    );
   }
-  onFinish();
+
+  const placeholder =
+    question.type === "fill_blank"
+      ? "Type the missing word or phrase…"
+      : "Type your one-word answer…";
+  return (
+    <input
+      type="text"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      autoComplete="off"
+      className="w-full rounded-2xl border border-white/60 bg-white/85 px-4 py-3 text-sm font-semibold shadow-inner outline-none focus:ring-2 focus:ring-primary"
+    />
+  );
 }
 
 // ---------------- Complete ----------------
