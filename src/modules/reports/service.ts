@@ -17,6 +17,7 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import type { DiagnosticAnalysis } from "@/modules/diagnostic/analysis";
+import { toBackendError, withRetry } from "@/lib/backend";
 
 const TABLE = "diagnostic_reports";
 const ATTEMPTS_TABLE = "diagnostic_attempts";
