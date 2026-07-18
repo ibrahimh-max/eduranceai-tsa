@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { getConcept } from "@/modules/content";
@@ -52,7 +53,7 @@ export const Route = createFileRoute("/assessment")({
       },
     ],
   }),
-  component: AssessmentPage,
+  component: () => (<AuthGuard><AssessmentPage /></AuthGuard>),
 });
 
 type Phase = "reflection" | "quiz" | "summary" | "comparison";

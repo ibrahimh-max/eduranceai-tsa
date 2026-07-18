@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { AppLayout } from "@/components/AppLayout";
 import {
   Clock,
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/parent/weekly-report")({
       },
     ],
   }),
-  component: WeeklyReport,
+  component: () => (<AuthGuard><WeeklyReport /></AuthGuard>),
 });
 
 // -------------------- Placeholder data --------------------

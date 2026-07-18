@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
@@ -33,7 +34,7 @@ export const Route = createFileRoute("/report")({
       },
     ],
   }),
-  component: ReportPage,
+  component: () => (<AuthGuard><ReportPage /></AuthGuard>),
 });
 
 function ReportPage() {

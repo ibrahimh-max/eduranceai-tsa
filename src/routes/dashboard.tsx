@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { useEffect, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import {
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/dashboard")({
       },
     ],
   }),
-  component: Dashboard,
+  component: () => (<AuthGuard><Dashboard /></AuthGuard>),
 });
 
 function Dashboard() {
