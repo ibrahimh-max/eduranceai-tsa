@@ -267,6 +267,9 @@ function LessonWorkspace({
             </aside>
           </div>
         </div>
+
+        {/* ============ PERSONALIZED LEARNING ROADMAP ============ */}
+        <LessonRoadmap currentConceptId={lesson.conceptId} />
       </div>
     </AppLayout>
   );
