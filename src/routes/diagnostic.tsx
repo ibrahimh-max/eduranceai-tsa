@@ -278,14 +278,18 @@ type AnswerMap = Record<string, string>;
 
 function QuizFlow({
   paper,
+  attempt,
   onFinish,
 }: {
   paper: DiagnosticPaper;
+  attempt: DiagnosticAttempt;
   onFinish: () => void;
 }) {
   const [idx, setIdx] = useState(0);
   const [answers, setAnswers] = useState<AnswerMap>({});
   const [remainingSec, setRemainingSec] = useState(paper.durationMin * 60);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const startedAtRef = useRef<number>(Date.now());
   const finishedRef = useRef(false);
 
@@ -293,9 +297,11 @@ function QuizFlow({
   const total = paper.questions.length;
   const progressPct = Math.round(((idx + (answers[current.id] ? 1 : 0)) / total) * 100);
 
-  const finalize = () => {
+  const finalize = async () => {
     if (finishedRef.current) return;
     finishedRef.current = true;
+    setSubmitError(null);
+    setSubmitting(true);
     const durationSec = Math.round((Date.now() - startedAtRef.current) / 1000);
     const records = paper.questions.map((q) => {
       const given = (answers[q.id] ?? "").trim();
@@ -317,7 +323,17 @@ function QuizFlow({
       durationSec,
       answers: records,
     });
-    onFinish();
+    try {
+      await diagnosticService.complete(attempt.id, durationSec);
+      onFinish();
+    } catch (e) {
+      finishedRef.current = false;
+      setSubmitError(
+        e instanceof Error ? e.message : "Could not submit diagnostic. Please try again.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   // Countdown timer
