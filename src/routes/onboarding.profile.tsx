@@ -153,9 +153,15 @@ function ProfileStep() {
           </label>
         </div>
 
+        {error ? (
+          <p className="text-sm font-medium text-destructive" role="alert">
+            {error}
+          </p>
+        ) : null}
+
         <div className="mt-4">
-          <PrimaryButton onClick={submit} disabled={!valid}>
-            Continue to dashboard
+          <PrimaryButton onClick={submit} disabled={!valid || saving}>
+            {saving ? "Saving…" : "Continue to dashboard"}
           </PrimaryButton>
         </div>
       </div>
