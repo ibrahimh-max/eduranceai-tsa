@@ -54,14 +54,16 @@ async function requireUserId(): Promise<string> {
 
 export const studentService = {
   async get(): Promise<StudentProfile | null> {
-    const userId = await requireUserId();
-    const { data, error } = await supabase
-      .from(TABLE)
-      .select("*")
-      .eq("user_id", userId)
-      .maybeSingle();
-    if (error) throw error;
-    return data ? rowToProfile(data as Row) : null;
+    return withRetry(async () => {
+      const userId = await requireUserId();
+      const { data, error } = await supabase
+        .from(TABLE)
+        .select("*")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (error) throw toBackendError(error);
+      return data ? rowToProfile(data as Row) : null;
+    });
   },
 
   async upsert(profile: StudentProfile): Promise<StudentProfile> {
