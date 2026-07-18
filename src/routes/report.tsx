@@ -40,7 +40,7 @@ function ReportPage() {
   const navigate = useNavigate();
   const session = useSession();
   const [analysis, setAnalysis] = useState<DiagnosticAnalysis | null>(null);
-  const [reportId, setReportId] = useState<string | null>(null);
+  const [, setReportId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
