@@ -211,7 +211,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           key={pathname}
           className="min-w-0 flex-1 animate-fade-up"
         >
-          {children}
+          <AuthGuard>{children}</AuthGuard>
         </main>
       </div>
 
