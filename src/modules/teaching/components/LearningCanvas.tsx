@@ -200,20 +200,6 @@ export function LearningCanvas({ blocks, revealCursor }: LearningCanvasProps) {
             ))}
 
             {isComposing && <ComposingIndicator />}
-
-            {!isComposing && (
-              <div className="mt-6 flex items-center gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-5 py-4">
-                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
-                  <Sparkles className="h-4 w-4" />
-                </div>
-                <div className="text-sm">
-                  <div className="font-bold text-foreground">Lesson complete</div>
-                  <div className="text-muted-foreground">
-                    Scroll back anytime to revisit any section — the document stays with you.
-                  </div>
-                </div>
-              </div>
-            )}
           </article>
         </div>
 
