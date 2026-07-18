@@ -1,7 +1,11 @@
-// Placeholder auth + onboarding session store.
-// Persists to localStorage. No backend — swap out later.
+// Auth + onboarding session store.
+// Auth is backed by Supabase (single shared client). Onboarding state is
+// mirrored in sessionStorage so it ends on tab close, matching the auth
+// session policy.
 
 import { useEffect, useState } from "react";
+import type { Session, User } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
 import type { Board, Grade } from "@/types";
 
 export interface MockUser {
@@ -31,79 +35,159 @@ export interface SessionState {
   onboardingComplete: boolean;
 }
 
-const KEY = "edurance.session.v1";
+const ONBOARDING_KEY = "edurance.onboarding.v1";
+const CHANGE_EVENT = "edurance:session";
 
-const empty: SessionState = {
-  user: null,
+interface StoredOnboarding {
+  onboarding: OnboardingState;
+  onboardingComplete: boolean;
+}
+
+const emptyOnboarding: StoredOnboarding = {
   onboarding: {},
   onboardingComplete: false,
 };
 
-function read(): SessionState {
-  if (typeof window === "undefined") return empty;
+function readOnboarding(): StoredOnboarding {
+  if (typeof window === "undefined") return emptyOnboarding;
   try {
-    const raw = window.localStorage.getItem(KEY);
-    if (!raw) return empty;
-    return { ...empty, ...JSON.parse(raw) };
+    const raw = window.sessionStorage.getItem(ONBOARDING_KEY);
+    if (!raw) return emptyOnboarding;
+    return { ...emptyOnboarding, ...JSON.parse(raw) };
   } catch {
-    return empty;
+    return emptyOnboarding;
   }
 }
 
-function write(state: SessionState) {
+function writeOnboarding(state: StoredOnboarding) {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(KEY, JSON.stringify(state));
-  window.dispatchEvent(new Event("edurance:session"));
+  window.sessionStorage.setItem(ONBOARDING_KEY, JSON.stringify(state));
+  window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
+// --- In-memory auth cache, kept in sync with supabase.auth.onAuthStateChange ---
+let currentSession: Session | null = null;
+let currentVerified = false;
+
+function toMockUser(user: User | null): MockUser | null {
+  if (!user) return null;
+  const meta = (user.user_metadata ?? {}) as { parent_name?: string; full_name?: string };
+  const parentName =
+    meta.parent_name ??
+    meta.full_name ??
+    (user.email ? user.email.split("@")[0] : "Parent");
+  return {
+    parentName,
+    email: user.email ?? "",
+    verified: currentVerified || Boolean(user.email_confirmed_at),
+  };
+}
+
+function emitChange() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(CHANGE_EVENT));
+  }
+}
+
+if (typeof window !== "undefined") {
+  // Prime the cache and subscribe once.
+  void supabase.auth.getSession().then(({ data }) => {
+    currentSession = data.session ?? null;
+    emitChange();
+  });
+  supabase.auth.onAuthStateChange((_event, next) => {
+    currentSession = next ?? null;
+    if (!next) currentVerified = false;
+    emitChange();
+  });
+}
+
+function read(): SessionState {
+  const ob = readOnboarding();
+  return {
+    user: toMockUser(currentSession?.user ?? null),
+    onboarding: ob.onboarding,
+    onboardingComplete: ob.onboardingComplete,
+  };
 }
 
 export const session = {
   get: read,
-  signUp(parentName: string, email: string) {
-    const s = read();
-    s.user = { parentName, email, verified: false };
-    write(s);
+
+  async signUp(parentName: string, email: string, password: string) {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { parent_name: parentName },
+        emailRedirectTo:
+          typeof window !== "undefined" ? window.location.origin : undefined,
+      },
+    });
+    if (error) throw error;
+    currentSession = data.session ?? currentSession;
+    emitChange();
   },
+
+  // Optimistic local mark used by the verify-email screen. Real email
+  // confirmation happens via the emailed link.
   verify() {
-    const s = read();
-    if (s.user) s.user.verified = true;
-    write(s);
+    currentVerified = true;
+    emitChange();
   },
-  login(email: string) {
-    const s = read();
-    s.user = s.user ?? { parentName: email.split("@")[0], email, verified: true };
-    s.user.email = email;
-    write(s);
+
+  async login(email: string, password: string) {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+    if (error) throw error;
+    currentSession = data.session;
+    currentVerified = true;
+    emitChange();
   },
-  logout() {
-    write(empty);
+
+  async logout() {
+    await supabase.auth.signOut();
+    currentSession = null;
+    currentVerified = false;
+    if (typeof window !== "undefined") {
+      window.sessionStorage.removeItem(ONBOARDING_KEY);
+    }
+    emitChange();
   },
+
   setBoard(board: Board) {
-    const s = read();
-    s.onboarding.board = board;
-    write(s);
+    const ob = readOnboarding();
+    ob.onboarding.board = board;
+    writeOnboarding(ob);
   },
   setGrade(grade: Grade) {
-    const s = read();
-    s.onboarding.grade = grade;
-    write(s);
+    const ob = readOnboarding();
+    ob.onboarding.grade = grade;
+    writeOnboarding(ob);
   },
   setProfile(profile: StudentProfile) {
-    const s = read();
-    s.onboarding.profile = profile;
-    s.onboardingComplete = true;
-    write(s);
+    const ob = readOnboarding();
+    ob.onboarding.profile = profile;
+    ob.onboardingComplete = true;
+    writeOnboarding(ob);
   },
 };
 
 export function useSession(): SessionState {
-  const [state, setState] = useState<SessionState>(empty);
+  const [state, setState] = useState<SessionState>(() =>
+    typeof window === "undefined"
+      ? { user: null, onboarding: {}, onboardingComplete: false }
+      : read(),
+  );
   useEffect(() => {
     setState(read());
     const onChange = () => setState(read());
-    window.addEventListener("edurance:session", onChange);
+    window.addEventListener(CHANGE_EVENT, onChange);
     window.addEventListener("storage", onChange);
     return () => {
-      window.removeEventListener("edurance:session", onChange);
+      window.removeEventListener(CHANGE_EVENT, onChange);
       window.removeEventListener("storage", onChange);
     };
   }, []);
