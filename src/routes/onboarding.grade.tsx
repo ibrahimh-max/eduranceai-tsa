@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { useEffect, useState } from "react";
 import {
   OnboardingShell,
@@ -10,7 +11,7 @@ import type { Grade } from "@/types";
 
 export const Route = createFileRoute("/onboarding/grade")({
   head: () => ({ meta: [{ title: "Choose grade — Edurance" }] }),
-  component: GradeStep,
+  component: () => (<AuthGuard><GradeStep /></AuthGuard>),
 });
 
 const GRADES: Grade[] = [6, 7, 8, 9, 10];

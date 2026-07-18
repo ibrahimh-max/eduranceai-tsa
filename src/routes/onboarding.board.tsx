@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { useEffect, useState } from "react";
 import { BookOpen } from "lucide-react";
 import {
@@ -11,7 +12,7 @@ import type { Board } from "@/types";
 
 export const Route = createFileRoute("/onboarding/board")({
   head: () => ({ meta: [{ title: "Choose curriculum — Edurance" }] }),
-  component: BoardStep,
+  component: () => (<AuthGuard><BoardStep /></AuthGuard>),
 });
 
 const BOARDS: { id: Board; name: string; blurb: string }[] = [

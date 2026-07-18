@@ -1,4 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
+import { AuthGuard } from "@/modules/auth/AuthGuard";
 import type { ReactNode } from "react";
 import {
   LayoutDashboard,
@@ -210,7 +211,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           key={pathname}
           className="min-w-0 flex-1 animate-fade-up"
         >
-          {children}
+          <AuthGuard>{children}</AuthGuard>
         </main>
       </div>
 

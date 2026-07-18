@@ -17,6 +17,7 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import type { DiagnosticAnalysis } from "@/modules/diagnostic/analysis";
+import { toBackendError, withRetry } from "@/lib/backend";
 
 const TABLE = "diagnostic_reports";
 const ATTEMPTS_TABLE = "diagnostic_attempts";
@@ -110,15 +111,17 @@ export const reportService = {
   },
 
   async latest(): Promise<SavedReport | null> {
-    const userId = await requireUserId();
-    const { data, error } = await supabase
-      .from(TABLE)
-      .select("*")
-      .eq("user_id", userId)
-      .order("generated_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (error) throw error;
-    return data ? rowToReport(data as Row) : null;
+    return withRetry(async () => {
+      const userId = await requireUserId();
+      const { data, error } = await supabase
+        .from(TABLE)
+        .select("*")
+        .eq("user_id", userId)
+        .order("generated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw toBackendError(error);
+      return data ? rowToReport(data as Row) : null;
+    });
   },
 };
