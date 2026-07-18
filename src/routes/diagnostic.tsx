@@ -220,12 +220,27 @@ function InstructionsScreen({
 
         <button
           onClick={onStart}
-          className="mt-8 inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
+          disabled={starting}
+          className="mt-8 inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60"
           style={{ background: "var(--gradient-button)" }}
         >
-          Begin Diagnostic
-          <ArrowRight className="h-4 w-4" />
+          {starting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Starting…
+            </>
+          ) : (
+            <>
+              Begin Diagnostic
+              <ArrowRight className="h-4 w-4" />
+            </>
+          )}
         </button>
+        {error ? (
+          <p className="mt-3 text-sm font-semibold text-destructive" role="alert">
+            {error}
+          </p>
+        ) : null}
       </div>
     </div>
   );
