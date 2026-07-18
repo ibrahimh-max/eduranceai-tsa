@@ -17,6 +17,30 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Board, Grade } from "@/types";
 
 const TABLE = "diagnostic_attempts";
+const ANSWERS_TABLE = "diagnostic_answers";
+
+// Expected Supabase schema (public.diagnostic_answers):
+//   id              uuid primary key default gen_random_uuid()
+//   attempt_id      uuid not null references public.diagnostic_attempts(id) on delete cascade
+//   user_id         uuid not null references auth.users(id) on delete cascade
+//   question_id     text not null
+//   subject         text not null
+//   concept         text
+//   selected_answer text
+//   correct_answer  text not null
+//   is_correct      boolean not null
+//   created_at      timestamptz not null default now()
+//   unique (attempt_id, question_id)
+// RLS: users may select/insert rows where user_id = auth.uid().
+
+export interface DiagnosticAnswerInput {
+  questionId: string;
+  subject: string;
+  concept?: string | null;
+  selectedAnswer: string | null;
+  correctAnswer: string;
+  isCorrect: boolean;
+}
 
 export type DiagnosticAttemptStatus = "in_progress" | "completed" | "abandoned";
 
