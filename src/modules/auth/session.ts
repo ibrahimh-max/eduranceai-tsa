@@ -188,9 +188,12 @@ export const session = {
     ob.onboarding.grade = grade;
     writeOnboarding(ob);
   },
-  setProfile(profile: StudentProfile) {
+  async setProfile(profile: StudentProfile) {
+    const saved = await studentService.upsert(profile);
     const ob = readOnboarding();
-    ob.onboarding.profile = profile;
+    ob.onboarding.profile = saved;
+    ob.onboarding.board = saved.board;
+    ob.onboarding.grade = saved.grade;
     ob.onboardingComplete = true;
     writeOnboarding(ob);
   },
