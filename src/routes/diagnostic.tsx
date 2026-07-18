@@ -19,6 +19,7 @@ import {
   type DiagnosticQuestion,
 } from "@/data/diagnostics";
 import { diagnosticStorage } from "@/modules/diagnostic";
+import { diagnosticService, type DiagnosticAttempt } from "@/modules/diagnostic/service";
 
 export const Route = createFileRoute("/diagnostic")({
   head: () => ({
