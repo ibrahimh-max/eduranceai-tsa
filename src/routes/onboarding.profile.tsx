@@ -24,6 +24,8 @@ function ProfileStep() {
   const [grade, setGrade] = useState<Grade>(7);
   const [board, setBoard] = useState<Board>("CBSE");
   const [avatar, setAvatar] = useState(AVATARS[0]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const existing = session.get().onboarding;
@@ -37,17 +39,26 @@ function ProfileStep() {
 
   const valid = name.trim().length > 0 && age.trim().length > 0;
 
-  const submit = () => {
-    if (!valid) return;
-    session.setProfile({
-      name: name.trim(),
-      age: Number(age) || null,
-      school: school.trim() || undefined,
-      grade,
-      board,
-      avatar,
-    });
-    navigate({ to: "/dashboard" });
+  const submit = async () => {
+    if (!valid || saving) return;
+    setError(null);
+    setSaving(true);
+    try {
+      await session.setProfile({
+        name: name.trim(),
+        age: Number(age) || null,
+        school: school.trim() || undefined,
+        grade,
+        board,
+        avatar,
+      });
+      navigate({ to: "/dashboard" });
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "Could not save profile. Please try again.",
+      );
+      setSaving(false);
+    }
   };
 
   return (
