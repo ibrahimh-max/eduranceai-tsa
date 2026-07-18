@@ -19,6 +19,7 @@ import {
   type DiagnosticQuestion,
 } from "@/data/diagnostics";
 import { diagnosticStorage } from "@/modules/diagnostic";
+import { diagnosticService, type DiagnosticAttempt } from "@/modules/diagnostic/service";
 
 export const Route = createFileRoute("/diagnostic")({
   head: () => ({
@@ -39,6 +40,9 @@ type Phase = "instructions" | "quiz" | "done";
 function DiagnosticPage() {
   const [phase, setPhase] = useState<Phase>("instructions");
   const [paper, setPaper] = useState<DiagnosticPaper | null>(null);
+  const [attempt, setAttempt] = useState<DiagnosticAttempt | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
 
   // Load the correct paper for the student's Board + Grade after mount so
   // we read localStorage on the client only (avoids SSR hydration drift).
@@ -48,6 +52,27 @@ function DiagnosticPage() {
       loadDiagnosticPaper(s.onboarding.board, s.onboarding.grade),
     );
   }, []);
+
+  const beginAttempt = async () => {
+    if (starting) return;
+    setStartError(null);
+    setStarting(true);
+    try {
+      const s = session.get();
+      const board = s.onboarding.board;
+      const grade = s.onboarding.grade;
+      if (!board || !grade) {
+        throw new Error("Missing board or grade. Please complete onboarding first.");
+      }
+      const a = await diagnosticService.start({ board, grade });
+      setAttempt(a);
+      setPhase("quiz");
+    } catch (e) {
+      setStartError(e instanceof Error ? e.message : "Could not start diagnostic.");
+    } finally {
+      setStarting(false);
+    }
+  };
 
   if (!paper) {
     return (
@@ -62,33 +87,52 @@ function DiagnosticPage() {
   if (phase === "instructions") {
     return (
       <AppLayout>
-        <InstructionsScreen paper={paper} onStart={() => setPhase("quiz")} />
+        <InstructionsScreen
+          paper={paper}
+          onStart={beginAttempt}
+          starting={starting}
+          error={startError}
+        />
       </AppLayout>
     );
   }
 
-  if (phase === "quiz") {
+  if (phase === "quiz" && attempt) {
     return (
       <AppLayout>
-        <QuizFlow paper={paper} onFinish={() => setPhase("done")} />
+        <QuizFlow
+          paper={paper}
+          attempt={attempt}
+          onFinish={() => setPhase("done")}
+        />
       </AppLayout>
     );
   }
 
   return (
     <AppLayout>
-      <CompleteScreen onRestart={() => setPhase("instructions")} />
+      <CompleteScreen
+        onRestart={() => {
+          setAttempt(null);
+          setPhase("instructions");
+        }}
+      />
     </AppLayout>
   );
 }
+
 
 // ---------------- Instructions ----------------
 function InstructionsScreen({
   paper,
   onStart,
+  starting,
+  error,
 }: {
   paper: DiagnosticPaper;
   onStart: () => void;
+  starting: boolean;
+  error: string | null;
 }) {
   const subjectCounts = paper.questions.reduce<Record<string, number>>(
     (acc, q) => {
@@ -176,12 +220,27 @@ function InstructionsScreen({
 
         <button
           onClick={onStart}
-          className="mt-8 inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
+          disabled={starting}
+          className="mt-8 inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60"
           style={{ background: "var(--gradient-button)" }}
         >
-          Begin Diagnostic
-          <ArrowRight className="h-4 w-4" />
+          {starting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Starting…
+            </>
+          ) : (
+            <>
+              Begin Diagnostic
+              <ArrowRight className="h-4 w-4" />
+            </>
+          )}
         </button>
+        {error ? (
+          <p className="mt-3 text-sm font-semibold text-destructive" role="alert">
+            {error}
+          </p>
+        ) : null}
       </div>
     </div>
   );
@@ -219,14 +278,18 @@ type AnswerMap = Record<string, string>;
 
 function QuizFlow({
   paper,
+  attempt,
   onFinish,
 }: {
   paper: DiagnosticPaper;
+  attempt: DiagnosticAttempt;
   onFinish: () => void;
 }) {
   const [idx, setIdx] = useState(0);
   const [answers, setAnswers] = useState<AnswerMap>({});
   const [remainingSec, setRemainingSec] = useState(paper.durationMin * 60);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const startedAtRef = useRef<number>(Date.now());
   const finishedRef = useRef(false);
 
@@ -234,9 +297,11 @@ function QuizFlow({
   const total = paper.questions.length;
   const progressPct = Math.round(((idx + (answers[current.id] ? 1 : 0)) / total) * 100);
 
-  const finalize = () => {
+  const finalize = async () => {
     if (finishedRef.current) return;
     finishedRef.current = true;
+    setSubmitError(null);
+    setSubmitting(true);
     const durationSec = Math.round((Date.now() - startedAtRef.current) / 1000);
     const records = paper.questions.map((q) => {
       const given = (answers[q.id] ?? "").trim();
@@ -258,7 +323,17 @@ function QuizFlow({
       durationSec,
       answers: records,
     });
-    onFinish();
+    try {
+      await diagnosticService.complete(attempt.id, durationSec);
+      onFinish();
+    } catch (e) {
+      finishedRef.current = false;
+      setSubmitError(
+        e instanceof Error ? e.message : "Could not submit diagnostic. Please try again.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   // Countdown timer
@@ -268,7 +343,7 @@ function QuizFlow({
       setRemainingSec((s) => {
         if (s <= 1) {
           window.clearInterval(t);
-          finalize();
+          void finalize();
           return 0;
         }
         return s - 1;
@@ -282,8 +357,9 @@ function QuizFlow({
     setAnswers((m) => ({ ...m, [current.id]: val }));
 
   const submit = () => {
+    if (submitting) return;
     if (idx + 1 >= total) {
-      finalize();
+      void finalize();
       return;
     }
     setIdx(idx + 1);
@@ -353,15 +429,29 @@ function QuizFlow({
         </div>
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex flex-col items-end gap-2">
+        {submitError ? (
+          <p className="text-sm font-semibold text-destructive" role="alert">
+            {submitError}
+          </p>
+        ) : null}
         <button
           onClick={submit}
-          disabled={!canSubmit}
+          disabled={!canSubmit || submitting}
           className="inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-all hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40"
           style={{ background: "var(--gradient-button)" }}
         >
-          {idx + 1 >= total ? "Submit" : "Next"}
-          <ArrowRight className="h-4 w-4" />
+          {submitting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Submitting…
+            </>
+          ) : (
+            <>
+              {idx + 1 >= total ? "Submit" : "Next"}
+              <ArrowRight className="h-4 w-4" />
+            </>
+          )}
         </button>
       </div>
     </div>
