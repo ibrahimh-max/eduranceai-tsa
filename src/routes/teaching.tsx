@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { AppLayout } from "@/components/AppLayout";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -49,7 +50,7 @@ export const Route = createFileRoute("/teaching")({
       },
     ],
   }),
-  component: TeachingPage,
+  component: () => (<AuthGuard><TeachingPage /></AuthGuard>),
 });
 
 function topicForConcept(conceptId?: string): TopicId | null {
