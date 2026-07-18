@@ -119,4 +119,24 @@ export const diagnosticService = {
     if (error) throw error;
     return rowToAttempt(data as Row);
   },
+
+  async saveAnswers(attemptId: string, answers: DiagnosticAnswerInput[]): Promise<void> {
+    if (answers.length === 0) return;
+    const userId = await requireUserId();
+    const rows = answers.map((a) => ({
+      attempt_id: attemptId,
+      user_id: userId,
+      question_id: a.questionId,
+      subject: a.subject,
+      concept: a.concept ?? null,
+      selected_answer: a.selectedAnswer,
+      correct_answer: a.correctAnswer,
+      is_correct: a.isCorrect,
+    }));
+    // Batch insert; upsert on (attempt_id, question_id) to make retries idempotent.
+    const { error } = await supabase
+      .from(ANSWERS_TABLE)
+      .upsert(rows, { onConflict: "attempt_id,question_id" });
+    if (error) throw error;
+  },
 };
