@@ -84,8 +84,14 @@ function Login() {
           </a>
         </div>
 
-        <PrimaryButton type="submit" disabled={!valid}>
-          Login
+        {error && (
+          <div className="rounded-xl bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive">
+            {error}
+          </div>
+        )}
+
+        <PrimaryButton type="submit" disabled={!valid || busy}>
+          {busy ? "Logging in…" : "Login"}
         </PrimaryButton>
 
         <div className="text-center text-sm text-muted-foreground">

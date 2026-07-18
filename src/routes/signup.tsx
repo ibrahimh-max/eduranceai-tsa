@@ -36,7 +36,9 @@ function SignUp() {
     password === confirm &&
     agree;
 
-  const submit = (e: React.FormEvent) => {
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (password !== confirm) {
       setError("Passwords don't match.");
@@ -47,8 +49,15 @@ function SignUp() {
       return;
     }
     setError(null);
-    session.signUp(name.trim(), email.trim());
-    navigate({ to: "/verify-email" });
+    setBusy(true);
+    try {
+      await session.signUp(name.trim(), email.trim(), password);
+      navigate({ to: "/verify-email" });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Sign-up failed.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
