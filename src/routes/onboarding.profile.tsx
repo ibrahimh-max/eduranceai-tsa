@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { useEffect, useState } from "react";
 import {
   OnboardingShell,
@@ -10,7 +11,7 @@ import type { Board, Grade } from "@/types";
 
 export const Route = createFileRoute("/onboarding/profile")({
   head: () => ({ meta: [{ title: "Student profile — Edurance" }] }),
-  component: ProfileStep,
+  component: () => (<AuthGuard><ProfileStep /></AuthGuard>),
 });
 
 const AVATARS = ["🦊", "🐼", "🦁", "🐧", "🐨", "🦄", "🐵", "🐯"];

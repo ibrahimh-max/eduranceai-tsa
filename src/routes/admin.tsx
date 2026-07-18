@@ -12,5 +12,5 @@ export const Route = createFileRoute("/admin")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  component: () => <Outlet />,
+  component: () => (<AuthGuard><Outlet /></AuthGuard>),
 });
