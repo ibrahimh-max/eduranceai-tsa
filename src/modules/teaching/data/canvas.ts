@@ -1,17 +1,34 @@
 // Learning Canvas content — progressively revealed lesson document.
 //
-// Each block belongs to a narration segment index (from narration.ts). As the
-// AI Teacher narrates, blocks with revealAt <= currentSegmentIdx become
-// visible. Everything is placeholder content — a future backend can swap the
-// block list without any UI change.
+// Each block is anchored to a narration segment index (from narration.ts).
+// As the AI Teacher narrates, blocks with revealAt <= currentSegmentIdx
+// become visible. Everything is placeholder content — a future backend can
+// swap the block list without any UI change.
 
 export type CanvasBlock =
-  | { kind: "heading"; text: string; revealAt: number }
+  | { kind: "heading"; text: string; eyebrow?: string; revealAt: number }
   | { kind: "subheading"; text: string; revealAt: number }
-  | { kind: "paragraph"; text: string; revealAt: number; highlights?: string[] }
+  | {
+      kind: "paragraph";
+      text: string;
+      revealAt: number;
+      highlights?: string[];
+    }
+  | {
+      kind: "definition";
+      term: string;
+      text: string;
+      revealAt: number;
+    }
+  | {
+      kind: "example";
+      title?: string;
+      text: string;
+      revealAt: number;
+    }
   | {
       kind: "callout";
-      variant: "definition" | "tip" | "example" | "note";
+      variant: "tip" | "note";
       title: string;
       text: string;
       revealAt: number;
@@ -36,12 +53,38 @@ export type CanvasBlock =
       label: string;
       gradient: string;
       revealAt: number;
+    }
+  | {
+      kind: "image";
+      caption: string;
+      alt: string;
+      /** Placeholder gradient used until a real asset is wired in. */
+      gradient: string;
+      /** Optional badge shown on the image, e.g. "Fig. 1". */
+      badge?: string;
+      revealAt: number;
+    }
+  | {
+      kind: "takeaway";
+      text: string;
+      revealAt: number;
+    }
+  | {
+      kind: "summary";
+      title?: string;
+      items: string[];
+      revealAt: number;
     };
 
 export type CanvasTopic = "time" | "plants";
 
 const time: CanvasBlock[] = [
-  { kind: "heading", text: "Measurement of Time & Motion", revealAt: 0 },
+  {
+    kind: "heading",
+    eyebrow: "Chapter · Physics",
+    text: "Measurement of Time & Motion",
+    revealAt: 0,
+  },
   {
     kind: "paragraph",
     text:
@@ -50,18 +93,18 @@ const time: CanvasBlock[] = [
     highlights: ["distance", "time", "speed"],
   },
   {
-    kind: "callout",
-    variant: "definition",
-    title: "Motion",
+    kind: "definition",
+    term: "Motion",
     text:
       "An object is in motion when its position changes with respect to a reference point over a period of time.",
     revealAt: 1,
   },
   {
-    kind: "diagram",
+    kind: "image",
+    alt: "A car moving along a road from point A to point B.",
     caption: "A car moving from point A to point B — position changes with time.",
-    label: "Motion Diagram · placeholder",
-    gradient: "bg-gradient-to-br from-sky-200 via-cyan-100 to-emerald-100",
+    badge: "Fig. 1",
+    gradient: "bg-gradient-to-br from-sky-100 via-cyan-50 to-emerald-100",
     revealAt: 2,
   },
   { kind: "subheading", text: "Measuring what moves", revealAt: 3 },
@@ -74,7 +117,7 @@ const time: CanvasBlock[] = [
   },
   {
     kind: "table",
-    caption: "Common instruments and what they measure",
+    caption: "Common instruments and what they measure.",
     headers: ["Instrument", "Measures", "Typical unit"],
     rows: [
       ["Stopwatch", "Time", "seconds"],
@@ -87,7 +130,7 @@ const time: CanvasBlock[] = [
   {
     kind: "paragraph",
     text:
-      "A number by itself means nothing. Saying \"the car travelled 100\" is meaningless — 100 what? Units give measurements meaning and let us compare across situations.",
+      'A number by itself means nothing. Saying "the car travelled 100" is meaningless — 100 what? Units give measurements meaning and let us compare across situations.',
     revealAt: 5,
   },
   {
@@ -107,12 +150,16 @@ const time: CanvasBlock[] = [
     revealAt: 7,
   },
   {
-    kind: "callout",
-    variant: "example",
+    kind: "example",
     title: "Real-world example",
     text:
       "A commercial airplane cruises at about 900 km/h. That means in a single hour it covers the distance from Mumbai to Bengaluru.",
     revealAt: 8,
+  },
+  {
+    kind: "takeaway",
+    text: "Speed is nothing more than distance shared out across time.",
+    revealAt: 9,
   },
   { kind: "subheading", text: "The golden formula", revealAt: 10 },
   {
@@ -136,19 +183,29 @@ const time: CanvasBlock[] = [
     variant: "tip",
     title: "Study tip",
     text:
-      "Remember the triangle: Distance on top, Speed and Time at the bottom. Cover the quantity you want to find — the remaining two show you the operation.",
+      "Picture a triangle — Distance on top, Speed and Time at the bottom. Cover the quantity you want to find; the remaining two show you the operation.",
     revealAt: 11,
   },
   {
-    kind: "paragraph",
-    text:
-      "You've now connected motion, time and speed into one clean idea. Every future problem in this chapter is a variation of the same triangle.",
+    kind: "summary",
+    title: "What you've learned",
+    items: [
+      "Motion is a change of position over time.",
+      "Time, distance and speed each have their own instruments and units.",
+      "Speed = Distance ÷ Time — and the same triangle rearranges to find any of the three.",
+      "Comparing speeds lets us say how fast or slow something moves.",
+    ],
     revealAt: 12,
   },
 ];
 
 const plants: CanvasBlock[] = [
-  { kind: "heading", text: "Life Processes in Plants", revealAt: 0 },
+  {
+    kind: "heading",
+    eyebrow: "Chapter · Biology",
+    text: "Life Processes in Plants",
+    revealAt: 0,
+  },
   {
     kind: "paragraph",
     text:
@@ -157,9 +214,8 @@ const plants: CanvasBlock[] = [
     highlights: ["make their own food"],
   },
   {
-    kind: "callout",
-    variant: "definition",
-    title: "Photosynthesis",
+    kind: "definition",
+    term: "Photosynthesis",
     text:
       "The process by which green plants use sunlight, water and carbon dioxide to produce glucose (food) and release oxygen.",
     revealAt: 1,
@@ -172,15 +228,16 @@ const plants: CanvasBlock[] = [
   },
   { kind: "subheading", text: "Parts of a plant, and what they do", revealAt: 3 },
   {
-    kind: "diagram",
+    kind: "image",
+    alt: "Diagram of a plant showing roots, stem, leaves and flower.",
     caption: "Every part of a plant plays a specialized role.",
-    label: "Plant Anatomy · placeholder",
-    gradient: "bg-gradient-to-b from-sky-200 via-emerald-100 to-amber-100",
+    badge: "Fig. 1",
+    gradient: "bg-gradient-to-b from-sky-100 via-emerald-100 to-amber-100",
     revealAt: 3,
   },
   {
     kind: "table",
-    caption: "Plant parts and their functions",
+    caption: "Plant parts and their functions.",
     headers: ["Part", "Function"],
     rows: [
       ["Roots", "Anchor the plant and absorb water + minerals"],
@@ -207,6 +264,11 @@ const plants: CanvasBlock[] = [
     ],
     revealAt: 6,
   },
+  {
+    kind: "takeaway",
+    text: "A leaf is a solar-powered kitchen — sunlight in, food and oxygen out.",
+    revealAt: 6,
+  },
   { kind: "subheading", text: "Key vocabulary", revealAt: 7 },
   {
     kind: "keywords",
@@ -218,8 +280,7 @@ const plants: CanvasBlock[] = [
     revealAt: 7,
   },
   {
-    kind: "callout",
-    variant: "example",
+    kind: "example",
     title: "Real-world example",
     text:
       "A single mature tree can release enough oxygen in a day to support two adults. Rainforests are literally the lungs of our planet.",
@@ -244,6 +305,17 @@ const plants: CanvasBlock[] = [
     title: "Why this matters",
     text:
       "Photosynthesis is the reason there is life on land. Every animal, including us, depends on it — either directly (eating plants) or indirectly (eating things that eat plants).",
+    revealAt: 10,
+  },
+  {
+    kind: "summary",
+    title: "What you've learned",
+    items: [
+      "Plants make their own food through photosynthesis.",
+      "Roots, stem, leaves and flower each play a distinct role.",
+      "Sunlight + water + CO₂ → glucose + oxygen.",
+      "Chlorophyll traps light; stomata handle gas exchange; transpiration moves water.",
+    ],
     revealAt: 10,
   },
 ];
