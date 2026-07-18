@@ -232,8 +232,7 @@ const plants: CanvasBlock[] = [
     alt: "Diagram of a plant showing roots, stem, leaves and flower.",
     caption: "Every part of a plant plays a specialized role.",
     badge: "Fig. 1",
-    gradient:
-      "bg-[radial-gradient(circle_at_50%_20%,theme(colors.amber.100),transparent_45%),radial-gradient(circle_at_50%_80%,theme(colors.emerald.200),transparent_55%),linear-gradient(180deg,theme(colors.sky.50),theme(colors.emerald.50))]",
+    gradient: "bg-gradient-to-b from-sky-100 via-emerald-100 to-amber-100",
     revealAt: 3,
   },
   {
