@@ -133,8 +133,8 @@ function SignUp() {
           </div>
         )}
 
-        <PrimaryButton type="submit" disabled={!valid}>
-          Create account
+        <PrimaryButton type="submit" disabled={!valid || busy}>
+          {busy ? "Creating account…" : "Create account"}
         </PrimaryButton>
 
         <div className="text-center text-sm text-muted-foreground">
