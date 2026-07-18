@@ -104,8 +104,7 @@ const time: CanvasBlock[] = [
     alt: "A car moving along a road from point A to point B.",
     caption: "A car moving from point A to point B — position changes with time.",
     badge: "Fig. 1",
-    gradient:
-      "bg-[radial-gradient(circle_at_20%_60%,theme(colors.sky.200),transparent_55%),radial-gradient(circle_at_80%_40%,theme(colors.emerald.200),transparent_60%),linear-gradient(180deg,theme(colors.slate.50),theme(colors.sky.50))]",
+    gradient: "bg-gradient-to-br from-sky-100 via-cyan-50 to-emerald-100",
     revealAt: 2,
   },
   { kind: "subheading", text: "Measuring what moves", revealAt: 3 },
