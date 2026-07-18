@@ -92,15 +92,17 @@ export const learningPlanService = {
   },
 
   async latest(): Promise<SavedLearningPlan | null> {
-    const userId = await requireUserId();
-    const { data, error } = await supabase
-      .from(TABLE)
-      .select("*")
-      .eq("user_id", userId)
-      .order("generated_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (error) throw error;
-    return data ? rowToPlan(data as Row) : null;
+    return withRetry(async () => {
+      const userId = await requireUserId();
+      const { data, error } = await supabase
+        .from(TABLE)
+        .select("*")
+        .eq("user_id", userId)
+        .order("generated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw toBackendError(error);
+      return data ? rowToPlan(data as Row) : null;
+    });
   },
 };
