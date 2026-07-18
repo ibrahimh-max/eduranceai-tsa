@@ -126,9 +126,13 @@ function DiagnosticPage() {
 function InstructionsScreen({
   paper,
   onStart,
+  starting,
+  error,
 }: {
   paper: DiagnosticPaper;
   onStart: () => void;
+  starting: boolean;
+  error: string | null;
 }) {
   const subjectCounts = paper.questions.reduce<Record<string, number>>(
     (acc, q) => {
