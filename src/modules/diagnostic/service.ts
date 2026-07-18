@@ -17,6 +17,30 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Board, Grade } from "@/types";
 
 const TABLE = "diagnostic_attempts";
+const ANSWERS_TABLE = "diagnostic_answers";
+
+// Expected Supabase schema (public.diagnostic_answers):
+//   id              uuid primary key default gen_random_uuid()
+//   attempt_id      uuid not null references public.diagnostic_attempts(id) on delete cascade
+//   user_id         uuid not null references auth.users(id) on delete cascade
+//   question_id     text not null
+//   subject         text not null
+//   concept         text
+//   selected_answer text
+//   correct_answer  text not null
+//   is_correct      boolean not null
+//   created_at      timestamptz not null default now()
+//   unique (attempt_id, question_id)
+// RLS: users may select/insert rows where user_id = auth.uid().
+
+export interface DiagnosticAnswerInput {
+  questionId: string;
+  subject: string;
+  concept?: string | null;
+  selectedAnswer: string | null;
+  correctAnswer: string;
+  isCorrect: boolean;
+}
 
 export type DiagnosticAttemptStatus = "in_progress" | "completed" | "abandoned";
 
@@ -94,5 +118,25 @@ export const diagnosticService = {
       .single();
     if (error) throw error;
     return rowToAttempt(data as Row);
+  },
+
+  async saveAnswers(attemptId: string, answers: DiagnosticAnswerInput[]): Promise<void> {
+    if (answers.length === 0) return;
+    const userId = await requireUserId();
+    const rows = answers.map((a) => ({
+      attempt_id: attemptId,
+      user_id: userId,
+      question_id: a.questionId,
+      subject: a.subject,
+      concept: a.concept ?? null,
+      selected_answer: a.selectedAnswer,
+      correct_answer: a.correctAnswer,
+      is_correct: a.isCorrect,
+    }));
+    // Batch insert; upsert on (attempt_id, question_id) to make retries idempotent.
+    const { error } = await supabase
+      .from(ANSWERS_TABLE)
+      .upsert(rows, { onConflict: "attempt_id,question_id" });
+    if (error) throw error;
   },
 };

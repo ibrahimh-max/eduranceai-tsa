@@ -324,6 +324,21 @@ function QuizFlow({
       answers: records,
     });
     try {
+      const answerRows = paper.questions.map((q) => {
+        const given = (answers[q.id] ?? "").trim();
+        const isCorrect = given
+          ? given.toLowerCase() === q.answer.trim().toLowerCase()
+          : false;
+        return {
+          questionId: q.id,
+          subject: q.subject,
+          concept: q.subject,
+          selectedAnswer: given.length > 0 ? given : null,
+          correctAnswer: q.answer,
+          isCorrect,
+        };
+      });
+      await diagnosticService.saveAnswers(attempt.id, answerRows);
       await diagnosticService.complete(attempt.id, durationSec);
       onFinish();
     } catch (e) {
