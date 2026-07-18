@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { studentService } from "@/modules/students/service";
 import type { Board, Grade } from "@/types";
 
 export interface MockUser {
