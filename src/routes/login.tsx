@@ -22,12 +22,23 @@ function Login() {
 
   const valid = email.trim() && password.length > 0;
 
-  const submit = (e: React.FormEvent) => {
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    session.login(email.trim());
-    const s = session.get();
-    if (s.onboardingComplete) navigate({ to: "/dashboard" });
-    else navigate({ to: "/onboarding/board" });
+    setError(null);
+    setBusy(true);
+    try {
+      await session.login(email.trim(), password);
+      const s = session.get();
+      if (s.onboardingComplete) navigate({ to: "/dashboard" });
+      else navigate({ to: "/onboarding/board" });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Login failed.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
