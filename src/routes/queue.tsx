@@ -19,6 +19,8 @@ import {
   type PerfLevel,
   type SubjectAnalysis,
 } from "@/modules/diagnostic/analysis";
+import { learningPlanService } from "@/modules/learning-plan/service";
+import { reportService } from "@/modules/reports/service";
 
 export const Route = createFileRoute("/queue")({
   head: () => ({
@@ -40,14 +42,41 @@ function QueuePage() {
   const [preparing, setPreparing] = useState(true);
 
   useEffect(() => {
-    const a = loadDiagnosticAnalysis();
-    if (!a) {
-      navigate({ to: "/diagnostic" });
-      return;
-    }
-    setAnalysis(a);
-    const t = window.setTimeout(() => setPreparing(false), 500);
-    return () => window.clearTimeout(t);
+    let cancelled = false;
+    (async () => {
+      // 1) Prefer the saved plan so refreshes rehydrate from Supabase.
+      try {
+        const saved = await learningPlanService.latest();
+        if (!cancelled && saved) {
+          setAnalysis(saved.analysis);
+          setPreparing(false);
+          return;
+        }
+      } catch {
+        // fall through to local
+      }
+
+      // 2) Otherwise compute locally (unchanged logic) and persist.
+      const a = loadDiagnosticAnalysis();
+      if (!a) {
+        if (!cancelled) navigate({ to: "/diagnostic" });
+        return;
+      }
+      if (cancelled) return;
+      setAnalysis(a);
+      window.setTimeout(() => {
+        if (!cancelled) setPreparing(false);
+      }, 500);
+      try {
+        const report = await reportService.latest();
+        await learningPlanService.save(a, report?.id ?? null);
+      } catch {
+        // Persistence failure must not break the UI.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [navigate]);
 
   if (!analysis || preparing) {
