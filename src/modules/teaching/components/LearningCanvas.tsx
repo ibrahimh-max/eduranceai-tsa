@@ -242,7 +242,7 @@ function BlockView({ block, isFresh }: { block: CanvasBlock; isFresh: boolean })
   const fresh = isFresh
     ? "relative before:absolute before:-left-4 before:top-1 before:h-[calc(100%-8px)] before:w-0.5 before:rounded-full before:bg-primary/60 before:animate-pulse"
     : "";
-  const wrap = `animate-slide-up ${fresh}`;
+  const wrap = `animate-fade-up ${fresh}`;
 
   switch (block.kind) {
     case "heading":
