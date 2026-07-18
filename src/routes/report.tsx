@@ -20,6 +20,7 @@ import {
   type SubjectAnalysis,
   type TopicStat,
 } from "@/modules/diagnostic/analysis";
+import { reportService } from "@/modules/reports/service";
 
 export const Route = createFileRoute("/report")({
   head: () => ({
@@ -39,18 +40,47 @@ function ReportPage() {
   const navigate = useNavigate();
   const session = useSession();
   const [analysis, setAnalysis] = useState<DiagnosticAnalysis | null>(null);
+  const [reportId, setReportId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const a = loadDiagnosticAnalysis();
-    if (!a) {
-      navigate({ to: "/diagnostic" });
-      return;
-    }
-    setAnalysis(a);
-    const t = window.setTimeout(() => setReady(true), 900);
-    return () => window.clearTimeout(t);
+    let cancelled = false;
+    (async () => {
+      // 1) Prefer the persisted report so refreshes rehydrate from Supabase.
+      try {
+        const saved = await reportService.latest();
+        if (!cancelled && saved) {
+          setAnalysis(saved.analysis);
+          setReportId(saved.id);
+          setReady(true);
+          return;
+        }
+      } catch {
+        // fall through to local computation
+      }
+
+      // 2) Otherwise compute locally (unchanged logic) and persist.
+      const a = loadDiagnosticAnalysis();
+      if (!a) {
+        if (!cancelled) navigate({ to: "/diagnostic" });
+        return;
+      }
+      if (cancelled) return;
+      setAnalysis(a);
+      const t = window.setTimeout(() => setReady(true), 900);
+      try {
+        const saved = await reportService.save(a);
+        if (!cancelled) setReportId(saved.id);
+      } catch {
+        // Persistence failure must not break the UI.
+      }
+      return () => window.clearTimeout(t);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [navigate]);
+
 
   if (!analysis || !ready) {
     return (
