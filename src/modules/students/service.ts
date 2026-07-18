@@ -17,6 +17,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { StudentProfile } from "@/modules/auth/session";
 import type { Board, Grade } from "@/types";
+import { toBackendError, withRetry } from "@/lib/backend";
 
 const TABLE = "student_profiles";
 
