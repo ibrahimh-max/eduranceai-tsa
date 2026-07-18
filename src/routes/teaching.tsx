@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   AIAssistant,
   LearningCanvas,
+  LessonRoadmap,
   LessonSummary,
   TEACHER_SPEEDS,
   TEACHER_VOICES,
