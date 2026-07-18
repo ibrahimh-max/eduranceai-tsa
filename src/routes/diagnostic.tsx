@@ -343,7 +343,7 @@ function QuizFlow({
       setRemainingSec((s) => {
         if (s <= 1) {
           window.clearInterval(t);
-          finalize();
+          void finalize();
           return 0;
         }
         return s - 1;
@@ -357,8 +357,9 @@ function QuizFlow({
     setAnswers((m) => ({ ...m, [current.id]: val }));
 
   const submit = () => {
+    if (submitting) return;
     if (idx + 1 >= total) {
-      finalize();
+      void finalize();
       return;
     }
     setIdx(idx + 1);
