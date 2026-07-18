@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   AIAssistant,
   LearningCanvas,
+  LessonRoadmap,
   LessonSummary,
   TEACHER_SPEEDS,
   TEACHER_VOICES,
@@ -266,6 +267,9 @@ function LessonWorkspace({
             </aside>
           </div>
         </div>
+
+        {/* ============ PERSONALIZED LEARNING ROADMAP ============ */}
+        <LessonRoadmap currentConceptId={lesson.conceptId} />
       </div>
     </AppLayout>
   );

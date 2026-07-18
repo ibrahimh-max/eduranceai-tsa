@@ -9,6 +9,7 @@ export { TeacherVideoPlaceholder } from "./components/TeacherVideoPlaceholder";
 export { AITeacher } from "./components/AITeacher";
 export { LearningCanvas } from "./components/LearningCanvas";
 export { AIAssistant } from "./components/AIAssistant";
+export { LessonRoadmap } from "./components/LessonRoadmap";
 export { LessonSummary } from "./components/LessonSummary";
 export type { LessonSummaryProps } from "./components/LessonSummary";
 export { getNarration } from "./ai/narration";
