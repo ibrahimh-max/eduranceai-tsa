@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { studentService } from "@/modules/students/service";
 import type { Board, Grade } from "@/types";
 
 export interface MockUser {
@@ -89,16 +90,36 @@ function emitChange() {
   }
 }
 
+async function hydrateProfileFromRemote() {
+  try {
+    const profile = await studentService.get();
+    if (profile) {
+      const ob = readOnboarding();
+      ob.onboarding.profile = profile;
+      ob.onboarding.board = profile.board;
+      ob.onboarding.grade = profile.grade;
+      ob.onboardingComplete = true;
+      writeOnboarding(ob);
+    }
+  } catch {
+    // Non-fatal: onboarding will proceed locally.
+  }
+}
+
 if (typeof window !== "undefined") {
   // Prime the cache and subscribe once.
   void supabase.auth.getSession().then(({ data }) => {
     currentSession = data.session ?? null;
     emitChange();
+    if (currentSession) void hydrateProfileFromRemote();
   });
-  supabase.auth.onAuthStateChange((_event, next) => {
+  supabase.auth.onAuthStateChange((event, next) => {
     currentSession = next ?? null;
     if (!next) currentVerified = false;
     emitChange();
+    if (next && (event === "SIGNED_IN" || event === "TOKEN_REFRESHED")) {
+      void hydrateProfileFromRemote();
+    }
   });
 }
 
@@ -167,9 +188,12 @@ export const session = {
     ob.onboarding.grade = grade;
     writeOnboarding(ob);
   },
-  setProfile(profile: StudentProfile) {
+  async setProfile(profile: StudentProfile) {
+    const saved = await studentService.upsert(profile);
     const ob = readOnboarding();
-    ob.onboarding.profile = profile;
+    ob.onboarding.profile = saved;
+    ob.onboarding.board = saved.board;
+    ob.onboarding.grade = saved.grade;
     ob.onboardingComplete = true;
     writeOnboarding(ob);
   },
