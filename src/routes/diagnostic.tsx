@@ -429,15 +429,29 @@ function QuizFlow({
         </div>
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex flex-col items-end gap-2">
+        {submitError ? (
+          <p className="text-sm font-semibold text-destructive" role="alert">
+            {submitError}
+          </p>
+        ) : null}
         <button
           onClick={submit}
-          disabled={!canSubmit}
+          disabled={!canSubmit || submitting}
           className="inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-all hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40"
           style={{ background: "var(--gradient-button)" }}
         >
-          {idx + 1 >= total ? "Submit" : "Next"}
-          <ArrowRight className="h-4 w-4" />
+          {submitting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Submitting…
+            </>
+          ) : (
+            <>
+              {idx + 1 >= total ? "Submit" : "Next"}
+              <ArrowRight className="h-4 w-4" />
+            </>
+          )}
         </button>
       </div>
     </div>
