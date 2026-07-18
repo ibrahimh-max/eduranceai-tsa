@@ -40,6 +40,9 @@ type Phase = "instructions" | "quiz" | "done";
 function DiagnosticPage() {
   const [phase, setPhase] = useState<Phase>("instructions");
   const [paper, setPaper] = useState<DiagnosticPaper | null>(null);
+  const [attempt, setAttempt] = useState<DiagnosticAttempt | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
 
   // Load the correct paper for the student's Board + Grade after mount so
   // we read localStorage on the client only (avoids SSR hydration drift).
@@ -49,6 +52,27 @@ function DiagnosticPage() {
       loadDiagnosticPaper(s.onboarding.board, s.onboarding.grade),
     );
   }, []);
+
+  const beginAttempt = async () => {
+    if (starting) return;
+    setStartError(null);
+    setStarting(true);
+    try {
+      const s = session.get();
+      const board = s.onboarding.board;
+      const grade = s.onboarding.grade;
+      if (!board || !grade) {
+        throw new Error("Missing board or grade. Please complete onboarding first.");
+      }
+      const a = await diagnosticService.start({ board, grade });
+      setAttempt(a);
+      setPhase("quiz");
+    } catch (e) {
+      setStartError(e instanceof Error ? e.message : "Could not start diagnostic.");
+    } finally {
+      setStarting(false);
+    }
+  };
 
   if (!paper) {
     return (
@@ -63,25 +87,40 @@ function DiagnosticPage() {
   if (phase === "instructions") {
     return (
       <AppLayout>
-        <InstructionsScreen paper={paper} onStart={() => setPhase("quiz")} />
+        <InstructionsScreen
+          paper={paper}
+          onStart={beginAttempt}
+          starting={starting}
+          error={startError}
+        />
       </AppLayout>
     );
   }
 
-  if (phase === "quiz") {
+  if (phase === "quiz" && attempt) {
     return (
       <AppLayout>
-        <QuizFlow paper={paper} onFinish={() => setPhase("done")} />
+        <QuizFlow
+          paper={paper}
+          attempt={attempt}
+          onFinish={() => setPhase("done")}
+        />
       </AppLayout>
     );
   }
 
   return (
     <AppLayout>
-      <CompleteScreen onRestart={() => setPhase("instructions")} />
+      <CompleteScreen
+        onRestart={() => {
+          setAttempt(null);
+          setPhase("instructions");
+        }}
+      />
     </AppLayout>
   );
 }
+
 
 // ---------------- Instructions ----------------
 function InstructionsScreen({
