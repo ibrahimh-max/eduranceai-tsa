@@ -1,36 +1,36 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AppLayout } from "@/components/AppLayout";
 import { useEffect, useMemo, useState } from "react";
-import { DoubtBox } from "@/components/teaching/DoubtBox";
 import {
-  ActivityCounter,
-  AITeacher,
-  ConceptProgress,
-  getLesson,
-  LearningStreakCard,
-  LessonProgressBar,
+  AIAssistant,
+  LearningCanvas,
   LessonSummary,
-  LessonTimer,
-  SimulationStage,
-  TeacherVideoPlaceholder,
+  TEACHER_SPEEDS,
+  TEACHER_VOICES,
+  getCanvas,
+  getLesson,
+  useAITeacher,
   useLessonProgress,
-  XPCounter,
 } from "@/modules/teaching";
 import { buildQueue, learningProgress } from "@/modules/learning";
 import { diagnosticStorage } from "@/modules/diagnostic";
 import { generateReport } from "@/modules/reports";
 
 import {
+  ArrowLeft,
   ArrowRight,
-  BookOpen,
+  ChevronDown,
   Clock,
+  Gauge,
+  Globe2,
   GraduationCap,
   Leaf,
-  Lightbulb,
-  StickyNote,
+  Pause,
+  Play,
+  RotateCcw,
+  Sparkles,
   Target,
 } from "lucide-react";
-
 
 type TopicId = "time" | "plants";
 
@@ -44,14 +44,13 @@ export const Route = createFileRoute("/teaching")({
       {
         name: "description",
         content:
-          "Interactive lesson with drag, drop, match, sort, ordering and live simulations.",
+          "A personalized learning workspace. Your AI teacher writes the lesson live while your assistant answers doubts in real time.",
       },
     ],
   }),
   component: TeachingPage,
 });
 
-// Map a placeholder conceptId → available teaching topic.
 function topicForConcept(conceptId?: string): TopicId | null {
   if (!conceptId) return null;
   if (
@@ -69,12 +68,6 @@ function TeachingPage() {
   const navigate = useNavigate();
   const initial = topicForConcept(search.lecture);
   const [topic, setTopic] = useState<TopicId | null>(initial);
-  const [notes, setNotes] = useState("");
-  const [activityIdx, setActivityIdx] = useState(0);
-  const [completed, setCompleted] = useState<Set<number>>(new Set());
-  const [completeToken, setCompleteToken] = useState(0);
-  
-
 
   const lesson = useMemo(() => (topic ? getLesson(topic) : null), [topic]);
 
@@ -82,29 +75,29 @@ function TeachingPage() {
     return (
       <AppLayout>
         <div className="flex flex-col gap-6 animate-fade-in">
-          <div className="glass rounded-3xl p-6 sm:p-8">
+          <div className="rounded-3xl border border-border/60 bg-white/70 p-6 sm:p-8">
             <p className="text-xs font-bold uppercase tracking-wider text-primary">
-              Teaching
+              Teaching workspace
             </p>
-            <h1 className="mt-1 text-3xl font-bold sm:text-4xl">
-              Pick a lesson to explore
+            <h1 className="mt-1 font-display text-3xl font-extrabold sm:text-4xl">
+              Pick a lesson to begin
             </h1>
             <p className="mt-2 text-muted-foreground">
-              Every lesson mixes video, live simulations and interactive challenges.
+              Open a lesson to enter your personalized learning workspace.
             </p>
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <PickCard
               onClick={() => setTopic("time")}
-              title="Measurement of Time and Motion"
-              gradient="gradient-time"
-              icon={<Clock className="h-6 w-6" />}
+              title="Measurement of Time & Motion"
+              subject="Science · Grade 7"
+              icon={<Clock className="h-5 w-5" />}
             />
             <PickCard
               onClick={() => setTopic("plants")}
               title="Life Processes in Plants"
-              gradient="gradient-plant"
-              icon={<Leaf className="h-6 w-6" />}
+              subject="Science · Grade 7"
+              icon={<Leaf className="h-5 w-5" />}
             />
           </div>
         </div>
@@ -112,63 +105,57 @@ function TeachingPage() {
     );
   }
 
-  const total = lesson.activities.length;
-  const activity = lesson.activities[activityIdx];
+  return <LessonWorkspace topic={topic} onExit={() => setTopic(null)} navigate={navigate} />;
+}
 
+function LessonWorkspace({
+  topic,
+  onExit,
+  navigate,
+}: {
+  topic: TopicId;
+  onExit: () => void;
+  navigate: ReturnType<typeof useNavigate>;
+}) {
+  const lesson = getLesson(topic);
+  const blocks = useMemo(() => getCanvas(topic), [topic]);
+
+  // Progress engine keyed off the number of narration milestones — each
+  // narration segment stands in for one interaction beat.
+  const totalMilestones = blocks.length;
   const progress = useLessonProgress({
     lessonId: lesson.id,
-    totalActivities: total,
+    totalActivities: totalMilestones,
   });
 
-  // Auto-start the lesson clock as soon as the student lands on the activity.
+  const teacher = useAITeacher({
+    topic,
+    activityIndex: 0,
+    interactionCompleteToken: 0,
+  });
+
+  // Auto-start the lesson clock.
   useEffect(() => {
     progress.markStarted();
   }, [progress]);
 
-  const conceptItems = useMemo(
-    () =>
-      lesson.activities.map((a, i) => ({
-        id: `${lesson.id}-${i}`,
-        name: a.title,
-        done: progress.completedIndexes.includes(i),
-      })),
-    [lesson, progress.completedIndexes],
-  );
-
-
-  const goPrev = () => setActivityIdx((i) => Math.max(0, i - 1));
-  const goNext = () => setActivityIdx((i) => Math.min(total - 1, i + 1));
-  const markComplete = () => {
-    progress.markActivityComplete(activityIdx);
-    setCompleted((c) => {
-      const n = new Set(c);
-      n.add(activityIdx);
-      return n;
-    });
-    // Signal the AI Teacher to resume narration.
-    setCompleteToken((t) => t + 1);
-  };
-
-
-  const resetLesson = () => {
-    setTopic(null);
-    setActivityIdx(0);
-    setCompleted(new Set());
-    setNotes("");
-    progress.reset();
-  };
-
-  // Persist lesson completion + compute the next unlocked lesson.
+  // Sync canvas reveal → lesson progress. When narration advances past a new
+  // block, count it as a completed milestone.
   useEffect(() => {
-    if (progress.isFinished && lesson) {
+    const visible = blocks.filter((b) => b.revealAt <= teacher.segmentIdx).length;
+    for (let i = progress.completedCount; i < visible; i++) {
+      progress.markActivityComplete(i);
+    }
+  }, [teacher.segmentIdx, blocks, progress]);
+
+  // On lesson finish, persist completion.
+  useEffect(() => {
+    if (teacher.status === "finished") {
       learningProgress.markCompleted(lesson.conceptId);
     }
-  }, [progress.isFinished, lesson]);
+  }, [teacher.status, lesson.conceptId]);
 
   const nextTopic = useMemo<TopicId | null>(() => {
-    if (!lesson) return null;
-    // 1) Try the built lecture queue — pick the next non-completed card
-    //    after the just-finished concept that maps to a known lesson topic.
     const stored = diagnosticStorage.load();
     if (stored) {
       const report = generateReport(stored.answers);
@@ -180,38 +167,26 @@ function TeachingPage() {
         if (t && t !== topic) return t;
       }
     }
-    // 2) Fallback — offer the other placeholder topic if not yet completed.
     const other: TopicId = topic === "time" ? "plants" : "time";
     const otherConceptId = other === "time" ? "cn-speed" : "cn-photosynthesis";
     if (!learningProgress.isCompleted(otherConceptId)) return other;
     return null;
-  }, [lesson, topic, progress.isFinished]);
+  }, [lesson, topic]);
 
   const handleContinue = () => {
     if (!nextTopic) return;
     const nextConceptId = nextTopic === "time" ? "cn-speed" : "cn-photosynthesis";
-    // Fully reset local state, then swap topic.
-    setActivityIdx(0);
-    setCompleted(new Set());
-    setNotes("");
     progress.reset();
-    setTopic(nextTopic);
     navigate({ to: "/teaching", search: { lecture: nextConceptId } });
   };
 
   const handleRetake = () => {
-    if (!lesson) return;
     learningProgress.clear(lesson.conceptId);
-    setActivityIdx(0);
-    setCompleted(new Set());
     progress.reset();
+    teacher.replay();
   };
 
-  const handleBackToRoadmap = () => {
-    navigate({ to: "/queue" });
-  };
-
-  if (progress.isFinished) {
+  if (progress.isFinished || teacher.status === "finished") {
     return (
       <AppLayout>
         <LessonSummary
@@ -222,11 +197,11 @@ function TeachingPage() {
           completionPct={progress.completionPct}
           xp={progress.xp}
           coins={progress.coins}
-          conceptsLearned={lesson.activities.map((a) => a.title)}
-          quickNotes={notes}
+          conceptsLearned={lesson.keyTakeaways}
+          quickNotes=""
           hasNext={nextTopic !== null}
           onContinue={handleContinue}
-          onBackToRoadmap={handleBackToRoadmap}
+          onBackToRoadmap={() => navigate({ to: "/queue" })}
           onRetake={handleRetake}
         />
       </AppLayout>
@@ -235,202 +210,239 @@ function TeachingPage() {
 
   return (
     <AppLayout>
-      <div className="flex flex-col gap-6 animate-fade-in">
-        {/* ============ HEADER ============ */}
-        <section className="glass floating relative overflow-hidden rounded-[32px] p-5 sm:p-6">
-          <div
-            className="pointer-events-none absolute -right-24 -top-24 h-60 w-60 rounded-full opacity-30 blur-3xl"
-            style={{ background: "var(--gradient-hero)" }}
-          />
-          <div className="relative grid gap-4 sm:flex sm:flex-wrap sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-primary shadow-sm">
-                <GraduationCap className="h-3 w-3" />
-                {lesson.subject}
-              </div>
-              <h1 className="mt-2 font-display text-2xl font-extrabold leading-tight sm:text-3xl">
-                {lesson.conceptName}
-              </h1>
-              <p className="mt-1 flex items-start gap-2 text-sm text-foreground/80">
-                <Target className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                {lesson.learningObjective}
-              </p>
-            </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
-              <XPCounter xp={progress.xp} coins={progress.coins} />
-              <LessonTimer
-                seconds={progress.timeSpentSec}
-                running={progress.isStarted && !progress.isFinished}
-              />
-            </div>
-          </div>
-
-          {/* Lesson progress */}
-          <div className="relative mt-5">
-            <LessonProgressBar
-              completed={progress.completedCount}
-              total={progress.totalActivities}
-              pct={progress.completionPct}
-            />
-          </div>
-        </section>
-
-
-
-        {/* ============ TEACHER VIDEO ============ */}
-        <TeacherVideoPlaceholder
-          gradientClass={lesson.heroGradient}
-          label={lesson.heroPlaceholderLabel}
-        />
-
-        {/* ============ SIMULATION + SIDEBAR ============ */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <section className="flex flex-col gap-5">
-            <SimulationStage
-              activity={activity}
-              index={activityIdx}
-              total={total}
-              onPrev={goPrev}
-              onNext={goNext}
-              onComplete={markComplete}
-            />
-
-            {/* Key Insight */}
-            <div className="glass rounded-3xl p-5 sm:p-6">
-              <div className="flex items-start gap-3">
-                <div
-                  className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-primary-foreground shadow-md"
-                  style={{ background: "var(--gradient-button)" }}
-                >
-                  <Lightbulb className="h-5 w-5" />
+      <div className="animate-fade-in -mx-4 sm:-mx-6 lg:-mx-8">
+        <div className="mx-auto flex h-[calc(100vh-8rem)] max-w-[1600px] flex-col overflow-hidden rounded-none border-y border-border/60 bg-white/50 backdrop-blur lg:mx-4 lg:h-[calc(100vh-6rem)] lg:rounded-3xl lg:border">
+          {/* ============ WORKSPACE HEADER ============ */}
+          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border/60 bg-white/70 px-4 py-2.5 sm:px-6">
+            <div className="flex min-w-0 items-center gap-3">
+              <button
+                onClick={onExit}
+                aria-label="Change lesson"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <GraduationCap className="h-3 w-3" />
+                  {lesson.subject}
                 </div>
-                <div className="min-w-0">
-                  <h3 className="text-lg font-bold">Key Insight</h3>
-                  <p className="mt-1 text-sm text-foreground/80">
-                    {lesson.keyTakeaways[0]}
-                  </p>
+                <div className="truncate font-display text-sm font-bold sm:text-base">
+                  {lesson.conceptName}
                 </div>
               </div>
             </div>
-          </section>
-
-          <aside className="flex flex-col gap-5 lg:sticky lg:top-24 lg:h-fit">
-            <LearningStreakCard streak={progress.streak} />
-            <ActivityCounter
-              completed={progress.completedCount}
-              total={progress.totalActivities}
-            />
-            <ConceptProgress concepts={conceptItems} title="Concepts covered" />
-            <AITeacher
-              topic={topic}
-              activityIndex={activityIdx}
-              interactionCompleteToken={completeToken}
-            />
-
-            <DoubtBox topic={topic} />
-          </aside>
-        </div>
-
-
-        {/* ============ NOTES + TAKEAWAYS ============ */}
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          <div className="glass rounded-3xl p-5 sm:p-6">
-            <div className="flex items-center gap-3">
-              <div
-                className="grid h-10 w-10 place-items-center rounded-2xl text-primary-foreground shadow-md"
-                style={{ background: "var(--gradient-time)" }}
-              >
-                <StickyNote className="h-5 w-5" />
+            <div className="flex shrink-0 items-center gap-2">
+              <div className="hidden items-center gap-2 rounded-lg bg-muted/50 px-3 py-1.5 text-xs md:flex">
+                <Target className="h-3.5 w-3.5 text-primary" />
+                <span className="max-w-md truncate text-foreground/70">
+                  {lesson.learningObjective}
+                </span>
               </div>
-              <h3 className="text-lg font-bold">Quick Notes</h3>
-            </div>
-            <textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Jot down what you noticed while exploring…"
-              className="mt-4 h-32 w-full resize-none rounded-2xl border border-white/60 bg-white/70 p-3 text-sm outline-none focus:ring-2 focus:ring-primary"
-            />
-          </div>
-
-          <div className="glass rounded-3xl p-5 sm:p-6">
-            <div className="flex items-center gap-3">
-              <div
-                className="grid h-10 w-10 place-items-center rounded-2xl text-white shadow-md"
-                style={{ background: "var(--gradient-plant)" }}
+              <Link
+                to="/assessment"
+                search={{ concept: lesson.conceptId }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-foreground px-3 py-1.5 text-xs font-bold text-white transition-opacity hover:opacity-90"
               >
-                <BookOpen className="h-5 w-5" />
-              </div>
-              <h3 className="text-lg font-bold">Key Takeaways</h3>
+                Assessment
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
-            <ul className="mt-3 flex flex-col gap-2">
-              {lesson.keyTakeaways.map((s) => (
-                <li
-                  key={s}
-                  className="flex items-start gap-2 rounded-2xl bg-white/70 px-3 py-2 text-sm"
-                >
-                  <span className="mt-0.5 inline-block h-4 w-4 shrink-0 rounded-full bg-emerald-500/20 text-center text-[10px] font-bold leading-4 text-emerald-600">✓</span>
-                  {s}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+          </header>
 
-        {/* ============ BOTTOM ACTIONS ============ */}
-        <div className="flex flex-col justify-between gap-3 sm:flex-row">
-          <button
-            onClick={resetLesson}
-            className="rounded-2xl bg-white/70 px-5 py-3 text-center text-sm font-bold text-foreground shadow"
-          >
-            ← Change topic
-          </button>
-          <Link
-            to="/assessment"
-            search={{ concept: lesson.conceptId }}
-            className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
-            style={{ background: "var(--gradient-button)" }}
-          >
-            Take Assessment
-            <ArrowRight className="h-4 w-4" />
-          </Link>
+          {/* ============ AUDIO CONTROL BAR ============ */}
+          <TeacherControlBar teacher={teacher} />
+
+          {/* ============ SPLIT PANELS ============ */}
+          <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]">
+            {/* LEFT: Learning Canvas */}
+            <main className="min-h-0 border-b border-border/60 lg:border-b-0 lg:border-r">
+              <LearningCanvas blocks={blocks} revealCursor={teacher.segmentIdx} />
+            </main>
+
+            {/* RIGHT: AI Assistant */}
+            <aside className="min-h-0 lg:min-h-full">
+              <AIAssistant topic={topic} currentSubtitle={teacher.current?.text} />
+            </aside>
+          </div>
         </div>
       </div>
     </AppLayout>
   );
 }
 
+// -------------------------------------------------------------------------
+// Teacher control bar — Notion/Cursor style thin top bar with narration
+// progress, play/pause, replay, speed, and voice selector.
+// -------------------------------------------------------------------------
+function TeacherControlBar({ teacher }: { teacher: ReturnType<typeof useAITeacher> }) {
+  const [speedOpen, setSpeedOpen] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  const speaking = teacher.status === "teaching";
+  const awaiting = teacher.status === "awaiting";
+
+  const STATUS_LABEL: Record<string, string> = {
+    idle: "Preparing lesson",
+    teaching: "Teaching",
+    paused: "Paused",
+    awaiting: "Waiting for you",
+    finished: "Lesson complete",
+  };
+
+  return (
+    <div className="flex shrink-0 items-center gap-3 border-b border-border/60 bg-muted/30 px-4 py-2 sm:px-6">
+      <div className="flex items-center gap-2">
+        {speaking ? (
+          <button
+            onClick={teacher.pause}
+            className="grid h-8 w-8 place-items-center rounded-lg bg-foreground text-white transition-opacity hover:opacity-90"
+            aria-label="Pause"
+          >
+            <Pause className="h-3.5 w-3.5" />
+          </button>
+        ) : (
+          <button
+            onClick={teacher.resume}
+            className="grid h-8 w-8 place-items-center rounded-lg bg-foreground text-white transition-opacity hover:opacity-90"
+            aria-label="Play"
+          >
+            <Play className="h-3.5 w-3.5" />
+          </button>
+        )}
+        <button
+          onClick={teacher.replay}
+          className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          aria-label="Replay"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+        </button>
+      </div>
+
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold">
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${
+              speaking
+                ? "bg-emerald-500 animate-pulse"
+                : awaiting
+                  ? "bg-amber-500"
+                  : "bg-muted-foreground/50"
+            }`}
+          />
+          <span className="text-foreground/70">{STATUS_LABEL[teacher.status]}</span>
+        </div>
+        <div className="relative h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
+          <div
+            className="absolute inset-y-0 left-0 rounded-full bg-primary transition-[width] duration-300"
+            style={{ width: `${teacher.progress}%` }}
+          />
+        </div>
+        <span className="text-[11px] font-medium tabular-nums text-muted-foreground">
+          {Math.round(teacher.progress)}%
+        </span>
+      </div>
+
+      <div className="flex items-center gap-1.5">
+        {/* Speed */}
+        <div className="relative">
+          <button
+            onClick={() => {
+              setSpeedOpen((v) => !v);
+              setVoiceOpen(false);
+            }}
+            className="inline-flex items-center gap-1 rounded-lg border border-border/60 bg-white/70 px-2 py-1 text-[11px] font-bold hover:bg-white"
+          >
+            <Gauge className="h-3 w-3" /> {teacher.speed}x
+            <ChevronDown className="h-3 w-3" />
+          </button>
+          {speedOpen && (
+            <div className="animate-fade-in absolute right-0 z-30 mt-1 flex flex-col overflow-hidden rounded-lg border border-border/60 bg-white shadow-lg">
+              {TEACHER_SPEEDS.map((s) => (
+                <button
+                  key={s}
+                  onClick={() => {
+                    teacher.setSpeed(s);
+                    setSpeedOpen(false);
+                  }}
+                  className={`px-3 py-1.5 text-left text-xs font-semibold hover:bg-muted ${
+                    s === teacher.speed ? "text-primary" : ""
+                  }`}
+                >
+                  {s}x
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Voice */}
+        <div className="relative">
+          <button
+            onClick={() => {
+              setVoiceOpen((v) => !v);
+              setSpeedOpen(false);
+            }}
+            className="inline-flex items-center gap-1 rounded-lg border border-border/60 bg-white/70 px-2 py-1 text-[11px] font-bold hover:bg-white"
+          >
+            <Globe2 className="h-3 w-3" /> {teacher.voice.flag}
+            <ChevronDown className="h-3 w-3" />
+          </button>
+          {voiceOpen && (
+            <div className="animate-fade-in absolute right-0 z-30 mt-1 flex w-52 flex-col overflow-hidden rounded-lg border border-border/60 bg-white shadow-lg">
+              {TEACHER_VOICES.map((v) => (
+                <button
+                  key={v.id}
+                  onClick={() => {
+                    teacher.setVoice(v);
+                    setVoiceOpen(false);
+                  }}
+                  className={`flex items-center gap-2 px-3 py-1.5 text-left text-xs font-semibold hover:bg-muted ${
+                    v.id === teacher.voice.id ? "text-primary" : ""
+                  }`}
+                >
+                  <span>{v.flag}</span>
+                  {v.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function PickCard({
   title,
-  gradient,
+  subject,
   icon,
   onClick,
 }: {
   title: string;
-  gradient: string;
+  subject: string;
   icon: React.ReactNode;
   onClick: () => void;
 }) {
   return (
     <button
       onClick={onClick}
-      className="glass group flex flex-col overflow-hidden rounded-3xl text-left transition-transform hover:-translate-y-1 hover:shadow-xl"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-white/70 p-6 text-left transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"
     >
-      <div className={`relative h-32 ${gradient}`} aria-label="Background Placeholder">
-        <div className="absolute inset-0 grid place-items-center">
-          <span className="glass rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider">
-            Background Placeholder
-          </span>
-        </div>
-      </div>
-      <div className="flex items-center gap-3 p-5">
-        <div
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-primary-foreground shadow-md"
-          style={{ background: "var(--gradient-button)" }}
-        >
+      <div className="flex items-center gap-3">
+        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-foreground text-white">
           {icon}
         </div>
-        <h3 className="min-w-0 truncate text-base font-bold">{title}</h3>
+        <div className="min-w-0">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            {subject}
+          </div>
+          <h3 className="mt-0.5 truncate font-display text-lg font-bold">{title}</h3>
+        </div>
+      </div>
+      <div className="mt-6 flex items-center gap-2 text-xs text-muted-foreground">
+        <Sparkles className="h-3.5 w-3.5 text-primary" />
+        Enter workspace
+        <ArrowRight className="ml-auto h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
       </div>
     </button>
   );
