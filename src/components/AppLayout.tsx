@@ -74,6 +74,10 @@ function EduLogo() {
 export function AppLayout({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [mobileOpen, setMobileOpen] = useState(false);
+  const s = useSession();
+  const studentName = s.onboarding.profile?.name ?? "Student";
+  const studentAvatar = s.onboarding.profile?.avatar ?? studentName.charAt(0).toUpperCase();
+
 
   const isActive = (to: string) =>
     to === "/dashboard"
