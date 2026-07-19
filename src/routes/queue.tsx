@@ -7,7 +7,10 @@ import {
   CheckCircle2,
   Clock,
   Compass,
+  GraduationCap,
   Loader2,
+  Lock,
+  PlayCircle,
   Rocket,
   Sparkles,
   Target,
@@ -22,6 +25,7 @@ import {
 } from "@/modules/diagnostic/analysis";
 import { learningPlanService } from "@/modules/learning-plan/service";
 import { reportService } from "@/modules/reports/service";
+import { buildLearningQueue, firstOpenQueueItem, type QueueItem } from "@/modules/learning-plan/queue";
 
 export const Route = createFileRoute("/queue")({
   head: () => ({
@@ -112,6 +116,10 @@ function QueuePage() {
 }
 
 function Prescription({ analysis }: { analysis: DiagnosticAnalysis }) {
+  const queue = useMemo(() => buildLearningQueue(analysis), [analysis]);
+  const firstOpen = useMemo(() => firstOpenQueueItem(analysis), [analysis]);
+  const startTarget = firstOpen ? { lecture: firstOpen.id } : {};
+
   return (
     <div className="animate-fade-in flex flex-col gap-6">
       {/* Header */}
@@ -134,16 +142,22 @@ function Prescription({ analysis }: { analysis: DiagnosticAnalysis }) {
               actually need to strengthen.
             </p>
           </div>
-          <Link
-            to="/teaching"
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
-            style={{ background: "var(--gradient-button)" }}
-          >
-            <Rocket className="h-4 w-4" />
-            Start Learning
-          </Link>
+          {firstOpen && (
+            <Link
+              to="/teaching"
+              search={startTarget}
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
+              style={{ background: "var(--gradient-button)" }}
+            >
+              <Rocket className="h-4 w-4" />
+              Start Learning
+            </Link>
+          )}
         </div>
       </section>
+
+      {/* Learning Queue */}
+      {queue.length > 0 && <LearningQueueList items={queue} />}
 
       {/* Per-subject prescriptions */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -162,16 +176,110 @@ function Prescription({ analysis }: { analysis: DiagnosticAnalysis }) {
         >
           Review Report
         </Link>
-        <Link
-          to="/teaching"
-          className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
+        {firstOpen && (
+          <Link
+            to="/teaching"
+            search={startTarget}
+            className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
+            style={{ background: "var(--gradient-button)" }}
+          >
+            <Rocket className="h-4 w-4" />
+            Start Learning
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function LearningQueueList({ items }: { items: QueueItem[] }) {
+  return (
+    <section className="glass rounded-[32px] p-6 sm:p-8">
+      <div className="flex items-center gap-3">
+        <span
+          className="grid h-10 w-10 place-items-center rounded-2xl text-primary-foreground shadow"
           style={{ background: "var(--gradient-button)" }}
         >
-          <Rocket className="h-4 w-4" />
-          Start Learning
-          <ArrowRight className="h-4 w-4" />
-        </Link>
+          <PlayCircle className="h-5 w-5" />
+        </span>
+        <div>
+          <h2 className="font-display text-2xl font-bold">Your Learning Queue</h2>
+          <p className="text-xs text-muted-foreground">
+            Lessons prescribed for the concepts you struggled with in the diagnostic.
+          </p>
+        </div>
       </div>
+
+      <ol className="mt-5 flex flex-col gap-3">
+        {items.map((item) => (
+          <li key={item.id}>
+            <QueueRow item={item} />
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function QueueRow({ item }: { item: QueueItem }) {
+  const disabled = !!item.comingSoon;
+  return (
+    <div
+      className={`flex flex-col gap-3 rounded-3xl border p-4 shadow-sm transition-shadow sm:flex-row sm:items-center sm:gap-4 ${
+        disabled
+          ? "border-border/60 bg-muted/40"
+          : "border-white/60 bg-white/80 hover:shadow-md"
+      }`}
+    >
+      <span
+        className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-sm font-extrabold ${
+          disabled ? "bg-muted text-muted-foreground" : "text-primary-foreground shadow"
+        }`}
+        style={disabled ? undefined : { background: "var(--gradient-button)" }}
+      >
+        {item.order}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+          <GraduationCap className="h-3 w-3" />
+          {item.subject} · {item.concept}
+        </div>
+        <div className="mt-0.5 truncate font-display text-base font-bold sm:text-lg">
+          {item.title}
+        </div>
+        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 px-2 py-0.5 font-semibold">
+            <BookOpen className="h-3 w-3" />
+            Video · Notes · Reflection · Assessment
+          </span>
+          {disabled && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 font-bold text-amber-800">
+              <Lock className="h-3 w-3" />
+              Coming Soon – Interactive Mathematics Learning
+            </span>
+          )}
+        </div>
+      </div>
+      {disabled ? (
+        <button
+          disabled
+          aria-disabled="true"
+          className="cursor-not-allowed rounded-2xl bg-muted px-4 py-2 text-xs font-bold text-muted-foreground"
+        >
+          Coming Soon
+        </button>
+      ) : (
+        <Link
+          to="/teaching"
+          search={{ lecture: item.id }}
+          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-2xl px-4 py-2 text-xs font-bold text-primary-foreground shadow transition-transform hover:scale-[1.02]"
+          style={{ background: "var(--gradient-button)" }}
+        >
+          Start Lesson
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      )}
     </div>
   );
 }
