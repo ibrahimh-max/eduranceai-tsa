@@ -293,6 +293,3 @@ function ComingSoonBanner({ concept }: { concept: string }) {
     </div>
   );
 }
-
-// Export unused import guard-free — the queue module is used above.
-void buildLearningQueue;
