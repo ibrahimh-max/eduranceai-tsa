@@ -217,36 +217,17 @@ function Dashboard() {
   );
 }
 
-function HeroStat({
-  icon: Icon,
-  label,
-  value,
-  tint,
-}: {
-  icon: typeof Trophy;
-  label: string;
-  value: string;
-  tint: string;
-}) {
-  return (
-    <div className="glass flex items-center gap-2 rounded-full px-3 py-1.5 shadow-sm">
-      <span
-        className="grid h-6 w-6 place-items-center rounded-full text-white"
-        style={{ backgroundColor: tint }}
-      >
-        <Icon className="h-3.5 w-3.5" strokeWidth={2.75} />
-      </span>
-      <span className="text-xs font-bold">
-        {value}
-        <span className="ml-1 text-[10px] font-semibold text-muted-foreground">
-          {label}
-        </span>
-      </span>
-    </div>
-  );
-}
-
 function QuickCard({
+  to,
+  icon: Icon,
+  title,
+  desc,
+}: {
+  to: "/queue" | "/diagnostic";
+  icon: typeof Target;
+  title: string;
+  desc: string;
+}) {
   to,
   icon: Icon,
   title,
