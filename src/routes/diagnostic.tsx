@@ -123,17 +123,64 @@ function DiagnosticPage() {
   };
 
   const submit = () => {
-    // Submission pipeline: grade locally, clear resume state, hand off.
-    // If the bank is empty we simply mark submitted and exit gracefully.
+    // Submission pipeline: grade locally, build a synthetic
+    // DiagnosticSession, run evaluation + MRI, persist the MRI object,
+    // and hand off to the Report screen. No AI, no summaries.
     const result = grade(order, engineState);
     const finalState = { ...engineState, submitted: true };
     setEngineState(finalState);
+
+    const now = Date.now();
+    const answersRecord: Record<string, DiagnosticAnswerRecord> = {};
+    let answered = 0;
+    for (const q of order) {
+      const raw = engineState.answers[q.question_id];
+      if (typeof raw !== "string" || raw.trim().length === 0) continue;
+      answered += 1;
+      answersRecord[q.question_id] = {
+        question_id: q.question_id,
+        subject: q.subject,
+        tier: q.tier,
+        question_type: q.question_type,
+        response: raw,
+        answered_at: now,
+      };
+    }
+    const synthSession: DiagnosticSession = {
+      session_id: `sess_${engineState.startedAt.toString(36)}`,
+      student_id: s.user?.id ?? null,
+      board: s.onboarding.board ?? "",
+      grade: s.onboarding.grade ?? 0,
+      current_subject: null,
+      current_tier: null,
+      current_question_index: 0,
+      total_questions: order.length,
+      answered_questions: answered,
+      answers: answersRecord,
+      remaining_time: 0,
+      expires_at: engineState.expiresAt,
+      started_at: engineState.startedAt,
+      completed_at: now,
+      status: "submitted",
+    };
+
+    const evaluation = evaluateDiagnostic({
+      session: synthSession,
+      questions: bank.questions,
+      student: {
+        student_id: synthSession.student_id,
+        board: synthSession.board,
+        grade: synthSession.grade,
+      },
+    });
+    const mri = generateLearningMRI({ evaluation });
+    saveMRI(mri, bank.subjects);
+
     clearState();
-    setPhase("done");
-    // Real persistence + report generation is wired in later.
     if (import.meta.env.DEV) {
       console.info("[diagnostic] submitted", result);
     }
+    void navigate({ to: "/report" });
   };
 
   if (!ready) {
