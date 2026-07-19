@@ -196,7 +196,7 @@ function Dashboard() {
               Jump back in
             </h2>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <QuickCard
               to="/queue"
               icon={Target}
@@ -209,19 +209,8 @@ function Dashboard() {
               title="Diagnostic"
               desc="Find learning gaps"
             />
-            <QuickCard
-              to="/teaching"
-              icon={GraduationCap}
-              title="Teaching"
-              desc="Interactive lessons"
-            />
-            <QuickCard
-              to="/assessment"
-              icon={ClipboardCheck}
-              title="Assessment"
-              desc="Prove your mastery"
-            />
           </div>
+
         </section>
       </div>
     </AppLayout>
