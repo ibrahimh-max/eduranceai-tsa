@@ -110,20 +110,21 @@ export function AppLayout({ children }: { children: ReactNode }) {
           </Link>
 
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-            <StatChip icon={Trophy} value="1,240" label="XP" color="xp" pulse />
-            <StatChip icon={Flame} value="7" label="Streak" color="streak" />
-            <StatChip icon={Coins} value="320" label="Coins" color="coin" />
+            <StatChip icon={Trophy} value="0" label="XP" color="xp" />
+            <StatChip icon={Flame} value="0" label="Streak" color="streak" />
+            <StatChip icon={Coins} value="0" label="Coins" color="coin" />
             <div
               className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full font-bold text-white shadow-lg ring-2 ring-white"
               style={{ background: "var(--gradient-hero)" }}
               aria-label="Student avatar"
-              title="Aarav"
+              title={studentName}
             >
-              A
+              {studentAvatar}
               <span className="absolute -bottom-0.5 -right-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-white">
                 <span className="h-2 w-2 rounded-full" style={{ background: "var(--gradient-mint)" }} />
               </span>
             </div>
+
           </div>
         </div>
       </header>
