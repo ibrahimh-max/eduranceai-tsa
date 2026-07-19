@@ -34,6 +34,7 @@ import type { DiagnosticSubject } from "@/data/diagnostics";
 const VALID: DiagnosticSubject[] = ["science", "social", "maths"];
 
 export const Route = createFileRoute("/teaching")({
+  beforeLoad: () => { throw redirect({ to: "/dashboard" }); },
   validateSearch: (search: Record<string, unknown>) => ({
     lecture: typeof search.lecture === "string" ? search.lecture : undefined,
     subject:
