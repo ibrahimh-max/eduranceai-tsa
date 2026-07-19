@@ -79,7 +79,6 @@ function DiagnosticPage() {
     questions: result.questions,
   };
   const isLoadingBank = result.status === "loading" || result.status === "idle";
-  const bankUnavailable = result.status === "empty" || result.status === "error";
 
   // Resume any in-flight attempt (client-only).
   useEffect(() => {
