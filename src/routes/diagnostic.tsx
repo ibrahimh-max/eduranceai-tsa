@@ -34,6 +34,13 @@ import {
   setAnswer,
   type DiagnosticEngineState,
 } from "@/modules/diagnostic/engineV2";
+import { evaluateDiagnostic } from "@/modules/diagnostic/evaluation";
+import { generateLearningMRI } from "@/modules/diagnostic/mri";
+import { saveMRI } from "@/modules/diagnostic/mriStorage";
+import type {
+  DiagnosticAnswerRecord,
+  DiagnosticSession,
+} from "@/modules/diagnostic/session";
 
 export const Route = createFileRoute("/diagnostic")({
   head: () => ({
