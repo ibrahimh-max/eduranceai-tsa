@@ -34,11 +34,12 @@ export const Route = createFileRoute("/parent")({
 
 // -------------------- Placeholder data --------------------
 const student = {
-  name: "Aarav",
+  name: "Student",
   grade: 7,
   board: "CBSE",
   avatar: "🦊",
 };
+
 
 const overview = {
   overallProgress: 62,
