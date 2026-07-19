@@ -7,7 +7,7 @@ import {
   TextField,
 } from "@/modules/shared/OnboardingShell";
 import { session } from "@/modules/auth/session";
-import type { Board, Grade } from "@/types";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/onboarding/profile")({
   head: () => ({ meta: [{ title: "Student profile — Edurance" }] }),
@@ -22,21 +22,26 @@ function ProfileStep() {
   const [name, setName] = useState("");
   const [age, setAge] = useState<string>("");
   const [school, setSchool] = useState("");
-  const [grade, setGrade] = useState<Grade>(7);
-  const [board, setBoard] = useState<Board>("CBSE");
   const [avatar, setAvatar] = useState(AVATARS[0]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const existing = session.get().onboarding;
+    // Guard: board/grade must have been chosen earlier in the flow.
+    if (!existing.board) {
+      navigate({ to: "/onboarding/board", replace: true });
+      return;
+    }
+    if (!existing.grade) {
+      navigate({ to: "/onboarding/grade", replace: true });
+      return;
+    }
     if (existing.profile?.name) setName(existing.profile.name);
     if (existing.profile?.age) setAge(String(existing.profile.age));
     if (existing.profile?.school) setSchool(existing.profile.school);
-    setGrade(existing.profile?.grade ?? existing.grade ?? 7);
-    setBoard(existing.profile?.board ?? existing.board ?? "CBSE");
     if (existing.profile?.avatar) setAvatar(existing.profile.avatar);
-  }, []);
+  }, [navigate]);
 
   const valid = name.trim().length > 0 && age.trim().length > 0;
 
@@ -45,6 +50,22 @@ function ProfileStep() {
     setError(null);
     setSaving(true);
     try {
+      // Bug 3: never trust cached auth — require a live authenticated user
+      // before writing the profile. If the session is stale/invalid, sign the
+      // user out and route them back to Login.
+      const { data: userData, error: userErr } = await supabase.auth.getUser();
+      if (userErr || !userData?.user?.id) {
+        await supabase.auth.signOut().catch(() => {});
+        navigate({ to: "/login", replace: true });
+        return;
+      }
+
+      const { board, grade } = session.get().onboarding;
+      if (!board || !grade) {
+        navigate({ to: "/onboarding/board", replace: true });
+        return;
+      }
+
       await session.setProfile({
         name: name.trim(),
         age: Number(age) || null,
@@ -55,9 +76,14 @@ function ProfileStep() {
       });
       navigate({ to: "/dashboard" });
     } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Could not save profile. Please try again.",
-      );
+      const msg = e instanceof Error ? e.message : "Could not save profile.";
+      // JWT / user-not-found → session is stale; clear and re-authenticate.
+      if (/JWT|sub claim|not authenticated|user.*not.*exist/i.test(msg)) {
+        await supabase.auth.signOut().catch(() => {});
+        navigate({ to: "/login", replace: true });
+        return;
+      }
+      setError(msg);
       setSaving(false);
     }
   };
@@ -118,40 +144,6 @@ function ProfileStep() {
             onChange={setSchool}
             placeholder="School name"
           />
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Grade
-            </span>
-            <select
-              value={grade}
-              onChange={(e) => setGrade(Number(e.target.value) as Grade)}
-              className="w-full rounded-2xl border border-white/60 bg-white/80 px-4 py-3 text-sm font-semibold text-foreground shadow-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/50"
-            >
-              {[6, 7, 8, 9, 10].map((g) => (
-                <option key={g} value={g}>
-                  Grade {g}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Board
-            </span>
-            <select
-              value={board}
-              onChange={(e) => setBoard(e.target.value as Board)}
-              className="w-full rounded-2xl border border-white/60 bg-white/80 px-4 py-3 text-sm font-semibold text-foreground shadow-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/50"
-            >
-              <option value="CBSE">CBSE</option>
-              <option value="State">SSC</option>
-              <option value="ICSE">ICSE</option>
-              <option value="IB">IB</option>
-            </select>
-          </label>
         </div>
 
         {error ? (
