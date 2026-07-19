@@ -34,7 +34,7 @@ export const Route = createFileRoute("/parent/weekly-report")({
 
 // -------------------- Placeholder data --------------------
 const report = {
-  studentName: "Aarav Sharma",
+  studentName: "Student",
   grade: "Grade 7 · CBSE",
   avatar: "🦊",
   weekLabel: "Week of Mar 3 – Mar 9, 2026",
@@ -68,14 +68,15 @@ const report = {
   coinsEarned: 120,
   dailyMinutes: [22, 38, 41, 28, 35, 20, 30],
   teacherRecommendation:
-    "Aarav is showing excellent progress in Mathematics and Science this week. Encourage him to spend a little extra time on chemical equations — a short 15-minute practice session on Monday and Wednesday will make a big difference. Keep celebrating small wins!",
+    "Your child is showing excellent progress in Mathematics and Science this week. Encourage a little extra time on chemical equations — a short 15-minute practice session on Monday and Wednesday will make a big difference. Keep celebrating small wins!",
   teacherName: "Ms. Priya Rao",
   teacherTitle: "Class Mentor",
   nextWeekGoal:
     "Complete Chapter 4 (Chemical Reactions) and take the concept quiz. Target: 30 minutes of daily practice.",
   motivationalMessage:
-    "You’re on a 7-day streak, Aarav! Every question you solve makes you stronger. Keep shining — we’re proud of you! ✨",
+    "You’re on a 7-day streak! Every question you solve makes you stronger. Keep shining — we’re proud of you! ✨",
 };
+
 
 const dayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 

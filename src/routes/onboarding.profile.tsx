@@ -98,7 +98,7 @@ function ProfileStep() {
           label="Student name"
           value={name}
           onChange={setName}
-          placeholder="e.g. Aarav"
+          placeholder="Student's full name"
           required
         />
         <div className="grid gap-4 sm:grid-cols-2">
