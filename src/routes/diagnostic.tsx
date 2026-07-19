@@ -14,11 +14,11 @@ import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { AppLayout } from "@/components/AppLayout";
 import { session } from "@/modules/auth/session";
 import {
-  loadQuestionBank,
   type DiagnosticQuestion,
   type DiagnosticQuestionType,
   type DiagnosticSubject,
 } from "@/modules/diagnostic/bank";
+import { useQuestionBank } from "@/modules/diagnostic/useQuestionBank";
 import {
   advance,
   buildOrder,
