@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { AppLayout } from "@/components/AppLayout";
 import {
@@ -19,6 +19,7 @@ import {
 import { useRef, useState } from "react";
 
 export const Route = createFileRoute("/parent/weekly-report")({
+  beforeLoad: () => { throw redirect({ to: "/dashboard" }); },
   head: () => ({
     meta: [
       { title: "Weekly Report — Edurance" },

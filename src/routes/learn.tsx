@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, redirect } from "@tanstack/react-router";
 import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { useEffect, useState } from "react";
 import {
@@ -23,6 +23,7 @@ import { subjectsInPlan, type SubjectPlan } from "@/modules/learning-plan/subjec
 import type { DiagnosticSubject } from "@/data/diagnostics";
 
 export const Route = createFileRoute("/learn")({
+  beforeLoad: () => { throw redirect({ to: "/dashboard" }); },
   head: () => ({
     meta: [
       { title: "Choose a Subject — Edurance" },

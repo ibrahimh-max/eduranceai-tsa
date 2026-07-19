@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, redirect } from "@tanstack/react-router";
 import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
@@ -40,6 +40,7 @@ import {
 
 
 export const Route = createFileRoute("/assessment")({
+  beforeLoad: () => { throw redirect({ to: "/dashboard" }); },
   validateSearch: (search: Record<string, unknown>) => ({
     concept: typeof search.concept === "string" ? search.concept : undefined,
   }),

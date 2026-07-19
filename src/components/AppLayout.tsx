@@ -4,62 +4,18 @@ import type { ReactNode } from "react";
 import {
   LayoutDashboard,
   Stethoscope,
-  GraduationCap,
-  ClipboardCheck,
-  Trophy,
-  Flame,
-  Coins,
+  Target,
   Menu,
   Sparkles,
-  Users,
 } from "lucide-react";
 import { useState } from "react";
 import { useSession } from "@/modules/auth/session";
 
-
 const navItems = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/diagnostic", label: "Diagnostic", icon: Stethoscope },
-  { to: "/teaching", label: "Teaching", icon: GraduationCap },
-  { to: "/assessment", label: "Assessment", icon: ClipboardCheck },
-  { to: "/parent", label: "Parent", icon: Users },
+  { to: "/queue", label: "Roadmap", icon: Target },
 ] as const;
-
-function StatChip({
-  icon: Icon,
-  value,
-  label,
-  color,
-  pulse,
-}: {
-  icon: typeof Trophy;
-  value: string | number;
-  label: string;
-  color: string;
-  pulse?: boolean;
-}) {
-  return (
-    <div
-      className="glass flex items-center gap-2 rounded-full px-2.5 py-1.5 transition-transform hover:-translate-y-0.5"
-      title={label}
-    >
-      <span
-        className={`relative grid h-7 w-7 shrink-0 place-items-center rounded-full text-white ${pulse ? "animate-pulse-ring" : ""}`}
-        style={{ backgroundColor: `var(--${color})` }}
-      >
-        <Icon className="h-3.5 w-3.5" strokeWidth={2.75} />
-      </span>
-      <div className="flex items-baseline gap-1">
-        <span className="text-sm font-bold tabular-nums text-foreground">
-          {value}
-        </span>
-        <span className="hidden text-[10px] font-semibold uppercase tracking-wider text-muted-foreground sm:inline">
-          {label}
-        </span>
-      </div>
-    </div>
-  );
-}
 
 function EduLogo() {
   return (
@@ -77,7 +33,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const s = useSession();
   const studentName = s.onboarding.profile?.name ?? "Student";
   const studentAvatar = s.onboarding.profile?.avatar ?? studentName.charAt(0).toUpperCase();
-
 
   const isActive = (to: string) =>
     to === "/dashboard"
@@ -109,10 +64,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             </div>
           </Link>
 
-          <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-            <StatChip icon={Trophy} value="0" label="XP" color="xp" />
-            <StatChip icon={Flame} value="0" label="Streak" color="streak" />
-            <StatChip icon={Coins} value="0" label="Coins" color="coin" />
+          <div className="ml-auto flex items-center gap-2">
             <div
               className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full font-bold text-white shadow-lg ring-2 ring-white"
               style={{ background: "var(--gradient-hero)" }}
@@ -120,11 +72,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
               title={studentName}
             >
               {studentAvatar}
-              <span className="absolute -bottom-0.5 -right-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-white">
-                <span className="h-2 w-2 rounded-full" style={{ background: "var(--gradient-mint)" }} />
-              </span>
             </div>
-
           </div>
         </div>
       </header>
@@ -160,20 +108,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 );
               })}
             </ul>
-
-            <div className="mt-4 rounded-2xl p-3 text-white shadow-lg gradient-hero">
-              <div className="text-[10px] font-bold uppercase tracking-wider opacity-80">
-                Daily quest
-              </div>
-              <div className="mt-1 text-sm font-bold">Finish 1 lesson</div>
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/20">
-                <div className="h-full w-1/2 rounded-full" style={{ background: "var(--gradient-mint)" }} />
-              </div>
-              <div className="mt-2 flex items-center gap-1 text-[11px]">
-                <Trophy className="h-3 w-3" style={{ color: "var(--lime)" }} />
-                +80 XP reward
-              </div>
-            </div>
           </nav>
         </aside>
 

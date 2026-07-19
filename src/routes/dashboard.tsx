@@ -3,14 +3,9 @@ import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import {
-  Trophy,
-  Flame,
-  Coins,
   Sparkles,
   ChevronRight,
   Stethoscope,
-  GraduationCap,
-  ClipboardCheck,
   Target,
   Play,
   ArrowRight,
@@ -99,11 +94,6 @@ function Dashboard() {
                 </span>
               </div>
 
-              <div className="mt-2 flex flex-wrap gap-2">
-                <HeroStat icon={Trophy} label="XP" value="1,240" tint="var(--xp)" />
-                <HeroStat icon={Flame} label="Streak" value="7 days" tint="var(--streak)" />
-                <HeroStat icon={Coins} label="Coins" value="320" tint="var(--coin)" />
-              </div>
 
               <div className="mt-3 flex flex-wrap gap-3">
                 <Link
@@ -206,7 +196,7 @@ function Dashboard() {
               Jump back in
             </h2>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <QuickCard
               to="/queue"
               icon={Target}
@@ -219,51 +209,11 @@ function Dashboard() {
               title="Diagnostic"
               desc="Find learning gaps"
             />
-            <QuickCard
-              to="/teaching"
-              icon={GraduationCap}
-              title="Teaching"
-              desc="Interactive lessons"
-            />
-            <QuickCard
-              to="/assessment"
-              icon={ClipboardCheck}
-              title="Assessment"
-              desc="Prove your mastery"
-            />
           </div>
+
         </section>
       </div>
     </AppLayout>
-  );
-}
-
-function HeroStat({
-  icon: Icon,
-  label,
-  value,
-  tint,
-}: {
-  icon: typeof Trophy;
-  label: string;
-  value: string;
-  tint: string;
-}) {
-  return (
-    <div className="glass flex items-center gap-2 rounded-full px-3 py-1.5 shadow-sm">
-      <span
-        className="grid h-6 w-6 place-items-center rounded-full text-white"
-        style={{ backgroundColor: tint }}
-      >
-        <Icon className="h-3.5 w-3.5" strokeWidth={2.75} />
-      </span>
-      <span className="text-xs font-bold">
-        {value}
-        <span className="ml-1 text-[10px] font-semibold text-muted-foreground">
-          {label}
-        </span>
-      </span>
-    </div>
   );
 }
 
@@ -273,7 +223,7 @@ function QuickCard({
   title,
   desc,
 }: {
-  to: "/queue" | "/diagnostic" | "/teaching" | "/assessment";
+  to: "/queue" | "/diagnostic";
   icon: typeof Target;
   title: string;
   desc: string;
