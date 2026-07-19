@@ -1,7 +1,17 @@
 // Auth + onboarding session store.
-// Auth is backed by Supabase (single shared client). Onboarding state is
-// mirrored in sessionStorage so it ends on tab close, matching the auth
-// session policy.
+//
+// SINGLE SOURCE OF TRUTH: Supabase Auth (auth.uid()) + `student_profiles` row
+// owned by that uid. sessionStorage is used ONLY as a per-uid cache to avoid
+// re-fetching on every navigation; it is NEVER trusted across users.
+//
+// Rules enforced here:
+// - The onboarding cache key is namespaced by the current user id, so a new
+//   signup can never inherit a previous user's onboarding state from the same
+//   browser tab.
+// - Whenever the auth user changes (sign-in, sign-out, user switch), the
+//   in-memory state is reset and the DB is queried for THIS user's profile.
+// - `hydrating` is true from the moment we know a user is signed in until we
+//   have finished the profile fetch. Routing decisions must wait for it.
 
 import { useEffect, useState } from "react";
 import type { Session, User } from "@supabase/supabase-js";
@@ -34,9 +44,11 @@ export interface SessionState {
   user: MockUser | null;
   onboarding: OnboardingState;
   onboardingComplete: boolean;
+  /** True until we've fetched the profile for the current auth user. */
+  hydrating: boolean;
 }
 
-const ONBOARDING_KEY = "edurance.onboarding.v1";
+const ONBOARDING_KEY_PREFIX = "edurance.onboarding.v2:";
 const CHANGE_EVENT = "edurance:session";
 
 interface StoredOnboarding {
@@ -49,10 +61,16 @@ const emptyOnboarding: StoredOnboarding = {
   onboardingComplete: false,
 };
 
-function readOnboarding(): StoredOnboarding {
+function keyFor(uid: string | null): string | null {
+  return uid ? `${ONBOARDING_KEY_PREFIX}${uid}` : null;
+}
+
+function readOnboardingFor(uid: string | null): StoredOnboarding {
   if (typeof window === "undefined") return emptyOnboarding;
+  const key = keyFor(uid);
+  if (!key) return emptyOnboarding;
   try {
-    const raw = window.sessionStorage.getItem(ONBOARDING_KEY);
+    const raw = window.sessionStorage.getItem(key);
     if (!raw) return emptyOnboarding;
     return { ...emptyOnboarding, ...JSON.parse(raw) };
   } catch {
@@ -60,15 +78,31 @@ function readOnboarding(): StoredOnboarding {
   }
 }
 
-function writeOnboarding(state: StoredOnboarding) {
+function writeOnboardingFor(uid: string | null, state: StoredOnboarding) {
   if (typeof window === "undefined") return;
-  window.sessionStorage.setItem(ONBOARDING_KEY, JSON.stringify(state));
+  const key = keyFor(uid);
+  if (!key) return;
+  window.sessionStorage.setItem(key, JSON.stringify(state));
   window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
+function purgeAllOnboardingCaches() {
+  if (typeof window === "undefined") return;
+  const toRemove: string[] = [];
+  for (let i = 0; i < window.sessionStorage.length; i++) {
+    const k = window.sessionStorage.key(i);
+    if (k && (k.startsWith(ONBOARDING_KEY_PREFIX) || k === "edurance.onboarding.v1")) {
+      toRemove.push(k);
+    }
+  }
+  for (const k of toRemove) window.sessionStorage.removeItem(k);
 }
 
 // --- In-memory auth cache, kept in sync with supabase.auth.onAuthStateChange ---
 let currentSession: Session | null = null;
 let currentVerified = false;
+let currentUid: string | null = null;
+let hydrating = false;
 
 function toMockUser(user: User | null): MockUser | null {
   if (!user) return null;
@@ -90,45 +124,79 @@ function emitChange() {
   }
 }
 
-async function hydrateProfileFromRemote() {
+async function hydrateProfileFromRemote(uid: string) {
+  hydrating = true;
+  emitChange();
   try {
     const profile = await studentService.get();
+    // Guard: user may have switched during the await.
+    if (currentUid !== uid) return;
     if (profile) {
-      const ob = readOnboarding();
-      ob.onboarding.profile = profile;
-      ob.onboarding.board = profile.board;
-      ob.onboarding.grade = profile.grade;
-      ob.onboardingComplete = true;
-      writeOnboarding(ob);
+      writeOnboardingFor(uid, {
+        onboarding: { board: profile.board, grade: profile.grade, profile },
+        onboardingComplete: true,
+      });
+    } else {
+      // No profile for this auth user — force fresh onboarding.
+      writeOnboardingFor(uid, emptyOnboarding);
     }
   } catch {
-    // Non-fatal: onboarding will proceed locally.
+    if (currentUid === uid) writeOnboardingFor(uid, emptyOnboarding);
+  } finally {
+    if (currentUid === uid) {
+      hydrating = false;
+      emitChange();
+    }
   }
 }
 
-if (typeof window !== "undefined") {
-  // Prime the cache and subscribe once.
-  void supabase.auth.getSession().then(({ data }) => {
-    currentSession = data.session ?? null;
+function onAuthUserChanged(next: Session | null) {
+  const prevUid = currentUid;
+  const nextUid = next?.user?.id ?? null;
+  currentSession = next;
+  currentUid = nextUid;
+
+  if (prevUid && prevUid !== nextUid) {
+    // Different (or no) user — drop the previous user's cache from this tab.
+    if (typeof window !== "undefined") {
+      const k = keyFor(prevUid);
+      if (k) window.sessionStorage.removeItem(k);
+    }
+  }
+
+  if (!nextUid) {
+    hydrating = false;
     emitChange();
-    if (currentSession) void hydrateProfileFromRemote();
+    return;
+  }
+
+  // New auth user — always re-hydrate from the DB. Do not trust any cache
+  // that may exist under this uid from a stale tab.
+  void hydrateProfileFromRemote(nextUid);
+}
+
+if (typeof window !== "undefined") {
+  void supabase.auth.getSession().then(({ data }) => {
+    onAuthUserChanged(data.session ?? null);
   });
   supabase.auth.onAuthStateChange((event, next) => {
-    currentSession = next ?? null;
-    if (!next) currentVerified = false;
-    emitChange();
-    if (next && (event === "SIGNED_IN" || event === "TOKEN_REFRESHED")) {
-      void hydrateProfileFromRemote();
+    if (event === "SIGNED_OUT") {
+      currentVerified = false;
+      purgeAllOnboardingCaches();
+      onAuthUserChanged(null);
+      return;
     }
+    onAuthUserChanged(next ?? null);
   });
 }
 
 function read(): SessionState {
-  const ob = readOnboarding();
+  const ob = readOnboardingFor(currentUid);
   return {
     user: toMockUser(currentSession?.user ?? null),
     onboarding: ob.onboarding,
     onboardingComplete: ob.onboardingComplete,
+    hydrating,
   };
 }
 
@@ -146,8 +214,9 @@ export const session = {
       },
     });
     if (error) throw error;
-    currentSession = data.session ?? currentSession;
-    emitChange();
+    // Any cached onboarding from previous accounts in this tab is invalid.
+    purgeAllOnboardingCaches();
+    if (data.session) onAuthUserChanged(data.session);
   },
 
   // Optimistic local mark used by the verify-email screen. Real email
@@ -163,46 +232,45 @@ export const session = {
       password,
     });
     if (error) throw error;
-    currentSession = data.session;
     currentVerified = true;
-    emitChange();
+    // Drop any stale caches from other users on this device before hydrating.
+    purgeAllOnboardingCaches();
+    onAuthUserChanged(data.session);
   },
 
   async logout() {
     await supabase.auth.signOut();
-    currentSession = null;
     currentVerified = false;
-    if (typeof window !== "undefined") {
-      window.sessionStorage.removeItem(ONBOARDING_KEY);
-    }
-    emitChange();
+    purgeAllOnboardingCaches();
+    onAuthUserChanged(null);
   },
 
   setBoard(board: Board) {
-    const ob = readOnboarding();
+    if (!currentUid) return;
+    const ob = readOnboardingFor(currentUid);
     ob.onboarding.board = board;
-    writeOnboarding(ob);
+    writeOnboardingFor(currentUid, ob);
   },
   setGrade(grade: Grade) {
-    const ob = readOnboarding();
+    if (!currentUid) return;
+    const ob = readOnboardingFor(currentUid);
     ob.onboarding.grade = grade;
-    writeOnboarding(ob);
+    writeOnboardingFor(currentUid, ob);
   },
   async setProfile(profile: StudentProfile) {
     const saved = await studentService.upsert(profile);
-    const ob = readOnboarding();
-    ob.onboarding.profile = saved;
-    ob.onboarding.board = saved.board;
-    ob.onboarding.grade = saved.grade;
-    ob.onboardingComplete = true;
-    writeOnboarding(ob);
+    if (!currentUid) return;
+    writeOnboardingFor(currentUid, {
+      onboarding: { board: saved.board, grade: saved.grade, profile: saved },
+      onboardingComplete: true,
+    });
   },
 };
 
 export function useSession(): SessionState {
   const [state, setState] = useState<SessionState>(() =>
     typeof window === "undefined"
-      ? { user: null, onboarding: {}, onboardingComplete: false }
+      ? { user: null, onboarding: {}, onboardingComplete: false, hydrating: false }
       : read(),
   );
   useEffect(() => {
