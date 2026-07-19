@@ -3,14 +3,9 @@ import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import {
-  Trophy,
-  Flame,
-  Coins,
   Sparkles,
   ChevronRight,
   Stethoscope,
-  GraduationCap,
-  ClipboardCheck,
   Target,
   Play,
   ArrowRight,
