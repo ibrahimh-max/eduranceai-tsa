@@ -14,6 +14,8 @@ import {
   Users,
 } from "lucide-react";
 import { useState } from "react";
+import { useSession } from "@/modules/auth/session";
+
 
 const navItems = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
