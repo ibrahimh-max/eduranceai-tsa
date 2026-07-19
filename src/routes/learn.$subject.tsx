@@ -26,6 +26,7 @@ import type { DiagnosticSubject } from "@/data/diagnostics";
 const VALID: DiagnosticSubject[] = ["science", "social", "maths"];
 
 export const Route = createFileRoute("/learn/$subject")({
+  beforeLoad: () => { throw redirect({ to: "/dashboard" }); },
   parseParams: (p) => ({
     subject: (VALID.includes(p.subject as DiagnosticSubject)
       ? (p.subject as DiagnosticSubject)
