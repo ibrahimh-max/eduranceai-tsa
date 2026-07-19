@@ -148,7 +148,7 @@ function DiagnosticPage() {
     }
     const synthSession: DiagnosticSession = {
       session_id: `sess_${engineState.startedAt.toString(36)}`,
-      student_id: s.user?.id ?? null,
+      student_id: s.user?.email ?? null,
       board: s.onboarding.board ?? "",
       grade: s.onboarding.grade ?? 0,
       current_subject: null,
