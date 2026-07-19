@@ -47,9 +47,10 @@ export const lectures: Lecture[] = [
 ];
 
 export const demoStudent: Student = {
-  id: "stu-aarav",
-  name: "Aarav",
+  id: "stu-demo",
+  name: "Student",
   board: "CBSE",
   grade: 7,
   parentPhone: "+91XXXXXXXXXX",
 };
+
