@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { session } from "@/modules/auth/session";
+import { useSession } from "@/modules/auth/session";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -18,12 +18,18 @@ export const Route = createFileRoute("/")({
 
 function IndexRedirect() {
   const navigate = useNavigate();
+  const s = useSession();
   useEffect(() => {
-    const s = session.get();
-    if (!s.user) navigate({ to: "/welcome", replace: true });
-    else if (!s.onboardingComplete)
+    if (!s.user) {
+      navigate({ to: "/welcome", replace: true });
+      return;
+    }
+    // Wait until we've confirmed whether this auth user has a profile in DB.
+    if (s.hydrating) return;
+    if (!s.onboardingComplete)
       navigate({ to: "/onboarding/board", replace: true });
     else navigate({ to: "/dashboard", replace: true });
-  }, [navigate]);
+  }, [navigate, s.user, s.hydrating, s.onboardingComplete]);
   return null;
 }
+
