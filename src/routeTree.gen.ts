@@ -17,6 +17,7 @@ import { Route as ReportRouteImport } from './routes/report'
 import { Route as QueueRouteImport } from './routes/queue'
 import { Route as ParentRouteImport } from './routes/parent'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as LearnRouteImport } from './routes/learn'
 import { Route as DiagnosticRouteImport } from './routes/diagnostic'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as AssessmentRouteImport } from './routes/assessment'
@@ -27,6 +28,7 @@ import { Route as ParentWeeklyReportRouteImport } from './routes/parent.weekly-r
 import { Route as OnboardingProfileRouteImport } from './routes/onboarding.profile'
 import { Route as OnboardingGradeRouteImport } from './routes/onboarding.grade'
 import { Route as OnboardingBoardRouteImport } from './routes/onboarding.board'
+import { Route as LearnSubjectRouteImport } from './routes/learn.$subject'
 import { Route as AdminWaitlistRouteImport } from './routes/admin.waitlist'
 import { Route as AdminTagsRouteImport } from './routes/admin.tags'
 import { Route as AdminSubjectsRouteImport } from './routes/admin.subjects'
@@ -80,6 +82,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LearnRoute = LearnRouteImport.update({
+  id: '/learn',
+  path: '/learn',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DiagnosticRoute = DiagnosticRouteImport.update({
   id: '/diagnostic',
   path: '/diagnostic',
@@ -129,6 +136,11 @@ const OnboardingBoardRoute = OnboardingBoardRouteImport.update({
   id: '/onboarding/board',
   path: '/onboarding/board',
   getParentRoute: () => rootRouteImport,
+} as any)
+const LearnSubjectRoute = LearnSubjectRouteImport.update({
+  id: '/$subject',
+  path: '/$subject',
+  getParentRoute: () => LearnRoute,
 } as any)
 const AdminWaitlistRoute = AdminWaitlistRouteImport.update({
   id: '/waitlist',
@@ -197,6 +209,7 @@ export interface FileRoutesByFullPath {
   '/assessment': typeof AssessmentRoute
   '/dashboard': typeof DashboardRoute
   '/diagnostic': typeof DiagnosticRoute
+  '/learn': typeof LearnRouteWithChildren
   '/login': typeof LoginRoute
   '/parent': typeof ParentRouteWithChildren
   '/queue': typeof QueueRoute
@@ -217,6 +230,7 @@ export interface FileRoutesByFullPath {
   '/admin/subjects': typeof AdminSubjectsRoute
   '/admin/tags': typeof AdminTagsRoute
   '/admin/waitlist': typeof AdminWaitlistRoute
+  '/learn/$subject': typeof LearnSubjectRoute
   '/onboarding/board': typeof OnboardingBoardRoute
   '/onboarding/grade': typeof OnboardingGradeRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
@@ -228,6 +242,7 @@ export interface FileRoutesByTo {
   '/assessment': typeof AssessmentRoute
   '/dashboard': typeof DashboardRoute
   '/diagnostic': typeof DiagnosticRoute
+  '/learn': typeof LearnRouteWithChildren
   '/login': typeof LoginRoute
   '/parent': typeof ParentRouteWithChildren
   '/queue': typeof QueueRoute
@@ -248,6 +263,7 @@ export interface FileRoutesByTo {
   '/admin/subjects': typeof AdminSubjectsRoute
   '/admin/tags': typeof AdminTagsRoute
   '/admin/waitlist': typeof AdminWaitlistRoute
+  '/learn/$subject': typeof LearnSubjectRoute
   '/onboarding/board': typeof OnboardingBoardRoute
   '/onboarding/grade': typeof OnboardingGradeRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
@@ -261,6 +277,7 @@ export interface FileRoutesById {
   '/assessment': typeof AssessmentRoute
   '/dashboard': typeof DashboardRoute
   '/diagnostic': typeof DiagnosticRoute
+  '/learn': typeof LearnRouteWithChildren
   '/login': typeof LoginRoute
   '/parent': typeof ParentRouteWithChildren
   '/queue': typeof QueueRoute
@@ -281,6 +298,7 @@ export interface FileRoutesById {
   '/admin/subjects': typeof AdminSubjectsRoute
   '/admin/tags': typeof AdminTagsRoute
   '/admin/waitlist': typeof AdminWaitlistRoute
+  '/learn/$subject': typeof LearnSubjectRoute
   '/onboarding/board': typeof OnboardingBoardRoute
   '/onboarding/grade': typeof OnboardingGradeRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
@@ -295,6 +313,7 @@ export interface FileRouteTypes {
     | '/assessment'
     | '/dashboard'
     | '/diagnostic'
+    | '/learn'
     | '/login'
     | '/parent'
     | '/queue'
@@ -315,6 +334,7 @@ export interface FileRouteTypes {
     | '/admin/subjects'
     | '/admin/tags'
     | '/admin/waitlist'
+    | '/learn/$subject'
     | '/onboarding/board'
     | '/onboarding/grade'
     | '/onboarding/profile'
@@ -326,6 +346,7 @@ export interface FileRouteTypes {
     | '/assessment'
     | '/dashboard'
     | '/diagnostic'
+    | '/learn'
     | '/login'
     | '/parent'
     | '/queue'
@@ -346,6 +367,7 @@ export interface FileRouteTypes {
     | '/admin/subjects'
     | '/admin/tags'
     | '/admin/waitlist'
+    | '/learn/$subject'
     | '/onboarding/board'
     | '/onboarding/grade'
     | '/onboarding/profile'
@@ -358,6 +380,7 @@ export interface FileRouteTypes {
     | '/assessment'
     | '/dashboard'
     | '/diagnostic'
+    | '/learn'
     | '/login'
     | '/parent'
     | '/queue'
@@ -378,6 +401,7 @@ export interface FileRouteTypes {
     | '/admin/subjects'
     | '/admin/tags'
     | '/admin/waitlist'
+    | '/learn/$subject'
     | '/onboarding/board'
     | '/onboarding/grade'
     | '/onboarding/profile'
@@ -391,6 +415,7 @@ export interface RootRouteChildren {
   AssessmentRoute: typeof AssessmentRoute
   DashboardRoute: typeof DashboardRoute
   DiagnosticRoute: typeof DiagnosticRoute
+  LearnRoute: typeof LearnRouteWithChildren
   LoginRoute: typeof LoginRoute
   ParentRoute: typeof ParentRouteWithChildren
   QueueRoute: typeof QueueRoute
@@ -462,6 +487,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/learn': {
+      id: '/learn'
+      path: '/learn'
+      fullPath: '/learn'
+      preLoaderRoute: typeof LearnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/diagnostic': {
       id: '/diagnostic'
       path: '/diagnostic'
@@ -531,6 +563,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/onboarding/board'
       preLoaderRoute: typeof OnboardingBoardRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/learn/$subject': {
+      id: '/learn/$subject'
+      path: '/$subject'
+      fullPath: '/learn/$subject'
+      preLoaderRoute: typeof LearnSubjectRouteImport
+      parentRoute: typeof LearnRoute
     }
     '/admin/waitlist': {
       id: '/admin/waitlist'
@@ -653,6 +692,16 @@ const AdminRouteChildren: AdminRouteChildren = {
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
+interface LearnRouteChildren {
+  LearnSubjectRoute: typeof LearnSubjectRoute
+}
+
+const LearnRouteChildren: LearnRouteChildren = {
+  LearnSubjectRoute: LearnSubjectRoute,
+}
+
+const LearnRouteWithChildren = LearnRoute._addFileChildren(LearnRouteChildren)
+
 interface ParentRouteChildren {
   ParentWeeklyReportRoute: typeof ParentWeeklyReportRoute
 }
@@ -670,6 +719,7 @@ const rootRouteChildren: RootRouteChildren = {
   AssessmentRoute: AssessmentRoute,
   DashboardRoute: DashboardRoute,
   DiagnosticRoute: DiagnosticRoute,
+  LearnRoute: LearnRouteWithChildren,
   LoginRoute: LoginRoute,
   ParentRoute: ParentRouteWithChildren,
   QueueRoute: QueueRoute,
