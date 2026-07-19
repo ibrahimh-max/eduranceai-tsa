@@ -82,7 +82,7 @@ export const seedBloom: Row[] = [
 ];
 
 export const seedStudents: Row[] = [
-  { id: "u1", name: "Aarav Sharma", grade: 7, board: "CBSE", xp: 1240, streak: 7, status: "Active" },
+  
   { id: "u2", name: "Diya Patel", grade: 7, board: "CBSE", xp: 980, streak: 3, status: "Active" },
   { id: "u3", name: "Kabir Singh", grade: 10, board: "ICSE", xp: 2100, streak: 14, status: "Active" },
   { id: "u4", name: "Meera Iyer", grade: 8, board: "CBSE", xp: 640, streak: 0, status: "Paused" },
