@@ -4,3 +4,28 @@ export { pickNextQuestion, isAnswerCorrect, nextDifficulty, summarizeByConcept }
 export { diagnosticStorage } from "./storage";
 export { QuestionRenderer } from "./components/QuestionRenderer";
 export type { AnswerValue } from "./components/QuestionRenderer";
+
+// Session engine (state + data flow for the diagnostic run).
+export {
+  createSession,
+  loadSession,
+  saveSession,
+  clearSession,
+  computeRemainingSec as sessionRemainingSec,
+  buildSessionOrder,
+  getCursor as getSessionCursor,
+  goNext as sessionGoNext,
+  goPrev as sessionGoPrev,
+  recordAnswer as sessionRecordAnswer,
+  computeProgress as sessionProgress,
+  packageSubmission,
+} from "./session";
+export type {
+  DiagnosticSession,
+  DiagnosticSessionStatus,
+  DiagnosticAnswerRecord,
+  DiagnosticProgress,
+  SubjectProgress,
+  SessionCursor,
+  DiagnosticSubmissionPayload,
+} from "./session";
