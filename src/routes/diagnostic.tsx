@@ -59,35 +59,43 @@ function DiagnosticPage() {
   const navigate = useNavigate();
   const [phase, setPhase] = useState<Phase>("instructions");
   const [ready, setReady] = useState(false);
-  const [bank, setBank] = useState<{
-    subjects: DiagnosticSubject[];
-    questions: DiagnosticQuestion[];
-  }>({ subjects: [], questions: [] });
   const [engineState, setEngineState] = useState<DiagnosticEngineState>(() =>
     initialState(),
   );
 
-  // Hydrate from session + resume any in-flight attempt (client-only).
+  // Repository-driven bank load. The engine never touches storage
+  // directly — it receives `bank` through this hook.
+  const s = session.get();
+  const query = useMemo(
+    () => ({
+      board: s.onboarding.board ?? "",
+      grade: s.onboarding.grade ?? 0,
+    }),
+    [s.onboarding.board, s.onboarding.grade],
+  );
+  const result = useQuestionBank(query);
+  const bank: { subjects: DiagnosticSubject[]; questions: DiagnosticQuestion[] } = {
+    subjects: result.subjects,
+    questions: result.questions,
+  };
+  const isLoadingBank = result.status === "loading" || result.status === "idle";
+  const bankUnavailable = result.status === "empty" || result.status === "error";
+
+  // Resume any in-flight attempt (client-only).
   useEffect(() => {
-    const s = session.get();
-    const board = s.onboarding.board ?? "";
-    const grade = s.onboarding.grade ?? 0;
-    const loaded = loadQuestionBank({ board, grade });
-    setBank(loaded);
-
-    const subjectOrder = loaded.subjects.map((sub) => sub.id);
-    const order = buildOrder(loaded.questions, subjectOrder);
-
+    const subjectOrder = bank.subjects.map((sub: DiagnosticSubject) => sub.id);
+    const order = buildOrder(bank.questions, subjectOrder);
     const persisted = loadState();
     if (persisted && order.length > 0) {
       setEngineState(persisted);
       setPhase("quiz");
     }
-    setReady(true);
-  }, []);
+    if (!isLoadingBank) setReady(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoadingBank]);
 
   const subjectOrder = useMemo(
-    () => bank.subjects.map((s) => s.id),
+    () => bank.subjects.map((sub: DiagnosticSubject) => sub.id),
     [bank.subjects],
   );
   const order = useMemo(
