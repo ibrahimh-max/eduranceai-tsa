@@ -51,3 +51,24 @@ export type {
   LoadStatus,
 } from "./repository";
 export { useQuestionBank } from "./useQuestionBank";
+
+// Evaluation engine (pure scoring — no AI, no reports).
+export {
+  evaluateDiagnostic,
+  emptyEvaluation,
+  classifyLevel,
+  DEFAULT_EVALUATION_CONFIG,
+} from "./evaluation";
+export type {
+  DiagnosticEvaluation,
+  SubjectEvaluation,
+  TierEvaluation,
+  ConceptEvaluation,
+  MisconceptionCount,
+  AnswerEvaluation,
+  EvaluationConfig,
+  PerformanceThreshold,
+  PerformanceLevel,
+  StudentMetadata,
+  EvaluateInput,
+} from "./evaluation";
