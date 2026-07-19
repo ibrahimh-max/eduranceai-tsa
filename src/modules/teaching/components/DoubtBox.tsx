@@ -221,6 +221,20 @@ export function DoubtBox({ lessonTitle, subject, concept, notes }: DoubtBoxProps
             disabled={busy}
             className="max-h-32 min-h-[40px] flex-1 resize-none bg-transparent px-3 py-2.5 text-sm outline-none placeholder:text-muted-foreground disabled:opacity-60"
           />
+          {voiceSupported && (
+            <button
+              type="button"
+              onClick={toggleVoice}
+              aria-label={listening ? "Stop voice input" : "Start voice input"}
+              className={`mb-1.5 grid h-8 w-8 place-items-center rounded-lg transition-colors ${
+                listening
+                  ? "bg-rose-500 text-white animate-pulse"
+                  : "bg-white/70 text-foreground hover:bg-white"
+              }`}
+            >
+              {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+            </button>
+          )}
           <button
             type="submit"
             disabled={!text.trim() || busy}
