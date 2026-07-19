@@ -1,26 +1,39 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AppLayout } from "@/components/AppLayout";
 import {
+  ArrowLeft,
   ArrowRight,
   BookOpen,
   Check,
   Clock,
-  HeartHandshake,
   Loader2,
   Sparkles,
   Timer,
 } from "lucide-react";
+import { AuthGuard } from "@/modules/auth/AuthGuard";
+import { AppLayout } from "@/components/AppLayout";
 import { session } from "@/modules/auth/session";
 import {
-  DIAGNOSTIC_SUBJECT_LABEL,
-  loadDiagnosticPaper,
-  type DiagnosticPaper,
+  loadQuestionBank,
   type DiagnosticQuestion,
-} from "@/data/diagnostics";
-import { diagnosticStorage } from "@/modules/diagnostic";
-import { diagnosticService, type DiagnosticAttempt } from "@/modules/diagnostic/service";
+  type DiagnosticQuestionType,
+  type DiagnosticSubject,
+} from "@/modules/diagnostic/bank";
+import {
+  advance,
+  buildOrder,
+  clearState,
+  computeCursor,
+  computeRemainingSec,
+  DIAGNOSTIC_DURATION_SEC,
+  grade,
+  initialState,
+  loadState,
+  retreat,
+  saveState,
+  setAnswer,
+  type DiagnosticEngineState,
+} from "@/modules/diagnostic/engineV2";
 
 export const Route = createFileRoute("/diagnostic")({
   head: () => ({
@@ -33,49 +46,83 @@ export const Route = createFileRoute("/diagnostic")({
       },
     ],
   }),
-  component: () => (<AuthGuard><DiagnosticPage /></AuthGuard>),
+  component: () => (
+    <AuthGuard>
+      <DiagnosticPage />
+    </AuthGuard>
+  ),
 });
 
 type Phase = "instructions" | "quiz" | "done";
 
 function DiagnosticPage() {
+  const navigate = useNavigate();
   const [phase, setPhase] = useState<Phase>("instructions");
-  const [paper, setPaper] = useState<DiagnosticPaper | null>(null);
-  const [attempt, setAttempt] = useState<DiagnosticAttempt | null>(null);
-  const [starting, setStarting] = useState(false);
-  const [startError, setStartError] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+  const [bank, setBank] = useState<{
+    subjects: DiagnosticSubject[];
+    questions: DiagnosticQuestion[];
+  }>({ subjects: [], questions: [] });
+  const [engineState, setEngineState] = useState<DiagnosticEngineState>(() =>
+    initialState(),
+  );
 
-  // Load the correct paper for the student's Board + Grade after mount so
-  // we read localStorage on the client only (avoids SSR hydration drift).
+  // Hydrate from session + resume any in-flight attempt (client-only).
   useEffect(() => {
     const s = session.get();
-    setPaper(
-      loadDiagnosticPaper(s.onboarding.board, s.onboarding.grade),
-    );
+    const board = s.onboarding.board ?? "";
+    const grade = s.onboarding.grade ?? 0;
+    const loaded = loadQuestionBank({ board, grade });
+    setBank(loaded);
+
+    const subjectOrder = loaded.subjects.map((sub) => sub.id);
+    const order = buildOrder(loaded.questions, subjectOrder);
+
+    const persisted = loadState();
+    if (persisted && order.length > 0) {
+      setEngineState(persisted);
+      setPhase("quiz");
+    }
+    setReady(true);
   }, []);
 
-  const beginAttempt = async () => {
-    if (starting) return;
-    setStartError(null);
-    setStarting(true);
-    try {
-      const s = session.get();
-      const board = s.onboarding.board;
-      const grade = s.onboarding.grade;
-      if (!board || !grade) {
-        throw new Error("Missing board or grade. Please complete onboarding first.");
-      }
-      const a = await diagnosticService.start({ board, grade });
-      setAttempt(a);
-      setPhase("quiz");
-    } catch (e) {
-      setStartError(e instanceof Error ? e.message : "Could not start diagnostic.");
-    } finally {
-      setStarting(false);
+  const subjectOrder = useMemo(
+    () => bank.subjects.map((s) => s.id),
+    [bank.subjects],
+  );
+  const order = useMemo(
+    () => buildOrder(bank.questions, subjectOrder),
+    [bank.questions, subjectOrder],
+  );
+  const hasQuestions = order.length > 0;
+
+  const begin = () => {
+    const fresh = initialState();
+    if (hasQuestions) {
+      fresh.currentSubject = order[0].subject;
+      fresh.currentTier = order[0].tier;
+      fresh.currentQuestionIndex = 0;
+      saveState(fresh);
+    }
+    setEngineState(fresh);
+    setPhase("quiz");
+  };
+
+  const submit = () => {
+    // Submission pipeline: grade locally, clear resume state, hand off.
+    // If the bank is empty we simply mark submitted and exit gracefully.
+    const result = grade(order, engineState);
+    const finalState = { ...engineState, submitted: true };
+    setEngineState(finalState);
+    clearState();
+    setPhase("done");
+    // Real persistence + report generation is wired in later.
+    if (import.meta.env.DEV) {
+      console.info("[diagnostic] submitted", result);
     }
   };
 
-  if (!paper) {
+  if (!ready) {
     return (
       <AppLayout>
         <div className="grid min-h-[50vh] place-items-center">
@@ -89,22 +136,27 @@ function DiagnosticPage() {
     return (
       <AppLayout>
         <InstructionsScreen
-          paper={paper}
-          onStart={beginAttempt}
-          starting={starting}
-          error={startError}
+          hasQuestions={hasQuestions}
+          totalQuestions={order.length}
+          subjectCount={bank.subjects.length}
+          onStart={begin}
         />
       </AppLayout>
     );
   }
 
-  if (phase === "quiz" && attempt) {
+  if (phase === "quiz") {
     return (
       <AppLayout>
         <QuizFlow
-          paper={paper}
-          attempt={attempt}
-          onFinish={() => setPhase("done")}
+          bank={bank}
+          order={order}
+          state={engineState}
+          onState={(next) => {
+            setEngineState(next);
+            if (!next.submitted) saveState(next);
+          }}
+          onSubmit={submit}
         />
       </AppLayout>
     );
@@ -113,8 +165,12 @@ function DiagnosticPage() {
   return (
     <AppLayout>
       <CompleteScreen
+        onDashboard={() => {
+          void navigate({ to: "/dashboard" });
+        }}
         onRestart={() => {
-          setAttempt(null);
+          const fresh = initialState();
+          setEngineState(fresh);
           setPhase("instructions");
         }}
       />
@@ -122,35 +178,18 @@ function DiagnosticPage() {
   );
 }
 
-
 // ---------------- Instructions ----------------
 function InstructionsScreen({
-  paper,
+  hasQuestions,
+  totalQuestions,
+  subjectCount,
   onStart,
-  starting,
-  error,
 }: {
-  paper: DiagnosticPaper;
+  hasQuestions: boolean;
+  totalQuestions: number;
+  subjectCount: number;
   onStart: () => void;
-  starting: boolean;
-  error: string | null;
 }) {
-  const subjectCounts = paper.questions.reduce<Record<string, number>>(
-    (acc, q) => {
-      acc[q.subject] = (acc[q.subject] ?? 0) + 1;
-      return acc;
-    },
-    {},
-  );
-  const types = Array.from(new Set(paper.questions.map((q) => q.type))).map(
-    (t) =>
-      t === "mcq"
-        ? "MCQ"
-        : t === "fill_blank"
-          ? "Fill in the blanks"
-          : "One-word answer",
-  );
-
   return (
     <div className="animate-fade-in flex flex-col gap-6">
       <div className="glass floating rounded-[32px] p-6 sm:p-10">
@@ -159,7 +198,7 @@ function InstructionsScreen({
           Learning Diagnostic
         </div>
         <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight sm:text-4xl">
-          {paper.title}
+          Your Learning Diagnostic
         </h1>
         <p className="mt-2 max-w-2xl text-base text-muted-foreground sm:text-lg">
           This is <b>not an exam</b>. There is <b>no negative marking</b>. Answer
@@ -167,31 +206,21 @@ function InstructionsScreen({
           moment you finish.
         </p>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-4">
+        <div className="mt-6 grid gap-3 sm:grid-cols-3">
           <InfoTile
             icon={<Timer className="h-5 w-5" />}
             label="Time limit"
-            value={`${paper.durationMin} minutes`}
+            value={`${Math.round(DIAGNOSTIC_DURATION_SEC / 60)} minutes`}
           />
           <InfoTile
             icon={<BookOpen className="h-5 w-5" />}
             label="Total questions"
-            value={`${paper.questions.length}`}
+            value={hasQuestions ? `${totalQuestions}` : "Coming soon"}
           />
           <InfoTile
             icon={<Clock className="h-5 w-5" />}
             label="Subjects"
-            value={Object.keys(subjectCounts)
-              .map(
-                (k) =>
-                  `${DIAGNOSTIC_SUBJECT_LABEL[k as keyof typeof DIAGNOSTIC_SUBJECT_LABEL]} (${subjectCounts[k]})`,
-              )
-              .join(" · ")}
-          />
-          <InfoTile
-            icon={<HeartHandshake className="h-5 w-5" />}
-            label="Question types"
-            value={types.join(", ")}
+            value={hasQuestions ? `${subjectCount}` : "Coming soon"}
           />
         </div>
 
@@ -203,6 +232,7 @@ function InstructionsScreen({
             {[
               "This is not an exam. Answer honestly.",
               "There is no negative marking.",
+              "You will move through Tier 1 → Tier 2 → Tier 3 for each subject.",
               "Complete the diagnostic in one sitting.",
               "Your personalized Learning MRI will be generated afterwards.",
             ].map((t) => (
@@ -221,27 +251,12 @@ function InstructionsScreen({
 
         <button
           onClick={onStart}
-          disabled={starting}
-          className="mt-8 inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60"
+          className="mt-8 inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
           style={{ background: "var(--gradient-button)" }}
         >
-          {starting ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Starting…
-            </>
-          ) : (
-            <>
-              Begin Diagnostic
-              <ArrowRight className="h-4 w-4" />
-            </>
-          )}
+          Begin Diagnostic
+          <ArrowRight className="h-4 w-4" />
         </button>
-        {error ? (
-          <p className="mt-3 text-sm font-semibold text-destructive" role="alert">
-            {error}
-          </p>
-        ) : null}
       </div>
     </div>
   );
@@ -275,137 +290,98 @@ function InfoTile({
 }
 
 // ---------------- Quiz ----------------
-type AnswerMap = Record<string, string>;
-
 function QuizFlow({
-  paper,
-  attempt,
-  onFinish,
+  bank,
+  order,
+  state,
+  onState,
+  onSubmit,
 }: {
-  paper: DiagnosticPaper;
-  attempt: DiagnosticAttempt;
-  onFinish: () => void;
+  bank: { subjects: DiagnosticSubject[]; questions: DiagnosticQuestion[] };
+  order: DiagnosticQuestion[];
+  state: DiagnosticEngineState;
+  onState: (s: DiagnosticEngineState) => void;
+  onSubmit: () => void;
 }) {
-  const [idx, setIdx] = useState(0);
-  const [answers, setAnswers] = useState<AnswerMap>({});
-  const [remainingSec, setRemainingSec] = useState(paper.durationMin * 60);
-  const [submitting, setSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
-  const startedAtRef = useRef<number>(Date.now());
-  const finishedRef = useRef(false);
+  const [remainingSec, setRemainingSec] = useState(() =>
+    computeRemainingSec(state),
+  );
+  const timedOutRef = useRef(false);
 
-  const current = paper.questions[idx];
-  const total = paper.questions.length;
-  const progressPct = Math.round(((idx + (answers[current.id] ? 1 : 0)) / total) * 100);
+  // Countdown driven from the persisted `expiresAt`, so a refresh resumes
+  // from the real clock rather than restarting the timer.
+  useEffect(() => {
+    if (state.submitted) return;
+    const tick = () => {
+      const left = computeRemainingSec(state);
+      setRemainingSec(left);
+      if (left <= 0 && !timedOutRef.current) {
+        timedOutRef.current = true;
+        onSubmit();
+      }
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.expiresAt, state.submitted]);
 
-  const finalize = async () => {
-    if (finishedRef.current) return;
-    finishedRef.current = true;
-    setSubmitError(null);
-    setSubmitting(true);
-    const durationSec = Math.round((Date.now() - startedAtRef.current) / 1000);
-    const records = paper.questions.map((q) => {
-      const given = (answers[q.id] ?? "").trim();
-      const correct = given
-        ? given.toLowerCase() === q.answer.trim().toLowerCase()
-        : false;
-      return {
-        questionId: q.id,
-        conceptId: q.subject, // subject-level bucket for placeholder reports
-        bloom: "remember" as const,
-        difficulty: "easy" as const,
-        correct,
-        timeTakenSec: Math.max(1, Math.round(durationSec / total)),
-        confidence: correct ? 0.75 : 0.4,
-      };
-    });
-    diagnosticStorage.save({
-      completedAt: Date.now(),
-      durationSec,
-      answers: records,
-    });
-    try {
-      const answerRows = paper.questions.map((q) => {
-        const given = (answers[q.id] ?? "").trim();
-        const isCorrect = given
-          ? given.toLowerCase() === q.answer.trim().toLowerCase()
-          : false;
-        return {
-          questionId: q.id,
-          subject: q.subject,
-          concept: q.subject,
-          selectedAnswer: given.length > 0 ? given : null,
-          correctAnswer: q.answer,
-          isCorrect,
-        };
-      });
-      await diagnosticService.saveAnswers(attempt.id, answerRows);
-      await diagnosticService.complete(attempt.id, durationSec);
-      onFinish();
-    } catch (e) {
-      finishedRef.current = false;
-      setSubmitError(
-        e instanceof Error ? e.message : "Could not submit diagnostic. Please try again.",
-      );
-    } finally {
-      setSubmitting(false);
-    }
+  const cursor = useMemo(() => computeCursor(order, state), [order, state]);
+  const hasQuestions = order.length > 0;
+
+  const subjectName = (id: string) =>
+    bank.subjects.find((s) => s.id === id)?.name ?? id;
+
+  const answeredCount = Object.values(state.answers).filter(
+    (v) => typeof v === "string" && v.trim().length > 0,
+  ).length;
+  const progressPct = hasQuestions
+    ? Math.round((answeredCount / order.length) * 100)
+    : 0;
+
+  const mm = Math.floor(remainingSec / 60).toString().padStart(2, "0");
+  const ss = (remainingSec % 60).toString().padStart(2, "0");
+
+  const value = cursor ? (state.answers[cursor.question.question_id] ?? "") : "";
+  const canAdvance = value.trim().length > 0;
+
+  const handleAnswer = (v: string) => {
+    if (!cursor) return;
+    onState(setAnswer(state, cursor.question.question_id, v));
   };
 
-  // Countdown timer
-  useEffect(() => {
-    if (finishedRef.current) return;
-    const t = window.setInterval(() => {
-      setRemainingSec((s) => {
-        if (s <= 1) {
-          window.clearInterval(t);
-          void finalize();
-          return 0;
-        }
-        return s - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const handlePrev = () => {
+    if (!cursor || cursor.isFirst) return;
+    onState(retreat(order, state));
+  };
 
-  const setAnswer = (val: string) =>
-    setAnswers((m) => ({ ...m, [current.id]: val }));
-
-  const submit = () => {
-    if (submitting) return;
-    if (idx + 1 >= total) {
-      void finalize();
+  const handleNext = () => {
+    if (!cursor) return;
+    if (cursor.isLast) {
+      onSubmit();
       return;
     }
-    setIdx(idx + 1);
+    onState(advance(order, state));
   };
-
-  const value = answers[current.id] ?? "";
-  const canSubmit = value.trim().length > 0;
-
-  const mm = Math.floor(remainingSec / 60)
-    .toString()
-    .padStart(2, "0");
-  const ss = (remainingSec % 60).toString().padStart(2, "0");
 
   return (
     <div className="animate-fade-in flex flex-col gap-5">
+      {/* Header */}
       <div className="glass rounded-3xl p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">
-              Question {idx + 1} of {total}
+              {cursor
+                ? `Question ${cursor.globalIndex + 1} of ${cursor.globalTotal}`
+                : "Question 0 of 0"}
             </p>
             <h2 className="mt-1 truncate text-xl font-bold sm:text-2xl">
-              {DIAGNOSTIC_SUBJECT_LABEL[current.subject]}
+              {cursor ? subjectName(cursor.subject) : "Diagnostic"}
             </h2>
             <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {current.type === "mcq"
-                ? "Multiple choice"
-                : current.type === "fill_blank"
-                  ? "Fill in the blank"
-                  : "One-word answer"}
+              {cursor
+                ? `Tier ${cursor.tier} · ${cursor.index + 1} / ${cursor.totalInTier}`
+                : "Tier —"}
             </p>
           </div>
           <div
@@ -430,51 +406,90 @@ function QuizFlow({
         </div>
         <div className="mt-3 flex items-center justify-between text-[11px] font-semibold text-muted-foreground">
           <span>Overall {progressPct}%</span>
-          <span>{total - idx - 1} remaining</span>
+          <span>
+            {answeredCount} / {order.length} answered
+          </span>
         </div>
       </div>
 
-      <div key={current.id} className="glass animate-fade-in rounded-3xl p-5 sm:p-6">
-        <h3 className="text-lg font-bold sm:text-xl">{current.prompt}</h3>
-        <div className="mt-5">
-          <DiagnosticAnswerInput
-            question={current}
-            value={value}
-            onChange={setAnswer}
-          />
-        </div>
-      </div>
-
-      <div className="flex flex-col items-end gap-2">
-        {submitError ? (
-          <p className="text-sm font-semibold text-destructive" role="alert">
-            {submitError}
-          </p>
-        ) : null}
-        <button
-          onClick={submit}
-          disabled={!canSubmit || submitting}
-          className="inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-all hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40"
-          style={{ background: "var(--gradient-button)" }}
+      {/* Question + Answer */}
+      {cursor ? (
+        <div
+          key={cursor.question.question_id}
+          className="glass animate-fade-in rounded-3xl p-5 sm:p-6"
         >
-          {submitting ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Submitting…
-            </>
-          ) : (
-            <>
-              {idx + 1 >= total ? "Submit" : "Next"}
-              <ArrowRight className="h-4 w-4" />
-            </>
-          )}
+          <h3 className="text-lg font-bold sm:text-xl">
+            {cursor.question.question}
+          </h3>
+          <div className="mt-5">
+            <AnswerRenderer
+              question={cursor.question}
+              value={value}
+              onChange={handleAnswer}
+            />
+          </div>
+        </div>
+      ) : (
+        <EmptyBankCard />
+      )}
+
+      {/* Navigation */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button
+          onClick={handlePrev}
+          disabled={!cursor || cursor.isFirst}
+          className="inline-flex items-center gap-2 rounded-2xl bg-white/85 px-5 py-3 text-sm font-bold shadow-md transition-all hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Previous
         </button>
+
+        <div className="flex gap-2">
+          <button
+            onClick={handleNext}
+            disabled={!cursor || (cursor.isLast ? true : !canAdvance)}
+            className="inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-all hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40"
+            style={{ background: "var(--gradient-button)" }}
+          >
+            Next
+            <ArrowRight className="h-4 w-4" />
+          </button>
+          <button
+            onClick={onSubmit}
+            disabled={!hasQuestions}
+            className="inline-flex items-center gap-2 rounded-2xl bg-white/85 px-6 py-3 text-sm font-bold shadow-md transition-all hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Submit
+          </button>
+        </div>
       </div>
     </div>
   );
 }
 
-function DiagnosticAnswerInput({
+// ---------------- Empty state ----------------
+function EmptyBankCard() {
+  return (
+    <div className="glass animate-fade-in rounded-3xl p-8 text-center sm:p-12">
+      <div
+        className="mx-auto grid h-14 w-14 place-items-center rounded-2xl text-primary-foreground shadow"
+        style={{ background: "var(--gradient-button)" }}
+      >
+        <BookOpen className="h-6 w-6" />
+      </div>
+      <h3 className="mt-4 text-xl font-extrabold sm:text-2xl">
+        Question Bank Coming Soon
+      </h3>
+      <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+        The diagnostic engine is ready. Questions for your board and grade
+        will appear here once the question bank is connected.
+      </p>
+    </div>
+  );
+}
+
+// ---------------- Answer Renderer ----------------
+function AnswerRenderer({
   question,
   value,
   onChange,
@@ -483,7 +498,8 @@ function DiagnosticAnswerInput({
   value: string;
   onChange: (v: string) => void;
 }) {
-  if (question.type === "mcq") {
+  const type: DiagnosticQuestionType = question.question_type;
+  if (type === "mcq") {
     return (
       <div className="grid gap-2 sm:grid-cols-2">
         {(question.options ?? []).map((opt) => {
@@ -498,9 +514,7 @@ function DiagnosticAnswerInput({
                   ? "text-primary-foreground ring-2 ring-primary"
                   : "bg-white/85 hover:-translate-y-0.5"
               }`}
-              style={
-                selected ? { background: "var(--gradient-button)" } : undefined
-              }
+              style={selected ? { background: "var(--gradient-button)" } : undefined}
             >
               <span
                 className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${
@@ -516,54 +530,66 @@ function DiagnosticAnswerInput({
       </div>
     );
   }
-
-  const placeholder =
-    question.type === "fill_blank"
-      ? "Type the missing word or phrase…"
-      : "Type your one-word answer…";
+  if (type === "fill_blank") {
+    return (
+      <input
+        type="text"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="Type your answer…"
+        className="w-full rounded-2xl bg-white/90 px-4 py-3 text-sm font-semibold shadow-md outline-none ring-primary/40 transition-all focus:ring-2"
+      />
+    );
+  }
+  // one_word
   return (
     <input
       type="text"
       value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      autoComplete="off"
-      className="w-full rounded-2xl border border-white/60 bg-white/85 px-4 py-3 text-sm font-semibold shadow-inner outline-none focus:ring-2 focus:ring-primary"
+      onChange={(e) => onChange(e.target.value.replace(/\s+/g, " "))}
+      placeholder="One word answer…"
+      className="w-full rounded-2xl bg-white/90 px-4 py-3 text-sm font-semibold shadow-md outline-none ring-primary/40 transition-all focus:ring-2"
+      maxLength={40}
     />
   );
 }
 
 // ---------------- Complete ----------------
-function CompleteScreen({ onRestart }: { onRestart: () => void }) {
-  const navigate = useNavigate();
-  useEffect(() => {
-    const t = window.setTimeout(() => navigate({ to: "/report" }), 1200);
-    return () => window.clearTimeout(t);
-  }, [navigate]);
+function CompleteScreen({
+  onDashboard,
+  onRestart,
+}: {
+  onDashboard: () => void;
+  onRestart: () => void;
+}) {
   return (
-    <div className="animate-fade-in grid min-h-[60vh] place-items-center">
-      <div className="glass floating flex max-w-lg flex-col items-center gap-4 rounded-[32px] p-8 text-center sm:p-10">
-        <div
-          className="grid h-16 w-16 place-items-center rounded-3xl text-primary-foreground shadow-lg"
+    <div className="animate-fade-in glass floating rounded-[32px] p-6 text-center sm:p-10">
+      <div
+        className="mx-auto grid h-14 w-14 place-items-center rounded-2xl text-primary-foreground shadow"
+        style={{ background: "var(--gradient-button)" }}
+      >
+        <Check className="h-6 w-6" />
+      </div>
+      <h1 className="mt-4 font-display text-2xl font-extrabold sm:text-3xl">
+        Diagnostic Submitted
+      </h1>
+      <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+        Once the question bank is connected, your Learning MRI Report will
+        appear here automatically.
+      </p>
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+        <button
+          onClick={onDashboard}
+          className="inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
           style={{ background: "var(--gradient-button)" }}
         >
-          <Sparkles className="h-7 w-7" />
-        </div>
-        <h1 className="font-display text-3xl font-extrabold sm:text-4xl">
-          Diagnostic Completed
-        </h1>
-        <p className="max-w-md text-base text-muted-foreground">
-          Amazing work. Generating your Learning MRI…
-        </p>
-        <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/70 px-4 py-2 text-sm font-semibold text-primary shadow-sm">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Preparing Learning Report…
-        </div>
+          Back to Dashboard
+        </button>
         <button
           onClick={onRestart}
-          className="mt-4 text-xs font-bold uppercase tracking-wider text-muted-foreground underline-offset-4 hover:underline"
+          className="inline-flex items-center gap-2 rounded-2xl bg-white/85 px-6 py-3 text-sm font-bold shadow-md transition-all hover:-translate-y-0.5"
         >
-          Restart diagnostic
+          Restart
         </button>
       </div>
     </div>
