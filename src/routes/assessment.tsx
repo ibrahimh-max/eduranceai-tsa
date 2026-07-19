@@ -40,6 +40,7 @@ import {
 
 
 export const Route = createFileRoute("/assessment")({
+  beforeLoad: () => { throw redirect({ to: "/dashboard" }); },
   validateSearch: (search: Record<string, unknown>) => ({
     concept: typeof search.concept === "string" ? search.concept : undefined,
   }),
