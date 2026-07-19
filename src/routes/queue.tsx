@@ -7,7 +7,10 @@ import {
   CheckCircle2,
   Clock,
   Compass,
+  GraduationCap,
   Loader2,
+  Lock,
+  PlayCircle,
   Rocket,
   Sparkles,
   Target,
@@ -22,6 +25,7 @@ import {
 } from "@/modules/diagnostic/analysis";
 import { learningPlanService } from "@/modules/learning-plan/service";
 import { reportService } from "@/modules/reports/service";
+import { buildLearningQueue, firstOpenQueueItem, type QueueItem } from "@/modules/learning-plan/queue";
 
 export const Route = createFileRoute("/queue")({
   head: () => ({
