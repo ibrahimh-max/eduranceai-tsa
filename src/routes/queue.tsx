@@ -7,461 +7,428 @@ import {
   CheckCircle2,
   Clock,
   Compass,
+  Flag,
   GraduationCap,
+  Layers,
   Loader2,
-  Lock,
-  PlayCircle,
+  Milestone,
   Rocket,
+  ShieldAlert,
   Sparkles,
   Target,
-  Trophy,
 } from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
+import { loadMRI } from "@/modules/diagnostic/mriStorage";
 import {
-  loadDiagnosticAnalysis,
-  type DiagnosticAnalysis,
-  type PerfLevel,
-  type SubjectAnalysis,
-} from "@/modules/diagnostic/analysis";
-import { learningPlanService } from "@/modules/learning-plan/service";
-import { reportService } from "@/modules/reports/service";
-import { buildLearningQueue, firstOpenQueueItem, type QueueItem } from "@/modules/learning-plan/queue";
+  generatePersonalizedRoadmap,
+  type PersonalizedRoadmap,
+  type RoadmapPhase,
+  type RoadmapStatus,
+  type RoadmapSubjectGroup,
+  type RoadmapConcept,
+} from "@/modules/roadmap";
 
 export const Route = createFileRoute("/queue")({
   head: () => ({
     meta: [
-      { title: "Personalized Learning Prescription — Edurance" },
+      { title: "Personalized Learning Roadmap — Edurance" },
       {
         name: "description",
         content:
-          "Your personalised weekly learning prescription — study time, focus areas, and activities based on your diagnostic.",
+          "Your personalised learning roadmap — organised into Foundation, Bridge and Grade-Level phases from your Learning MRI.",
       },
     ],
   }),
-  component: () => (<AuthGuard><QueuePage /></AuthGuard>),
+  component: () => (
+    <AuthGuard>
+      <RoadmapPage />
+    </AuthGuard>
+  ),
 });
 
-function QueuePage() {
+function RoadmapPage() {
   const navigate = useNavigate();
-  const [analysis, setAnalysis] = useState<DiagnosticAnalysis | null>(null);
-  const [preparing, setPreparing] = useState(true);
+  const [roadmap, setRoadmap] = useState<PersonalizedRoadmap | null>(null);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      // 1) Prefer the saved plan so refreshes rehydrate from Supabase.
-      try {
-        const saved = await learningPlanService.latest();
-        if (!cancelled && saved) {
-          setAnalysis(saved.analysis);
-          setPreparing(false);
-          return;
-        }
-      } catch {
-        // fall through to local
-      }
-
-      // 2) Otherwise compute locally (unchanged logic) and persist.
-      const a = loadDiagnosticAnalysis();
-      if (!a) {
-        if (!cancelled) navigate({ to: "/diagnostic" });
-        return;
-      }
-      if (cancelled) return;
-      setAnalysis(a);
-      window.setTimeout(() => {
-        if (!cancelled) setPreparing(false);
-      }, 500);
-      try {
-        const report = await reportService.latest();
-        await learningPlanService.save(a, report?.id ?? null);
-      } catch {
-        // Persistence failure must not break the UI.
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+    const envelope = loadMRI();
+    if (!envelope) {
+      void navigate({ to: "/diagnostic" });
+      return;
+    }
+    const generated = generatePersonalizedRoadmap({
+      mri: envelope.mri,
+      subjectNames: envelope.subjectNames,
+    });
+    setRoadmap(generated);
+    const t = window.setTimeout(() => setReady(true), 400);
+    return () => window.clearTimeout(t);
   }, [navigate]);
 
-  if (!analysis || preparing) {
+  if (!roadmap || !ready) {
     return (
       <AppLayout>
-        <div className="animate-fade-in grid min-h-[60vh] place-items-center">
-          <div className="glass floating flex max-w-lg flex-col items-center gap-4 rounded-[32px] p-8 text-center sm:p-10">
-            <div
-              className="grid h-16 w-16 place-items-center rounded-3xl text-primary-foreground shadow-lg"
-              style={{ background: "var(--gradient-button)" }}
-            >
-              <Sparkles className="h-7 w-7" />
-            </div>
-            <h1 className="font-display text-3xl font-extrabold sm:text-4xl">
-              Building your prescription…
-            </h1>
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/70 px-4 py-2 text-sm font-semibold text-primary shadow-sm">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Personalising recommendations…
-            </div>
-          </div>
-        </div>
+        <GeneratingScreen />
       </AppLayout>
     );
   }
 
   return (
     <AppLayout>
-      <Prescription analysis={analysis} />
+      <RoadmapView roadmap={roadmap} />
     </AppLayout>
   );
 }
 
-function Prescription({ analysis }: { analysis: DiagnosticAnalysis }) {
-  const queue = useMemo(() => buildLearningQueue(analysis), [analysis]);
-  const firstOpen = useMemo(() => firstOpenQueueItem(analysis), [analysis]);
+// ---------- View ----------
+
+function RoadmapView({ roadmap }: { roadmap: PersonalizedRoadmap }) {
+  const phasesWithContent = useMemo(
+    () => roadmap.phases.filter((p) => p.conceptCount > 0),
+    [roadmap],
+  );
 
   return (
     <div className="animate-fade-in flex flex-col gap-6">
-      {/* Header */}
-      <section className="glass floating relative overflow-hidden rounded-[32px] p-6 sm:p-10">
-        <div
-          className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full opacity-30 blur-3xl"
-          style={{ background: "var(--gradient-hero)" }}
-        />
-        <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/70 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-primary shadow-sm">
-              <Compass className="h-3.5 w-3.5" />
-              Personalized Learning Prescription
-            </div>
-            <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight sm:text-4xl">
-              Your Learning Plan for This Week
-            </h1>
-            <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-              Built directly from your diagnostic — focused only on what you
-              actually need to strengthen.
-            </p>
-          </div>
-          {firstOpen && (
-            <Link
-              to="/learn"
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
-              style={{ background: "var(--gradient-button)" }}
-            >
-              <Rocket className="h-4 w-4" />
-              Start Learning
-            </Link>
-          )}
-        </div>
-      </section>
-
-      {/* Learning Queue */}
-      {queue.length > 0 && <LearningQueueList items={queue} />}
-
-      {/* Per-subject prescriptions */}
-      <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        {analysis.subjects.map((s) => (
-          <SubjectPrescription key={s.subject} subject={s} />
-        ))}
-      </section>
-
-      {/* Weekly Plan */}
-      <WeeklyPlan analysis={analysis} />
-
-      <div className="flex flex-col justify-end gap-3 sm:flex-row">
-        <Link
-          to="/report"
-          className="rounded-2xl bg-white/70 px-6 py-3 text-center text-sm font-bold text-foreground shadow-md"
-        >
-          Review Report
-        </Link>
-        {firstOpen && (
-          <Link
-            to="/learn"
-            className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
-            style={{ background: "var(--gradient-button)" }}
-          >
-            <Rocket className="h-4 w-4" />
-            Start Learning
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        )}
-      </div>
+      <Header roadmap={roadmap} />
+      <SummaryStrip roadmap={roadmap} />
+      {phasesWithContent.length === 0 ? (
+        <EmptyRoadmap />
+      ) : (
+        <PhaseTimeline phases={phasesWithContent} />
+      )}
+      <Footer />
     </div>
   );
 }
 
-function LearningQueueList({ items }: { items: QueueItem[] }) {
+// ---------- Header ----------
+
+const STATUS_STYLES: Record<RoadmapStatus, { chip: string; icon: React.ReactNode }> = {
+  ready: {
+    chip: "bg-emerald-100 text-emerald-700",
+    icon: <CheckCircle2 className="h-3.5 w-3.5" />,
+  },
+  needs_reinforcement: {
+    chip: "bg-sky-100 text-sky-700",
+    icon: <Target className="h-3.5 w-3.5" />,
+  },
+  needs_foundation: {
+    chip: "bg-amber-100 text-amber-800",
+    icon: <ShieldAlert className="h-3.5 w-3.5" />,
+  },
+};
+
+function Header({ roadmap }: { roadmap: PersonalizedRoadmap }) {
+  const s = STATUS_STYLES[roadmap.status];
   return (
-    <section className="glass rounded-[32px] p-6 sm:p-8">
-      <div className="flex items-center gap-3">
-        <span
-          className="grid h-10 w-10 place-items-center rounded-2xl text-primary-foreground shadow"
-          style={{ background: "var(--gradient-button)" }}
-        >
-          <PlayCircle className="h-5 w-5" />
-        </span>
-        <div>
-          <h2 className="font-display text-2xl font-bold">Your Learning Queue</h2>
-          <p className="text-xs text-muted-foreground">
-            Lessons prescribed for the concepts you struggled with in the diagnostic.
+    <section className="glass floating relative overflow-hidden rounded-[32px] p-6 sm:p-10">
+      <div
+        className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full opacity-30 blur-3xl"
+        style={{ background: "var(--gradient-hero)" }}
+      />
+      <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <div className="inline-flex items-center gap-2 rounded-full bg-white/70 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-primary shadow-sm">
+            <Compass className="h-3.5 w-3.5" />
+            Personalized Learning Roadmap
+          </div>
+          <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight sm:text-4xl">
+            Your Path Forward
+          </h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+            Built directly from your Learning MRI — organised into three
+            phases so foundational skills are strengthened before grade-level
+            concepts.
           </p>
+          <div
+            className={`mt-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider ${s.chip}`}
+          >
+            {s.icon}
+            Status: {roadmap.statusLabel}
+          </div>
         </div>
       </div>
-
-      <ol className="mt-5 flex flex-col gap-3">
-        {items.map((item) => (
-          <li key={item.id}>
-            <QueueRow item={item} />
-          </li>
-        ))}
-      </ol>
     </section>
   );
 }
 
-function QueueRow({ item }: { item: QueueItem }) {
-  const disabled = !!item.comingSoon;
+// ---------- Summary ----------
+
+function SummaryStrip({ roadmap }: { roadmap: PersonalizedRoadmap }) {
+  const { summary } = roadmap;
   return (
-    <div
-      className={`flex flex-col gap-3 rounded-3xl border p-4 shadow-sm transition-shadow sm:flex-row sm:items-center sm:gap-4 ${
-        disabled
-          ? "border-border/60 bg-muted/40"
-          : "border-white/60 bg-white/80 hover:shadow-md"
-      }`}
-    >
-      <span
-        className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-sm font-extrabold ${
-          disabled ? "bg-muted text-muted-foreground" : "text-primary-foreground shadow"
-        }`}
-        style={disabled ? undefined : { background: "var(--gradient-button)" }}
-      >
-        {item.order}
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-          <GraduationCap className="h-3 w-3" />
-          {item.subject} · {item.concept}
-        </div>
-        <div className="mt-0.5 truncate font-display text-base font-bold sm:text-lg">
-          {item.title}
-        </div>
-        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-          <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 px-2 py-0.5 font-semibold">
-            <BookOpen className="h-3 w-3" />
-            Video · Notes · Reflection · Assessment
-          </span>
-          {disabled && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 font-bold text-amber-800">
-              <Lock className="h-3 w-3" />
-              Coming Soon – Interactive Mathematics Learning
-            </span>
-          )}
-        </div>
-      </div>
-      {disabled ? (
-        <button
-          disabled
-          aria-disabled="true"
-          className="cursor-not-allowed rounded-2xl bg-muted px-4 py-2 text-xs font-bold text-muted-foreground"
-        >
-          Coming Soon
-        </button>
-      ) : (
-        <Link
-          to="/teaching"
-          search={{ lecture: item.id }}
-          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-2xl px-4 py-2 text-xs font-bold text-primary-foreground shadow transition-transform hover:scale-[1.02]"
+    <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <SummaryTile
+        icon={<Layers className="h-5 w-5" />}
+        label="Total Concepts"
+        value={String(summary.totalConcepts)}
+      />
+      <SummaryTile
+        icon={<Milestone className="h-5 w-5" />}
+        label="Phases"
+        value={String(summary.phaseCount)}
+      />
+      <SummaryTile
+        icon={<Clock className="h-5 w-5" />}
+        label="Estimated Duration"
+        value={summary.estimatedTotalDurationLabel}
+      />
+      <SummaryTile
+        icon={<GraduationCap className="h-5 w-5" />}
+        label="Subjects"
+        value={
+          summary.subjectsIncluded.length > 0
+            ? summary.subjectsIncluded.map((s) => s.label).join(" · ")
+            : "—"
+        }
+      />
+    </section>
+  );
+}
+
+function SummaryTile({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="glass rounded-2xl p-4">
+      <div className="flex items-center gap-3">
+        <span
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-primary-foreground shadow"
           style={{ background: "var(--gradient-button)" }}
         >
-          Start Lesson
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
-      )}
+          {icon}
+        </span>
+        <div className="min-w-0">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            {label}
+          </div>
+          <div className="truncate font-display text-base font-extrabold">
+            {value}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
 
-function isStrong(level: PerfLevel) {
-  return level === "excellent" || level === "good";
+// ---------- Timeline ----------
+
+function PhaseTimeline({ phases }: { phases: RoadmapPhase[] }) {
+  return (
+    <section className="flex flex-col gap-4">
+      {phases.map((phase, idx) => (
+        <PhaseCard key={phase.id} phase={phase} isLast={idx === phases.length - 1} />
+      ))}
+    </section>
+  );
 }
 
-const LEVEL_TINT: Record<PerfLevel, string> = {
-  excellent: "bg-emerald-100 text-emerald-700",
-  good: "bg-sky-100 text-sky-700",
-  "needs-improvement": "bg-amber-100 text-amber-700",
-  critical: "bg-rose-100 text-rose-700",
+const PHASE_ACCENT: Record<
+  RoadmapPhase["id"],
+  { chip: string; ring: string; icon: React.ReactNode }
+> = {
+  foundation: {
+    chip: "bg-amber-100 text-amber-800",
+    ring: "linear-gradient(135deg, #f59e0b, #fbbf24)",
+    icon: <ShieldAlert className="h-5 w-5" />,
+  },
+  bridge: {
+    chip: "bg-sky-100 text-sky-700",
+    ring: "linear-gradient(135deg, #0ea5e9, #38bdf8)",
+    icon: <Milestone className="h-5 w-5" />,
+  },
+  grade: {
+    chip: "bg-emerald-100 text-emerald-700",
+    ring: "linear-gradient(135deg, #10b981, #34d399)",
+    icon: <Flag className="h-5 w-5" />,
+  },
 };
 
-function formatHours(mins: number): string {
-  if (mins < 60) return `${mins} min`;
-  const h = mins / 60;
-  return Number.isInteger(h) ? `${h} hr${h === 1 ? "" : "s"}` : `${h.toFixed(1)} hrs`;
+function PhaseCard({ phase, isLast }: { phase: RoadmapPhase; isLast: boolean }) {
+  const accent = PHASE_ACCENT[phase.id];
+  return (
+    <div className="relative">
+      {!isLast && (
+        <span
+          aria-hidden
+          className="absolute left-8 top-20 h-[calc(100%-4rem)] w-px bg-gradient-to-b from-primary/40 to-transparent sm:left-10"
+        />
+      )}
+      <article className="glass relative rounded-[28px] p-5 sm:p-7">
+        <div className="flex items-start gap-4">
+          <span
+            className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-white shadow-lg sm:h-16 sm:w-16"
+            style={{ background: accent.ring }}
+          >
+            <span className="flex flex-col items-center leading-none">
+              <span className="text-[10px] font-bold uppercase opacity-80">Phase</span>
+              <span className="font-display text-xl font-extrabold">{phase.order}</span>
+            </span>
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${accent.chip}`}
+              >
+                {accent.icon}
+                Tier {phase.tier}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/70 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                <Layers className="h-3 w-3" />
+                {phase.conceptCount} {phase.conceptCount === 1 ? "concept" : "concepts"}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/70 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                <Clock className="h-3 w-3" />
+                {phase.estimatedDurationLabel}
+              </span>
+            </div>
+            <h2 className="mt-2 font-display text-2xl font-extrabold leading-tight sm:text-3xl">
+              {phase.title}
+            </h2>
+            <p className="mt-1 max-w-3xl text-sm leading-relaxed text-foreground/80">
+              {phase.objective}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {phase.subjects.map((group) => (
+            <SubjectGroupCard key={`${phase.id}-${group.subject}`} group={group} />
+          ))}
+        </div>
+      </article>
+    </div>
+  );
 }
 
-function SubjectPrescription({ subject }: { subject: SubjectAnalysis }) {
-  const strong = isStrong(subject.level);
+function SubjectGroupCard({ group }: { group: RoadmapSubjectGroup }) {
   return (
-    <div className="glass flex flex-col gap-4 rounded-3xl p-5 sm:p-6">
-      <div className="flex items-start justify-between gap-2">
+    <div className="rounded-3xl border border-white/60 bg-white/70 p-4 shadow-sm">
+      <div className="flex items-center justify-between">
         <div className="min-w-0">
           <div className="text-[10px] font-bold uppercase tracking-wider text-primary">
             Subject
           </div>
-          <h3 className="mt-0.5 truncate font-display text-xl font-extrabold">
-            {subject.label}
+          <h3 className="mt-0.5 truncate font-display text-lg font-extrabold">
+            {group.subjectLabel}
           </h3>
-          <div className="mt-1 text-xs font-semibold text-muted-foreground">
-            Score {subject.percentage}% · {subject.correct}/{subject.total}
-          </div>
         </div>
-        <span
-          className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${LEVEL_TINT[subject.level]}`}
-        >
-          {subject.levelLabel}
+        <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+          {group.conceptCount}
         </span>
       </div>
-
-      {strong ? (
-        <div className="rounded-2xl bg-emerald-50/70 p-4 text-sm text-emerald-900">
-          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            Maintenance Mode
-          </div>
-          <p className="mt-2 text-sm leading-relaxed">
-            Maintain your current understanding through weekly revision.
-          </p>
-          <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/70 px-3 py-1 text-xs font-semibold text-emerald-700">
-            <Clock className="h-3.5 w-3.5" />
-            {formatHours(subject.recommendedMinutes)} / week light revision
-          </div>
-        </div>
-      ) : (
-        <>
-          <div className="rounded-2xl bg-white/70 p-4">
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-primary">
-              <Clock className="h-3.5 w-3.5" />
-              Recommended Study Time
-            </div>
-            <div className="mt-1 font-display text-2xl font-extrabold">
-              {formatHours(subject.recommendedMinutes)}
-            </div>
-          </div>
-
-          <div>
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              <Target className="h-3.5 w-3.5" />
-              Focus Areas
-            </div>
-            {subject.weak.length === 0 ? (
-              <p className="mt-2 rounded-2xl bg-white/60 px-3 py-2 text-xs text-muted-foreground">
-                No specific weak concepts identified — general revision is enough.
-              </p>
-            ) : (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {subject.weak.map((t) => (
-                  <span
-                    key={t.topic}
-                    className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800"
-                    title={`${t.correct}/${t.total} correct`}
-                  >
-                    {t.topic}
-                    <span className="tabular-nums opacity-70">
-                      {t.correct}/{t.total}
-                    </span>
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div>
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              <BookOpen className="h-3.5 w-3.5" />
-              Recommended Activities
-            </div>
-            <ul className="mt-2 flex flex-col gap-1.5">
-              {subject.activities.map((a) => (
-                <li
-                  key={a}
-                  className="flex items-start gap-2 rounded-2xl bg-white/80 px-3 py-2 text-sm shadow-sm"
-                >
-                  <span
-                    className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full text-[10px] font-bold text-primary-foreground"
-                    style={{ background: "var(--gradient-button)" }}
-                  >
-                    ✓
-                  </span>
-                  <span className="text-foreground/90">{a}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </>
-      )}
+      <ol className="mt-3 flex flex-col gap-2">
+        {group.concepts.map((c, i) => (
+          <ConceptRow key={`${c.subject}::${c.concept}`} concept={c} order={i + 1} />
+        ))}
+      </ol>
     </div>
   );
 }
 
-function WeeklyPlan({ analysis }: { analysis: DiagnosticAnalysis }) {
-  const { weeklyPlan } = analysis;
+function ConceptRow({ concept, order }: { concept: RoadmapConcept; order: number }) {
   return (
-    <section className="glass rounded-[32px] p-6 sm:p-8">
-      <div className="flex items-center gap-3">
-        <span
-          className="grid h-10 w-10 place-items-center rounded-2xl text-primary-foreground shadow"
-          style={{ background: "var(--gradient-button)" }}
-        >
-          <Trophy className="h-5 w-5" />
-        </span>
-        <h2 className="font-display text-2xl font-bold">Weekly Study Plan</h2>
-      </div>
-
-      <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <PlanTile
-          label="Primary Focus"
-          value={weeklyPlan.primaryFocusSubject ?? "Maintain all subjects"}
-        />
-        <PlanTile
-          label="Total Study Time"
-          value={
-            weeklyPlan.totalMinutes > 0
-              ? `${formatHours(weeklyPlan.totalMinutes)} / week`
-              : "Light revision"
-          }
-        />
-        <PlanTile
-          label="Strongest Subject"
-          value={weeklyPlan.strongestSubject ?? "—"}
-        />
-        <PlanTile
-          label="Needs Most Improvement"
-          value={weeklyPlan.weakestSubject ?? "—"}
-        />
-      </div>
-
-      <div
-        className="mt-5 rounded-3xl p-5 text-primary-foreground shadow-md sm:p-6"
+    <li className="flex items-start gap-3 rounded-2xl bg-white/85 px-3 py-2 shadow-sm">
+      <span
+        className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-extrabold text-primary-foreground shadow"
         style={{ background: "var(--gradient-button)" }}
       >
-        <div className="text-[11px] font-bold uppercase tracking-[0.18em] opacity-90">
-          Teacher's Note
+        {order}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-sm font-semibold text-foreground">
+          {concept.concept}
         </div>
-        <p className="mt-1 text-base font-semibold leading-relaxed">
-          {weeklyPlan.encouragement}
-        </p>
+        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold text-muted-foreground">
+          <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 px-1.5 py-0.5 uppercase tracking-wider">
+            <BookOpen className="h-2.5 w-2.5" />
+            Tier {concept.tier}
+          </span>
+          {concept.priorityRank !== null && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-1.5 py-0.5 uppercase tracking-wider text-primary">
+              Priority #{concept.priorityRank}
+            </span>
+          )}
+          <span className="tabular-nums">
+            {concept.accuracy}% accuracy · {concept.attempted} attempted
+          </span>
+        </div>
       </div>
+    </li>
+  );
+}
+
+// ---------- Footer ----------
+
+function EmptyRoadmap() {
+  return (
+    <section className="glass rounded-[28px] p-8 text-center">
+      <div
+        className="mx-auto grid h-14 w-14 place-items-center rounded-2xl text-primary-foreground shadow"
+        style={{ background: "var(--gradient-button)" }}
+      >
+        <CheckCircle2 className="h-6 w-6" />
+      </div>
+      <h2 className="mt-3 font-display text-2xl font-extrabold">
+        No gaps detected
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Your diagnostic shows solid readiness across every subject. Keep
+        practising to maintain your current level.
+      </p>
     </section>
   );
 }
 
-function PlanTile({ label, value }: { label: string; value: string }) {
+function Footer() {
   return (
-    <div className="rounded-2xl bg-white/70 p-4 shadow-sm">
-      <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-        {label}
-      </div>
-      <div className="mt-1 font-display text-lg font-extrabold leading-snug">
-        {value}
+    <div className="flex flex-col justify-end gap-3 sm:flex-row">
+      <Link
+        to="/report"
+        className="rounded-2xl bg-white/70 px-6 py-3 text-center text-sm font-bold text-foreground shadow-md"
+      >
+        Review Learning MRI
+      </Link>
+      <Link
+        to="/dashboard"
+        className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
+        style={{ background: "var(--gradient-button)" }}
+      >
+        Back to Dashboard
+        <ArrowRight className="h-4 w-4" />
+      </Link>
+    </div>
+  );
+}
+
+function GeneratingScreen() {
+  return (
+    <div className="animate-fade-in grid min-h-[60vh] place-items-center">
+      <div className="glass floating flex max-w-lg flex-col items-center gap-4 rounded-[32px] p-8 text-center sm:p-10">
+        <div
+          className="grid h-16 w-16 place-items-center rounded-3xl text-primary-foreground shadow-lg"
+          style={{ background: "var(--gradient-button)" }}
+        >
+          <Sparkles className="h-7 w-7" />
+        </div>
+        <h1 className="font-display text-3xl font-extrabold sm:text-4xl">
+          Building your roadmap…
+        </h1>
+        <p className="max-w-md text-base text-muted-foreground">
+          Sequencing concepts across Foundation, Bridge and Grade-Level phases.
+        </p>
+        <div className="inline-flex items-center gap-2 rounded-full bg-white/70 px-4 py-2 text-sm font-semibold text-primary shadow-sm">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          Prioritising concepts…
+        </div>
       </div>
     </div>
   );
