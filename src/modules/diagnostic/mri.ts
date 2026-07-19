@@ -1,0 +1,489 @@
+// Learning MRI Engine — deterministic transform from a DiagnosticEvaluation
+// into a fully structured LearningMRI object.
+//
+// This module is UI-free, AI-free, network-free. It generates NO natural
+// language. It produces the canonical structured input that every future
+// downstream module (Report Card, Learning Plan, Teaching Engine, Parent
+// Dashboard, Weekly Reports, AI Summary) will consume.
+
+import type { BloomLevel, Difficulty, DiagnosticSubjectId, DiagnosticTier } from "./bank";
+import { DIAGNOSTIC_TIERS } from "./bank";
+import type {
+  ConceptEvaluation,
+  DiagnosticEvaluation,
+  EvaluationConfig,
+  MisconceptionCount,
+  PerformanceLevel,
+  SubjectEvaluation,
+  TierEvaluation,
+} from "./evaluation";
+
+// ---------- version ----------
+export const LEARNING_MRI_VERSION = "1.0.0";
+export const DIAGNOSTIC_VERSION = "1.0.0";
+
+// ---------- configuration ----------
+export interface MRIConfig {
+  /** Concepts with accuracy at or above this are "strong". */
+  strongConceptThreshold: number;
+  /** Concepts with accuracy strictly below this are "weak". */
+  weakConceptThreshold: number;
+  /** Subject readiness thresholds. */
+  readyPercentage: number; // >= → Ready
+  reinforcementPercentage: number; // >= → Needs Reinforcement, else Needs Foundation
+  /** Tier 1 percentage below which the subject is flagged as a foundational gap. */
+  foundationalGapTierOnePct: number;
+  /** Max number of items to keep in the priority list. */
+  maxPriorityConcepts: number;
+  /** Minimum attempts before a concept can enter strengths / weaknesses. */
+  minAttemptsForConceptSignal: number;
+  /** Tier weight for priority sorting (Tier 1 highest priority). */
+  tierPriorityWeight: Record<DiagnosticTier, number>;
+}
+
+export const DEFAULT_MRI_CONFIG: MRIConfig = {
+  strongConceptThreshold: 80,
+  weakConceptThreshold: 60,
+  readyPercentage: 80,
+  reinforcementPercentage: 60,
+  foundationalGapTierOnePct: 60,
+  maxPriorityConcepts: 10,
+  minAttemptsForConceptSignal: 1,
+  tierPriorityWeight: { 1: 3, 2: 2, 3: 1 },
+};
+
+// ---------- output shape ----------
+export type SubjectReadiness = "ready" | "needs_reinforcement" | "needs_foundation";
+
+export interface StudentSummary {
+  student_id: string | null;
+  board?: string;
+  grade?: number;
+  status: DiagnosticEvaluation["status"];
+  totalQuestions: number;
+  answeredQuestions: number;
+  unansweredQuestions: number;
+  correctAnswers: number;
+  incorrectAnswers: number;
+}
+
+export interface OverallPerformance {
+  overallScore: number;
+  accuracy: number;
+  level: PerformanceLevel;
+  completionTimeSec: number;
+  startedAt: number | null;
+  completedAt: number | null;
+}
+
+export interface SubjectAnalysis {
+  subject: DiagnosticSubjectId;
+  percentage: number;
+  accuracy: number;
+  level: PerformanceLevel;
+  attempted: number;
+  correct: number;
+  incorrect: number;
+  skipped: number;
+  total: number;
+  strongConcepts: string[];
+  weakConcepts: string[];
+}
+
+export interface TierReadinessAnalysis extends TierEvaluation {
+  readiness: SubjectReadiness;
+}
+
+export interface SubjectTierAnalysis {
+  subject: DiagnosticSubjectId;
+  tiers: TierReadinessAnalysis[];
+}
+
+export interface ConceptAnalysisEntry {
+  concept: string;
+  subject: DiagnosticSubjectId;
+  attempted: number;
+  correct: number;
+  incorrect: number;
+  accuracy: number;
+  difficulty: Difficulty | null;
+  bloom_level: BloomLevel | null;
+  tier: DiagnosticTier | null;
+}
+
+export interface PriorityConcept {
+  concept: string;
+  subject: DiagnosticSubjectId;
+  accuracy: number;
+  incorrect: number;
+  attempted: number;
+  tier: DiagnosticTier | null;
+  priorityScore: number;
+  rank: number;
+}
+
+export interface StrengthsBreakdown {
+  concepts: ConceptAnalysisEntry[];
+  subjects: DiagnosticSubjectId[];
+  tiers: Array<{ subject: DiagnosticSubjectId; tier: DiagnosticTier; percentage: number }>;
+}
+
+export interface WeaknessesBreakdown {
+  concepts: ConceptAnalysisEntry[];
+  subjects: DiagnosticSubjectId[];
+  foundationalGaps: Array<{ subject: DiagnosticSubjectId; tier: DiagnosticTier; percentage: number }>;
+}
+
+export interface SubjectReadinessEntry {
+  subject: DiagnosticSubjectId;
+  readiness: SubjectReadiness;
+  percentage: number;
+  level: PerformanceLevel;
+}
+
+export interface MRIMetadata {
+  generatedAt: number;
+  diagnosticVersion: string;
+  mriVersion: string;
+  questionCount: number;
+  completionTimeSec: number;
+  board?: string;
+  grade?: number;
+  student_id: string | null;
+  session_id: string | null;
+  config: MRIConfig;
+  evaluationConfig: EvaluationConfig;
+}
+
+export interface LearningMRI {
+  student_summary: StudentSummary;
+  overall_performance: OverallPerformance;
+  subject_analysis: SubjectAnalysis[];
+  tier_analysis: SubjectTierAnalysis[];
+  concept_analysis: ConceptAnalysisEntry[];
+  priority_concepts: PriorityConcept[];
+  strengths: StrengthsBreakdown;
+  weaknesses: WeaknessesBreakdown;
+  readiness: SubjectReadinessEntry[];
+  misconceptions: MisconceptionCount[];
+  metadata: MRIMetadata;
+}
+
+// ---------- helpers ----------
+function classifyReadiness(percentage: number, cfg: MRIConfig): SubjectReadiness {
+  if (percentage >= cfg.readyPercentage) return "ready";
+  if (percentage >= cfg.reinforcementPercentage) return "needs_reinforcement";
+  return "needs_foundation";
+}
+
+function buildConceptTierMap(
+  subjects: SubjectEvaluation[],
+): Map<string, DiagnosticTier> {
+  // Best-effort mapping concept → dominant tier, derived from evaluation.
+  // Evaluation.concepts is subject-scoped but tier is not stored there, so
+  // we reconstruct a per-concept tier by scanning answers via subject.tiers
+  // counts is not possible; we default to null when unknown.
+  // Kept here for future extension when tier is attached at concept level.
+  void subjects;
+  return new Map();
+}
+
+function conceptEntry(
+  c: ConceptEvaluation,
+  tierMap: Map<string, DiagnosticTier>,
+): ConceptAnalysisEntry {
+  return {
+    concept: c.concept,
+    subject: c.subject,
+    attempted: c.attempted,
+    correct: c.correct,
+    incorrect: c.incorrect,
+    accuracy: c.accuracy,
+    difficulty: null,
+    bloom_level: null,
+    tier: tierMap.get(`${c.subject}::${c.concept}`) ?? null,
+  };
+}
+
+// ---------- engine ----------
+export interface GenerateMRIInput {
+  evaluation: DiagnosticEvaluation;
+  config?: Partial<MRIConfig>;
+}
+
+export function generateLearningMRI(input: GenerateMRIInput): LearningMRI {
+  const cfg: MRIConfig = {
+    ...DEFAULT_MRI_CONFIG,
+    ...(input.config ?? {}),
+    tierPriorityWeight: {
+      ...DEFAULT_MRI_CONFIG.tierPriorityWeight,
+      ...(input.config?.tierPriorityWeight ?? {}),
+    },
+  };
+  const ev = input.evaluation;
+
+  // ---- student summary ----
+  const student_summary: StudentSummary = {
+    student_id: ev.student.student_id,
+    board: ev.student.board,
+    grade: ev.student.grade,
+    status: ev.status,
+    totalQuestions: ev.totalQuestions,
+    answeredQuestions: ev.answeredQuestions,
+    unansweredQuestions: ev.unansweredQuestions,
+    correctAnswers: ev.correctAnswers,
+    incorrectAnswers: ev.incorrectAnswers,
+  };
+
+  // ---- overall performance ----
+  const overall_performance: OverallPerformance = {
+    overallScore: ev.overallScore,
+    accuracy: ev.accuracy,
+    level: classifyLevelFromEvaluation(ev),
+    completionTimeSec: ev.completionTimeSec,
+    startedAt: ev.startedAt,
+    completedAt: ev.completedAt,
+  };
+
+  const tierMap = buildConceptTierMap(ev.subjects);
+
+  // ---- concept analysis (sorted lowest accuracy first) ----
+  const concept_analysis: ConceptAnalysisEntry[] = ev.concepts
+    .map((c) => conceptEntry(c, tierMap))
+    .sort((a, b) => {
+      if (a.accuracy !== b.accuracy) return a.accuracy - b.accuracy;
+      if (b.incorrect !== a.incorrect) return b.incorrect - a.incorrect;
+      return a.concept.localeCompare(b.concept);
+    });
+
+  // Group concepts by subject for strong / weak partitioning.
+  const conceptsBySubject = new Map<DiagnosticSubjectId, ConceptAnalysisEntry[]>();
+  for (const c of concept_analysis) {
+    const arr = conceptsBySubject.get(c.subject) ?? [];
+    arr.push(c);
+    conceptsBySubject.set(c.subject, arr);
+  }
+
+  // ---- subject analysis ----
+  const subject_analysis: SubjectAnalysis[] = ev.subjects.map((s) => {
+    const subjectConcepts = conceptsBySubject.get(s.subject) ?? [];
+    const strong = subjectConcepts
+      .filter(
+        (c) =>
+          c.attempted >= cfg.minAttemptsForConceptSignal &&
+          c.accuracy >= cfg.strongConceptThreshold,
+      )
+      .map((c) => c.concept);
+    const weak = subjectConcepts
+      .filter(
+        (c) =>
+          c.attempted >= cfg.minAttemptsForConceptSignal &&
+          c.accuracy < cfg.weakConceptThreshold,
+      )
+      .map((c) => c.concept);
+    return {
+      subject: s.subject,
+      percentage: s.percentage,
+      accuracy: s.accuracy,
+      level: s.level,
+      attempted: s.attempted,
+      correct: s.correct,
+      incorrect: s.incorrect,
+      skipped: s.skipped,
+      total: s.total,
+      strongConcepts: strong,
+      weakConcepts: weak,
+    };
+  });
+
+  // ---- tier analysis ----
+  const tier_analysis: SubjectTierAnalysis[] = ev.subjects.map((s) => {
+    // Ensure Tier 1/2/3 order regardless of source order.
+    const byTier = new Map<DiagnosticTier, TierEvaluation>();
+    for (const t of s.tiers) byTier.set(t.tier, t);
+    const tiers: TierReadinessAnalysis[] = DIAGNOSTIC_TIERS.map((tier) => {
+      const t: TierEvaluation =
+        byTier.get(tier) ??
+        {
+          tier,
+          attempted: 0,
+          correct: 0,
+          incorrect: 0,
+          skipped: 0,
+          total: 0,
+          accuracy: 0,
+          percentage: 0,
+          level: "insufficient_data",
+        };
+      return { ...t, readiness: classifyReadiness(t.percentage, cfg) };
+    });
+    return { subject: s.subject, tiers };
+  });
+
+  // ---- priority concepts ----
+  const priorityPool = concept_analysis.filter(
+    (c) => c.attempted >= cfg.minAttemptsForConceptSignal && c.accuracy < cfg.strongConceptThreshold,
+  );
+  const scored = priorityPool.map((c) => {
+    const tierWeight = c.tier ? cfg.tierPriorityWeight[c.tier] : 1;
+    // Lower accuracy = higher priority. Higher tier weight = higher priority.
+    // More incorrect = higher priority.
+    const priorityScore =
+      (100 - c.accuracy) * 10 + tierWeight * 100 + c.incorrect;
+    return { concept: c, priorityScore };
+  });
+  scored.sort((a, b) => {
+    if (b.priorityScore !== a.priorityScore) return b.priorityScore - a.priorityScore;
+    if (a.concept.accuracy !== b.concept.accuracy) return a.concept.accuracy - b.concept.accuracy;
+    return b.concept.incorrect - a.concept.incorrect;
+  });
+  const priority_concepts: PriorityConcept[] = scored
+    .slice(0, cfg.maxPriorityConcepts)
+    .map((entry, idx) => ({
+      concept: entry.concept.concept,
+      subject: entry.concept.subject,
+      accuracy: entry.concept.accuracy,
+      incorrect: entry.concept.incorrect,
+      attempted: entry.concept.attempted,
+      tier: entry.concept.tier,
+      priorityScore: entry.priorityScore,
+      rank: idx + 1,
+    }));
+
+  // ---- strengths ----
+  const strongConcepts = concept_analysis.filter(
+    (c) =>
+      c.attempted >= cfg.minAttemptsForConceptSignal &&
+      c.accuracy >= cfg.strongConceptThreshold,
+  );
+  const strongSubjects = subject_analysis
+    .filter((s) => s.percentage >= cfg.strongConceptThreshold && s.attempted > 0)
+    .map((s) => s.subject);
+  const strongTiers: StrengthsBreakdown["tiers"] = [];
+  for (const s of tier_analysis) {
+    for (const t of s.tiers) {
+      if (t.attempted > 0 && t.percentage >= cfg.strongConceptThreshold) {
+        strongTiers.push({ subject: s.subject, tier: t.tier, percentage: t.percentage });
+      }
+    }
+  }
+  const strengths: StrengthsBreakdown = {
+    concepts: strongConcepts,
+    subjects: strongSubjects,
+    tiers: strongTiers,
+  };
+
+  // ---- weaknesses ----
+  const weakConcepts = concept_analysis.filter(
+    (c) =>
+      c.attempted >= cfg.minAttemptsForConceptSignal &&
+      c.accuracy < cfg.weakConceptThreshold,
+  );
+  const weakSubjects = subject_analysis
+    .filter((s) => s.attempted > 0 && s.percentage < cfg.weakConceptThreshold)
+    .map((s) => s.subject);
+  const foundationalGaps: WeaknessesBreakdown["foundationalGaps"] = [];
+  for (const s of tier_analysis) {
+    const t1 = s.tiers.find((t) => t.tier === 1);
+    if (t1 && t1.attempted > 0 && t1.percentage < cfg.foundationalGapTierOnePct) {
+      foundationalGaps.push({ subject: s.subject, tier: 1, percentage: t1.percentage });
+    }
+  }
+  const weaknesses: WeaknessesBreakdown = {
+    concepts: weakConcepts,
+    subjects: weakSubjects,
+    foundationalGaps,
+  };
+
+  // ---- readiness ----
+  const readiness: SubjectReadinessEntry[] = subject_analysis.map((s) => ({
+    subject: s.subject,
+    percentage: s.percentage,
+    level: s.level,
+    readiness: classifyReadiness(s.percentage, cfg),
+  }));
+
+  // ---- metadata ----
+  const metadata: MRIMetadata = {
+    generatedAt: Date.now(),
+    diagnosticVersion: DIAGNOSTIC_VERSION,
+    mriVersion: LEARNING_MRI_VERSION,
+    questionCount: ev.totalQuestions,
+    completionTimeSec: ev.completionTimeSec,
+    board: ev.student.board,
+    grade: ev.student.grade,
+    student_id: ev.student.student_id,
+    session_id: ev.session_id,
+    config: cfg,
+    evaluationConfig: ev.config,
+  };
+
+  return {
+    student_summary,
+    overall_performance,
+    subject_analysis,
+    tier_analysis,
+    concept_analysis,
+    priority_concepts,
+    strengths,
+    weaknesses,
+    readiness,
+    misconceptions: ev.misconceptions,
+    metadata,
+  };
+}
+
+function classifyLevelFromEvaluation(ev: DiagnosticEvaluation): PerformanceLevel {
+  const cfg = ev.config;
+  if (ev.answeredQuestions < cfg.minAttemptedForLevel) return "insufficient_data";
+  if (ev.overallScore >= cfg.thresholds.mastered) return "mastered";
+  if (ev.overallScore >= cfg.thresholds.developing) return "developing";
+  return "needs_attention";
+}
+
+/** Safe empty MRI for callers that need a valid object before evaluation exists. */
+export function emptyLearningMRI(config: MRIConfig = DEFAULT_MRI_CONFIG): LearningMRI {
+  return {
+    student_summary: {
+      student_id: null,
+      status: "not_run",
+      totalQuestions: 0,
+      answeredQuestions: 0,
+      unansweredQuestions: 0,
+      correctAnswers: 0,
+      incorrectAnswers: 0,
+    },
+    overall_performance: {
+      overallScore: 0,
+      accuracy: 0,
+      level: "insufficient_data",
+      completionTimeSec: 0,
+      startedAt: null,
+      completedAt: null,
+    },
+    subject_analysis: [],
+    tier_analysis: [],
+    concept_analysis: [],
+    priority_concepts: [],
+    strengths: { concepts: [], subjects: [], tiers: [] },
+    weaknesses: { concepts: [], subjects: [], foundationalGaps: [] },
+    readiness: [],
+    misconceptions: [],
+    metadata: {
+      generatedAt: Date.now(),
+      diagnosticVersion: DIAGNOSTIC_VERSION,
+      mriVersion: LEARNING_MRI_VERSION,
+      questionCount: 0,
+      completionTimeSec: 0,
+      student_id: null,
+      session_id: null,
+      config,
+      evaluationConfig: {
+        thresholds: { mastered: 80, developing: 60 },
+        caseSensitive: false,
+        trimAnswers: true,
+        minAttemptedForLevel: 1,
+      },
+    },
+  };
+}

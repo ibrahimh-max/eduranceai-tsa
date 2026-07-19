@@ -72,3 +72,29 @@ export type {
   StudentMetadata,
   EvaluateInput,
 } from "./evaluation";
+
+// Learning MRI engine (deterministic transform on evaluation output).
+export {
+  generateLearningMRI,
+  emptyLearningMRI,
+  DEFAULT_MRI_CONFIG,
+  LEARNING_MRI_VERSION,
+  DIAGNOSTIC_VERSION,
+} from "./mri";
+export type {
+  LearningMRI,
+  MRIConfig,
+  MRIMetadata,
+  StudentSummary,
+  OverallPerformance,
+  SubjectAnalysis,
+  SubjectTierAnalysis,
+  TierReadinessAnalysis,
+  ConceptAnalysisEntry,
+  PriorityConcept,
+  StrengthsBreakdown,
+  WeaknessesBreakdown,
+  SubjectReadinessEntry,
+  SubjectReadiness,
+  GenerateMRIInput,
+} from "./mri";
