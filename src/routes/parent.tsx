@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/parent")({
+  beforeLoad: () => { throw redirect({ to: "/dashboard" }); },
   head: () => ({
     meta: [
       { title: "Parent Dashboard — Edurance" },
