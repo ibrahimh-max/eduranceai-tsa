@@ -34,22 +34,28 @@ export const Route = createFileRoute("/dashboard")({
 function Dashboard() {
   const navigate = useNavigate();
   const s = useSession();
-  const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    setHydrated(true);
-    const cur = session.get();
-    if (!cur.user) navigate({ to: "/welcome" });
-    else if (!cur.onboardingComplete) navigate({ to: "/onboarding/board" });
-  }, [navigate]);
+    if (!s.user) {
+      navigate({ to: "/welcome", replace: true });
+      return;
+    }
+    if (s.hydrating) return;
+    if (!s.onboardingComplete)
+      navigate({ to: "/onboarding/board", replace: true });
+  }, [navigate, s.user, s.hydrating, s.onboardingComplete]);
 
-  if (!hydrated) return null;
+  // Do not render dashboard content until we've confirmed this auth user
+  // actually has a saved profile. Prevents flashing another user's data or
+  // mock defaults while the DB lookup is in flight.
+  if (s.hydrating || !s.onboardingComplete || !s.onboarding.profile) return null;
 
   const profile = s.onboarding.profile;
-  const studentName = profile?.name ?? "Learner";
-  const board = profile?.board ?? s.onboarding.board ?? "CBSE";
-  const grade = profile?.grade ?? s.onboarding.grade ?? 7;
-  const avatar = profile?.avatar ?? "🦊";
+  const studentName = profile.name;
+  const board = profile.board;
+  const grade = profile.grade;
+  const avatar = profile.avatar ?? "🦊";
+
 
   const overallProgress = 32; // placeholder
   const weeklyGoal = 45; // placeholder
