@@ -228,16 +228,6 @@ function QuickCard({
   title: string;
   desc: string;
 }) {
-  to,
-  icon: Icon,
-  title,
-  desc,
-}: {
-  to: "/queue" | "/diagnostic" | "/teaching" | "/assessment";
-  icon: typeof Target;
-  title: string;
-  desc: string;
-}) {
   return (
     <Link
       to={to}
