@@ -15,7 +15,7 @@ import {
   Play,
   ArrowRight,
 } from "lucide-react";
-import { session, useSession } from "@/modules/auth/session";
+import { useSession } from "@/modules/auth/session";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
