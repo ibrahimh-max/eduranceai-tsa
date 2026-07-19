@@ -29,3 +29,25 @@ export type {
   SessionCursor,
   DiagnosticSubmissionPayload,
 } from "./session";
+
+// Question repository (data access layer — DI).
+export {
+  getQuestionRepository,
+  setQuestionRepository,
+  BaseQuestionRepository,
+  EmptyQuestionRepository,
+  filterQuestions,
+  sortQuestions,
+  applyOptions,
+  INITIAL_RESULT,
+  LOADING_RESULT,
+} from "./repository";
+export type {
+  QuestionRepository,
+  QuestionQuery,
+  QuestionSort,
+  RepositoryOptions,
+  QuestionBankResult,
+  LoadStatus,
+} from "./repository";
+export { useQuestionBank } from "./useQuestionBank";
