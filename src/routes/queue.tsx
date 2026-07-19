@@ -118,7 +118,6 @@ function QueuePage() {
 function Prescription({ analysis }: { analysis: DiagnosticAnalysis }) {
   const queue = useMemo(() => buildLearningQueue(analysis), [analysis]);
   const firstOpen = useMemo(() => firstOpenQueueItem(analysis), [analysis]);
-  const startTarget = firstOpen ? { lecture: firstOpen.id } : {};
 
   return (
     <div className="animate-fade-in flex flex-col gap-6">
@@ -144,8 +143,7 @@ function Prescription({ analysis }: { analysis: DiagnosticAnalysis }) {
           </div>
           {firstOpen && (
             <Link
-              to="/teaching"
-              search={startTarget}
+              to="/learn"
               className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
               style={{ background: "var(--gradient-button)" }}
             >
@@ -178,8 +176,7 @@ function Prescription({ analysis }: { analysis: DiagnosticAnalysis }) {
         </Link>
         {firstOpen && (
           <Link
-            to="/teaching"
-            search={startTarget}
+            to="/learn"
             className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
             style={{ background: "var(--gradient-button)" }}
           >
