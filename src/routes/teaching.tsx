@@ -19,7 +19,6 @@ import {
 } from "@/modules/diagnostic/analysis";
 import { learningPlanService } from "@/modules/learning-plan/service";
 import {
-  buildLearningQueue,
   findQueueItem,
   firstOpenQueueItem,
   type QueueItem,
