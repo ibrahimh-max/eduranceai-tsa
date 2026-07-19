@@ -1,0 +1,79 @@
+// Doubt Box — server function that answers student doubts using the
+// OpenAI-compatible Lovable AI Gateway. Scoped strictly to the current
+// lesson and concept. Not used to generate lessons.
+
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+const MessageSchema = z.object({
+  role: z.enum(["user", "assistant"]),
+  content: z.string(),
+});
+
+const InputSchema = z.object({
+  lessonTitle: z.string(),
+  subject: z.string(),
+  concept: z.string(),
+  notes: z.array(z.string()).default([]),
+  question: z.string(),
+  history: z.array(MessageSchema).default([]),
+});
+
+export type DoubtAnswer = { answer: string };
+
+export const askDoubt = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) => InputSchema.parse(data))
+  .handler(async ({ data }): Promise<DoubtAnswer> => {
+    const key = process.env.LOVABLE_API_KEY;
+    if (!key) throw new Error("Missing LOVABLE_API_KEY");
+
+    const system = [
+      "You are an AI tutor helping a school student with ONE specific lesson.",
+      `Lesson: "${data.lessonTitle}"`,
+      `Subject: ${data.subject}`,
+      `Concept: ${data.concept}`,
+      data.notes.length
+        ? `Lesson notes:\n- ${data.notes.join("\n- ")}`
+        : "",
+      "Rules:",
+      "- Only answer questions about the current lesson and concept.",
+      "- If asked about anything unrelated, politely say it's outside this lesson and suggest the student ask their teacher.",
+      "- Keep answers short (2-4 sentences), friendly and age-appropriate for grades 6-10.",
+      "- Never invent facts; stick to the notes and standard curriculum for this concept.",
+      "- Do not generate a full lesson or assessment.",
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const messages = [
+      { role: "system", content: system },
+      ...data.history.slice(-6),
+      { role: "user", content: data.question },
+    ];
+
+    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${key}`,
+      },
+      body: JSON.stringify({
+        model: "google/gemini-2.5-flash",
+        messages,
+        temperature: 0.4,
+      }),
+    });
+
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      if (res.status === 429) throw new Error("Rate limit — please retry in a moment.");
+      if (res.status === 402) throw new Error("AI credits exhausted. Please add credits in workspace settings.");
+      throw new Error(`AI request failed (${res.status}): ${text.slice(0, 200)}`);
+    }
+
+    const json = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const answer = json.choices?.[0]?.message?.content?.trim() ?? "";
+    return { answer: answer || "I couldn't generate an answer. Try rephrasing your question." };
+  });
