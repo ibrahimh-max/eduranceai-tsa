@@ -94,11 +94,6 @@ function Dashboard() {
                 </span>
               </div>
 
-              <div className="mt-2 flex flex-wrap gap-2">
-                <HeroStat icon={Trophy} label="XP" value="1,240" tint="var(--xp)" />
-                <HeroStat icon={Flame} label="Streak" value="7 days" tint="var(--streak)" />
-                <HeroStat icon={Coins} label="Coins" value="320" tint="var(--coin)" />
-              </div>
 
               <div className="mt-3 flex flex-wrap gap-3">
                 <Link
