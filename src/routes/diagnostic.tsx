@@ -124,7 +124,7 @@ function DiagnosticPage() {
     setPhase("quiz");
   };
 
-  const submit = () => {
+  const submit = async () => {
     // Prevent duplicate submissions (network, double-click, timer + button).
     if (submittingRef.current) return;
     submittingRef.current = true;
@@ -179,7 +179,7 @@ function DiagnosticPage() {
         },
       });
       const mri = generateLearningMRI({ evaluation });
-      saveMRI(mri, bank.subjects);
+      await saveMRI(mri, bank.subjects);
 
       clearState();
       if (import.meta.env.DEV) {

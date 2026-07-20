@@ -17,7 +17,7 @@ import {
   Star,
 } from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
-import { loadMRI } from "@/modules/diagnostic/mriStorage";
+import { loadMRI, loadLatestMRI, type MRIEnvelope } from "@/modules/diagnostic/mriStorage";
 import {
   generatePersonalizedRoadmap,
   type PersonalizedRoadmap,
@@ -52,18 +52,44 @@ function RoadmapPage() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const envelope = loadMRI();
-    if (!envelope) {
-      void navigate({ to: "/diagnostic" });
-      return;
-    }
-    const generated = generatePersonalizedRoadmap({
-      mri: envelope.mri,
-      subjectNames: envelope.subjectNames,
+    let cancelled = false;
+    let readyTimer: number | undefined;
+
+    const applyEnvelope = (envelope: MRIEnvelope) => {
+      if (cancelled) return;
+      const generated = generatePersonalizedRoadmap({
+        mri: envelope.mri,
+        subjectNames: envelope.subjectNames,
+      });
+      setRoadmap(generated);
+      if (!ready) {
+        readyTimer = window.setTimeout(() => {
+          if (!cancelled) setReady(true);
+        }, 400);
+      }
+    };
+
+    const cached = loadMRI();
+    if (cached) applyEnvelope(cached);
+
+    loadLatestMRI({
+      onRemote: (remote) => {
+        if (remote) applyEnvelope(remote);
+      },
+    }).then((initial) => {
+      if (cancelled) return;
+      if (!cached && !initial) {
+        void navigate({ to: "/diagnostic" });
+        return;
+      }
+      if (!cached && initial) applyEnvelope(initial);
     });
-    setRoadmap(generated);
-    const t = window.setTimeout(() => setReady(true), 400);
-    return () => window.clearTimeout(t);
+
+    return () => {
+      cancelled = true;
+      if (readyTimer !== undefined) window.clearTimeout(readyTimer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate]);
 
   if (!roadmap || !ready) {
