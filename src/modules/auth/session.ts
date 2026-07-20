@@ -168,12 +168,12 @@ function onAuthUserChanged(next: Session | null) {
   currentSession = next;
   currentUid = nextUid;
 
-  if (prevUid && prevUid !== nextUid) {
-    // Different (or no) user — drop the previous user's cache from this tab.
-    if (typeof window !== "undefined") {
-      const k = keyFor(prevUid);
-      if (k) window.sessionStorage.removeItem(k);
-    }
+  if (prevUid !== nextUid) {
+    // Different (or no) user — nuke every app-scoped cache in this tab so
+    // the new user can never see the previous user's MRI, diagnostic,
+    // onboarding or progress data. Keep the Supabase auth token so the
+    // just-established session survives.
+    purgeAllUserScopedCaches({ keepAuth: true });
   }
 
   if (!nextUid) {
