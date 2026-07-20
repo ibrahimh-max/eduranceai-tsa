@@ -1,11 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   OnboardingShell,
   PrimaryButton,
   TextField,
 } from "@/modules/shared/OnboardingShell";
 import { session } from "@/modules/auth/session";
+import { friendlyAuthError, validatePassword } from "@/lib/password";
 
 export const Route = createFileRoute("/signup")({
   head: () => ({
@@ -29,32 +30,41 @@ function SignUp() {
   const [agree, setAgree] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const passwordCheck = useMemo(() => validatePassword(password), [password]);
+  const passwordsMatch = password.length > 0 && password === confirm;
+
   const valid =
-    name.trim() &&
-    email.trim() &&
-    password.length >= 6 &&
-    password === confirm &&
+    name.trim().length >= 2 &&
+    email.trim().length > 0 &&
+    passwordCheck.ok &&
+    passwordsMatch &&
     agree;
 
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password !== confirm) {
-      setError("Passwords don't match.");
+    if (busy) return;
+    if (!passwordCheck.ok) {
+      setError(passwordCheck.message);
       return;
     }
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters.");
+    if (!passwordsMatch) {
+      setError("Passwords don't match.");
       return;
     }
     setError(null);
     setBusy(true);
     try {
       await session.signUp(name.trim(), email.trim(), password);
-      navigate({ to: "/verify-email" });
+      // Pilot mode: skip mandatory email verification. If a session was
+      // created immediately, go straight to onboarding; otherwise send the
+      // user to login so they can sign in with the new account.
+      const s = session.get();
+      if (s.user) navigate({ to: "/onboarding/board" });
+      else navigate({ to: "/login" });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Sign-up failed.");
+      setError(friendlyAuthError(err));
     } finally {
       setBusy(false);
     }
@@ -92,10 +102,15 @@ function SignUp() {
           label="Password"
           value={password}
           onChange={setPassword}
-          placeholder="At least 6 characters"
+          placeholder="Min 8 chars, upper, lower, number, symbol"
           autoComplete="new-password"
           required
         />
+        {password.length > 0 && !passwordCheck.ok && (
+          <p className="-mt-2 text-xs font-semibold text-destructive">
+            {passwordCheck.message}
+          </p>
+        )}
         <TextField
           id="confirm"
           type="password"
@@ -106,6 +121,11 @@ function SignUp() {
           autoComplete="new-password"
           required
         />
+        {confirm.length > 0 && !passwordsMatch && (
+          <p className="-mt-2 text-xs font-semibold text-destructive">
+            Passwords don't match.
+          </p>
+        )}
 
         <label className="flex items-start gap-2 text-xs text-muted-foreground">
           <input

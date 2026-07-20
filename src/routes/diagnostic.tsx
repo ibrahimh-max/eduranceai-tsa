@@ -66,6 +66,8 @@ function DiagnosticPage() {
   const navigate = useNavigate();
   const [phase, setPhase] = useState<Phase>("instructions");
   const [ready, setReady] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [engineState, setEngineState] = useState<DiagnosticEngineState>(() =>
     initialState(),
   );
@@ -123,64 +125,72 @@ function DiagnosticPage() {
   };
 
   const submit = () => {
-    // Submission pipeline: grade locally, build a synthetic
-    // DiagnosticSession, run evaluation + MRI, persist the MRI object,
-    // and hand off to the Report screen. No AI, no summaries.
-    const result = grade(order, engineState);
-    const finalState = { ...engineState, submitted: true };
-    setEngineState(finalState);
+    // Prevent duplicate submissions (network, double-click, timer + button).
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
 
-    const now = Date.now();
-    const answersRecord: Record<string, DiagnosticAnswerRecord> = {};
-    let answered = 0;
-    for (const q of order) {
-      const raw = engineState.answers[q.question_id];
-      if (typeof raw !== "string" || raw.trim().length === 0) continue;
-      answered += 1;
-      answersRecord[q.question_id] = {
-        question_id: q.question_id,
-        subject: q.subject,
-        tier: q.tier,
-        question_type: q.question_type,
-        response: raw,
-        answered_at: now,
+    try {
+      const result = grade(order, engineState);
+      const finalState = { ...engineState, submitted: true };
+      setEngineState(finalState);
+
+      const now = Date.now();
+      const answersRecord: Record<string, DiagnosticAnswerRecord> = {};
+      let answered = 0;
+      for (const q of order) {
+        const raw = engineState.answers[q.question_id];
+        if (typeof raw !== "string" || raw.trim().length === 0) continue;
+        answered += 1;
+        answersRecord[q.question_id] = {
+          question_id: q.question_id,
+          subject: q.subject,
+          tier: q.tier,
+          question_type: q.question_type,
+          response: raw,
+          answered_at: now,
+        };
+      }
+      const synthSession: DiagnosticSession = {
+        session_id: `sess_${engineState.startedAt.toString(36)}`,
+        student_id: s.user?.email ?? null,
+        board: s.onboarding.board ?? "",
+        grade: s.onboarding.grade ?? 0,
+        current_subject: null,
+        current_tier: null,
+        current_question_index: 0,
+        total_questions: order.length,
+        answered_questions: answered,
+        answers: answersRecord,
+        remaining_time: 0,
+        expires_at: engineState.expiresAt,
+        started_at: engineState.startedAt,
+        completed_at: now,
+        status: "submitted",
       };
-    }
-    const synthSession: DiagnosticSession = {
-      session_id: `sess_${engineState.startedAt.toString(36)}`,
-      student_id: s.user?.email ?? null,
-      board: s.onboarding.board ?? "",
-      grade: s.onboarding.grade ?? 0,
-      current_subject: null,
-      current_tier: null,
-      current_question_index: 0,
-      total_questions: order.length,
-      answered_questions: answered,
-      answers: answersRecord,
-      remaining_time: 0,
-      expires_at: engineState.expiresAt,
-      started_at: engineState.startedAt,
-      completed_at: now,
-      status: "submitted",
-    };
 
-    const evaluation = evaluateDiagnostic({
-      session: synthSession,
-      questions: bank.questions,
-      student: {
-        student_id: synthSession.student_id,
-        board: synthSession.board,
-        grade: synthSession.grade,
-      },
-    });
-    const mri = generateLearningMRI({ evaluation });
-    saveMRI(mri, bank.subjects);
+      const evaluation = evaluateDiagnostic({
+        session: synthSession,
+        questions: bank.questions,
+        student: {
+          student_id: synthSession.student_id,
+          board: synthSession.board,
+          grade: synthSession.grade,
+        },
+      });
+      const mri = generateLearningMRI({ evaluation });
+      saveMRI(mri, bank.subjects);
 
-    clearState();
-    if (import.meta.env.DEV) {
-      console.info("[diagnostic] submitted", result);
+      clearState();
+      if (import.meta.env.DEV) {
+        console.info("[diagnostic] submitted", result);
+      }
+      void navigate({ to: "/report" });
+    } catch (err) {
+      submittingRef.current = false;
+      setSubmitting(false);
+      if (import.meta.env.DEV) console.error("[diagnostic] submit failed", err);
     }
-    void navigate({ to: "/report" });
   };
 
   if (!ready) {
@@ -213,6 +223,7 @@ function DiagnosticPage() {
           bank={bank}
           order={order}
           state={engineState}
+          submitting={submitting}
           onState={(next) => {
             setEngineState(next);
             if (!next.submitted) saveState(next);
@@ -355,12 +366,14 @@ function QuizFlow({
   bank,
   order,
   state,
+  submitting,
   onState,
   onSubmit,
 }: {
   bank: { subjects: DiagnosticSubject[]; questions: DiagnosticQuestion[] };
   order: DiagnosticQuestion[];
   state: DiagnosticEngineState;
+  submitting: boolean;
   onState: (s: DiagnosticEngineState) => void;
   onSubmit: () => void;
 }) {
@@ -498,7 +511,7 @@ function QuizFlow({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           onClick={handlePrev}
-          disabled={!cursor || cursor.isFirst}
+          disabled={!cursor || cursor.isFirst || submitting}
           className="inline-flex items-center gap-2 rounded-2xl bg-white/85 px-5 py-3 text-sm font-bold shadow-md transition-all hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -508,7 +521,7 @@ function QuizFlow({
         <div className="flex gap-2">
           <button
             onClick={handleNext}
-            disabled={!cursor || (cursor.isLast ? true : !canAdvance)}
+            disabled={!cursor || (cursor.isLast ? true : !canAdvance) || submitting}
             className="inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-all hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40"
             style={{ background: "var(--gradient-button)" }}
           >
@@ -517,10 +530,18 @@ function QuizFlow({
           </button>
           <button
             onClick={onSubmit}
-            disabled={!hasQuestions}
-            className="inline-flex items-center gap-2 rounded-2xl bg-white/85 px-6 py-3 text-sm font-bold shadow-md transition-all hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
+            disabled={!hasQuestions || submitting}
+            aria-busy={submitting}
+            className="inline-flex items-center gap-2 rounded-2xl bg-white/85 px-6 py-3 text-sm font-bold shadow-md transition-all hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Submit
+            {submitting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Submitting…
+              </>
+            ) : (
+              "Submit"
+            )}
           </button>
         </div>
       </div>
