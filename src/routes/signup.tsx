@@ -102,10 +102,15 @@ function SignUp() {
           label="Password"
           value={password}
           onChange={setPassword}
-          placeholder="At least 6 characters"
+          placeholder="Min 8 chars, upper, lower, number, symbol"
           autoComplete="new-password"
           required
         />
+        {password.length > 0 && !passwordCheck.ok && (
+          <p className="-mt-2 text-xs font-semibold text-destructive">
+            {passwordCheck.message}
+          </p>
+        )}
         <TextField
           id="confirm"
           type="password"
@@ -116,6 +121,11 @@ function SignUp() {
           autoComplete="new-password"
           required
         />
+        {confirm.length > 0 && !passwordsMatch && (
+          <p className="-mt-2 text-xs font-semibold text-destructive">
+            Passwords don't match.
+          </p>
+        )}
 
         <label className="flex items-start gap-2 text-xs text-muted-foreground">
           <input
