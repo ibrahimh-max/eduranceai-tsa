@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 8,
+  "subject": "Mathematics",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "rational_numbers",
+      "concept_description": "Properties of rational numbers",
+      "btl_level": "Understand",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "The multiplicative inverse of 4/5 is:",
+      "options": [
+        "4/5",
+        "5/4",
+        "-4/5",
+        "-5/4"
+      ],
+      "correct_answer": "5/4",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "multiplicative_inverse",
+          "explanation": "Student thinks inverse is the same number"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Multiplicative inverse of 4/5 is 5/4"
+        },
+        "option_c": {
+          "misconception": "multiplicative_inverse",
+          "explanation": "Student thinks inverse has opposite sign"
+        },
+        "option_d": {
+          "misconception": "multiplicative_inverse",
+          "explanation": "Student changed sign and inverted incorrectly"
+        }
+      }
+    },
+    {
+      "concept": "algebraic_expressions",
+      "concept_description": "Dividing algebraic expressions",
+      "btl_level": "Apply",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "What is (6x²) ÷ (2x)?",
+      "options": [
+        "3x",
+        "3x²",
+        "3x³",
+        "4x"
+      ],
+      "correct_answer": "3x",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: 6÷2=3, x²÷x=x"
+        },
+        "option_b": {
+          "misconception": "algebraic_division",
+          "explanation": "Student divided coefficients but didn't subtract exponents: 3x²"
+        },
+        "option_c": {
+          "misconception": "algebraic_division",
+          "explanation": "Student added exponents: 3x³"
+        },
+        "option_d": {
+          "misconception": "algebraic_division",
+          "explanation": "Student divided incorrectly: (6-2)x = 4x"
+        }
+      }
+    },
+    {
+      "concept": "linear_equations",
+      "concept_description": "Solving linear equations",
+      "btl_level": "Apply",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "Solve: 4x - 7 = 9",
+      "options": [
+        "x = 3",
+        "x = 4",
+        "x = 5",
+        "x = 6"
+      ],
+      "correct_answer": "x = 4",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "equation_solving",
+          "explanation": "Student solved incorrectly: 4x = 9+7 = 16 → x=3 (division error)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: 4x = 16 → x = 4"
+        },
+        "option_c": {
+          "misconception": "equation_solving",
+          "explanation": "Student solved incorrectly: 4x = 9+7 = 16 → x=5 (division error)"
+        },
+        "option_d": {
+          "misconception": "equation_solving",
+          "explanation": "Student solved incorrectly: 4x = 9+7 = 16 → x=6 (division error)"
+        }
+      }
+    },
+    {
+      "concept": "quadrilaterals",
+      "concept_description": "Properties of quadrilaterals",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "What is true about opposite sides of a parallelogram?",
+      "options": [
+        "They are perpendicular",
+        "They are equal and parallel",
+        "They are unequal",
+        "They intersect"
+      ],
+      "correct_answer": "They are equal and parallel",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "parallelogram_properties",
+          "explanation": "Student thinks opposite sides are perpendicular (they're parallel)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Opposite sides are equal and parallel"
+        },
+        "option_c": {
+          "misconception": "parallelogram_properties",
+          "explanation": "Student thinks opposite sides are unequal (they're equal)"
+        },
+        "option_d": {
+          "misconception": "parallelogram_properties",
+          "explanation": "Student thinks opposite sides intersect (they're parallel)"
+        }
+      }
+    },
+    {
+      "concept": "data_handling",
+      "concept_description": "Understanding pie charts",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "In a pie chart, the total sum of all sector angles is:",
+      "options": [
+        "180°",
+        "270°",
+        "360°",
+        "90°"
+      ],
+      "correct_answer": "360°",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "pie_chart_angles",
+          "explanation": "Student thinks pie chart = half circle (180°)"
+        },
+        "option_b": {
+          "misconception": "pie_chart_angles",
+          "explanation": "Student thinks pie chart = 270°"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Pie chart is a full circle = 360°"
+        },
+        "option_d": {
+          "misconception": "pie_chart_angles",
+          "explanation": "Student thinks pie chart = 90° (quadrant)"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 10,
+  "subject": "Social_Studies",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "resources",
+      "concept_description": "Types of resources",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "What is a renewable resource?",
+      "options": [
+        "Coal",
+        "Petroleum",
+        "Solar energy",
+        "Natural gas"
+      ],
+      "correct_answer": "Solar energy",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "renewable_resources",
+          "explanation": "Student thinks coal is renewable (it's non-renewable)"
+        },
+        "option_b": {
+          "misconception": "renewable_resources",
+          "explanation": "Student thinks petroleum is renewable (it's non-renewable)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Solar energy is renewable"
+        },
+        "option_d": {
+          "misconception": "renewable_resources",
+          "explanation": "Student thinks natural gas is renewable (it's non-renewable)"
+        }
+      }
+    },
+    {
+      "concept": "nationalism",
+      "concept_description": "Indian nationalism",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "Who was the first President of independent India?",
+      "options": [
+        "Mahatma Gandhi",
+        "Jawaharlal Nehru",
+        "Dr. Rajendra Prasad",
+        "Sardar Patel"
+      ],
+      "correct_answer": "Dr. Rajendra Prasad",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "indian_leaders",
+          "explanation": "Student thinks Gandhi was first President (he wasn't)"
+        },
+        "option_b": {
+          "misconception": "indian_leaders",
+          "explanation": "Student thinks Nehru was first President (he was first PM)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Dr. Rajendra Prasad was first President"
+        },
+        "option_d": {
+          "misconception": "indian_leaders",
+          "explanation": "Student thinks Patel was first President (Deputy PM)"
+        }
+      }
+    },
+    {
+      "concept": "political_parties",
+      "concept_description": "Political parties in India",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "Which is the oldest political party in India?",
+      "options": [
+        "BJP",
+        "Congress",
+        "CPI",
+        "BSP"
+      ],
+      "correct_answer": "Congress",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "political_parties",
+          "explanation": "Student thinks BJP is oldest (formed in 1980)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Congress is the oldest (1885)"
+        },
+        "option_c": {
+          "misconception": "political_parties",
+          "explanation": "Student thinks CPI is oldest (formed in 1925)"
+        },
+        "option_d": {
+          "misconception": "political_parties",
+          "explanation": "Student thinks BSP is oldest (formed in 1984)"
+        }
+      }
+    },
+    {
+      "concept": "economic_development",
+      "concept_description": "Basics of economic development",
+      "btl_level": "Understand",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "What is GDP?",
+      "options": [
+        "Gross Domestic Product",
+        "Gross Development Program",
+        "General Development Plan",
+        "Growth Domestic Progress"
+      ],
+      "correct_answer": "Gross Domestic Product",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: GDP = Gross Domestic Product"
+        },
+        "option_b": {
+          "misconception": "economic_terms",
+          "explanation": "Student misremembers full form"
+        },
+        "option_c": {
+          "misconception": "economic_terms",
+          "explanation": "Student misremembers full form"
+        },
+        "option_d": {
+          "misconception": "economic_terms",
+          "explanation": "Student misremembers full form"
+        }
+      }
+    },
+    {
+      "concept": "resources",
+      "concept_description": "Natural resources",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "Which is the largest producer of tea in India?",
+      "options": [
+        "Kerala",
+        "Assam",
+        "West Bengal",
+        "Tamil Nadu"
+      ],
+      "correct_answer": "Assam",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "tea_production",
+          "explanation": "Student thinks Kerala is largest producer (it's Assam)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Assam is the largest tea producer"
+        },
+        "option_c": {
+          "misconception": "tea_production",
+          "explanation": "Student thinks West Bengal is largest (Assam is larger)"
+        },
+        "option_d": {
+          "misconception": "tea_production",
+          "explanation": "Student thinks Tamil Nadu is largest (Assam is larger)"
+        }
+      }
+    }
+  ]
+}

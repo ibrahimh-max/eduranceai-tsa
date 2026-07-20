@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 8,
+  "subject": "Mathematics",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "rational_numbers",
+      "concept_description": "Properties of rational numbers",
+      "btl_level": "Understand",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "The reciprocal of 2/3 is:",
+      "options": [
+        "2/3",
+        "3/2",
+        "-2/3",
+        "-3/2"
+      ],
+      "correct_answer": "3/2",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "reciprocal_concept",
+          "explanation": "Student thinks reciprocal is the same number"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Reciprocal of 2/3 is 3/2"
+        },
+        "option_c": {
+          "misconception": "reciprocal_sign_error",
+          "explanation": "Student thinks reciprocal has opposite sign"
+        },
+        "option_d": {
+          "misconception": "reciprocal_sign_error",
+          "explanation": "Student changed sign and inverted incorrectly"
+        }
+      }
+    },
+    {
+      "concept": "algebraic_expressions",
+      "concept_description": "Multiplying algebraic expressions",
+      "btl_level": "Apply",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "What is (2x)(3x)?",
+      "options": [
+        "6x",
+        "6x²",
+        "5x",
+        "5x²"
+      ],
+      "correct_answer": "6x²",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "algebraic_multiplication",
+          "explanation": "Student multiplied coefficients but didn't add exponents: 6x"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: 2×3=6, x×x=x² → 6x²"
+        },
+        "option_c": {
+          "misconception": "algebraic_addition",
+          "explanation": "Student added coefficients: 2+3=5x"
+        },
+        "option_d": {
+          "misconception": "algebraic_operation_error",
+          "explanation": "Student added coefficients and exponents: 5x² (wrong coefficients)"
+        }
+      }
+    },
+    {
+      "concept": "linear_equations",
+      "concept_description": "Solving linear equations in one variable",
+      "btl_level": "Apply",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "Solve: 3x - 5 = 16",
+      "options": [
+        "x = 5",
+        "x = 7",
+        "x = 8",
+        "x = 9"
+      ],
+      "correct_answer": "x = 7",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "equation_solving",
+          "explanation": "Student incorrectly solved: 3x-5=16 → 3x=16-5=11 → x=5"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: 3x=21 → x=7"
+        },
+        "option_c": {
+          "misconception": "equation_solving",
+          "explanation": "Student solved: 3x=16+5=21 → x=8 (division error)"
+        },
+        "option_d": {
+          "misconception": "equation_solving",
+          "explanation": "Student solved: 3x=16+5=21 → x=9 (division error)"
+        }
+      }
+    },
+    {
+      "concept": "quadrilaterals",
+      "concept_description": "Properties of quadrilaterals",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "What is the sum of all angles in a quadrilateral?",
+      "options": [
+        "180°",
+        "270°",
+        "360°",
+        "450°"
+      ],
+      "correct_answer": "360°",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "quadrilateral_angles",
+          "explanation": "Student confused quadrilateral with triangle (180°)"
+        },
+        "option_b": {
+          "misconception": "quadrilateral_angles",
+          "explanation": "Student thinks quadrilateral angles sum to 270°"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Sum of angles in quadrilateral = 360°"
+        },
+        "option_d": {
+          "misconception": "quadrilateral_angles",
+          "explanation": "Student thinks quadrilateral angles sum to 450°"
+        }
+      }
+    },
+    {
+      "concept": "data_handling",
+      "concept_description": "Understanding pie charts",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "In a pie chart, the total angle of the circle is:",
+      "options": [
+        "180°",
+        "270°",
+        "360°",
+        "90°"
+      ],
+      "correct_answer": "360°",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "pie_chart_angles",
+          "explanation": "Student thinks pie chart = half circle (180°)"
+        },
+        "option_b": {
+          "misconception": "pie_chart_angles",
+          "explanation": "Student thinks pie chart = 270°"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Pie chart is a full circle = 360°"
+        },
+        "option_d": {
+          "misconception": "pie_chart_angles",
+          "explanation": "Student thinks pie chart = 90° (quadrant)"
+        }
+      }
+    }
+  ]
+}

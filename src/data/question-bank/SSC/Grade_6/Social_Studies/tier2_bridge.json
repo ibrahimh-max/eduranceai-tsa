@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 6,
+  "subject": "Social_Studies",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "earth_rotation",
+      "concept_description": "Earth's rotation and day-night cycle",
+      "btl_level": "Understand",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "What causes day and night?",
+      "options": [
+        "Earth's revolution",
+        "Earth's rotation",
+        "Moon's rotation",
+        "Sun's movement"
+      ],
+      "correct_answer": "Earth's rotation",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "rotation_revolution_confusion",
+          "explanation": "Student confused rotation (spinning) with revolution (orbiting)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Earth's rotation on its axis causes day and night"
+        },
+        "option_c": {
+          "misconception": "celestial_movement_confusion",
+          "explanation": "Student thinks moon's rotation causes day and night"
+        },
+        "option_d": {
+          "misconception": "celestial_movement_confusion",
+          "explanation": "Student thinks sun moves around Earth (geocentric misconception)"
+        }
+      }
+    },
+    {
+      "concept": "early_humans",
+      "concept_description": "Early human settlements",
+      "btl_level": "Analyze",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "Why did early humans settle near rivers?",
+      "options": [
+        "For transportation",
+        "For water and food",
+        "For building houses",
+        "For trading"
+      ],
+      "correct_answer": "For water and food",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "settlement_reason_error",
+          "explanation": "Student focused on transportation, not basic needs"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Rivers provided water and food resources"
+        },
+        "option_c": {
+          "misconception": "settlement_reason_error",
+          "explanation": "Student focused on building materials, not survival needs"
+        },
+        "option_d": {
+          "misconception": "settlement_reason_error",
+          "explanation": "Student focused on trade, not basic needs"
+        }
+      }
+    },
+    {
+      "concept": "governance",
+      "concept_description": "Basic governance structure",
+      "btl_level": "Understand",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "Who makes laws in our country?",
+      "options": [
+        "The President",
+        "The Parliament",
+        "The Prime Minister",
+        "The Judiciary"
+      ],
+      "correct_answer": "The Parliament",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "government_branches",
+          "explanation": "Student confused executive (President's role) with legislature"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Parliament makes laws in India"
+        },
+        "option_c": {
+          "misconception": "government_branches",
+          "explanation": "Student confused executive (PM's role) with legislature"
+        },
+        "option_d": {
+          "misconception": "government_branches",
+          "explanation": "Student confused judiciary with legislature (courts interpret laws)"
+        }
+      }
+    },
+    {
+      "concept": "culture",
+      "concept_description": "Indian culture and diversity",
+      "btl_level": "Analyze",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "What makes India a diverse country?",
+      "options": [
+        "One language",
+        "Different languages and religions",
+        "One food habit",
+        "Same dress code"
+      ],
+      "correct_answer": "Different languages and religions",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "diversity_understanding",
+          "explanation": "Student thinks one language = diversity (actually opposite)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Multiple languages and religions create diversity"
+        },
+        "option_c": {
+          "misconception": "diversity_understanding",
+          "explanation": "Student thinks one food habit = diversity (actually opposite)"
+        },
+        "option_d": {
+          "misconception": "diversity_understanding",
+          "explanation": "Student thinks same dress code = diversity (actually opposite)"
+        }
+      }
+    },
+    {
+      "concept": "earth_geography",
+      "concept_description": "Earth's continents",
+      "btl_level": "Remember",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "How many continents are there on Earth?",
+      "options": [
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "correct_answer": "7",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "continent_count_error",
+          "explanation": "Student undercounted continents (combining Europe and Asia)"
+        },
+        "option_b": {
+          "misconception": "continent_count_error",
+          "explanation": "Student undercounted continents (usually combining North and South America)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: There are 7 continents"
+        },
+        "option_d": {
+          "misconception": "continent_count_error",
+          "explanation": "Student overcounted continents (including Antarctica incorrectly)"
+        }
+      }
+    }
+  ]
+}

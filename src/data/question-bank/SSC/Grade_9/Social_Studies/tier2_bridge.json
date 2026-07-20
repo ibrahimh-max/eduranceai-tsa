@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 9,
+  "subject": "Social_Studies",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "indian_geography",
+      "concept_description": "Physical features of India",
+      "btl_level": "Analyze",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "The Deccan Plateau is located in:",
+      "options": [
+        "North India",
+        "South India",
+        "East India",
+        "West India"
+      ],
+      "correct_answer": "South India",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Deccan Plateau is in South India"
+        },
+        "option_b": {
+          "misconception": "indian_geography",
+          "explanation": "Student thinks Deccan is in North India (it's in South)"
+        },
+        "option_c": {
+          "misconception": "indian_geography",
+          "explanation": "Student thinks Deccan is in East India"
+        },
+        "option_d": {
+          "misconception": "indian_geography",
+          "explanation": "Student thinks Deccan is in West India"
+        }
+      }
+    },
+    {
+      "concept": "french_revolution",
+      "concept_description": "Causes of French Revolution",
+      "btl_level": "Analyze",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "Which estate paid all taxes in France before the revolution?",
+      "options": [
+        "First Estate",
+        "Second Estate",
+        "Third Estate",
+        "All Estates"
+      ],
+      "correct_answer": "Third Estate",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "french_estates",
+          "explanation": "Student thinks First Estate (clergy) paid taxes (they didn't)"
+        },
+        "option_b": {
+          "misconception": "french_estates",
+          "explanation": "Student thinks Second Estate (nobility) paid taxes (they didn't)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Third Estate (commoners) paid all taxes"
+        },
+        "option_d": {
+          "misconception": "french_estates",
+          "explanation": "Student thinks all estates paid taxes (only third estate paid)"
+        }
+      }
+    },
+    {
+      "concept": "constitution",
+      "concept_description": "Features of Constitution",
+      "btl_level": "Understand",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "Which feature of the Constitution makes India a secular state?",
+      "options": [
+        "Fundamental Rights",
+        "No state religion",
+        "Directive Principles",
+        "Federal system"
+      ],
+      "correct_answer": "No state religion",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "secularism",
+          "explanation": "Student thinks Fundamental Rights make India secular (they're part of it)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: No state religion makes India secular"
+        },
+        "option_c": {
+          "misconception": "secularism",
+          "explanation": "Student thinks Directive Principles make India secular"
+        },
+        "option_d": {
+          "misconception": "secularism",
+          "explanation": "Student thinks federal system makes India secular"
+        }
+      }
+    },
+    {
+      "concept": "poverty",
+      "concept_description": "Poverty alleviation",
+      "btl_level": "Analyze",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "Which is the main reason for rural poverty in India?",
+      "options": [
+        "Lack of resources",
+        "Lack of employment opportunities",
+        "Lack of education",
+        "All of these"
+      ],
+      "correct_answer": "Lack of employment opportunities",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "rural_poverty",
+          "explanation": "Student thinks lack of resources is main reason (India has resources)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Lack of employment is the main cause"
+        },
+        "option_c": {
+          "misconception": "rural_poverty",
+          "explanation": "Student thinks lack of education is main reason (effect of poverty)"
+        },
+        "option_d": {
+          "misconception": "rural_poverty",
+          "explanation": "Student lists all factors but misses primary cause"
+        }
+      }
+    },
+    {
+      "concept": "indian_geography",
+      "concept_description": "Monsoon in India",
+      "btl_level": "Analyze",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "Which region receives the highest rainfall in India?",
+      "options": [
+        "Rajasthan",
+        "Mawsynram",
+        "Delhi",
+        "Mumbai"
+      ],
+      "correct_answer": "Mawsynram",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "rainfall_India",
+          "explanation": "Student thinks Rajasthan receives highest rainfall (it's driest)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Mawsynram receives the highest rainfall"
+        },
+        "option_c": {
+          "misconception": "rainfall_India",
+          "explanation": "Student thinks Delhi receives highest rainfall"
+        },
+        "option_d": {
+          "misconception": "rainfall_India",
+          "explanation": "Student thinks Mumbai receives highest rainfall"
+        }
+      }
+    }
+  ]
+}

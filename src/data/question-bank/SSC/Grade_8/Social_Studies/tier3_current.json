@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 8,
+  "subject": "Social_Studies",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "resources",
+      "concept_description": "Sustainable resource use",
+      "btl_level": "Evaluate",
+      "grade_band": "8",
+      "tier_level": 3,
+      "question": "What is the main goal of sustainable development?",
+      "options": [
+        "Economic growth only",
+        "Balancing economic growth with environmental protection",
+        "Industrial development only",
+        "Population control only"
+      ],
+      "correct_answer": "Balancing economic growth with environmental protection",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "sustainability_concept",
+          "explanation": "Student focuses only on economic growth (incomplete view)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Sustainable development balances economy and environment"
+        },
+        "option_c": {
+          "misconception": "sustainability_concept",
+          "explanation": "Student focuses only on industry (incomplete view)"
+        },
+        "option_d": {
+          "misconception": "sustainability_concept",
+          "explanation": "Student focuses only on population (incomplete view)"
+        }
+      }
+    },
+    {
+      "concept": "modern_history",
+      "concept_description": "Indian independence movement",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 3,
+      "question": "Which movement was launched by Mahatma Gandhi in 1930?",
+      "options": [
+        "Quit India Movement",
+        "Dandi March",
+        "Non-Cooperation Movement",
+        "Civil Disobedience Movement"
+      ],
+      "correct_answer": "Dandi March",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "independence_movements",
+          "explanation": "Student confused 1930 movement with Quit India Movement (1942)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Dandi March occurred in 1930"
+        },
+        "option_c": {
+          "misconception": "independence_movements",
+          "explanation": "Student confused 1930 movement with Non-Cooperation (1920)"
+        },
+        "option_d": {
+          "misconception": "independence_movements",
+          "explanation": "Student confused 1930 movement with Civil Disobedience (broader movement)"
+        }
+      }
+    },
+    {
+      "concept": "government",
+      "concept_description": "Fundamental rights",
+      "btl_level": "Apply",
+      "grade_band": "8",
+      "tier_level": 3,
+      "question": "Which fundamental right ensures equality before the law?",
+      "options": [
+        "Right to Equality",
+        "Right to Freedom",
+        "Right against Exploitation",
+        "Right to Constitutional Remedies"
+      ],
+      "correct_answer": "Right to Equality",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Right to Equality ensures equality before law"
+        },
+        "option_b": {
+          "misconception": "fundamental_rights",
+          "explanation": "Student confused Right to Equality with Right to Freedom"
+        },
+        "option_c": {
+          "misconception": "fundamental_rights",
+          "explanation": "Student confused Right to Equality with Right against Exploitation"
+        },
+        "option_d": {
+          "misconception": "fundamental_rights",
+          "explanation": "Student confused Right to Equality with Right to Constitutional Remedies"
+        }
+      }
+    },
+    {
+      "concept": "agriculture",
+      "concept_description": "Modern agricultural practices",
+      "btl_level": "Evaluate",
+      "grade_band": "8",
+      "tier_level": 3,
+      "question": "What is the most sustainable way to increase agricultural productivity?",
+      "options": [
+        "Using more chemical fertilizers",
+        "Using more pesticides",
+        "Organic farming",
+        "Deforestation"
+      ],
+      "correct_answer": "Organic farming",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "sustainable_agriculture",
+          "explanation": "Student thinks chemical fertilizers are sustainable (they're not)"
+        },
+        "option_b": {
+          "misconception": "sustainable_agriculture",
+          "explanation": "Student thinks pesticides are sustainable (they're not)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Organic farming is sustainable"
+        },
+        "option_d": {
+          "misconception": "sustainable_agriculture",
+          "explanation": "Student thinks deforestation is sustainable (it's not)"
+        }
+      }
+    },
+    {
+      "concept": "earth_geography",
+      "concept_description": "Plate tectonics",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 3,
+      "question": "The movement of tectonic plates causes:",
+      "options": [
+        "Erosion",
+        "Earthquakes and volcanoes",
+        "Weathering",
+        "Deposition"
+      ],
+      "correct_answer": "Earthquakes and volcanoes",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "plate_tectonics",
+          "explanation": "Student confused earthquakes with erosion"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Plate movement causes earthquakes and volcanoes"
+        },
+        "option_c": {
+          "misconception": "plate_tectonics",
+          "explanation": "Student confused earthquakes with weathering"
+        },
+        "option_d": {
+          "misconception": "plate_tectonics",
+          "explanation": "Student confused earthquakes with deposition"
+        }
+      }
+    }
+  ]
+}

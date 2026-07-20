@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 6,
+  "subject": "Mathematics",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "number_sense",
+      "concept_description": "Understanding place value and number representation",
+      "btl_level": "Remember",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "What is the place value of 7 in the number 47,832?",
+      "options": [
+        "7",
+        "700",
+        "7,000",
+        "70,000"
+      ],
+      "correct_answer": "7,000",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "face_value_confusion",
+          "explanation": "Student confused face value (7) with place value (7,000)"
+        },
+        "option_b": {
+          "misconception": "hundreds_place_error",
+          "explanation": "Student misidentified the place as hundreds instead of thousands"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: 7 is in the thousands place, so place value is 7,000"
+        },
+        "option_d": {
+          "misconception": "ten_thousands_error",
+          "explanation": "Student misidentified the place as ten-thousands"
+        }
+      }
+    },
+    {
+      "concept": "fractions_basic",
+      "concept_description": "Understanding fractions as parts of a whole",
+      "btl_level": "Understand",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "Which fraction represents 3 parts out of 8 equal parts?",
+      "options": [
+        "8/3",
+        "3/8",
+        "3/11",
+        "5/8"
+      ],
+      "correct_answer": "3/8",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "numerator_denominator_inversion",
+          "explanation": "Student inverted the numerator and denominator"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: 3 parts out of 8 is 3/8"
+        },
+        "option_c": {
+          "misconception": "addition_error",
+          "explanation": "Student added numerator and denominator (3+8=11) incorrectly"
+        },
+        "option_d": {
+          "misconception": "subtraction_error",
+          "explanation": "Student subtracted parts from total (8-3=5) incorrectly"
+        }
+      }
+    },
+    {
+      "concept": "multiplication_tables",
+      "concept_description": "Recall of multiplication facts",
+      "btl_level": "Remember",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "What is 7 × 8?",
+      "options": [
+        "48",
+        "56",
+        "64",
+        "49"
+      ],
+      "correct_answer": "56",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "fact_recall_error",
+          "explanation": "Student confused 7×8 with 6×8 (48) or 7×7 (49)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: 7×8 = 56"
+        },
+        "option_c": {
+          "misconception": "fact_recall_error",
+          "explanation": "Student confused 7×8 with 8×8 (64)"
+        },
+        "option_d": {
+          "misconception": "fact_recall_error",
+          "explanation": "Student confused 7×8 with 7×7 (49)"
+        }
+      }
+    },
+    {
+      "concept": "simple_word_problems",
+      "concept_description": "Solving basic real-world problems",
+      "btl_level": "Apply",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "Riya has 24 chocolates. She wants to share them equally among 6 friends. How many chocolates will each friend get?",
+      "options": [
+        "3",
+        "4",
+        "6",
+        "8"
+      ],
+      "correct_answer": "4",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "division_error",
+          "explanation": "Student used incorrect divisor (24÷8=3)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: 24÷6=4 chocolates each"
+        },
+        "option_c": {
+          "misconception": "multiplication_division_confusion",
+          "explanation": "Student used multiplication (6×?=24) incorrectly"
+        },
+        "option_d": {
+          "misconception": "addition_error",
+          "explanation": "Student added 24+6=30, then divided incorrectly"
+        }
+      }
+    },
+    {
+      "concept": "place_value",
+      "concept_description": "Understanding expanded form of numbers",
+      "btl_level": "Understand",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "What is the expanded form of 5,623?",
+      "options": [
+        "5000 + 600 + 20 + 3",
+        "5000 + 60 + 20 + 3",
+        "500 + 600 + 20 + 3",
+        "5000 + 600 + 2 + 3"
+      ],
+      "correct_answer": "5000 + 600 + 20 + 3",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: 5,623 = 5000 + 600 + 20 + 3"
+        },
+        "option_b": {
+          "misconception": "tens_place_error",
+          "explanation": "Student misrepresented tens place (60 instead of 600)"
+        },
+        "option_c": {
+          "misconception": "thousands_place_error",
+          "explanation": "Student misrepresented thousands place (500 instead of 5000)"
+        },
+        "option_d": {
+          "misconception": "tens_place_error",
+          "explanation": "Student omitted one zero from tens place (2 instead of 20)"
+        }
+      }
+    }
+  ]
+}

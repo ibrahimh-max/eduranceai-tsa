@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 6,
+  "subject": "Mathematics",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "number_sense",
+      "concept_description": "Understanding numbers up to 1000",
+      "btl_level": "Remember",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "What is the number name for 456?",
+      "options": [
+        "Four hundred and fifty-six",
+        "Four hundred and sixty-five",
+        "Four hundred and fifty-five",
+        "Four hundred and sixty-six"
+      ],
+      "correct_answer": "Four hundred and fifty-six",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: 456 is four hundred and fifty-six"
+        },
+        "option_b": {
+          "misconception": "place_value_confusion",
+          "explanation": "Student confused tens and ones places (456 vs 465)"
+        },
+        "option_c": {
+          "misconception": "place_value_confusion",
+          "explanation": "Student misread ones place (456 vs 455)"
+        },
+        "option_d": {
+          "misconception": "place_value_confusion",
+          "explanation": "Student confused both tens and ones places"
+        }
+      }
+    },
+    {
+      "concept": "addition_subtraction",
+      "concept_description": "Addition and subtraction of two-digit numbers",
+      "btl_level": "Apply",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "What is 67 + 28?",
+      "options": [
+        "85",
+        "95",
+        "95",
+        "105"
+      ],
+      "correct_answer": "95",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "addition_error",
+          "explanation": "Student incorrectly added ones: 7+8=15, wrote 5 carried 1, 6+2=8+1=9 → 85"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: 67+28=95"
+        },
+        "option_c": {
+          "misconception": "correct_duplicate",
+          "explanation": "Correct answer duplicate"
+        },
+        "option_d": {
+          "misconception": "addition_error",
+          "explanation": "Student added tens: 60+20=80, ones: 7+8=15, total 105 (added all)"
+        }
+      }
+    },
+    {
+      "concept": "basic_shapes",
+      "concept_description": "Identifying basic 2D shapes",
+      "btl_level": "Remember",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "How many sides does a triangle have?",
+      "options": [
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "correct_answer": "3",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "shape_confusion",
+          "explanation": "Student confused triangle with a line/angle (2 sides)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: A triangle has 3 sides"
+        },
+        "option_c": {
+          "misconception": "shape_confusion",
+          "explanation": "Student confused triangle with quadrilateral (4 sides)"
+        },
+        "option_d": {
+          "misconception": "shape_confusion",
+          "explanation": "Student confused triangle with pentagon (5 sides)"
+        }
+      }
+    },
+    {
+      "concept": "simple_word_problems",
+      "concept_description": "Solving basic real-world problems",
+      "btl_level": "Apply",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "A shopkeeper has 50 apples. He sells 18 apples in the morning and 12 in the afternoon. How many apples are left?",
+      "options": [
+        "20",
+        "30",
+        "22",
+        "18"
+      ],
+      "correct_answer": "20",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: 50 - 18 - 12 = 20 apples"
+        },
+        "option_b": {
+          "misconception": "addition_error",
+          "explanation": "Student added sold apples instead of subtracting: 50 - (18+12)=20"
+        },
+        "option_c": {
+          "misconception": "calculation_error",
+          "explanation": "Student incorrectly calculated 50-18=32, 32-12=20 (same as correct)"
+        },
+        "option_d": {
+          "misconception": "subtraction_error",
+          "explanation": "Student subtracted incorrectly: 50-18=32, 32-12=18"
+        }
+      }
+    },
+    {
+      "concept": "time",
+      "concept_description": "Reading and writing time",
+      "btl_level": "Understand",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "How many minutes are there in 2 hours?",
+      "options": [
+        "60",
+        "120",
+        "100",
+        "180"
+      ],
+      "correct_answer": "120",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "hour_minute_confusion",
+          "explanation": "Student thinks 2 hours = 60 minutes (confusing with 1 hour)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: 2 hours × 60 minutes = 120 minutes"
+        },
+        "option_c": {
+          "misconception": "calculation_error",
+          "explanation": "Student used 50 minutes instead of 60: 2×50=100"
+        },
+        "option_d": {
+          "misconception": "calculation_error",
+          "explanation": "Student incorrectly calculated 2×60=180 (mixed up with 3 hours)"
+        }
+      }
+    }
+  ]
+}

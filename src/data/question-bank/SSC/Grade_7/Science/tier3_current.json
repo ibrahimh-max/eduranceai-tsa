@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 7,
+  "subject": "Science",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "nutrition",
+      "concept_description": "Nutritional deficiency diseases",
+      "btl_level": "Evaluate",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "Lack of Vitamin C causes which disease?",
+      "options": [
+        "Scurvy",
+        "Rickets",
+        "Beri-beri",
+        "Anemia"
+      ],
+      "correct_answer": "Scurvy",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Scurvy is caused by Vitamin C deficiency"
+        },
+        "option_b": {
+          "misconception": "deficiency_diseases",
+          "explanation": "Student confused scurvy with rickets (Vitamin D deficiency)"
+        },
+        "option_c": {
+          "misconception": "deficiency_diseases",
+          "explanation": "Student confused scurvy with beri-beri (Vitamin B deficiency)"
+        },
+        "option_d": {
+          "misconception": "deficiency_diseases",
+          "explanation": "Student confused scurvy with anemia (iron deficiency)"
+        }
+      }
+    },
+    {
+      "concept": "heat",
+      "concept_description": "Heat and temperature",
+      "btl_level": "Analyze",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "The Celsius temperature of absolute zero is approximately:",
+      "options": [
+        "-273°C",
+        "-173°C",
+        "-373°C",
+        "-100°C"
+      ],
+      "correct_answer": "-273°C",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Absolute zero is -273°C"
+        },
+        "option_b": {
+          "misconception": "temperature_scales",
+          "explanation": "Student misremembered value: -173°C"
+        },
+        "option_c": {
+          "misconception": "temperature_scales",
+          "explanation": "Student misremembered value: -373°C"
+        },
+        "option_d": {
+          "misconception": "temperature_scales",
+          "explanation": "Student misremembered value: -100°C"
+        }
+      }
+    },
+    {
+      "concept": "light",
+      "concept_description": "Reflection of light",
+      "btl_level": "Apply",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "The angle between incident ray and normal is 40°. What is the angle of reflection?",
+      "options": [
+        "20°",
+        "40°",
+        "80°",
+        "90°"
+      ],
+      "correct_answer": "40°",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "reflection_law",
+          "explanation": "Student thinks angle of incidence is half of reflection angle"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Angle of incidence = Angle of reflection = 40°"
+        },
+        "option_c": {
+          "misconception": "reflection_law",
+          "explanation": "Student doubled angle: 2×40=80°"
+        },
+        "option_d": {
+          "misconception": "reflection_law",
+          "explanation": "Student confuses incidence angle with normal (90°)"
+        }
+      }
+    },
+    {
+      "concept": "acids_bases",
+      "concept_description": "Neutralization reactions",
+      "btl_level": "Evaluate",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "What is the pH of a neutral solution?",
+      "options": [
+        "0",
+        "7",
+        "14",
+        "1"
+      ],
+      "correct_answer": "7",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "ph_scale",
+          "explanation": "Student thinks pH of neutral is 0 (strong acid)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Neutral solution has pH 7"
+        },
+        "option_c": {
+          "misconception": "ph_scale",
+          "explanation": "Student thinks pH of neutral is 14 (strong base)"
+        },
+        "option_d": {
+          "misconception": "ph_scale",
+          "explanation": "Student thinks pH of neutral is 1 (acidic)"
+        }
+      }
+    },
+    {
+      "concept": "motion",
+      "concept_description": "Speed and velocity",
+      "btl_level": "Analyze",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "A train travels 200 km in 4 hours. What is its speed?",
+      "options": [
+        "40 km/h",
+        "50 km/h",
+        "100 km/h",
+        "800 km/h"
+      ],
+      "correct_answer": "50 km/h",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "speed_calculation",
+          "explanation": "Student divided incorrectly: 200÷4=40 (wrong division)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Speed = Distance/Time = 200/4 = 50 km/h"
+        },
+        "option_c": {
+          "misconception": "speed_calculation",
+          "explanation": "Student used 4×200=800, then 800÷4=100"
+        },
+        "option_d": {
+          "misconception": "speed_calculation",
+          "explanation": "Student multiplied instead of dividing: 200×4=800"
+        }
+      }
+    }
+  ]
+}

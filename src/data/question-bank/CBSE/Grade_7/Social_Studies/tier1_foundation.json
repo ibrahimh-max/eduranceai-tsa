@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 7,
+  "subject": "Social_Studies",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "earth_basics",
+      "concept_description": "Earth's surface features",
+      "btl_level": "Remember",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "What is the layer of air surrounding the Earth called?",
+      "options": [
+        "Lithosphere",
+        "Hydrosphere",
+        "Atmosphere",
+        "Biosphere"
+      ],
+      "correct_answer": "Atmosphere",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "earth_spheres",
+          "explanation": "Student confused atmosphere with lithosphere (rock layer)"
+        },
+        "option_b": {
+          "misconception": "earth_spheres",
+          "explanation": "Student confused atmosphere with hydrosphere (water layer)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Atmosphere is the air layer"
+        },
+        "option_d": {
+          "misconception": "earth_spheres",
+          "explanation": "Student confused atmosphere with biosphere (life zone)"
+        }
+      }
+    },
+    {
+      "concept": "basic_history",
+      "concept_description": "Understanding timelines",
+      "btl_level": "Remember",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "What does B.C. stand for in history?",
+      "options": [
+        "Before Christ",
+        "Before Common Era",
+        "Both are correct",
+        "After Christ"
+      ],
+      "correct_answer": "Before Christ",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: B.C. = Before Christ"
+        },
+        "option_b": {
+          "misconception": "historical_terms",
+          "explanation": "Student confused B.C. with B.C.E. (Before Common Era) - both are used"
+        },
+        "option_c": {
+          "misconception": "historical_terms",
+          "explanation": "Student thinks both are correct (B.C. specifically means Before Christ)"
+        },
+        "option_d": {
+          "misconception": "historical_terms",
+          "explanation": "Student thinks B.C. means After Christ (opposite of meaning)"
+        }
+      }
+    },
+    {
+      "concept": "community",
+      "concept_description": "Understanding community",
+      "btl_level": "Understand",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "What makes a group of people a community?",
+      "options": [
+        "Living together",
+        "Same religion",
+        "Common interests and sharing",
+        "Same profession"
+      ],
+      "correct_answer": "Common interests and sharing",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "community_definition",
+          "explanation": "Student thinks only living together defines community (incomplete)"
+        },
+        "option_b": {
+          "misconception": "community_definition",
+          "explanation": "Student thinks only same religion defines community (too narrow)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Communities share common interests and interact"
+        },
+        "option_d": {
+          "misconception": "community_definition",
+          "explanation": "Student thinks only same profession defines community (too narrow)"
+        }
+      }
+    },
+    {
+      "concept": "maps",
+      "concept_description": "Map reading basics",
+      "btl_level": "Remember",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "What does a map's legend show?",
+      "options": [
+        "The title",
+        "The symbols used",
+        "The scale",
+        "The directions"
+      ],
+      "correct_answer": "The symbols used",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "map_legend",
+          "explanation": "Student confused legend with map title"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Legend/key explains symbols on the map"
+        },
+        "option_c": {
+          "misconception": "map_legend",
+          "explanation": "Student confused legend with map scale"
+        },
+        "option_d": {
+          "misconception": "map_legend",
+          "explanation": "Student confused legend with compass/directions"
+        }
+      }
+    },
+    {
+      "concept": "culture",
+      "concept_description": "Cultural diversity",
+      "btl_level": "Understand",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "Different ways of life among people is called:",
+      "options": [
+        "Unity",
+        "Diversity",
+        "Equality",
+        "Harmony"
+      ],
+      "correct_answer": "Diversity",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "cultural_terms",
+          "explanation": "Student thinks diversity = unity (opposite meanings)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Diversity means different ways of life"
+        },
+        "option_c": {
+          "misconception": "cultural_terms",
+          "explanation": "Student confused diversity with equality (fairness)"
+        },
+        "option_d": {
+          "misconception": "cultural_terms",
+          "explanation": "Student confused diversity with harmony (peaceful coexistence)"
+        }
+      }
+    }
+  ]
+}

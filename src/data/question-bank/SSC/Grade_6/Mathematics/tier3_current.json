@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 6,
+  "subject": "Mathematics",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "algebra_intro",
+      "concept_description": "Introduction to algebraic expressions",
+      "btl_level": "Apply",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "If x = 4, what is the value of 3x - 5?",
+      "options": [
+        "7",
+        "8",
+        "12",
+        "17"
+      ],
+      "correct_answer": "7",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: 3(4) - 5 = 12 - 5 = 7"
+        },
+        "option_b": {
+          "misconception": "algebraic_expression_error",
+          "explanation": "Student added incorrectly: 3×4=12, 12-5=8 (should be 7)"
+        },
+        "option_c": {
+          "misconception": "algebraic_expression_error",
+          "explanation": "Student only multiplied: 3×4=12 (forgot subtraction)"
+        },
+        "option_d": {
+          "misconception": "algebraic_expression_error",
+          "explanation": "Student added instead of subtracting: 3×4+5=17"
+        }
+      }
+    },
+    {
+      "concept": "data_handling",
+      "concept_description": "Reading pictographs",
+      "btl_level": "Analyze",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "A pictograph shows 🍎🍎🍎 for apples. If 🍎 = 5 apples, how many apples are represented?",
+      "options": [
+        "3",
+        "5",
+        "15",
+        "8"
+      ],
+      "correct_answer": "15",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "pictograph_error",
+          "explanation": "Student counted symbols only (3) ignoring value"
+        },
+        "option_b": {
+          "misconception": "pictograph_error",
+          "explanation": "Student used single symbol value (5) ignoring count"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: 3 × 5 = 15 apples"
+        },
+        "option_d": {
+          "misconception": "pictograph_error",
+          "explanation": "Student added symbols and value: 3+5=8"
+        }
+      }
+    },
+    {
+      "concept": "percentage",
+      "concept_description": "Finding percentage of a number",
+      "btl_level": "Apply",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "What is 10% of 500?",
+      "options": [
+        "5",
+        "10",
+        "50",
+        "100"
+      ],
+      "correct_answer": "50",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "percentage_error",
+          "explanation": "Student misread 10% as 1%: 500×1/100=5"
+        },
+        "option_b": {
+          "misconception": "percentage_error",
+          "explanation": "Student thought 10% = 10 (confusing percentage with whole number)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: 10% of 500 = 500×10/100 = 50"
+        },
+        "option_d": {
+          "misconception": "percentage_error",
+          "explanation": "Student calculated 20% instead of 10%: 500×20/100=100"
+        }
+      }
+    },
+    {
+      "concept": "geometry_basic",
+      "concept_description": "Properties of angles",
+      "btl_level": "Analyze",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "A right angle measures how many degrees?",
+      "options": [
+        "45°",
+        "60°",
+        "90°",
+        "180°"
+      ],
+      "correct_answer": "90°",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "angle_confusion",
+          "explanation": "Student confused right angle with 45° angle"
+        },
+        "option_b": {
+          "misconception": "angle_confusion",
+          "explanation": "Student confused right angle with 60° angle"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: A right angle = 90°"
+        },
+        "option_d": {
+          "misconception": "angle_confusion",
+          "explanation": "Student confused right angle with straight angle (180°)"
+        }
+      }
+    },
+    {
+      "concept": "area",
+      "concept_description": "Area of rectangle",
+      "btl_level": "Apply",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "A rectangle has length 8 m and breadth 5 m. What is its area?",
+      "options": [
+        "26 m²",
+        "30 m²",
+        "40 m²",
+        "13 m²"
+      ],
+      "correct_answer": "40 m²",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "perimeter_confusion",
+          "explanation": "Student calculated perimeter: 2(8+5)=26 m"
+        },
+        "option_b": {
+          "misconception": "calculation_error",
+          "explanation": "Student incorrectly multiplied: 8×5=30 (should be 40)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Area = 8×5 = 40 m²"
+        },
+        "option_d": {
+          "misconception": "formula_error",
+          "explanation": "Student added length and breadth: 8+5=13 m"
+        }
+      }
+    }
+  ]
+}

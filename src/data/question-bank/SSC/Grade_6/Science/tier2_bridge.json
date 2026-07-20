@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 6,
+  "subject": "Science",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "nutrition",
+      "concept_description": "Balanced diet",
+      "btl_level": "Analyze",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "A balanced diet includes all nutrients in:",
+      "options": [
+        "Equal quantities",
+        "Right proportions",
+        "Large amounts",
+        "Small amounts"
+      ],
+      "correct_answer": "Right proportions",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "balanced_diet_misunderstanding",
+          "explanation": "Student thinks all nutrients should be equal (not true - requirements vary)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Balanced diet means nutrients in right proportions"
+        },
+        "option_c": {
+          "misconception": "balanced_diet_misunderstanding",
+          "explanation": "Student thinks large amounts of all nutrients are needed (would lead to excess)"
+        },
+        "option_d": {
+          "misconception": "balanced_diet_misunderstanding",
+          "explanation": "Student thinks small amounts of all nutrients are enough (insufficient)"
+        }
+      }
+    },
+    {
+      "concept": "animal_classification",
+      "concept_description": "Classification of animals",
+      "btl_level": "Analyze",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "Which animal belongs to the reptile group?",
+      "options": [
+        "Frog",
+        "Crocodile",
+        "Whale",
+        "Penguin"
+      ],
+      "correct_answer": "Crocodile",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "animal_classification",
+          "explanation": "Student thinks frog is a reptile (it's an amphibian)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Crocodile is a reptile"
+        },
+        "option_c": {
+          "misconception": "animal_classification",
+          "explanation": "Student thinks whale is a reptile (it's a mammal)"
+        },
+        "option_d": {
+          "misconception": "animal_classification",
+          "explanation": "Student thinks penguin is a reptile (it's a bird)"
+        }
+      }
+    },
+    {
+      "concept": "water_cycle",
+      "concept_description": "Understanding the water cycle",
+      "btl_level": "Understand",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "What is the process by which water vapor changes to liquid water?",
+      "options": [
+        "Evaporation",
+        "Condensation",
+        "Precipitation",
+        "Sublimation"
+      ],
+      "correct_answer": "Condensation",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "water_cycle_confusion",
+          "explanation": "Student confused evaporation (liquid to gas) with condensation"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Condensation is gas to liquid change"
+        },
+        "option_c": {
+          "misconception": "water_cycle_confusion",
+          "explanation": "Student confused precipitation (falling water) with condensation"
+        },
+        "option_d": {
+          "misconception": "water_cycle_confusion",
+          "explanation": "Student confused sublimation (solid to gas) with condensation"
+        }
+      }
+    },
+    {
+      "concept": "magnets",
+      "concept_description": "Properties of magnets",
+      "btl_level": "Apply",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "What happens when you bring two north poles of magnets together?",
+      "options": [
+        "They attract",
+        "They repel",
+        "They stick",
+        "Nothing happens"
+      ],
+      "correct_answer": "They repel",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "magnet_pole_error",
+          "explanation": "Student thinks like poles attract (they repel)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Like poles repel each other"
+        },
+        "option_c": {
+          "misconception": "magnet_pole_error",
+          "explanation": "Student confused attraction with repulsion"
+        },
+        "option_d": {
+          "misconception": "magnet_pole_error",
+          "explanation": "Student thinks magnets don't interact (they do)"
+        }
+      }
+    },
+    {
+      "concept": "food_chains",
+      "concept_description": "Simple food chains",
+      "btl_level": "Analyze",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "In a food chain, where does the energy come from?",
+      "options": [
+        "Soil",
+        "Water",
+        "Sun",
+        "Air"
+      ],
+      "correct_answer": "Sun",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "energy_source_confusion",
+          "explanation": "Student thinks energy comes from soil (plants get nutrients, not energy)"
+        },
+        "option_b": {
+          "misconception": "energy_source_confusion",
+          "explanation": "Student thinks energy comes from water (needed but not energy source)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Sun is the ultimate source of energy in food chains"
+        },
+        "option_d": {
+          "misconception": "energy_source_confusion",
+          "explanation": "Student thinks energy comes from air (carbon dioxide needed but not energy)"
+        }
+      }
+    }
+  ]
+}

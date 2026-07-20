@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 10,
+  "subject": "Science",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "chemical_reactions",
+      "concept_description": "Types of chemical reactions",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "A reaction in which two substances combine to form a single substance is called:",
+      "options": [
+        "Decomposition",
+        "Combination",
+        "Displacement",
+        "Double displacement"
+      ],
+      "correct_answer": "Combination",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "reaction_types",
+          "explanation": "Student confused combination with decomposition (breaking down)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Combination reaction joins two substances"
+        },
+        "option_c": {
+          "misconception": "reaction_types",
+          "explanation": "Student confused combination with displacement (one replaces another)"
+        },
+        "option_d": {
+          "misconception": "reaction_types",
+          "explanation": "Student confused combination with double displacement (exchange of ions)"
+        }
+      }
+    },
+    {
+      "concept": "life_processes",
+      "concept_description": "Nutrition in humans",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "The process by which the body obtains and uses food is called:",
+      "options": [
+        "Respiration",
+        "Nutrition",
+        "Digestion",
+        "Excretion"
+      ],
+      "correct_answer": "Nutrition",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "life_processes",
+          "explanation": "Student confused nutrition with respiration (energy release)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Nutrition is the process of obtaining food"
+        },
+        "option_c": {
+          "misconception": "life_processes",
+          "explanation": "Student confused nutrition with digestion (breaking down food)"
+        },
+        "option_d": {
+          "misconception": "life_processes",
+          "explanation": "Student confused nutrition with excretion (removing waste)"
+        }
+      }
+    },
+    {
+      "concept": "light_reflection",
+      "concept_description": "Reflection of light",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "What is the law of reflection?",
+      "options": [
+        "Angle of incidence = Angle of reflection",
+        "Angle of incidence > Angle of reflection",
+        "Angle of incidence < Angle of reflection",
+        "Angle of incidence = 2 × Angle of reflection"
+      ],
+      "correct_answer": "Angle of incidence = Angle of reflection",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Law of reflection states i = r"
+        },
+        "option_b": {
+          "misconception": "reflection_law",
+          "explanation": "Student thinks incidence angle is larger than reflection"
+        },
+        "option_c": {
+          "misconception": "reflection_law",
+          "explanation": "Student thinks reflection angle is larger than incidence"
+        },
+        "option_d": {
+          "misconception": "reflection_law",
+          "explanation": "Student thinks angle of incidence is twice the reflection"
+        }
+      }
+    },
+    {
+      "concept": "electricity",
+      "concept_description": "Basics of electric current",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "The SI unit of electric current is:",
+      "options": [
+        "Volt",
+        "Ampere",
+        "Ohm",
+        "Watt"
+      ],
+      "correct_answer": "Ampere",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "electric_units",
+          "explanation": "Student confused current unit with voltage unit (Volt)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Ampere is the SI unit of current"
+        },
+        "option_c": {
+          "misconception": "electric_units",
+          "explanation": "Student confused current unit with resistance unit (Ohm)"
+        },
+        "option_d": {
+          "misconception": "electric_units",
+          "explanation": "Student confused current unit with power unit (Watt)"
+        }
+      }
+    },
+    {
+      "concept": "environment",
+      "concept_description": "Ecosystem basics",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "A community of organisms interacting with their environment is called:",
+      "options": [
+        "Population",
+        "Ecosystem",
+        "Biome",
+        "Habitat"
+      ],
+      "correct_answer": "Ecosystem",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "ecological_terms",
+          "explanation": "Student confused ecosystem with population (same species)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Ecosystem includes living and non-living components"
+        },
+        "option_c": {
+          "misconception": "ecological_terms",
+          "explanation": "Student confused ecosystem with biome (larger region)"
+        },
+        "option_d": {
+          "misconception": "ecological_terms",
+          "explanation": "Student confused ecosystem with habitat (place where organism lives)"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 8,
+  "subject": "Social_Studies",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "resources",
+      "concept_description": "Types of resources",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "Which is a human-made resource?",
+      "options": [
+        "Sunlight",
+        "Soil",
+        "Buildings",
+        "Water"
+      ],
+      "correct_answer": "Buildings",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "natural_vs_human_made",
+          "explanation": "Student thinks sunlight is human-made (it's natural)"
+        },
+        "option_b": {
+          "misconception": "natural_vs_human_made",
+          "explanation": "Student thinks soil is human-made (it's natural)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Buildings are human-made resources"
+        },
+        "option_d": {
+          "misconception": "natural_vs_human_made",
+          "explanation": "Student thinks water is human-made (it's natural)"
+        }
+      }
+    },
+    {
+      "concept": "modern_history",
+      "concept_description": "Modern Indian history",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "The first War of Indian Independence took place in:",
+      "options": [
+        "1857",
+        "1947",
+        "1757",
+        "1905"
+      ],
+      "correct_answer": "1857",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: 1857 was the first war of independence"
+        },
+        "option_b": {
+          "misconception": "historical_dates",
+          "explanation": "Student confused 1857 with 1947 (independence)"
+        },
+        "option_c": {
+          "misconception": "historical_dates",
+          "explanation": "Student confused 1857 with 1757 (Battle of Plassey)"
+        },
+        "option_d": {
+          "misconception": "historical_dates",
+          "explanation": "Student confused 1857 with 1905 (Partition of Bengal)"
+        }
+      }
+    },
+    {
+      "concept": "government",
+      "concept_description": "Government structure",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "The head of the Indian state is:",
+      "options": [
+        "Prime Minister",
+        "President",
+        "Chief Minister",
+        "Governor"
+      ],
+      "correct_answer": "President",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "government_heads",
+          "explanation": "Student confused President with Prime Minister"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: President is the head of state"
+        },
+        "option_c": {
+          "misconception": "government_heads",
+          "explanation": "Student confused President with Chief Minister"
+        },
+        "option_d": {
+          "misconception": "government_heads",
+          "explanation": "Student confused President with Governor"
+        }
+      }
+    },
+    {
+      "concept": "agriculture",
+      "concept_description": "Basic agriculture",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "The practice of growing crops on a large scale is called:",
+      "options": [
+        "Horticulture",
+        "Agriculture",
+        "Sericulture",
+        "Pisciculture"
+      ],
+      "correct_answer": "Agriculture",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "agriculture_terms",
+          "explanation": "Student confused agriculture with horticulture (gardening)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Agriculture is large-scale crop growing"
+        },
+        "option_c": {
+          "misconception": "agriculture_terms",
+          "explanation": "Student confused agriculture with sericulture (silk farming)"
+        },
+        "option_d": {
+          "misconception": "agriculture_terms",
+          "explanation": "Student confused agriculture with pisciculture (fish farming)"
+        }
+      }
+    },
+    {
+      "concept": "earth_basics",
+      "concept_description": "Earth's surface",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "The highest point on Earth is:",
+      "options": [
+        "K2",
+        "Mount Everest",
+        "Kanchenjunga",
+        "Nanda Devi"
+      ],
+      "correct_answer": "Mount Everest",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "earth_features",
+          "explanation": "Student thinks K2 is highest (it's second highest)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Mount Everest is the highest point"
+        },
+        "option_c": {
+          "misconception": "earth_features",
+          "explanation": "Student thinks Kanchenjunga is highest (it's third highest)"
+        },
+        "option_d": {
+          "misconception": "earth_features",
+          "explanation": "Student thinks Nanda Devi is highest (it's lower)"
+        }
+      }
+    }
+  ]
+}

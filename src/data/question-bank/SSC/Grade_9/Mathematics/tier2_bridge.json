@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 9,
+  "subject": "Mathematics",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "polynomials",
+      "concept_description": "Operations on polynomials",
+      "btl_level": "Apply",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "Add: 3x² + 2x - 1 and 2x² - 3x + 4",
+      "options": [
+        "5x² - x + 3",
+        "5x² + 5x + 3",
+        "5x² - x - 3",
+        "5x² + x + 3"
+      ],
+      "correct_answer": "5x² - x + 3",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: (3+2)x² + (2-3)x + (-1+4) = 5x² - x + 3"
+        },
+        "option_b": {
+          "misconception": "polynomial_addition",
+          "explanation": "Student added coefficients wrong: 2+3=5"
+        },
+        "option_c": {
+          "misconception": "polynomial_addition",
+          "explanation": "Student added constants wrong: -1+4=-3"
+        },
+        "option_d": {
+          "misconception": "polynomial_addition",
+          "explanation": "Student got sign wrong: 2-3=1"
+        }
+      }
+    },
+    {
+      "concept": "linear_equations",
+      "concept_description": "Solving simultaneous linear equations",
+      "btl_level": "Apply",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "Solve: x + y = 5, x - y = 1",
+      "options": [
+        "x=3,y=2",
+        "x=2,y=3",
+        "x=4,y=1",
+        "x=1,y=4"
+      ],
+      "correct_answer": "x=3,y=2",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Adding gives 2x=6 → x=3, y=2"
+        },
+        "option_b": {
+          "misconception": "simultaneous_equations",
+          "explanation": "Student solved incorrectly: x=2,y=3 gives 2+3=5, 2-3=-1 (not 1)"
+        },
+        "option_c": {
+          "misconception": "simultaneous_equations",
+          "explanation": "Student solved incorrectly: x=4,y=1 gives 4+1=5, 4-1=3 (not 1)"
+        },
+        "option_d": {
+          "misconception": "simultaneous_equations",
+          "explanation": "Student solved incorrectly: x=1,y=4 gives 1+4=5, 1-4=-3 (not 1)"
+        }
+      }
+    },
+    {
+      "concept": "triangles",
+      "concept_description": "Congruence of triangles",
+      "btl_level": "Analyze",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "Two triangles are congruent if two sides and the included angle are equal. This is the:",
+      "options": [
+        "SAS rule",
+        "ASA rule",
+        "SSS rule",
+        "RHS rule"
+      ],
+      "correct_answer": "SAS rule",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: SAS rule - two sides and included angle"
+        },
+        "option_b": {
+          "misconception": "triangle_congruence",
+          "explanation": "Student confused SAS with ASA (two angles and included side)"
+        },
+        "option_c": {
+          "misconception": "triangle_congruence",
+          "explanation": "Student confused SAS with SSS (all three sides)"
+        },
+        "option_d": {
+          "misconception": "triangle_congruence",
+          "explanation": "Student confused SAS with RHS (right angle, hypotenuse, side)"
+        }
+      }
+    },
+    {
+      "concept": "circles",
+      "concept_description": "Properties of circles",
+      "btl_level": "Analyze",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "The diameter of a circle is twice the:",
+      "options": [
+        "Circumference",
+        "Radius",
+        "Chord",
+        "Arc"
+      ],
+      "correct_answer": "Radius",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "circle_properties",
+          "explanation": "Student confused radius with circumference"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Diameter = 2 × Radius"
+        },
+        "option_c": {
+          "misconception": "circle_properties",
+          "explanation": "Student confused radius with chord"
+        },
+        "option_d": {
+          "misconception": "circle_properties",
+          "explanation": "Student confused radius with arc"
+        }
+      }
+    },
+    {
+      "concept": "mensuration",
+      "concept_description": "Surface area of cuboid",
+      "btl_level": "Apply",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "What is the surface area of a cuboid with length 5 cm, breadth 4 cm, height 3 cm?",
+      "options": [
+        "60 cm²",
+        "94 cm²",
+        "47 cm²",
+        "120 cm²"
+      ],
+      "correct_answer": "94 cm²",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "cuboid_surface_area",
+          "explanation": "Student calculated volume: 5×4×3=60"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: 2(lb+bh+hl) = 2(20+12+15) = 94 cm²"
+        },
+        "option_c": {
+          "misconception": "cuboid_surface_area",
+          "explanation": "Student forgot 2: 20+12+15=47"
+        },
+        "option_d": {
+          "misconception": "cuboid_surface_area",
+          "explanation": "Student multiplied incorrectly: 2×5×4×3=120"
+        }
+      }
+    }
+  ]
+}

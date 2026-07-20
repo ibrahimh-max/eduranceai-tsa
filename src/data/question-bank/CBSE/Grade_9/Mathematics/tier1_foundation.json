@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 9,
+  "subject": "Mathematics",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "number_systems",
+      "concept_description": "Types of numbers",
+      "btl_level": "Remember",
+      "grade_band": "9",
+      "tier_level": 1,
+      "question": "Which of these is an irrational number?",
+      "options": [
+        "2",
+        "1/2",
+        "√2",
+        "4"
+      ],
+      "correct_answer": "√2",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "number_types",
+          "explanation": "Student thinks 2 is irrational (it's rational)"
+        },
+        "option_b": {
+          "misconception": "number_types",
+          "explanation": "Student thinks 1/2 is irrational (it's rational)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: √2 is irrational"
+        },
+        "option_d": {
+          "misconception": "number_types",
+          "explanation": "Student thinks 4 is irrational (it's rational)"
+        }
+      }
+    },
+    {
+      "concept": "algebra_basics",
+      "concept_description": "Polynomial basics",
+      "btl_level": "Remember",
+      "grade_band": "9",
+      "tier_level": 1,
+      "question": "What is the degree of the polynomial 3x² + 5x - 2?",
+      "options": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "correct_answer": "2",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "polynomial_degree",
+          "explanation": "Student thinks degree is 0 (for constant term)"
+        },
+        "option_b": {
+          "misconception": "polynomial_degree",
+          "explanation": "Student thinks degree is 1 (for x term)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Degree is the highest power = 2"
+        },
+        "option_d": {
+          "misconception": "polynomial_degree",
+          "explanation": "Student thinks degree is 3 (misidentifies highest term)"
+        }
+      }
+    },
+    {
+      "concept": "geometry_basics",
+      "concept_description": "Lines and angles",
+      "btl_level": "Remember",
+      "grade_band": "9",
+      "tier_level": 1,
+      "question": "What is the sum of complementary angles?",
+      "options": [
+        "45°",
+        "90°",
+        "180°",
+        "360°"
+      ],
+      "correct_answer": "90°",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "complementary_angles",
+          "explanation": "Student thinks complementary = 45° (two 45° angles)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Complementary angles sum to 90°"
+        },
+        "option_c": {
+          "misconception": "complementary_angles",
+          "explanation": "Student confused complementary with supplementary (180°)"
+        },
+        "option_d": {
+          "misconception": "complementary_angles",
+          "explanation": "Student confused complementary with complete angle (360°)"
+        }
+      }
+    },
+    {
+      "concept": "mensuration",
+      "concept_description": "Area of triangles",
+      "btl_level": "Apply",
+      "grade_band": "9",
+      "tier_level": 1,
+      "question": "What is the area of a triangle with base 6 cm and height 4 cm?",
+      "options": [
+        "12 cm²",
+        "24 cm²",
+        "10 cm²",
+        "48 cm²"
+      ],
+      "correct_answer": "12 cm²",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Area = 1/2 × 6 × 4 = 12 cm²"
+        },
+        "option_b": {
+          "misconception": "triangle_area",
+          "explanation": "Student forgot 1/2: 6×4=24 cm²"
+        },
+        "option_c": {
+          "misconception": "triangle_area",
+          "explanation": "Student added base and height: 6+4=10"
+        },
+        "option_d": {
+          "misconception": "triangle_area",
+          "explanation": "Student multiplied incorrectly: 6×4×2=48"
+        }
+      }
+    },
+    {
+      "concept": "data_handling",
+      "concept_description": "Basic statistics",
+      "btl_level": "Understand",
+      "grade_band": "9",
+      "tier_level": 1,
+      "question": "What is the median of the data: 5, 7, 9, 11, 13?",
+      "options": [
+        "7",
+        "8",
+        "9",
+        "10"
+      ],
+      "correct_answer": "9",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "median_concept",
+          "explanation": "Student picked first quartile instead of median"
+        },
+        "option_b": {
+          "misconception": "median_concept",
+          "explanation": "Student calculated mean instead of median"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Median is the middle value = 9"
+        },
+        "option_d": {
+          "misconception": "median_concept",
+          "explanation": "Student took average of first and last: (5+13)/2=9"
+        }
+      }
+    }
+  ]
+}

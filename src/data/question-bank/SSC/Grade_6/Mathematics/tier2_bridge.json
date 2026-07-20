@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 6,
+  "subject": "Mathematics",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "multiplication_division",
+      "concept_description": "Multiplying and dividing by 10, 100",
+      "btl_level": "Apply",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "What is 45 × 100?",
+      "options": [
+        "450",
+        "4,500",
+        "45,000",
+        "4500"
+      ],
+      "correct_answer": "4,500",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "zero_addition_error",
+          "explanation": "Student added one zero instead of two (45×10=450)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: 45×100 = 4,500"
+        },
+        "option_c": {
+          "misconception": "zero_addition_error",
+          "explanation": "Student added three zeros instead of two"
+        },
+        "option_d": {
+          "misconception": "format_confusion",
+          "explanation": "Same as correct but without comma in formatting"
+        }
+      }
+    },
+    {
+      "concept": "fractions_basic",
+      "concept_description": "Identifying equivalent fractions",
+      "btl_level": "Analyze",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "Which fraction is equivalent to 1/2?",
+      "options": [
+        "2/3",
+        "3/6",
+        "4/6",
+        "3/4"
+      ],
+      "correct_answer": "3/6",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "equivalent_fraction_error",
+          "explanation": "Student thinks 2/3 = 1/2 (not equivalent)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: 3/6 = 1/2 (divide numerator and denominator by 3)"
+        },
+        "option_c": {
+          "misconception": "equivalent_fraction_error",
+          "explanation": "Student thinks 4/6 = 1/2 (actually 2/3)"
+        },
+        "option_d": {
+          "misconception": "equivalent_fraction_error",
+          "explanation": "Student thinks 3/4 = 1/2 (not equivalent)"
+        }
+      }
+    },
+    {
+      "concept": "perimeter",
+      "concept_description": "Perimeter of squares",
+      "btl_level": "Apply",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "What is the perimeter of a square with side 5 cm?",
+      "options": [
+        "10 cm",
+        "15 cm",
+        "20 cm",
+        "25 cm"
+      ],
+      "correct_answer": "20 cm",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "perimeter_formula_error",
+          "explanation": "Student confused perimeter with area: 2×5=10"
+        },
+        "option_b": {
+          "misconception": "perimeter_formula_error",
+          "explanation": "Student added incorrectly: 5+5+5=15 (missed one side)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Perimeter = 4 × 5 = 20 cm"
+        },
+        "option_d": {
+          "misconception": "area_confusion",
+          "explanation": "Student calculated area: 5×5=25 cm²"
+        }
+      }
+    },
+    {
+      "concept": "decimals",
+      "concept_description": "Understanding decimal place value",
+      "btl_level": "Understand",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "What is 3.5 as a fraction?",
+      "options": [
+        "3/5",
+        "35/10",
+        "7/2",
+        "15/5"
+      ],
+      "correct_answer": "7/2",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "decimal_fraction_error",
+          "explanation": "Student wrote 3.5 as 3/5 (ignored decimal place value)"
+        },
+        "option_b": {
+          "misconception": "decimal_fraction_error",
+          "explanation": "Student wrote 35/10 but didn't simplify (35/10 = 7/2)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: 3.5 = 35/10 = 7/2"
+        },
+        "option_d": {
+          "misconception": "decimal_fraction_error",
+          "explanation": "Student incorrectly converted: 3.5 = 15/5 = 3 (wrong)"
+        }
+      }
+    },
+    {
+      "concept": "measurement",
+      "concept_description": "Converting units of length",
+      "btl_level": "Apply",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "How many centimeters are in 3 meters?",
+      "options": [
+        "30 cm",
+        "300 cm",
+        "3,000 cm",
+        "30,000 cm"
+      ],
+      "correct_answer": "300 cm",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "unit_conversion_error",
+          "explanation": "Student used 1m=10cm instead of 100cm: 3×10=30"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: 3m = 3×100 = 300 cm"
+        },
+        "option_c": {
+          "misconception": "unit_conversion_error",
+          "explanation": "Student multiplied incorrectly: 3×1000=3000 cm"
+        },
+        "option_d": {
+          "misconception": "unit_conversion_error",
+          "explanation": "Student incorrectly converted: 3×10000=30000 cm"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 10,
+  "subject": "Mathematics",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "real_numbers",
+      "concept_description": "Proofs in number system",
+      "btl_level": "Evaluate",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "Which of these is a rational number?",
+      "options": [
+        "2.333...",
+        "√3",
+        "π",
+        "1.414213..."
+      ],
+      "correct_answer": "2.333...",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: 2.333... = 7/3 is rational"
+        },
+        "option_b": {
+          "misconception": "rational_numbers",
+          "explanation": "Student thinks √3 is rational (it's irrational)"
+        },
+        "option_c": {
+          "misconception": "rational_numbers",
+          "explanation": "Student thinks π is rational (it's irrational)"
+        },
+        "option_d": {
+          "misconception": "rational_numbers",
+          "explanation": "Student thinks 1.414213... is rational (it's √2, irrational)"
+        }
+      }
+    },
+    {
+      "concept": "polynomials",
+      "concept_description": "Division algorithm for polynomials",
+      "btl_level": "Apply",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "Divide x² + 5x + 6 by x + 2",
+      "options": [
+        "x + 3",
+        "x + 4",
+        "x + 2",
+        "x + 1"
+      ],
+      "correct_answer": "x + 3",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: (x+2)(x+3)/(x+2) = x+3"
+        },
+        "option_b": {
+          "misconception": "polynomial_division",
+          "explanation": "Student got wrong quotient: x+4 (would give x²+6x+8)"
+        },
+        "option_c": {
+          "misconception": "polynomial_division",
+          "explanation": "Student thinks quotient is same as divisor"
+        },
+        "option_d": {
+          "misconception": "polynomial_division",
+          "explanation": "Student got wrong quotient: x+1 (would give x²+3x+2)"
+        }
+      }
+    },
+    {
+      "concept": "quadratic_equations",
+      "concept_description": "Nature of roots",
+      "btl_level": "Analyze",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "For the equation x² - 6x + 9 = 0, the discriminant is:",
+      "options": [
+        "0",
+        "12",
+        "36",
+        "9"
+      ],
+      "correct_answer": "0",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: D = b² - 4ac = 36 - 36 = 0"
+        },
+        "option_b": {
+          "misconception": "discriminant_calculation",
+          "explanation": "Student used wrong formula: b² - ac = 36-9=12"
+        },
+        "option_c": {
+          "misconception": "discriminant_calculation",
+          "explanation": "Student used b² only: 36"
+        },
+        "option_d": {
+          "misconception": "discriminant_calculation",
+          "explanation": "Student used c only: 9"
+        }
+      }
+    },
+    {
+      "concept": "trigonometry",
+      "concept_description": "Applications of trigonometry",
+      "btl_level": "Apply",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "A ladder 10 m long leans against a wall. If the angle it makes with the ground is 30°, the height it reaches is:",
+      "options": [
+        "5 m",
+        "5√3 m",
+        "10 m",
+        "10√3 m"
+      ],
+      "correct_answer": "5 m",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Height = 10 × sin 30° = 10 × 1/2 = 5 m"
+        },
+        "option_b": {
+          "misconception": "trigonometry_applications",
+          "explanation": "Student used sin 60° instead of sin 30°: 10×√3/2=5√3"
+        },
+        "option_c": {
+          "misconception": "trigonometry_applications",
+          "explanation": "Student thinks height = length of ladder"
+        },
+        "option_d": {
+          "misconception": "trigonometry_applications",
+          "explanation": "Student used tan 30° instead of sin: 10×√3=10√3"
+        }
+      }
+    },
+    {
+      "concept": "statistics",
+      "concept_description": "Mode of grouped data",
+      "btl_level": "Evaluate",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "What is the mode of the data: 3, 5, 7, 7, 9, 11, 11, 11, 13?",
+      "options": [
+        "7",
+        "9",
+        "11",
+        "13"
+      ],
+      "correct_answer": "11",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "mode_calculation",
+          "explanation": "Student picked first repeated value (7) instead of most frequent"
+        },
+        "option_b": {
+          "misconception": "mode_calculation",
+          "explanation": "Student picked middle value (9)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: 11 appears most frequently (3 times)"
+        },
+        "option_d": {
+          "misconception": "mode_calculation",
+          "explanation": "Student picked maximum value (13)"
+        }
+      }
+    }
+  ]
+}

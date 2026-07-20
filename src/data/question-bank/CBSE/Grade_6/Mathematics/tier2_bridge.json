@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 6,
+  "subject": "Mathematics",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "lcm_hcf",
+      "concept_description": "Finding Least Common Multiple and Highest Common Factor",
+      "btl_level": "Apply",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "What is the LCM of 12 and 18?",
+      "options": [
+        "6",
+        "24",
+        "36",
+        "72"
+      ],
+      "correct_answer": "36",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "hcf_confusion",
+          "explanation": "Student found HCF instead of LCM (HCF of 12 and 18 is 6)"
+        },
+        "option_b": {
+          "misconception": "partial_multiple_error",
+          "explanation": "Student found common multiple but not least (24 is not divisible by 18)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: LCM of 12 and 18 is 36 (multiples: 36,72...)"
+        },
+        "option_d": {
+          "misconception": "product_error",
+          "explanation": "Student multiplied numbers (12×18=216) and divided incorrectly"
+        }
+      }
+    },
+    {
+      "concept": "decimal_operations",
+      "concept_description": "Addition and subtraction of decimals",
+      "btl_level": "Apply",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "What is 3.5 + 2.4?",
+      "options": [
+        "5.9",
+        "5.8",
+        "6.9",
+        "59"
+      ],
+      "correct_answer": "5.9",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: 3.5 + 2.4 = 5.9"
+        },
+        "option_b": {
+          "misconception": "decimal_place_error",
+          "explanation": "Student misaligned decimal points (35+24=59, then placed decimal incorrectly)"
+        },
+        "option_c": {
+          "misconception": "addition_error",
+          "explanation": "Student incorrectly added decimal parts (0.5+0.4=0.9, whole=3+2+1=6)"
+        },
+        "option_d": {
+          "misconception": "decimal_ignored",
+          "explanation": "Student ignored decimals entirely (35+24=59, kept as 59)"
+        }
+      }
+    },
+    {
+      "concept": "ratio_basics",
+      "concept_description": "Understanding simple ratios",
+      "btl_level": "Understand",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "In a class, there are 15 boys and 10 girls. What is the ratio of boys to girls?",
+      "options": [
+        "3:2",
+        "2:3",
+        "15:10",
+        "3:1"
+      ],
+      "correct_answer": "3:2",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: 15:10 = 3:2 (divide by 5)"
+        },
+        "option_b": {
+          "misconception": "ratio_inversion",
+          "explanation": "Student inverted ratio (girls:boys = 10:15 = 2:3)"
+        },
+        "option_c": {
+          "misconception": "simplification_error",
+          "explanation": "Student gave unsimplified ratio (15:10)"
+        },
+        "option_d": {
+          "misconception": "simplification_error",
+          "explanation": "Student divided incorrectly (15÷5=3, 10÷5=1)"
+        }
+      }
+    },
+    {
+      "concept": "perimeter_area",
+      "concept_description": "Basic perimeter of rectangles and squares",
+      "btl_level": "Apply",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "What is the perimeter of a rectangle with length 8 cm and breadth 3 cm?",
+      "options": [
+        "11 cm",
+        "22 cm",
+        "24 cm",
+        "16 cm"
+      ],
+      "correct_answer": "22 cm",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "formula_error",
+          "explanation": "Student added length and breadth without multiplying by 2 (8+3=11)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Perimeter = 2(8+3) = 2×11 = 22 cm"
+        },
+        "option_c": {
+          "misconception": "area_confusion",
+          "explanation": "Student found area instead of perimeter (8×3=24 cm²)"
+        },
+        "option_d": {
+          "misconception": "side_doubling_error",
+          "explanation": "Student doubled one side only (2×8=16)"
+        }
+      }
+    },
+    {
+      "concept": "fraction_operations",
+      "concept_description": "Addition of like fractions",
+      "btl_level": "Apply",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "What is 2/7 + 3/7?",
+      "options": [
+        "5/14",
+        "6/14",
+        "5/7",
+        "6/7"
+      ],
+      "correct_answer": "5/7",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "denominator_addition_error",
+          "explanation": "Student added denominators (7+7=14) but kept numerator same"
+        },
+        "option_b": {
+          "misconception": "improper_fraction_error",
+          "explanation": "Student added numerators (2+3=5) and incorrectly added denominators"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: 2/7 + 3/7 = (2+3)/7 = 5/7"
+        },
+        "option_d": {
+          "misconception": "addition_error",
+          "explanation": "Student added both numerator and denominator (2+3=5, 7+7=14, then simplified incorrectly)"
+        }
+      }
+    }
+  ]
+}

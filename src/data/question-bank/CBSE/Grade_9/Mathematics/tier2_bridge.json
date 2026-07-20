@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 9,
+  "subject": "Mathematics",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "polynomials",
+      "concept_description": "Operations on polynomials",
+      "btl_level": "Apply",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "Add: 2x² + 3x + 4 and 5x² - 2x + 3",
+      "options": [
+        "7x² + x + 7",
+        "7x² + 5x + 7",
+        "7x² + x + 1",
+        "7x² - x + 7"
+      ],
+      "correct_answer": "7x² + x + 7",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Combine like terms: (2+5)x² + (3-2)x + (4+3) = 7x² + x + 7"
+        },
+        "option_b": {
+          "misconception": "polynomial_addition",
+          "explanation": "Student added coefficients wrong: 3+(-2)=5"
+        },
+        "option_c": {
+          "misconception": "polynomial_addition",
+          "explanation": "Student added constants wrong: 4-3=1"
+        },
+        "option_d": {
+          "misconception": "polynomial_addition",
+          "explanation": "Student got sign wrong: 3-2=-1"
+        }
+      }
+    },
+    {
+      "concept": "linear_equations",
+      "concept_description": "Solving simultaneous linear equations",
+      "btl_level": "Apply",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "Solve: x + y = 7, x - y = 3",
+      "options": [
+        "x=5,y=2",
+        "x=4,y=3",
+        "x=5,y=3",
+        "x=6,y=1"
+      ],
+      "correct_answer": "x=5,y=2",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Adding gives 2x=10 → x=5, y=2"
+        },
+        "option_b": {
+          "misconception": "simultaneous_equations",
+          "explanation": "Student solved incorrectly: x=4,y=3 gives 4+3=7, 4-3=1 (not 3)"
+        },
+        "option_c": {
+          "misconception": "simultaneous_equations",
+          "explanation": "Student solved incorrectly: x=5,y=3 gives 5-3=2 (not 3)"
+        },
+        "option_d": {
+          "misconception": "simultaneous_equations",
+          "explanation": "Student solved incorrectly: x=6,y=1 gives 6+1=7, 6-1=5 (not 3)"
+        }
+      }
+    },
+    {
+      "concept": "triangles",
+      "concept_description": "Congruence of triangles",
+      "btl_level": "Analyze",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "Two triangles are congruent if all three sides are equal. This is the:",
+      "options": [
+        "SAS rule",
+        "ASA rule",
+        "SSS rule",
+        "RHS rule"
+      ],
+      "correct_answer": "SSS rule",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "triangle_congruence",
+          "explanation": "Student confused SSS with SAS (two sides and included angle)"
+        },
+        "option_b": {
+          "misconception": "triangle_congruence",
+          "explanation": "Student confused SSS with ASA (two angles and included side)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: SSS rule - all three sides equal"
+        },
+        "option_d": {
+          "misconception": "triangle_congruence",
+          "explanation": "Student confused SSS with RHS (right angle, hypotenuse, side)"
+        }
+      }
+    },
+    {
+      "concept": "circles",
+      "concept_description": "Properties of circles",
+      "btl_level": "Analyze",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "The radius of a circle is the distance from the center to:",
+      "options": [
+        "The diameter",
+        "Any point on circumference",
+        "The chord",
+        "The tangent"
+      ],
+      "correct_answer": "Any point on circumference",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "circle_properties",
+          "explanation": "Student confused radius with diameter (distance across circle)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Radius is from center to any point on circumference"
+        },
+        "option_c": {
+          "misconception": "circle_properties",
+          "explanation": "Student confused radius with chord (line segment across circle)"
+        },
+        "option_d": {
+          "misconception": "circle_properties",
+          "explanation": "Student confused radius with tangent (line touching circle at one point)"
+        }
+      }
+    },
+    {
+      "concept": "mensuration",
+      "concept_description": "Surface area of cube",
+      "btl_level": "Apply",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "What is the surface area of a cube with edge 4 cm?",
+      "options": [
+        "16 cm²",
+        "64 cm²",
+        "96 cm²",
+        "24 cm²"
+      ],
+      "correct_answer": "96 cm²",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "cube_surface_area",
+          "explanation": "Student found area of one face: 4×4=16"
+        },
+        "option_b": {
+          "misconception": "cube_volume",
+          "explanation": "Student calculated volume: 4³=64"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Surface area = 6×4² = 96 cm²"
+        },
+        "option_d": {
+          "misconception": "cube_surface_area",
+          "explanation": "Student used perimeter: 6×4=24"
+        }
+      }
+    }
+  ]
+}

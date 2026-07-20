@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 9,
+  "subject": "Mathematics",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "number_systems",
+      "concept_description": "Types of numbers",
+      "btl_level": "Remember",
+      "grade_band": "9",
+      "tier_level": 1,
+      "question": "Which of these is a rational number?",
+      "options": [
+        "√3",
+        "π",
+        "2/3",
+        "√5"
+      ],
+      "correct_answer": "2/3",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "number_types",
+          "explanation": "Student thinks √3 is rational (it's irrational)"
+        },
+        "option_b": {
+          "misconception": "number_types",
+          "explanation": "Student thinks π is rational (it's irrational)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: 2/3 is a rational number"
+        },
+        "option_d": {
+          "misconception": "number_types",
+          "explanation": "Student thinks √5 is rational (it's irrational)"
+        }
+      }
+    },
+    {
+      "concept": "algebra_basics",
+      "concept_description": "Polynomial basics",
+      "btl_level": "Remember",
+      "grade_band": "9",
+      "tier_level": 1,
+      "question": "What is the degree of the polynomial 4x³ + 2x² - x + 7?",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_answer": "3",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "polynomial_degree",
+          "explanation": "Student thinks degree is 1 (for x term)"
+        },
+        "option_b": {
+          "misconception": "polynomial_degree",
+          "explanation": "Student thinks degree is 2 (for x² term)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Degree is the highest power = 3"
+        },
+        "option_d": {
+          "misconception": "polynomial_degree",
+          "explanation": "Student thinks degree is 4 (misidentifies highest term)"
+        }
+      }
+    },
+    {
+      "concept": "geometry_basics",
+      "concept_description": "Lines and angles",
+      "btl_level": "Remember",
+      "grade_band": "9",
+      "tier_level": 1,
+      "question": "What is the sum of supplementary angles?",
+      "options": [
+        "45°",
+        "90°",
+        "180°",
+        "360°"
+      ],
+      "correct_answer": "180°",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "supplementary_angles",
+          "explanation": "Student thinks supplementary = 45°"
+        },
+        "option_b": {
+          "misconception": "supplementary_angles",
+          "explanation": "Student confused supplementary with complementary (90°)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Supplementary angles sum to 180°"
+        },
+        "option_d": {
+          "misconception": "supplementary_angles",
+          "explanation": "Student confused supplementary with complete angle (360°)"
+        }
+      }
+    },
+    {
+      "concept": "mensuration",
+      "concept_description": "Area of rectangle",
+      "btl_level": "Apply",
+      "grade_band": "9",
+      "tier_level": 1,
+      "question": "What is the area of a rectangle with length 12 cm and breadth 5 cm?",
+      "options": [
+        "17 cm²",
+        "34 cm²",
+        "60 cm²",
+        "120 cm²"
+      ],
+      "correct_answer": "60 cm²",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "rectangle_area",
+          "explanation": "Student added length and breadth: 12+5=17"
+        },
+        "option_b": {
+          "misconception": "rectangle_area",
+          "explanation": "Student used perimeter formula: 2(12+5)=34"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Area = 12×5 = 60 cm²"
+        },
+        "option_d": {
+          "misconception": "rectangle_area",
+          "explanation": "Student multiplied by 2: 12×5×2=120"
+        }
+      }
+    },
+    {
+      "concept": "data_handling",
+      "concept_description": "Basic statistics",
+      "btl_level": "Understand",
+      "grade_band": "9",
+      "tier_level": 1,
+      "question": "What is the range of the data: 5, 8, 12, 15, 20?",
+      "options": [
+        "5",
+        "10",
+        "15",
+        "20"
+      ],
+      "correct_answer": "15",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "range_concept",
+          "explanation": "Student picked minimum value"
+        },
+        "option_b": {
+          "misconception": "range_concept",
+          "explanation": "Student picked average of min and max: (5+20)/2=10"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Range = 20-5 = 15"
+        },
+        "option_d": {
+          "misconception": "range_concept",
+          "explanation": "Student picked maximum value"
+        }
+      }
+    }
+  ]
+}

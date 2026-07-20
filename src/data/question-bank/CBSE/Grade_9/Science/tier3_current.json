@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 9,
+  "subject": "Science",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "cell_biology",
+      "concept_description": "Cell division",
+      "btl_level": "Analyze",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "The process by which a cell divides into two identical cells is called:",
+      "options": [
+        "Meiosis",
+        "Mitosis",
+        "Fertilization",
+        "Mutation"
+      ],
+      "correct_answer": "Mitosis",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "cell_division",
+          "explanation": "Student confused mitosis with meiosis (reduction division)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Mitosis produces identical cells"
+        },
+        "option_c": {
+          "misconception": "cell_division",
+          "explanation": "Student confused mitosis with fertilization (fusion of gametes)"
+        },
+        "option_d": {
+          "misconception": "cell_division",
+          "explanation": "Student confused mitosis with mutation (genetic change)"
+        }
+      }
+    },
+    {
+      "concept": "atoms_molecules",
+      "concept_description": "Mole concept",
+      "btl_level": "Apply",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "How many molecules are in 1 mole of a substance?",
+      "options": [
+        "6 × 10²³",
+        "6 × 10²²",
+        "6 × 10²⁴",
+        "6 × 10²¹"
+      ],
+      "correct_answer": "6 × 10²³",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: 1 mole = 6.022 × 10²³ molecules"
+        },
+        "option_b": {
+          "misconception": "mole_concept",
+          "explanation": "Student misremembered Avogadro's number"
+        },
+        "option_c": {
+          "misconception": "mole_concept",
+          "explanation": "Student added one extra power"
+        },
+        "option_d": {
+          "misconception": "mole_concept",
+          "explanation": "Student misremembered Avogadro's number"
+        }
+      }
+    },
+    {
+      "concept": "motion",
+      "concept_description": "Newton's laws of motion",
+      "btl_level": "Evaluate",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "A body will continue in its state of rest or uniform motion unless acted upon by a force. This is Newton's:",
+      "options": [
+        "First law",
+        "Second law",
+        "Third law",
+        "Law of gravitation"
+      ],
+      "correct_answer": "First law",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: First law = law of inertia"
+        },
+        "option_b": {
+          "misconception": "newtons_laws",
+          "explanation": "Student confused first law with second law (F=ma)"
+        },
+        "option_c": {
+          "misconception": "newtons_laws",
+          "explanation": "Student confused first law with third law (action-reaction)"
+        },
+        "option_d": {
+          "misconception": "newtons_laws",
+          "explanation": "Student confused with law of gravitation"
+        }
+      }
+    },
+    {
+      "concept": "sound",
+      "concept_description": "Echo and ultrasound",
+      "btl_level": "Apply",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "What is the minimum distance for an echo to be heard? (Assume speed of sound = 344 m/s, persistence of hearing = 0.1 s)",
+      "options": [
+        "17.2 m",
+        "34.4 m",
+        "172 m",
+        "344 m"
+      ],
+      "correct_answer": "17.2 m",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Distance = speed × time = 344 × 0.1 = 34.4 m, but echo requires 2× distance → 17.2 m"
+        },
+        "option_b": {
+          "misconception": "echo_calculation",
+          "explanation": "Student didn't consider echo needs to travel both ways: 344 × 0.1 = 34.4 m"
+        },
+        "option_c": {
+          "misconception": "echo_calculation",
+          "explanation": "Student used wrong time: 344×0.5=172"
+        },
+        "option_d": {
+          "misconception": "echo_calculation",
+          "explanation": "Student used 344×1=344"
+        }
+      }
+    },
+    {
+      "concept": "natural_resources",
+      "concept_description": "Sustainable development",
+      "btl_level": "Evaluate",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "What is the most sustainable way to meet our energy needs?",
+      "options": [
+        "Burning more coal",
+        "Using renewable energy",
+        "Deforestation for fuel",
+        "Using more petroleum"
+      ],
+      "correct_answer": "Using renewable energy",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "sustainable_energy",
+          "explanation": "Student thinks coal is sustainable (it's non-renewable)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Renewable energy is sustainable"
+        },
+        "option_c": {
+          "misconception": "sustainable_energy",
+          "explanation": "Student thinks deforestation is sustainable (it's not)"
+        },
+        "option_d": {
+          "misconception": "sustainable_energy",
+          "explanation": "Student thinks petroleum is sustainable (it's non-renewable)"
+        }
+      }
+    }
+  ]
+}

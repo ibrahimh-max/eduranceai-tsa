@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 10,
+  "subject": "Science",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "chemical_reactions",
+      "concept_description": "Redox reactions",
+      "btl_level": "Analyze",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "In the reaction 2Na + Cl₂ → 2NaCl, which is reduced?",
+      "options": [
+        "Sodium",
+        "Chlorine",
+        "Both",
+        "Neither"
+      ],
+      "correct_answer": "Chlorine",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "redox_reactions",
+          "explanation": "Student thinks sodium is reduced (sodium is oxidized)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Chlorine gains electrons (reduced)"
+        },
+        "option_c": {
+          "misconception": "redox_reactions",
+          "explanation": "Student thinks both are reduced (only chlorine is reduced)"
+        },
+        "option_d": {
+          "misconception": "redox_reactions",
+          "explanation": "Student thinks neither is reduced (it's a redox reaction)"
+        }
+      }
+    },
+    {
+      "concept": "life_processes",
+      "concept_description": "Photosynthesis",
+      "btl_level": "Evaluate",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "Which gas is released as a byproduct of photosynthesis?",
+      "options": [
+        "Carbon dioxide",
+        "Oxygen",
+        "Nitrogen",
+        "Hydrogen"
+      ],
+      "correct_answer": "Oxygen",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "photosynthesis_gases",
+          "explanation": "Student thinks CO₂ is released (it's taken in)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Oxygen is released during photosynthesis"
+        },
+        "option_c": {
+          "misconception": "photosynthesis_gases",
+          "explanation": "Student thinks nitrogen is released (not true)"
+        },
+        "option_d": {
+          "misconception": "photosynthesis_gases",
+          "explanation": "Student thinks hydrogen is released (not true)"
+        }
+      }
+    },
+    {
+      "concept": "light_reflection",
+      "concept_description": "Refraction of light",
+      "btl_level": "Apply",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "A ray of light travels from water to air. The angle of refraction is:",
+      "options": [
+        "Equal to angle of incidence",
+        "Greater than angle of incidence",
+        "Less than angle of incidence",
+        "Zero"
+      ],
+      "correct_answer": "Greater than angle of incidence",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "refraction",
+          "explanation": "Student thinks angle of refraction = angle of incidence (if no refraction)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Water to air (denser to rarer) bends away from normal"
+        },
+        "option_c": {
+          "misconception": "refraction",
+          "explanation": "Student thinks angle of refraction is less (air to water case)"
+        },
+        "option_d": {
+          "misconception": "refraction",
+          "explanation": "Student thinks angle of refraction is zero (normal incidence only)"
+        }
+      }
+    },
+    {
+      "concept": "electricity",
+      "concept_description": "Series and parallel circuits",
+      "btl_level": "Evaluate",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "In a parallel circuit, the voltage is:",
+      "options": [
+        "Same across all branches",
+        "Different across each branch",
+        "Higher at the source",
+        "Lower at the load"
+      ],
+      "correct_answer": "Same across all branches",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Voltage is same in parallel branches"
+        },
+        "option_b": {
+          "misconception": "parallel_circuits",
+          "explanation": "Student thinks voltage varies (it's same)"
+        },
+        "option_c": {
+          "misconception": "parallel_circuits",
+          "explanation": "Student thinks voltage is higher at source (drops across branches)"
+        },
+        "option_d": {
+          "misconception": "parallel_circuits",
+          "explanation": "Student thinks voltage is lower at load (same across all)"
+        }
+      }
+    },
+    {
+      "concept": "environment",
+      "concept_description": "Waste management",
+      "btl_level": "Evaluate",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "What is the most environmentally friendly way to dispose of plastic waste?",
+      "options": [
+        "Burning",
+        "Recycling",
+        "Landfill",
+        "Composting"
+      ],
+      "correct_answer": "Recycling",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "waste_management",
+          "explanation": "Student thinks burning is environmentally friendly (releases toxins)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Recycling is the most environmentally friendly for plastic"
+        },
+        "option_c": {
+          "misconception": "waste_management",
+          "explanation": "Student thinks landfill is environmentally friendly (plastic doesn't decompose)"
+        },
+        "option_d": {
+          "misconception": "waste_management",
+          "explanation": "Student thinks composting is best for plastic (plastic doesn't compost)"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 6,
+  "subject": "Social_Studies",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "our_earth",
+      "concept_description": "Basic features of Earth",
+      "btl_level": "Understand",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "What shape is the Earth?",
+      "options": [
+        "Perfect sphere",
+        "Flat",
+        "Geoid",
+        "Oval"
+      ],
+      "correct_answer": "Geoid",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "earth_shape_confusion",
+          "explanation": "Student thinks Earth is a perfect sphere (it's slightly flattened at poles)"
+        },
+        "option_b": {
+          "misconception": "earth_shape_confusion",
+          "explanation": "Student has outdated belief that Earth is flat"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Earth is a geoid (irregularly shaped sphere, slightly flattened at poles)"
+        },
+        "option_d": {
+          "misconception": "earth_shape_confusion",
+          "explanation": "Student thinks Earth is oval (confusing with orbit shape)"
+        }
+      }
+    },
+    {
+      "concept": "early_humans",
+      "concept_description": "Early human civilizations",
+      "btl_level": "Analyze",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "Why did early humans start living in communities?",
+      "options": [
+        "To feel safe",
+        "To build cities",
+        "For protection and survival",
+        "To use tools"
+      ],
+      "correct_answer": "For protection and survival",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "reasoning_error",
+          "explanation": "Student has superficial understanding (safety) but misses survival aspect"
+        },
+        "option_b": {
+          "misconception": "chronology_error",
+          "explanation": "Student thinks building cities preceded community formation"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Communities formed primarily for protection and survival"
+        },
+        "option_d": {
+          "misconception": "reasoning_error",
+          "explanation": "Student thinks tool use was the primary reason for communities"
+        }
+      }
+    },
+    {
+      "concept": "government_basics",
+      "concept_description": "Understanding basic government structure",
+      "btl_level": "Understand",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "What is the main function of a government?",
+      "options": [
+        "To make money",
+        "To maintain order and provide services",
+        "To create laws",
+        "To collect taxes"
+      ],
+      "correct_answer": "To maintain order and provide services",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "government_function",
+          "explanation": "Student thinks government's main purpose is financial"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Governments maintain order and provide essential services"
+        },
+        "option_c": {
+          "misconception": "government_function",
+          "explanation": "Student thinks government's main function is law-making only"
+        },
+        "option_d": {
+          "misconception": "government_function",
+          "explanation": "Student thinks government's main function is tax collection"
+        }
+      }
+    },
+    {
+      "concept": "community",
+      "concept_description": "Diversity in communities",
+      "btl_level": "Analyze",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "Which of these shows community diversity?",
+      "options": [
+        "People speaking different languages",
+        "People wearing similar clothes",
+        "People eating the same food",
+        "People living in same type of houses"
+      ],
+      "correct_answer": "People speaking different languages",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Different languages represent cultural diversity"
+        },
+        "option_b": {
+          "misconception": "diversity_understanding",
+          "explanation": "Student confuses similarity with diversity"
+        },
+        "option_c": {
+          "misconception": "diversity_understanding",
+          "explanation": "Student confuses similarity with diversity"
+        },
+        "option_d": {
+          "misconception": "diversity_understanding",
+          "explanation": "Student confuses similarity with diversity"
+        }
+      }
+    },
+    {
+      "concept": "earth_geography",
+      "concept_description": "Understanding earth's geography",
+      "btl_level": "Apply",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "If you travel from India to USA, which ocean would you cross?",
+      "options": [
+        "Pacific Ocean",
+        "Indian Ocean",
+        "Atlantic Ocean",
+        "Arctic Ocean"
+      ],
+      "correct_answer": "Atlantic Ocean",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "geography_error",
+          "explanation": "Student thinks the shortest route is across Pacific (India to West Coast is Pacific)"
+        },
+        "option_b": {
+          "misconception": "geography_error",
+          "explanation": "Student thinks India and USA are connected via Indian Ocean"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: From India to USA, the typical route crosses the Atlantic Ocean"
+        },
+        "option_d": {
+          "misconception": "geography_error",
+          "explanation": "Student thinks Arctic route is the main route (only for far-northern routes)"
+        }
+      }
+    }
+  ]
+}

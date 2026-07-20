@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 9,
+  "subject": "Social_Studies",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "indian_geography",
+      "concept_description": "Climate change in India",
+      "btl_level": "Evaluate",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "What is the most significant impact of climate change on India?",
+      "options": [
+        "Rising sea levels",
+        "Erratic monsoons",
+        "Desertification",
+        "Loss of biodiversity"
+      ],
+      "correct_answer": "Erratic monsoons",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "climate_impact",
+          "explanation": "Student thinks rising sea levels are most significant (affects coastal areas)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Erratic monsoons affect agriculture and economy most"
+        },
+        "option_c": {
+          "misconception": "climate_impact",
+          "explanation": "Student thinks desertification is most significant (long-term effect)"
+        },
+        "option_d": {
+          "misconception": "climate_impact",
+          "explanation": "Student thinks loss of biodiversity is most significant (important but secondary)"
+        }
+      }
+    },
+    {
+      "concept": "french_revolution",
+      "concept_description": "Impact of French Revolution",
+      "btl_level": "Analyze",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "The French Revolution led to the end of:",
+      "options": [
+        "Monarchy",
+        "Democracy",
+        "Republic",
+        "Colonialism"
+      ],
+      "correct_answer": "Monarchy",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: French Revolution ended absolute monarchy"
+        },
+        "option_b": {
+          "misconception": "french_revolution_impact",
+          "explanation": "Student thinks it ended democracy (it spread democracy)"
+        },
+        "option_c": {
+          "misconception": "french_revolution_impact",
+          "explanation": "Student thinks it ended republic (it established republic)"
+        },
+        "option_d": {
+          "misconception": "french_revolution_impact",
+          "explanation": "Student thinks it ended colonialism (not directly)"
+        }
+      }
+    },
+    {
+      "concept": "constitution",
+      "concept_description": "Amendments to Constitution",
+      "btl_level": "Apply",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "Which part of the Constitution is called the 'Bible of the Constitution'?",
+      "options": [
+        "Fundamental Rights",
+        "Directive Principles",
+        "Preamble",
+        "Fundamental Duties"
+      ],
+      "correct_answer": "Preamble",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "constitution_parts",
+          "explanation": "Student thinks Fundamental Rights are the 'Bible' (important but not called that)"
+        },
+        "option_b": {
+          "misconception": "constitution_parts",
+          "explanation": "Student thinks Directive Principles are the 'Bible' (not called that)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Preamble is the 'Bible of the Constitution'"
+        },
+        "option_d": {
+          "misconception": "constitution_parts",
+          "explanation": "Student thinks Fundamental Duties are the 'Bible' (not called that)"
+        }
+      }
+    },
+    {
+      "concept": "poverty",
+      "concept_description": "Poverty measures",
+      "btl_level": "Evaluate",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "What is the most effective way to reduce urban poverty?",
+      "options": [
+        "Providing free food",
+        "Skill development and employment",
+        "Cash transfers",
+        "Subsidies"
+      ],
+      "correct_answer": "Skill development and employment",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "poverty_reduction",
+          "explanation": "Student thinks free food is most effective (short-term only)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Skill development creates sustainable employment"
+        },
+        "option_c": {
+          "misconception": "poverty_reduction",
+          "explanation": "Student thinks cash transfers are most effective (short-term only)"
+        },
+        "option_d": {
+          "misconception": "poverty_reduction",
+          "explanation": "Student thinks subsidies are most effective (distorts markets)"
+        }
+      }
+    },
+    {
+      "concept": "indian_geography",
+      "concept_description": "Water resources in India",
+      "btl_level": "Evaluate",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "What is the biggest challenge for water resources in India?",
+      "options": [
+        "Water pollution",
+        "Over-extraction of groundwater",
+        "Climate change",
+        "Inefficient irrigation"
+      ],
+      "correct_answer": "Over-extraction of groundwater",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "water_resources",
+          "explanation": "Student thinks pollution is biggest challenge (important but secondary)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Groundwater over-extraction is the biggest challenge"
+        },
+        "option_c": {
+          "misconception": "water_resources",
+          "explanation": "Student thinks climate change is biggest challenge (impact is long-term)"
+        },
+        "option_d": {
+          "misconception": "water_resources",
+          "explanation": "Student thinks inefficient irrigation is biggest challenge (important but not primary)"
+        }
+      }
+    }
+  ]
+}

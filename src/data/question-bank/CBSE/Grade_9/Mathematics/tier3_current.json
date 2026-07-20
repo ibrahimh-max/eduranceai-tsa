@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 9,
+  "subject": "Mathematics",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "number_systems",
+      "concept_description": "Rationalizing denominators",
+      "btl_level": "Apply",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "Rationalize: 1/√2",
+      "options": [
+        "√2/2",
+        "√2",
+        "1/√2",
+        "2/√2"
+      ],
+      "correct_answer": "√2/2",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: 1/√2 × √2/√2 = √2/2"
+        },
+        "option_b": {
+          "misconception": "rationalization",
+          "explanation": "Student thinks rationalizing = removing denominator completely"
+        },
+        "option_c": {
+          "misconception": "rationalization",
+          "explanation": "Student didn't rationalize at all"
+        },
+        "option_d": {
+          "misconception": "rationalization",
+          "explanation": "Student incorrectly rationalized: 2/√2"
+        }
+      }
+    },
+    {
+      "concept": "polynomials",
+      "concept_description": "Factor theorem",
+      "btl_level": "Analyze",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "If (x-2) is a factor of x² - 5x + k, find k.",
+      "options": [
+        "2",
+        "4",
+        "6",
+        "8"
+      ],
+      "correct_answer": "6",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "factor_theorem",
+          "explanation": "Student solved incorrectly: 4-10+k=2 → k=2 (sign error)"
+        },
+        "option_b": {
+          "misconception": "factor_theorem",
+          "explanation": "Student solved incorrectly: 4-10+k=4 → k=4"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: f(2)=4-10+k=0 → k=6"
+        },
+        "option_d": {
+          "misconception": "factor_theorem",
+          "explanation": "Student solved incorrectly: 4-10+k=8 → k=8"
+        }
+      }
+    },
+    {
+      "concept": "coordinate_geometry",
+      "concept_description": "Distance formula",
+      "btl_level": "Apply",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "Find the distance between points A(2,3) and B(5,7).",
+      "options": [
+        "4",
+        "5",
+        "6",
+        "7"
+      ],
+      "correct_answer": "5",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "distance_formula",
+          "explanation": "Student calculated: (5-2)+(7-3)=3+4=7 → near 4"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: √[(5-2)²+(7-3)²] = √(9+16) = √25 = 5"
+        },
+        "option_c": {
+          "misconception": "distance_formula",
+          "explanation": "Student used √(3²+4²)=√25=6 (addition error)"
+        },
+        "option_d": {
+          "misconception": "distance_formula",
+          "explanation": "Student used 3+4=7 (ignored square root)"
+        }
+      }
+    },
+    {
+      "concept": "triangles",
+      "concept_description": "Pythagoras theorem",
+      "btl_level": "Apply",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "In a right triangle, if one leg is 3 cm and hypotenuse is 5 cm, the other leg is:",
+      "options": [
+        "2 cm",
+        "3 cm",
+        "4 cm",
+        "5 cm"
+      ],
+      "correct_answer": "4 cm",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "pythagoras_theorem",
+          "explanation": "Student subtracted: 5-3=2"
+        },
+        "option_b": {
+          "misconception": "pythagoras_theorem",
+          "explanation": "Student thinks both legs equal"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: √(5²-3²) = √(25-9) = √16 = 4"
+        },
+        "option_d": {
+          "misconception": "pythagoras_theorem",
+          "explanation": "Student thinks other leg = hypotenuse = 5"
+        }
+      }
+    },
+    {
+      "concept": "statistics",
+      "concept_description": "Measures of central tendency",
+      "btl_level": "Evaluate",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "The mean of 5 numbers is 12. If one number is removed, the mean becomes 10. What is the removed number?",
+      "options": [
+        "10",
+        "12",
+        "15",
+        "20"
+      ],
+      "correct_answer": "20",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "mean_calculation",
+          "explanation": "Student thinks removed number = new mean = 10"
+        },
+        "option_b": {
+          "misconception": "mean_calculation",
+          "explanation": "Student thinks removed number = original mean = 12"
+        },
+        "option_c": {
+          "misconception": "mean_calculation",
+          "explanation": "Student calculated partially: 60-40=15"
+        },
+        "option_d": {
+          "misconception": "correct",
+          "explanation": "Correct: Sum=60, after removal sum=40, removed=20"
+        }
+      }
+    }
+  ]
+}

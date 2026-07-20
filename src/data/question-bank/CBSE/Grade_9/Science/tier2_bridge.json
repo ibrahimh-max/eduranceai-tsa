@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 9,
+  "subject": "Science",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "cell_biology",
+      "concept_description": "Organelle functions",
+      "btl_level": "Understand",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "Which organelle is known as the powerhouse of the cell?",
+      "options": [
+        "Nucleus",
+        "Mitochondria",
+        "Ribosome",
+        "Golgi body"
+      ],
+      "correct_answer": "Mitochondria",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "organelle_functions",
+          "explanation": "Student confused mitochondria with nucleus (controls cell)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Mitochondria is the powerhouse"
+        },
+        "option_c": {
+          "misconception": "organelle_functions",
+          "explanation": "Student confused mitochondria with ribosome (protein synthesis)"
+        },
+        "option_d": {
+          "misconception": "organelle_functions",
+          "explanation": "Student confused mitochondria with Golgi body (packaging)"
+        }
+      }
+    },
+    {
+      "concept": "atoms_molecules",
+      "concept_description": "Chemical formulas",
+      "btl_level": "Apply",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "What is the valency of oxygen in H₂O?",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_answer": "2",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "valency_concept",
+          "explanation": "Student thinks valency = number of hydrogen atoms (1)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Oxygen has valency 2"
+        },
+        "option_c": {
+          "misconception": "valency_concept",
+          "explanation": "Student misidentifies valency as 3"
+        },
+        "option_d": {
+          "misconception": "valency_concept",
+          "explanation": "Student misidentifies valency as 4"
+        }
+      }
+    },
+    {
+      "concept": "motion",
+      "concept_description": "Equations of motion",
+      "btl_level": "Apply",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "A car accelerates from 0 to 20 m/s in 5 seconds. What is its acceleration?",
+      "options": [
+        "4 m/s²",
+        "5 m/s²",
+        "10 m/s²",
+        "20 m/s²"
+      ],
+      "correct_answer": "4 m/s²",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: a = (v-u)/t = (20-0)/5 = 4 m/s²"
+        },
+        "option_b": {
+          "misconception": "acceleration_calculation",
+          "explanation": "Student calculated: 20/5=5 (but used v/t instead of (v-u)/t)"
+        },
+        "option_c": {
+          "misconception": "acceleration_calculation",
+          "explanation": "Student used wrong formula: 20×5=100, then divided by 10"
+        },
+        "option_d": {
+          "misconception": "acceleration_calculation",
+          "explanation": "Student thinks acceleration = final velocity = 20"
+        }
+      }
+    },
+    {
+      "concept": "sound",
+      "concept_description": "Characteristics of sound",
+      "btl_level": "Analyze",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "The pitch of a sound depends on its:",
+      "options": [
+        "Amplitude",
+        "Frequency",
+        "Speed",
+        "Wavelength"
+      ],
+      "correct_answer": "Frequency",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "sound_characteristics",
+          "explanation": "Student confused pitch with loudness (amplitude affects loudness)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Pitch depends on frequency"
+        },
+        "option_c": {
+          "misconception": "sound_characteristics",
+          "explanation": "Student thinks speed affects pitch (speed affects medium, not pitch)"
+        },
+        "option_d": {
+          "misconception": "sound_characteristics",
+          "explanation": "Student thinks wavelength affects pitch (related to frequency inversely)"
+        }
+      }
+    },
+    {
+      "concept": "natural_resources",
+      "concept_description": "Conservation of resources",
+      "btl_level": "Analyze",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "Why is it important to conserve forests?",
+      "options": [
+        "For timber",
+        "For maintaining biodiversity",
+        "For paper",
+        "For medicine"
+      ],
+      "correct_answer": "For maintaining biodiversity",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "forest_conservation",
+          "explanation": "Student focuses on extraction (timber) instead of conservation"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Forests maintain biodiversity"
+        },
+        "option_c": {
+          "misconception": "forest_conservation",
+          "explanation": "Student focuses on extraction (paper) instead of conservation"
+        },
+        "option_d": {
+          "misconception": "forest_conservation",
+          "explanation": "Student focuses on extraction (medicine) instead of conservation"
+        }
+      }
+    }
+  ]
+}

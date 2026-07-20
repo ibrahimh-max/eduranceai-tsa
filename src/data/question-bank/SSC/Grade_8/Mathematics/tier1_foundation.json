@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 8,
+  "subject": "Mathematics",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "integers",
+      "concept_description": "Addition and subtraction of integers",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "What is (-15) + (+7)?",
+      "options": [
+        "-22",
+        "-8",
+        "8",
+        "22"
+      ],
+      "correct_answer": "-8",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "integer_addition",
+          "explanation": "Student added absolute values: 15+7=22 with negative sign"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: -15 + 7 = -8"
+        },
+        "option_c": {
+          "misconception": "integer_addition",
+          "explanation": "Student ignored signs: 15-7=8, forgot negative"
+        },
+        "option_d": {
+          "misconception": "integer_addition",
+          "explanation": "Student added incorrectly: 15+7=22"
+        }
+      }
+    },
+    {
+      "concept": "fractions",
+      "concept_description": "Subtracting fractions",
+      "btl_level": "Apply",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "What is 3/4 - 1/4?",
+      "options": [
+        "4/4",
+        "2/4",
+        "1/2",
+        "2/4"
+      ],
+      "correct_answer": "1/2",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "fraction_subtraction",
+          "explanation": "Student added instead of subtracting: 3/4+1/4=4/4"
+        },
+        "option_b": {
+          "misconception": "fraction_subtraction",
+          "explanation": "Student didn't simplify: 2/4"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: 3/4 - 1/4 = 2/4 = 1/2"
+        },
+        "option_d": {
+          "misconception": "fraction_subtraction",
+          "explanation": "Duplicate of option b"
+        }
+      }
+    },
+    {
+      "concept": "basic_algebra",
+      "concept_description": "Algebraic expressions",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "What is the constant term in 2x² + 3x - 5?",
+      "options": [
+        "2",
+        "3",
+        "-5",
+        "5"
+      ],
+      "correct_answer": "-5",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "algebraic_terms",
+          "explanation": "Student confused constant with coefficient of x²"
+        },
+        "option_b": {
+          "misconception": "algebraic_terms",
+          "explanation": "Student confused constant with coefficient of x"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: -5 is the constant term"
+        },
+        "option_d": {
+          "misconception": "algebraic_terms",
+          "explanation": "Student forgot negative sign: 5"
+        }
+      }
+    },
+    {
+      "concept": "geometry_basics",
+      "concept_description": "Types of quadrilaterals",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "A quadrilateral with opposite sides parallel is called a:",
+      "options": [
+        "Trapezium",
+        "Parallelogram",
+        "Rhombus",
+        "Kite"
+      ],
+      "correct_answer": "Parallelogram",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "quadrilateral_types",
+          "explanation": "Student confused parallelogram with trapezium (only one pair parallel)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Parallelogram has opposite sides parallel"
+        },
+        "option_c": {
+          "misconception": "quadrilateral_types",
+          "explanation": "Student confused parallelogram with rhombus (all sides equal)"
+        },
+        "option_d": {
+          "misconception": "quadrilateral_types",
+          "explanation": "Student confused parallelogram with kite (no parallel sides)"
+        }
+      }
+    },
+    {
+      "concept": "data_handling",
+      "concept_description": "Understanding bar graphs",
+      "btl_level": "Understand",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "In a bar graph, what do the bars represent?",
+      "options": [
+        "The title",
+        "The values",
+        "The colors",
+        "The labels"
+      ],
+      "correct_answer": "The values",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "bar_graph_interpretation",
+          "explanation": "Student confused bars with title"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Bars represent values"
+        },
+        "option_c": {
+          "misconception": "bar_graph_interpretation",
+          "explanation": "Student confused bars with colors"
+        },
+        "option_d": {
+          "misconception": "bar_graph_interpretation",
+          "explanation": "Student confused bars with labels"
+        }
+      }
+    }
+  ]
+}

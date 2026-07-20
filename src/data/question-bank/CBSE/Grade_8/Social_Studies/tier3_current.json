@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 8,
+  "subject": "Social_Studies",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "resources",
+      "concept_description": "Sustainable resource use",
+      "btl_level": "Evaluate",
+      "grade_band": "8",
+      "tier_level": 3,
+      "question": "Why is sustainable development important?",
+      "options": [
+        "For immediate use",
+        "For future generations",
+        "For economic growth only",
+        "For population growth"
+      ],
+      "correct_answer": "For future generations",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "sustainability_concept",
+          "explanation": "Student focuses on immediate use instead of long-term sustainability"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Sustainable development is for future generations"
+        },
+        "option_c": {
+          "misconception": "sustainability_concept",
+          "explanation": "Student focuses only on economic growth (limited view)"
+        },
+        "option_d": {
+          "misconception": "sustainability_concept",
+          "explanation": "Student focuses on population growth instead of resource conservation"
+        }
+      }
+    },
+    {
+      "concept": "modern_history",
+      "concept_description": "Indian freedom struggle",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 3,
+      "question": "Who was known as the 'Father of the Indian Constitution'?",
+      "options": [
+        "Mahatma Gandhi",
+        "Jawaharlal Nehru",
+        "B.R. Ambedkar",
+        "Sardar Patel"
+      ],
+      "correct_answer": "B.R. Ambedkar",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "freedom_figures",
+          "explanation": "Student confused Ambedkar with Gandhi (freedom fighter)"
+        },
+        "option_b": {
+          "misconception": "freedom_figures",
+          "explanation": "Student confused Ambedkar with Nehru (first PM)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: B.R. Ambedkar is the Father of Indian Constitution"
+        },
+        "option_d": {
+          "misconception": "freedom_figures",
+          "explanation": "Student confused Ambedkar with Patel (Iron Man of India)"
+        }
+      }
+    },
+    {
+      "concept": "government",
+      "concept_description": "Fundamental rights",
+      "btl_level": "Apply",
+      "grade_band": "8",
+      "tier_level": 3,
+      "question": "Which fundamental right allows citizens to move freely in India?",
+      "options": [
+        "Right to Equality",
+        "Right to Freedom",
+        "Right against Exploitation",
+        "Right to Constitutional Remedies"
+      ],
+      "correct_answer": "Right to Freedom",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "fundamental_rights",
+          "explanation": "Student confused Right to Freedom with Right to Equality"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Right to Freedom includes movement across India"
+        },
+        "option_c": {
+          "misconception": "fundamental_rights",
+          "explanation": "Student confused Right to Freedom with Right against Exploitation"
+        },
+        "option_d": {
+          "misconception": "fundamental_rights",
+          "explanation": "Student confused Right to Freedom with Right to Constitutional Remedies"
+        }
+      }
+    },
+    {
+      "concept": "agriculture",
+      "concept_description": "Modern agricultural practices",
+      "btl_level": "Evaluate",
+      "grade_band": "8",
+      "tier_level": 3,
+      "question": "Which is a major problem caused by excessive use of chemical fertilizers?",
+      "options": [
+        "Higher yield",
+        "Soil degradation",
+        "More nutrients",
+        "Lower cost"
+      ],
+      "correct_answer": "Soil degradation",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "fertilizer_problems",
+          "explanation": "Student lists positive effect as problem"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Excessive chemical fertilizers cause soil degradation"
+        },
+        "option_c": {
+          "misconception": "fertilizer_problems",
+          "explanation": "Student lists positive effect as problem"
+        },
+        "option_d": {
+          "misconception": "fertilizer_problems",
+          "explanation": "Student lists advantage as problem (fertilizers are expensive)"
+        }
+      }
+    },
+    {
+      "concept": "earth_geography",
+      "concept_description": "Lithospheric plates",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 3,
+      "question": "The movement of lithospheric plates causes:",
+      "options": [
+        "Erosion",
+        "Earthquakes",
+        "Weathering",
+        "Deposition"
+      ],
+      "correct_answer": "Earthquakes",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "plate_tectonics",
+          "explanation": "Student confused earthquakes with erosion (wearing down of surface)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Plate movement causes earthquakes"
+        },
+        "option_c": {
+          "misconception": "plate_tectonics",
+          "explanation": "Student confused earthquakes with weathering (breaking down of rocks)"
+        },
+        "option_d": {
+          "misconception": "plate_tectonics",
+          "explanation": "Student confused earthquakes with deposition (building up of surface)"
+        }
+      }
+    }
+  ]
+}

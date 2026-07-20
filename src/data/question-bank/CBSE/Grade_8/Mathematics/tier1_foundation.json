@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 8,
+  "subject": "Mathematics",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "integers",
+      "concept_description": "Addition of integers",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "What is (-8) + (+5)?",
+      "options": [
+        "-13",
+        "-3",
+        "3",
+        "13"
+      ],
+      "correct_answer": "-3",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "integer_addition",
+          "explanation": "Student added absolute values: 8+5=13 with negative sign"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: -8 + 5 = -3"
+        },
+        "option_c": {
+          "misconception": "integer_addition",
+          "explanation": "Student ignored signs: 8-5=3, forgot negative"
+        },
+        "option_d": {
+          "misconception": "integer_addition",
+          "explanation": "Student added incorrectly: 8+5=13, forgot negative sign"
+        }
+      }
+    },
+    {
+      "concept": "fractions",
+      "concept_description": "Multiplying fractions",
+      "btl_level": "Apply",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "What is 2/3 × 3/4?",
+      "options": [
+        "6/12",
+        "1/2",
+        "2/4",
+        "5/7"
+      ],
+      "correct_answer": "1/2",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "fraction_multiplication",
+          "explanation": "Student didn't simplify: 2×3/3×4=6/12"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: 2/3 × 3/4 = 6/12 = 1/2"
+        },
+        "option_c": {
+          "misconception": "fraction_multiplication",
+          "explanation": "Student incorrectly simplified: 2/3 × 3/4 = 2/4"
+        },
+        "option_d": {
+          "misconception": "fraction_addition",
+          "explanation": "Student added instead of multiplying: 2+3/3+4=5/7"
+        }
+      }
+    },
+    {
+      "concept": "basic_algebra",
+      "concept_description": "Algebraic expressions",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "What is the coefficient of x in 5x + 3?",
+      "options": [
+        "5",
+        "3",
+        "x",
+        "5x"
+      ],
+      "correct_answer": "5",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: 5 is the coefficient of x"
+        },
+        "option_b": {
+          "misconception": "coefficient_constant",
+          "explanation": "Student confused coefficient with constant term (3)"
+        },
+        "option_c": {
+          "misconception": "coefficient_variable",
+          "explanation": "Student confused coefficient with variable (x)"
+        },
+        "option_d": {
+          "misconception": "coefficient_term",
+          "explanation": "Student confused coefficient with entire term (5x)"
+        }
+      }
+    },
+    {
+      "concept": "geometry_basics",
+      "concept_description": "Types of quadrilaterals",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "A quadrilateral with all sides equal is called a:",
+      "options": [
+        "Rectangle",
+        "Square",
+        "Trapezium",
+        "Parallelogram"
+      ],
+      "correct_answer": "Square",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "quadrilateral_types",
+          "explanation": "Student confused square with rectangle (all sides not necessarily equal in rectangle)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: A square has all sides equal"
+        },
+        "option_c": {
+          "misconception": "quadrilateral_types",
+          "explanation": "Student confused square with trapezium (only one pair of parallel sides)"
+        },
+        "option_d": {
+          "misconception": "quadrilateral_types",
+          "explanation": "Student confused square with parallelogram (opposite sides equal, not all)"
+        }
+      }
+    },
+    {
+      "concept": "data_handling",
+      "concept_description": "Understanding bar graphs",
+      "btl_level": "Understand",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "In a bar graph, what does the height of each bar represent?",
+      "options": [
+        "The title",
+        "The value",
+        "The color",
+        "The label"
+      ],
+      "correct_answer": "The value",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "bar_graph_interpretation",
+          "explanation": "Student confused height with title"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Bar height represents the value"
+        },
+        "option_c": {
+          "misconception": "bar_graph_interpretation",
+          "explanation": "Student confused height with color"
+        },
+        "option_d": {
+          "misconception": "bar_graph_interpretation",
+          "explanation": "Student confused height with label"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 7,
+  "subject": "Social_Studies",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "environment",
+      "concept_description": "Understanding environment",
+      "btl_level": "Analyze",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "Which of these is part of the human-made environment?",
+      "options": [
+        "Forests",
+        "Roads",
+        "Mountains",
+        "Rivers"
+      ],
+      "correct_answer": "Roads",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "natural_vs_manmade",
+          "explanation": "Student thinks forests are human-made (they're natural)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Roads are human-made"
+        },
+        "option_c": {
+          "misconception": "natural_vs_manmade",
+          "explanation": "Student thinks mountains are human-made (they're natural)"
+        },
+        "option_d": {
+          "misconception": "natural_vs_manmade",
+          "explanation": "Student thinks rivers are human-made (they're natural)"
+        }
+      }
+    },
+    {
+      "concept": "medieval_history",
+      "concept_description": "Medieval Indian dynasties",
+      "btl_level": "Remember",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "Which dynasty ruled the Vijayanagara Empire?",
+      "options": [
+        "Mughal",
+        "Chola",
+        "Vijayanagara",
+        "Maratha"
+      ],
+      "correct_answer": "Vijayanagara",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "historical_dynasties",
+          "explanation": "Student confused Vijayanagara with Mughal dynasty"
+        },
+        "option_b": {
+          "misconception": "historical_dynasties",
+          "explanation": "Student confused Vijayanagara with Chola dynasty"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Vijayanagara dynasty ruled the Vijayanagara Empire"
+        },
+        "option_d": {
+          "misconception": "historical_dynasties",
+          "explanation": "Student confused Vijayanagara with Maratha dynasty"
+        }
+      }
+    },
+    {
+      "concept": "government",
+      "concept_description": "Local government",
+      "btl_level": "Understand",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "What is the lowest level of government in urban areas?",
+      "options": [
+        "Municipal Corporation",
+        "Municipality",
+        "Gram Panchayat",
+        "Zila Parishad"
+      ],
+      "correct_answer": "Municipality",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "local_government",
+          "explanation": "Student confused municipality with municipal corporation (larger cities)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Municipality is the lowest urban government"
+        },
+        "option_c": {
+          "misconception": "local_government",
+          "explanation": "Student confused urban with rural (Gram Panchayat is rural)"
+        },
+        "option_d": {
+          "misconception": "local_government",
+          "explanation": "Student confused municipality with district level (Zila Parishad)"
+        }
+      }
+    },
+    {
+      "concept": "human_settlements",
+      "concept_description": "Types of settlements",
+      "btl_level": "Analyze",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "A settlement where houses are arranged in a row along a road is called:",
+      "options": [
+        "Scattered settlement",
+        "Linear settlement",
+        "Circular settlement",
+        "Dense settlement"
+      ],
+      "correct_answer": "Linear settlement",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "settlement_types",
+          "explanation": "Student confused linear with scattered (widely spaced)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Linear settlement is along a line"
+        },
+        "option_c": {
+          "misconception": "settlement_types",
+          "explanation": "Student confused linear with circular (in a circle)"
+        },
+        "option_d": {
+          "misconception": "settlement_types",
+          "explanation": "Student confused linear with dense (closely packed)"
+        }
+      }
+    },
+    {
+      "concept": "culture",
+      "concept_description": "Culture and tradition",
+      "btl_level": "Understand",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "What is the main reason for celebrating festivals in India?",
+      "options": [
+        "To enjoy holidays",
+        "To preserve cultural traditions",
+        "To get presents",
+        "To eat special food"
+      ],
+      "correct_answer": "To preserve cultural traditions",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "festival_reasons",
+          "explanation": "Student focuses on personal benefit (holidays) instead of cultural meaning"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Festivals preserve cultural traditions"
+        },
+        "option_c": {
+          "misconception": "festival_reasons",
+          "explanation": "Student focuses on material benefit (presents)"
+        },
+        "option_d": {
+          "misconception": "festival_reasons",
+          "explanation": "Student focuses on food instead of cultural meaning"
+        }
+      }
+    }
+  ]
+}

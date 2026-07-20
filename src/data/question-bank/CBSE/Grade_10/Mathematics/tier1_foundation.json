@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 10,
+  "subject": "Mathematics",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "real_numbers",
+      "concept_description": "Real numbers - rational and irrational",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "Which of these is a rational number?",
+      "options": [
+        "√2",
+        "π",
+        "3/4",
+        "√3"
+      ],
+      "correct_answer": "3/4",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "rational_numbers",
+          "explanation": "Student thinks √2 is rational (it's irrational)"
+        },
+        "option_b": {
+          "misconception": "rational_numbers",
+          "explanation": "Student thinks π is rational (it's irrational)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: 3/4 is a rational number"
+        },
+        "option_d": {
+          "misconception": "rational_numbers",
+          "explanation": "Student thinks √3 is rational (it's irrational)"
+        }
+      }
+    },
+    {
+      "concept": "polynomials",
+      "concept_description": "Types of polynomials",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "How many zeroes can a quadratic polynomial have at most?",
+      "options": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "correct_answer": "2",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "polynomial_zeroes",
+          "explanation": "Student thinks quadratic has no zeroes (it can have 2)"
+        },
+        "option_b": {
+          "misconception": "polynomial_zeroes",
+          "explanation": "Student thinks quadratic has 1 zero (it can have 2)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Quadratic polynomial has at most 2 zeroes"
+        },
+        "option_d": {
+          "misconception": "polynomial_zeroes",
+          "explanation": "Student thinks cubic has 3 zeroes (confused with quadratic)"
+        }
+      }
+    },
+    {
+      "concept": "quadratic_equations",
+      "concept_description": "Standard form of quadratic equation",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "Which of these is a quadratic equation?",
+      "options": [
+        "x + 3 = 0",
+        "2x² + 3x - 5 = 0",
+        "x³ + 2 = 0",
+        "x + 1/x = 0"
+      ],
+      "correct_answer": "2x² + 3x - 5 = 0",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "quadratic_equation",
+          "explanation": "Student thinks linear equation is quadratic"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: This is a quadratic equation"
+        },
+        "option_c": {
+          "misconception": "quadratic_equation",
+          "explanation": "Student thinks cubic equation is quadratic"
+        },
+        "option_d": {
+          "misconception": "quadratic_equation",
+          "explanation": "Student thinks irrational equation is quadratic"
+        }
+      }
+    },
+    {
+      "concept": "trigonometry",
+      "concept_description": "Trigonometric ratios basics",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "What is sin 90°?",
+      "options": [
+        "0",
+        "1/2",
+        "1",
+        "√3/2"
+      ],
+      "correct_answer": "1",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "trigonometric_values",
+          "explanation": "Student thinks sin 90° = 0 (confused with cos 90°)"
+        },
+        "option_b": {
+          "misconception": "trigonometric_values",
+          "explanation": "Student thinks sin 90° = 1/2 (confused with sin 30°)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: sin 90° = 1"
+        },
+        "option_d": {
+          "misconception": "trigonometric_values",
+          "explanation": "Student thinks sin 90° = √3/2 (confused with sin 60°)"
+        }
+      }
+    },
+    {
+      "concept": "statistics",
+      "concept_description": "Basic statistical concepts",
+      "btl_level": "Understand",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "What is the formula for the mean of a data set?",
+      "options": [
+        "Sum of observations / Number of observations",
+        "Number of observations / Sum of observations",
+        "Product of observations / Number of observations",
+        "Sum of observations × Number of observations"
+      ],
+      "correct_answer": "Sum of observations / Number of observations",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Mean = Sum/Number"
+        },
+        "option_b": {
+          "misconception": "mean_formula",
+          "explanation": "Student inverted the formula"
+        },
+        "option_c": {
+          "misconception": "mean_formula",
+          "explanation": "Student used product instead of sum"
+        },
+        "option_d": {
+          "misconception": "mean_formula",
+          "explanation": "Student multiplied instead of dividing"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 7,
+  "subject": "Mathematics",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "fractions_operations",
+      "concept_description": "Addition and subtraction of fractions",
+      "btl_level": "Apply",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "What is 3/4 + 2/3?",
+      "options": [
+        "5/7",
+        "5/12",
+        "17/12",
+        "6/12"
+      ],
+      "correct_answer": "17/12",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "fraction_addition_error",
+          "explanation": "Student added numerators and denominators: 3+2=5, 4+3=7"
+        },
+        "option_b": {
+          "misconception": "fraction_addition_error",
+          "explanation": "Student added numerators and multiplied denominators: 5/12"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: LCM of 4 and 3 is 12, 9/12 + 8/12 = 17/12"
+        },
+        "option_d": {
+          "misconception": "fraction_addition_error",
+          "explanation": "Student incorrectly found LCM as 12 but added wrong: 3/12 + 3/12 = 6/12"
+        }
+      }
+    },
+    {
+      "concept": "decimals",
+      "concept_description": "Decimal place value",
+      "btl_level": "Understand",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "What is the value of the digit 5 in 0.25?",
+      "options": [
+        "5",
+        "5/10",
+        "5/100",
+        "50"
+      ],
+      "correct_answer": "5/100",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "decimal_place_value",
+          "explanation": "Student confused digit value with face value"
+        },
+        "option_b": {
+          "misconception": "decimal_place_value",
+          "explanation": "Student misidentified hundredths as tenths place"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: 5 is in hundredths place = 5/100"
+        },
+        "option_d": {
+          "misconception": "decimal_place_value",
+          "explanation": "Student multiplied by 10 instead of dividing"
+        }
+      }
+    },
+    {
+      "concept": "basic_geometry",
+      "concept_description": "Understanding angles",
+      "btl_level": "Remember",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "What is a straight angle?",
+      "options": [
+        "45°",
+        "90°",
+        "180°",
+        "360°"
+      ],
+      "correct_answer": "180°",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "angle_confusion",
+          "explanation": "Student confused straight angle with 45° angle"
+        },
+        "option_b": {
+          "misconception": "angle_confusion",
+          "explanation": "Student confused straight angle with right angle"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: A straight angle is 180°"
+        },
+        "option_d": {
+          "misconception": "angle_confusion",
+          "explanation": "Student confused straight angle with complete angle"
+        }
+      }
+    },
+    {
+      "concept": "measurement",
+      "concept_description": "Converting units of length",
+      "btl_level": "Apply",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "How many meters are in 5 kilometers?",
+      "options": [
+        "50 m",
+        "500 m",
+        "5,000 m",
+        "50,000 m"
+      ],
+      "correct_answer": "5,000 m",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "unit_conversion_error",
+          "explanation": "Student used 1 km = 10 m instead of 1000 m"
+        },
+        "option_b": {
+          "misconception": "unit_conversion_error",
+          "explanation": "Student used 1 km = 100 m instead of 1000 m"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: 5 × 1000 = 5000 m"
+        },
+        "option_d": {
+          "misconception": "unit_conversion_error",
+          "explanation": "Student added one extra zero: 5 × 10000 = 50000 m"
+        }
+      }
+    },
+    {
+      "concept": "simple_equations",
+      "concept_description": "Solving simple linear equations",
+      "btl_level": "Apply",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "Solve for x: x + 7 = 12",
+      "options": [
+        "5",
+        "4",
+        "6",
+        "7"
+      ],
+      "correct_answer": "5",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: x = 12 - 7 = 5"
+        },
+        "option_b": {
+          "misconception": "equation_solving_error",
+          "explanation": "Student added instead of subtracting: 12-7=4 (wrong subtraction)"
+        },
+        "option_c": {
+          "misconception": "equation_solving_error",
+          "explanation": "Student multiplied instead of subtracting: 12-7=6 (incorrect operation)"
+        },
+        "option_d": {
+          "misconception": "equation_solving_error",
+          "explanation": "Student did 12-7=7 (misread the equation)"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 6,
+  "subject": "Mathematics",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "integers",
+      "concept_description": "Addition and subtraction of integers",
+      "btl_level": "Analyze",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "What is the value of (-5) + (+8) − (-3)?",
+      "options": [
+        "0",
+        "6",
+        "10",
+        "16"
+      ],
+      "correct_answer": "6",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "sign_rule_error",
+          "explanation": "Student treated (−(−3)) as −3: (-5+8-3=0)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: (-5) + 8 - (-3) = 3 + 3 = 6"
+        },
+        "option_c": {
+          "misconception": "sign_rule_error",
+          "explanation": "Student added all absolute values and ignored signs (5+8-3=10)"
+        },
+        "option_d": {
+          "misconception": "sign_rule_error",
+          "explanation": "Student added all numbers as positives (5+8+3=16)"
+        }
+      }
+    },
+    {
+      "concept": "basic_algebra",
+      "concept_description": "Simple algebraic expressions",
+      "btl_level": "Apply",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "If x = 3, what is the value of 2x + 5?",
+      "options": [
+        "10",
+        "11",
+        "12",
+        "9"
+      ],
+      "correct_answer": "11",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "multiplication_error",
+          "explanation": "Student multiplied 2×3=6, then added 4 instead of 5"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: 2(3) + 5 = 6 + 5 = 11"
+        },
+        "option_c": {
+          "misconception": "addition_error",
+          "explanation": "Student added incorrectly: 2×3=6, then 6+6=12"
+        },
+        "option_d": {
+          "misconception": "multiplication_avoidance",
+          "explanation": "Student treated 2x as 2+x: 2+3+5=10"
+        }
+      }
+    },
+    {
+      "concept": "percentage_intro",
+      "concept_description": "Introduction to percentages",
+      "btl_level": "Apply",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "What is 25% of 200?",
+      "options": [
+        "25",
+        "50",
+        "75",
+        "100"
+      ],
+      "correct_answer": "50",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "percentage_misunderstanding",
+          "explanation": "Student thought 25% of 200 = 25 (treats percent as number)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: 25% of 200 = (25/100)×200 = 50"
+        },
+        "option_c": {
+          "misconception": "conversion_error",
+          "explanation": "Student used 75% instead of 25% (75% of 200 = 150, then subtracted incorrectly)"
+        },
+        "option_d": {
+          "misconception": "percent_calculation",
+          "explanation": "Student found 50% of 200 (100) instead of 25%"
+        }
+      }
+    },
+    {
+      "concept": "mensuration_basics",
+      "concept_description": "Area of irregular shapes",
+      "btl_level": "Analyze",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "A rectangle has an area of 48 cm². If its length is 12 cm, what is its breadth?",
+      "options": [
+        "4 cm",
+        "6 cm",
+        "8 cm",
+        "10 cm"
+      ],
+      "correct_answer": "4 cm",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Area = length × breadth, so 48 = 12 × b, b = 4 cm"
+        },
+        "option_b": {
+          "misconception": "perimeter_confusion",
+          "explanation": "Student used perimeter formula (P=2(l+b)) incorrectly: 48=2(12+b), b=12"
+        },
+        "option_c": {
+          "misconception": "division_error",
+          "explanation": "Student divided incorrectly: 48÷12=8 (mistakenly thought 12×8=96)"
+        },
+        "option_d": {
+          "misconception": "addition_subtraction_error",
+          "explanation": "Student subtracted length from area: 48-12=36"
+        }
+      }
+    },
+    {
+      "concept": "data_handling",
+      "concept_description": "Reading and interpreting bar graphs",
+      "btl_level": "Analyze",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "A bar graph shows the number of students who like different fruits: 10 like apples, 15 like bananas, 8 like oranges, and 12 like grapes. What is the total number of students surveyed?",
+      "options": [
+        "35",
+        "45",
+        "55",
+        "65"
+      ],
+      "correct_answer": "45",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "addition_error",
+          "explanation": "Student missed one fruit category (10+15+8=33, rounded up)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: 10+15+8+12 = 45"
+        },
+        "option_c": {
+          "misconception": "addition_error",
+          "explanation": "Student incorrectly added: 10+15+8+12=55 (error in adding 12)"
+        },
+        "option_d": {
+          "misconception": "multiplication_error",
+          "explanation": "Student multiplied average by number of categories (11.25×4=65)"
+        }
+      }
+    }
+  ]
+}

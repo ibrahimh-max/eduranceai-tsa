@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 7,
+  "subject": "Social_Studies",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "environment",
+      "concept_description": "Understanding environment",
+      "btl_level": "Analyze",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "Which of these is part of the natural environment?",
+      "options": [
+        "Buildings",
+        "Roads",
+        "Mountains",
+        "Bridges"
+      ],
+      "correct_answer": "Mountains",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "natural_vs_manmade",
+          "explanation": "Student thinks buildings are natural (they're man-made)"
+        },
+        "option_b": {
+          "misconception": "natural_vs_manmade",
+          "explanation": "Student thinks roads are natural (they're man-made)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Mountains are part of the natural environment"
+        },
+        "option_d": {
+          "misconception": "natural_vs_manmade",
+          "explanation": "Student thinks bridges are natural (they're man-made)"
+        }
+      }
+    },
+    {
+      "concept": "medieval_history",
+      "concept_description": "Medieval Indian dynasties",
+      "btl_level": "Remember",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "Which dynasty built the Qutub Minar?",
+      "options": [
+        "Mughal",
+        "Delhi Sultanate",
+        "Chola",
+        "Maurya"
+      ],
+      "correct_answer": "Delhi Sultanate",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "historical_dynasties",
+          "explanation": "Student confused Delhi Sultanate with Mughal dynasty"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Qutub Minar was built by the Delhi Sultanate"
+        },
+        "option_c": {
+          "misconception": "historical_dynasties",
+          "explanation": "Student confused Delhi Sultanate with Chola dynasty (south India)"
+        },
+        "option_d": {
+          "misconception": "historical_dynasties",
+          "explanation": "Student confused Delhi Sultanate with Maurya dynasty (ancient)"
+        }
+      }
+    },
+    {
+      "concept": "government",
+      "concept_description": "State government structure",
+      "btl_level": "Understand",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "What is the head of a state called in India?",
+      "options": [
+        "Governor",
+        "Chief Minister",
+        "President",
+        "Prime Minister"
+      ],
+      "correct_answer": "Chief Minister",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "government_roles",
+          "explanation": "Student confused Chief Minister with Governor (state's representative)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Chief Minister is the head of state government"
+        },
+        "option_c": {
+          "misconception": "government_roles",
+          "explanation": "Student confused state head with national head (President)"
+        },
+        "option_d": {
+          "misconception": "government_roles",
+          "explanation": "Student confused state head with national head (Prime Minister)"
+        }
+      }
+    },
+    {
+      "concept": "human_settlements",
+      "concept_description": "Types of settlements",
+      "btl_level": "Analyze",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "A settlement where people are scattered is called:",
+      "options": [
+        "Dense settlement",
+        "Scattered settlement",
+        "Linear settlement",
+        "Circular settlement"
+      ],
+      "correct_answer": "Scattered settlement",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "settlement_types",
+          "explanation": "Student thinks scattered = dense (opposite meanings)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Scattered settlements have widely spaced houses"
+        },
+        "option_c": {
+          "misconception": "settlement_types",
+          "explanation": "Student confused scattered with linear (along a line)"
+        },
+        "option_d": {
+          "misconception": "settlement_types",
+          "explanation": "Student confused scattered with circular (in a circle)"
+        }
+      }
+    },
+    {
+      "concept": "culture",
+      "concept_description": "Culture and tradition",
+      "btl_level": "Understand",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "What is the main reason for cultural diversity?",
+      "options": [
+        "Same language",
+        "Geographical differences",
+        "Same religion",
+        "Same food habits"
+      ],
+      "correct_answer": "Geographical differences",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "cultural_diversity_causes",
+          "explanation": "Student thinks same language causes diversity (opposite)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Different geography leads to different cultures"
+        },
+        "option_c": {
+          "misconception": "cultural_diversity_causes",
+          "explanation": "Student thinks same religion causes diversity (opposite)"
+        },
+        "option_d": {
+          "misconception": "cultural_diversity_causes",
+          "explanation": "Student thinks same food habits causes diversity (opposite)"
+        }
+      }
+    }
+  ]
+}

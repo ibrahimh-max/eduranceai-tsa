@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 6,
+  "subject": "Social_Studies",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "family",
+      "concept_description": "Understanding family types",
+      "btl_level": "Remember",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "A family with three generations living together is called:",
+      "options": [
+        "Nuclear family",
+        "Joint family",
+        "Single parent family",
+        "Extended family"
+      ],
+      "correct_answer": "Joint family",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "family_type_confusion",
+          "explanation": "Student confused joint family with nuclear family"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Joint family has multiple generations living together"
+        },
+        "option_c": {
+          "misconception": "family_type_confusion",
+          "explanation": "Student confused joint family with single parent family"
+        },
+        "option_d": {
+          "misconception": "family_type_confusion",
+          "explanation": "Student confused joint family with extended family (similar but not standard term)"
+        }
+      }
+    },
+    {
+      "concept": "neighbourhood",
+      "concept_description": "Understanding the neighbourhood",
+      "btl_level": "Remember",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "A place where people live and interact is called:",
+      "options": [
+        "School",
+        "Hospital",
+        "Neighbourhood",
+        "Market"
+      ],
+      "correct_answer": "Neighbourhood",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "community_confusion",
+          "explanation": "Student thinks neighbourhood is a school (confuses community with institution)"
+        },
+        "option_b": {
+          "misconception": "community_confusion",
+          "explanation": "Student thinks neighbourhood is a hospital (confuses community with facility)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Neighbourhood is where people live and interact"
+        },
+        "option_d": {
+          "misconception": "community_confusion",
+          "explanation": "Student thinks neighbourhood is a market (confuses community with commercial space)"
+        }
+      }
+    },
+    {
+      "concept": "maps_basic",
+      "concept_description": "Basic map symbols",
+      "btl_level": "Remember",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "On a map, blue color usually represents:",
+      "options": [
+        "Forests",
+        "Mountains",
+        "Water bodies",
+        "Deserts"
+      ],
+      "correct_answer": "Water bodies",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "map_symbol_confusion",
+          "explanation": "Student thinks blue represents forests (usually green)"
+        },
+        "option_b": {
+          "misconception": "map_symbol_confusion",
+          "explanation": "Student thinks blue represents mountains (usually brown)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Blue represents water bodies on maps"
+        },
+        "option_d": {
+          "misconception": "map_symbol_confusion",
+          "explanation": "Student thinks blue represents deserts (usually yellow)"
+        }
+      }
+    },
+    {
+      "concept": "festivals",
+      "concept_description": "Religious festivals",
+      "btl_level": "Remember",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "Which festival is celebrated by Muslims?",
+      "options": [
+        "Diwali",
+        "Eid",
+        "Pongal",
+        "Onam"
+      ],
+      "correct_answer": "Eid",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "festival_religion_confusion",
+          "explanation": "Student thinks Diwali is Muslim festival (it's Hindu)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Eid is a major Muslim festival"
+        },
+        "option_c": {
+          "misconception": "festival_religion_confusion",
+          "explanation": "Student thinks Pongal is Muslim festival (it's Tamil Hindu harvest festival)"
+        },
+        "option_d": {
+          "misconception": "festival_religion_confusion",
+          "explanation": "Student thinks Onam is Muslim festival (it's Hindu festival in Kerala)"
+        }
+      }
+    },
+    {
+      "concept": "community_helpers",
+      "concept_description": "People who help in community",
+      "btl_level": "Remember",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "Who helps us when we are sick?",
+      "options": [
+        "Teacher",
+        "Doctor",
+        "Engineer",
+        "Lawyer"
+      ],
+      "correct_answer": "Doctor",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "helper_confusion",
+          "explanation": "Student thinks teachers help when sick (confuses roles)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Doctors treat illnesses"
+        },
+        "option_c": {
+          "misconception": "helper_confusion",
+          "explanation": "Student thinks engineers help when sick (confuses roles)"
+        },
+        "option_d": {
+          "misconception": "helper_confusion",
+          "explanation": "Student thinks lawyers help when sick (confuses roles)"
+        }
+      }
+    }
+  ]
+}

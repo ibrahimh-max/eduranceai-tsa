@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 7,
+  "subject": "Mathematics",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "integers",
+      "concept_description": "Multiplication and division of integers",
+      "btl_level": "Apply",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "What is (-12) ÷ (-4)?",
+      "options": [
+        "-3",
+        "3",
+        "-48",
+        "48"
+      ],
+      "correct_answer": "3",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "integer_division",
+          "explanation": "Student thinks negative ÷ negative = negative (wrong sign rule)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Negative ÷ Negative = Positive, 12÷4=3"
+        },
+        "option_c": {
+          "misconception": "integer_division",
+          "explanation": "Student multiplied instead of dividing: -12 × -4 = 48"
+        },
+        "option_d": {
+          "misconception": "integer_division",
+          "explanation": "Student multiplied with wrong sign: -12 × 4 = -48"
+        }
+      }
+    },
+    {
+      "concept": "algebraic_expressions",
+      "concept_description": "Simplifying algebraic expressions",
+      "btl_level": "Apply",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "Simplify: 4x + 3x - 2",
+      "options": [
+        "7x - 2",
+        "x - 2",
+        "7x + 2",
+        "12x - 2"
+      ],
+      "correct_answer": "7x - 2",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: 4x + 3x = 7x, then -2"
+        },
+        "option_b": {
+          "misconception": "algebraic_simplification",
+          "explanation": "Student incorrectly combined: 4x - 3x = x"
+        },
+        "option_c": {
+          "misconception": "algebraic_simplification",
+          "explanation": "Student changed sign: 4x + 3x = 7x + 2"
+        },
+        "option_d": {
+          "misconception": "algebraic_simplification",
+          "explanation": "Student multiplied coefficients: 4×3=12x - 2"
+        }
+      }
+    },
+    {
+      "concept": "lines_angles",
+      "concept_description": "Angles in intersecting lines",
+      "btl_level": "Analyze",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "If two angles are complementary, what is their sum?",
+      "options": [
+        "45°",
+        "90°",
+        "180°",
+        "360°"
+      ],
+      "correct_answer": "90°",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "angle_relationship",
+          "explanation": "Student thinks complementary = 45° (two 45° angles)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Complementary angles sum to 90°"
+        },
+        "option_c": {
+          "misconception": "angle_relationship",
+          "explanation": "Student confused complementary with supplementary (180°)"
+        },
+        "option_d": {
+          "misconception": "angle_relationship",
+          "explanation": "Student confused complementary with complete angle (360°)"
+        }
+      }
+    },
+    {
+      "concept": "triangles",
+      "concept_description": "Properties of triangles",
+      "btl_level": "Understand",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "What is the sum of all angles in a triangle?",
+      "options": [
+        "90°",
+        "180°",
+        "270°",
+        "360°"
+      ],
+      "correct_answer": "180°",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "triangle_property",
+          "explanation": "Student confused triangle with right angle (90°)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Sum of angles in triangle = 180°"
+        },
+        "option_c": {
+          "misconception": "triangle_property",
+          "explanation": "Student thinks triangle angles sum to 270°"
+        },
+        "option_d": {
+          "misconception": "triangle_property",
+          "explanation": "Student confused triangle with quadrilateral (360°)"
+        }
+      }
+    },
+    {
+      "concept": "perimeter_area",
+      "concept_description": "Area of triangle",
+      "btl_level": "Apply",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "What is the area of a triangle with base 10 cm and height 6 cm?",
+      "options": [
+        "30 cm²",
+        "60 cm²",
+        "16 cm²",
+        "120 cm²"
+      ],
+      "correct_answer": "30 cm²",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Area = 1/2 × 10 × 6 = 30 cm²"
+        },
+        "option_b": {
+          "misconception": "triangle_area",
+          "explanation": "Student forgot 1/2: 10×6=60 cm²"
+        },
+        "option_c": {
+          "misconception": "triangle_area",
+          "explanation": "Student added base and height: 10+6=16"
+        },
+        "option_d": {
+          "misconception": "triangle_area",
+          "explanation": "Student multiplied incorrectly: 10×6×2=120"
+        }
+      }
+    }
+  ]
+}

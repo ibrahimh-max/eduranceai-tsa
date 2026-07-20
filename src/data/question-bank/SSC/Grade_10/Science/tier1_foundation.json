@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 10,
+  "subject": "Science",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "chemical_reactions",
+      "concept_description": "Types of chemical reactions",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "A reaction in which a single compound breaks down into two or more simpler substances is called:",
+      "options": [
+        "Combination",
+        "Decomposition",
+        "Displacement",
+        "Double displacement"
+      ],
+      "correct_answer": "Decomposition",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "reaction_types",
+          "explanation": "Student confused decomposition with combination (joining)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Decomposition breaks down compounds"
+        },
+        "option_c": {
+          "misconception": "reaction_types",
+          "explanation": "Student confused decomposition with displacement"
+        },
+        "option_d": {
+          "misconception": "reaction_types",
+          "explanation": "Student confused decomposition with double displacement"
+        }
+      }
+    },
+    {
+      "concept": "life_processes",
+      "concept_description": "Life processes basics",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "The process of releasing energy from food is called:",
+      "options": [
+        "Nutrition",
+        "Respiration",
+        "Digestion",
+        "Excretion"
+      ],
+      "correct_answer": "Respiration",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "life_processes",
+          "explanation": "Student confused respiration with nutrition (obtaining food)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Respiration releases energy from food"
+        },
+        "option_c": {
+          "misconception": "life_processes",
+          "explanation": "Student confused respiration with digestion (breaking down food)"
+        },
+        "option_d": {
+          "misconception": "life_processes",
+          "explanation": "Student confused respiration with excretion (removing waste)"
+        }
+      }
+    },
+    {
+      "concept": "light_reflection",
+      "concept_description": "Reflection of light",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "The image formed by a plane mirror is:",
+      "options": [
+        "Real and inverted",
+        "Virtual and erect",
+        "Real and erect",
+        "Virtual and inverted"
+      ],
+      "correct_answer": "Virtual and erect",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "plane_mirror",
+          "explanation": "Student thinks plane mirror forms real image (it forms virtual)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Plane mirror forms virtual and erect image"
+        },
+        "option_c": {
+          "misconception": "plane_mirror",
+          "explanation": "Student thinks plane mirror forms real and erect image"
+        },
+        "option_d": {
+          "misconception": "plane_mirror",
+          "explanation": "Student thinks plane mirror forms virtual and inverted image"
+        }
+      }
+    },
+    {
+      "concept": "electricity",
+      "concept_description": "Basics of electric current",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "The SI unit of resistance is:",
+      "options": [
+        "Volt",
+        "Ampere",
+        "Ohm",
+        "Watt"
+      ],
+      "correct_answer": "Ohm",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "electric_units",
+          "explanation": "Student confused resistance with voltage (Volt)"
+        },
+        "option_b": {
+          "misconception": "electric_units",
+          "explanation": "Student confused resistance with current (Ampere)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Ohm is the SI unit of resistance"
+        },
+        "option_d": {
+          "misconception": "electric_units",
+          "explanation": "Student confused resistance with power (Watt)"
+        }
+      }
+    },
+    {
+      "concept": "environment",
+      "concept_description": "Ecosystem basics",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "The number of organisms of the same species living in an area is called:",
+      "options": [
+        "Community",
+        "Population",
+        "Ecosystem",
+        "Habitat"
+      ],
+      "correct_answer": "Population",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "ecological_terms",
+          "explanation": "Student confused population with community (different species)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Population is same species in an area"
+        },
+        "option_c": {
+          "misconception": "ecological_terms",
+          "explanation": "Student confused population with ecosystem (includes environment)"
+        },
+        "option_d": {
+          "misconception": "ecological_terms",
+          "explanation": "Student confused population with habitat (where organisms live)"
+        }
+      }
+    }
+  ]
+}

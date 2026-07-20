@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 6,
+  "subject": "Social_Studies",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "family_neighbourhood",
+      "concept_description": "Understanding family and community",
+      "btl_level": "Remember",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "What is a nuclear family?",
+      "options": [
+        "A family with grandparents",
+        "A family with parents and children only",
+        "A family with many relatives",
+        "A family with adopted children"
+      ],
+      "correct_answer": "A family with parents and children only",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "family_type_confusion",
+          "explanation": "Student confused nuclear family with joint family (includes grandparents)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Nuclear family consists of parents and their children only"
+        },
+        "option_c": {
+          "misconception": "family_type_confusion",
+          "explanation": "Student confused nuclear family with extended family"
+        },
+        "option_d": {
+          "misconception": "family_type_confusion",
+          "explanation": "Student thinks nuclear family refers to adoption, not structure"
+        }
+      }
+    },
+    {
+      "concept": "basic_maps",
+      "concept_description": "Understanding directions on a map",
+      "btl_level": "Remember",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "What does the direction 'East' represent on a map?",
+      "options": [
+        "Left side",
+        "Right side",
+        "Top",
+        "Bottom"
+      ],
+      "correct_answer": "Right side",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "direction_error",
+          "explanation": "Student confused East with West (left side)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: On a conventional map, East is to the right"
+        },
+        "option_c": {
+          "misconception": "direction_error",
+          "explanation": "Student confused East with North (top)"
+        },
+        "option_d": {
+          "misconception": "direction_error",
+          "explanation": "Student confused East with South (bottom)"
+        }
+      }
+    },
+    {
+      "concept": "festivals",
+      "concept_description": "Major festivals in India",
+      "btl_level": "Remember",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "Which festival is known as the 'Festival of Lights'?",
+      "options": [
+        "Holi",
+        "Diwali",
+        "Eid",
+        "Christmas"
+      ],
+      "correct_answer": "Diwali",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "festival_confusion",
+          "explanation": "Student confused Diwali with Holi (Festival of Colors)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Diwali is the Festival of Lights"
+        },
+        "option_c": {
+          "misconception": "festival_confusion",
+          "explanation": "Student confused Diwali with Eid (Muslim festival)"
+        },
+        "option_d": {
+          "misconception": "festival_confusion",
+          "explanation": "Student confused Diwali with Christmas (Christian festival)"
+        }
+      }
+    },
+    {
+      "concept": "food_clothing",
+      "concept_description": "Food and clothing in different regions",
+      "btl_level": "Understand",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "People in coastal regions eat more fish because:",
+      "options": [
+        "They like the taste",
+        "Fish is readily available",
+        "It is more nutritious",
+        "They don't eat meat"
+      ],
+      "correct_answer": "Fish is readily available",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "causal_understanding",
+          "explanation": "Student thinks preference is the main reason, not availability"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Coastal regions have easy access to fish from the sea"
+        },
+        "option_c": {
+          "misconception": "causal_understanding",
+          "explanation": "Student thinks nutritional value is the main reason, not availability"
+        },
+        "option_d": {
+          "misconception": "causal_understanding",
+          "explanation": "Student thinks dietary restrictions are the reason"
+        }
+      }
+    },
+    {
+      "concept": "community",
+      "concept_description": "Understanding community helpers",
+      "btl_level": "Remember",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "Who helps maintain law and order in our neighborhood?",
+      "options": [
+        "Teacher",
+        "Doctor",
+        "Police officer",
+        "Firefighter"
+      ],
+      "correct_answer": "Police officer",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "community_helpers",
+          "explanation": "Student thinks teacher maintains law and order (confuses roles)"
+        },
+        "option_b": {
+          "misconception": "community_helpers",
+          "explanation": "Student thinks doctor maintains law and order (confuses roles)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Police officers maintain law and order"
+        },
+        "option_d": {
+          "misconception": "community_helpers",
+          "explanation": "Student thinks firefighters maintain law and order (confuses roles)"
+        }
+      }
+    }
+  ]
+}

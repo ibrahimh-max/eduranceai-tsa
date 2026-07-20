@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 10,
+  "subject": "Social_Studies",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "resources",
+      "concept_description": "Global resource distribution",
+      "btl_level": "Evaluate",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "What is the most important reason for international trade?",
+      "options": [
+        "Unequal distribution of resources",
+        "Political relations",
+        "Cultural exchange",
+        "Tourism"
+      ],
+      "correct_answer": "Unequal distribution of resources",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Unequal distribution drives international trade"
+        },
+        "option_b": {
+          "misconception": "trade_reasons",
+          "explanation": "Student thinks political relations are main reason (trade drives relations)"
+        },
+        "option_c": {
+          "misconception": "trade_reasons",
+          "explanation": "Student thinks cultural exchange is main reason (byproduct of trade)"
+        },
+        "option_d": {
+          "misconception": "trade_reasons",
+          "explanation": "Student thinks tourism is main reason (not primary for trade)"
+        }
+      }
+    },
+    {
+      "concept": "nationalism",
+      "concept_description": "Global nationalism",
+      "btl_level": "Analyze",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "What is the most significant factor driving nationalism today?",
+      "options": [
+        "Economic interests",
+        "Cultural identity",
+        "Political boundaries",
+        "Historical grievances"
+      ],
+      "correct_answer": "Cultural identity",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "nationalism_drivers",
+          "explanation": "Student thinks economic interests drive nationalism (secondary factor)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Cultural identity is the most significant factor"
+        },
+        "option_c": {
+          "misconception": "nationalism_drivers",
+          "explanation": "Student thinks political boundaries drive nationalism (they define nations)"
+        },
+        "option_d": {
+          "misconception": "nationalism_drivers",
+          "explanation": "Student thinks historical grievances drive nationalism (secondary factor)"
+        }
+      }
+    },
+    {
+      "concept": "political_parties",
+      "concept_description": "Coalition politics",
+      "btl_level": "Analyze",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "What is a coalition government?",
+      "options": [
+        "Government formed by one party",
+        "Government formed by multiple parties",
+        "Government without any party",
+        "Government by the military"
+      ],
+      "correct_answer": "Government formed by multiple parties",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "coalition_government",
+          "explanation": "Student thinks coalition = single party government"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Coalition is formed by multiple parties"
+        },
+        "option_c": {
+          "misconception": "coalition_government",
+          "explanation": "Student thinks coalition = no-party government"
+        },
+        "option_d": {
+          "misconception": "coalition_government",
+          "explanation": "Student thinks coalition = military government"
+        }
+      }
+    },
+    {
+      "concept": "economic_development",
+      "concept_description": "Globalization",
+      "btl_level": "Evaluate",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "What is the main effect of globalization on developing countries?",
+      "options": [
+        "Increased exports",
+        "Greater inequality",
+        "More foreign investment",
+        "All of these"
+      ],
+      "correct_answer": "All of these",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "globalization_effects",
+          "explanation": "Student recognizes only positive effect (exports)"
+        },
+        "option_b": {
+          "misconception": "globalization_effects",
+          "explanation": "Student recognizes only negative effect (inequality)"
+        },
+        "option_c": {
+          "misconception": "globalization_effects",
+          "explanation": "Student recognizes only one positive effect (investment)"
+        },
+        "option_d": {
+          "misconception": "correct",
+          "explanation": "Correct: Globalization has multiple effects"
+        }
+      }
+    },
+    {
+      "concept": "resources",
+      "concept_description": "Water crisis",
+      "btl_level": "Evaluate",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "What is the main cause of water scarcity in India?",
+      "options": [
+        "Climate change",
+        "Population growth",
+        "Pollution",
+        "Over-extraction"
+      ],
+      "correct_answer": "Over-extraction",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "water_scarcity",
+          "explanation": "Student thinks climate change is main cause (long-term factor)"
+        },
+        "option_b": {
+          "misconception": "water_scarcity",
+          "explanation": "Student thinks population growth is main cause (contributing factor)"
+        },
+        "option_c": {
+          "misconception": "water_scarcity",
+          "explanation": "Student thinks pollution is main cause (quality issue, not scarcity)"
+        },
+        "option_d": {
+          "misconception": "correct",
+          "explanation": "Correct: Groundwater over-extraction is the main cause"
+        }
+      }
+    }
+  ]
+}

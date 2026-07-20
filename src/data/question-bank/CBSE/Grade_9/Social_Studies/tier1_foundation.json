@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 9,
+  "subject": "Social_Studies",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "indian_geography",
+      "concept_description": "Basic geography of India",
+      "btl_level": "Remember",
+      "grade_band": "9",
+      "tier_level": 1,
+      "question": "What is the capital of India?",
+      "options": [
+        "Mumbai",
+        "New Delhi",
+        "Kolkata",
+        "Chennai"
+      ],
+      "correct_answer": "New Delhi",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "indian_capitals",
+          "explanation": "Student thinks Mumbai is capital (it's financial capital)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: New Delhi is the capital"
+        },
+        "option_c": {
+          "misconception": "indian_capitals",
+          "explanation": "Student thinks Kolkata is capital (former capital of British India)"
+        },
+        "option_d": {
+          "misconception": "indian_capitals",
+          "explanation": "Student thinks Chennai is capital (major city but not capital)"
+        }
+      }
+    },
+    {
+      "concept": "french_revolution",
+      "concept_description": "French Revolution basics",
+      "btl_level": "Remember",
+      "grade_band": "9",
+      "tier_level": 1,
+      "question": "The French Revolution began in which year?",
+      "options": [
+        "1776",
+        "1789",
+        "1799",
+        "1804"
+      ],
+      "correct_answer": "1789",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "french_revolution_date",
+          "explanation": "Student confused with American Revolution (1776)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: French Revolution began in 1789"
+        },
+        "option_c": {
+          "misconception": "french_revolution_date",
+          "explanation": "Student confused with Napoleon's rise (1799)"
+        },
+        "option_d": {
+          "misconception": "french_revolution_date",
+          "explanation": "Student confused with Napoleon's coronation (1804)"
+        }
+      }
+    },
+    {
+      "concept": "constitution",
+      "concept_description": "Indian Constitution basics",
+      "btl_level": "Remember",
+      "grade_band": "9",
+      "tier_level": 1,
+      "question": "When was the Indian Constitution adopted?",
+      "options": [
+        "1947",
+        "1949",
+        "1950",
+        "1952"
+      ],
+      "correct_answer": "1950",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "constitution_dates",
+          "explanation": "Student confused with independence year (1947)"
+        },
+        "option_b": {
+          "misconception": "constitution_dates",
+          "explanation": "Student confused adoption year (1949) with enactment year (1950)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Constitution enacted on 26 Jan 1950"
+        },
+        "option_d": {
+          "misconception": "constitution_dates",
+          "explanation": "Student confused with first general election (1952)"
+        }
+      }
+    },
+    {
+      "concept": "poverty",
+      "concept_description": "Understanding poverty",
+      "btl_level": "Understand",
+      "grade_band": "9",
+      "tier_level": 1,
+      "question": "Poverty means lack of:",
+      "options": [
+        "Money",
+        "Basic needs",
+        "Education",
+        "All of these"
+      ],
+      "correct_answer": "Basic needs",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "poverty_definition",
+          "explanation": "Student thinks poverty is just lack of money (too narrow)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Poverty is lack of basic needs"
+        },
+        "option_c": {
+          "misconception": "poverty_definition",
+          "explanation": "Student thinks poverty is just lack of education (too narrow)"
+        },
+        "option_d": {
+          "misconception": "poverty_definition",
+          "explanation": "Student includes all factors but misses the core concept of basic needs"
+        }
+      }
+    },
+    {
+      "concept": "indian_geography",
+      "concept_description": "Indian rivers",
+      "btl_level": "Remember",
+      "grade_band": "9",
+      "tier_level": 1,
+      "question": "Which is the longest river in India?",
+      "options": [
+        "Ganga",
+        "Yamuna",
+        "Godavari",
+        "Narmada"
+      ],
+      "correct_answer": "Ganga",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Ganga is the longest river in India"
+        },
+        "option_b": {
+          "misconception": "indian_rivers",
+          "explanation": "Student thinks Yamuna is longest (it's tributary of Ganga)"
+        },
+        "option_c": {
+          "misconception": "indian_rivers",
+          "explanation": "Student thinks Godavari is longest (it's second longest)"
+        },
+        "option_d": {
+          "misconception": "indian_rivers",
+          "explanation": "Student thinks Narmada is longest (it's shorter than Ganga)"
+        }
+      }
+    }
+  ]
+}

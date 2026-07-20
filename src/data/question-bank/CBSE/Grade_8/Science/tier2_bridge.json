@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 8,
+  "subject": "Science",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "crop_production",
+      "concept_description": "Agricultural practices",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "What is the purpose of adding manure to the soil?",
+      "options": [
+        "To kill pests",
+        "To add nutrients",
+        "To remove weeds",
+        "To increase water"
+      ],
+      "correct_answer": "To add nutrients",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "manure_purpose",
+          "explanation": "Student confused manure with pesticides"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Manure adds nutrients to the soil"
+        },
+        "option_c": {
+          "misconception": "manure_purpose",
+          "explanation": "Student confused manure with weedicide"
+        },
+        "option_d": {
+          "misconception": "manure_purpose",
+          "explanation": "Student confused manure with irrigation"
+        }
+      }
+    },
+    {
+      "concept": "microorganisms",
+      "concept_description": "Useful microorganisms",
+      "btl_level": "Apply",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "Which microorganism is used to make curd from milk?",
+      "options": [
+        "Yeast",
+        "Lactobacillus",
+        "Rhizobium",
+        "Bacteria"
+      ],
+      "correct_answer": "Lactobacillus",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "microorganism_uses",
+          "explanation": "Student confused Lactobacillus with yeast (used for bread)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Lactobacillus converts milk to curd"
+        },
+        "option_c": {
+          "misconception": "microorganism_uses",
+          "explanation": "Student confused Lactobacillus with Rhizobium (nitrogen fixation)"
+        },
+        "option_d": {
+          "misconception": "microorganism_uses",
+          "explanation": "Student used general term instead of specific organism"
+        }
+      }
+    },
+    {
+      "concept": "metals_nonmetals",
+      "concept_description": "Physical properties of metals",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "Which property of metals is used to make metal wires?",
+      "options": [
+        "Malleability",
+        "Ductility",
+        "Sonority",
+        "Conductivity"
+      ],
+      "correct_answer": "Ductility",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "metal_properties",
+          "explanation": "Student confused ductility with malleability (beating into sheets)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Ductility is the property of being drawn into wires"
+        },
+        "option_c": {
+          "misconception": "metal_properties",
+          "explanation": "Student confused ductility with sonority (sound property)"
+        },
+        "option_d": {
+          "misconception": "metal_properties",
+          "explanation": "Student confused ductility with conductivity (heat/electricity)"
+        }
+      }
+    },
+    {
+      "concept": "combustion",
+      "concept_description": "Types of combustion",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "The minimum temperature at which a substance catches fire is called:",
+      "options": [
+        "Boiling point",
+        "Melting point",
+        "Ignition temperature",
+        "Freezing point"
+      ],
+      "correct_answer": "Ignition temperature",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "combustion_terms",
+          "explanation": "Student confused ignition temperature with boiling point"
+        },
+        "option_b": {
+          "misconception": "combustion_terms",
+          "explanation": "Student confused ignition temperature with melting point"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Ignition temperature is the minimum temperature for burning"
+        },
+        "option_d": {
+          "misconception": "combustion_terms",
+          "explanation": "Student confused ignition temperature with freezing point"
+        }
+      }
+    },
+    {
+      "concept": "conservation",
+      "concept_description": "Conservation of resources",
+      "btl_level": "Evaluate",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "Why should we conserve forests?",
+      "options": [
+        "For timber",
+        "For paper",
+        "For biodiversity",
+        "For furniture"
+      ],
+      "correct_answer": "For biodiversity",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "forest_conservation",
+          "explanation": "Student focuses on resource extraction (timber) instead of conservation"
+        },
+        "option_b": {
+          "misconception": "forest_conservation",
+          "explanation": "Student focuses on resource extraction (paper) instead of conservation"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Forests conserve biodiversity"
+        },
+        "option_d": {
+          "misconception": "forest_conservation",
+          "explanation": "Student focuses on resource extraction (furniture) instead of conservation"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 8,
+  "subject": "Social_Studies",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "resources",
+      "concept_description": "Types of resources",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "Which is a natural resource?",
+      "options": [
+        "Book",
+        "Machine",
+        "Sunlight",
+        "House"
+      ],
+      "correct_answer": "Sunlight",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "natural_vs_human_made",
+          "explanation": "Student thinks book is natural (it's man-made)"
+        },
+        "option_b": {
+          "misconception": "natural_vs_human_made",
+          "explanation": "Student thinks machine is natural (it's man-made)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Sunlight is a natural resource"
+        },
+        "option_d": {
+          "misconception": "natural_vs_human_made",
+          "explanation": "Student thinks house is natural (it's man-made)"
+        }
+      }
+    },
+    {
+      "concept": "modern_history",
+      "concept_description": "Modern Indian history timelines",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "The British first came to India for:",
+      "options": [
+        "War",
+        "Trade",
+        "Education",
+        "Religion"
+      ],
+      "correct_answer": "Trade",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "british_colonization",
+          "explanation": "Student thinks British came for war (came for trade first)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: British came to India for trade"
+        },
+        "option_c": {
+          "misconception": "british_colonization",
+          "explanation": "Student thinks British came for education (not true)"
+        },
+        "option_d": {
+          "misconception": "british_colonization",
+          "explanation": "Student thinks British came for religion (not true)"
+        }
+      }
+    },
+    {
+      "concept": "government",
+      "concept_description": "Government structure",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "The head of the Indian government is:",
+      "options": [
+        "President",
+        "Prime Minister",
+        "Chief Minister",
+        "Governor"
+      ],
+      "correct_answer": "Prime Minister",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "government_heads",
+          "explanation": "Student confused Prime Minister with President (constitutional head)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Prime Minister is the head of government"
+        },
+        "option_c": {
+          "misconception": "government_heads",
+          "explanation": "Student confused Prime Minister with Chief Minister (state head)"
+        },
+        "option_d": {
+          "misconception": "government_heads",
+          "explanation": "Student confused Prime Minister with Governor (state representative)"
+        }
+      }
+    },
+    {
+      "concept": "agriculture",
+      "concept_description": "Basic agriculture",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "The main occupation of people in rural India is:",
+      "options": [
+        "Farming",
+        "Fishing",
+        "Mining",
+        "Industry"
+      ],
+      "correct_answer": "Farming",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Farming is the main rural occupation"
+        },
+        "option_b": {
+          "misconception": "rural_occupations",
+          "explanation": "Student thinks fishing is main occupation (depends on region)"
+        },
+        "option_c": {
+          "misconception": "rural_occupations",
+          "explanation": "Student thinks mining is main occupation (depends on region)"
+        },
+        "option_d": {
+          "misconception": "rural_occupations",
+          "explanation": "Student thinks industry is main occupation (more urban)"
+        }
+      }
+    },
+    {
+      "concept": "earth_basics",
+      "concept_description": "Earth's surface",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "The Earth's crust is made of:",
+      "options": [
+        "Water",
+        "Rocks",
+        "Air",
+        "Fire"
+      ],
+      "correct_answer": "Rocks",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "earth_crust",
+          "explanation": "Student thinks crust is water (it's solid rock)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Earth's crust is made of rocks"
+        },
+        "option_c": {
+          "misconception": "earth_crust",
+          "explanation": "Student thinks crust is air (it's solid)"
+        },
+        "option_d": {
+          "misconception": "earth_crust",
+          "explanation": "Student thinks crust is fire (common misconception)"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 7,
+  "subject": "Social_Studies",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "environment",
+      "concept_description": "Environmental conservation",
+      "btl_level": "Evaluate",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "Why should we conserve wildlife?",
+      "options": [
+        "For tourism",
+        "To maintain ecological balance",
+        "For entertainment",
+        "For food"
+      ],
+      "correct_answer": "To maintain ecological balance",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "wildlife_conservation",
+          "explanation": "Student focuses on economic benefit (tourism) instead of ecological"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Wildlife conservation maintains ecological balance"
+        },
+        "option_c": {
+          "misconception": "wildlife_conservation",
+          "explanation": "Student focuses on entertainment instead of ecological importance"
+        },
+        "option_d": {
+          "misconception": "wildlife_conservation",
+          "explanation": "Student focuses on consumption instead of conservation"
+        }
+      }
+    },
+    {
+      "concept": "medieval_india",
+      "concept_description": "Bhakti and Sufi movements",
+      "btl_level": "Analyze",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "Bhakti movement in India emphasized:",
+      "options": [
+        "Rituals",
+        "Devotion to God",
+        "Warfare",
+        "Trade"
+      ],
+      "correct_answer": "Devotion to God",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "bhakti_movement",
+          "explanation": "Student thinks Bhakti was about rituals (it was about personal devotion)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Bhakti emphasized personal devotion to God"
+        },
+        "option_c": {
+          "misconception": "bhakti_movement",
+          "explanation": "Student thinks Bhakti was about warfare (completely wrong)"
+        },
+        "option_d": {
+          "misconception": "bhakti_movement",
+          "explanation": "Student thinks Bhakti was about trade (completely wrong)"
+        }
+      }
+    },
+    {
+      "concept": "government",
+      "concept_description": "Local self-government",
+      "btl_level": "Apply",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "What is the lowest level of government in rural India?",
+      "options": [
+        "Gram Panchayat",
+        "Zila Parishad",
+        "Vidhan Sabha",
+        "Lok Sabha"
+      ],
+      "correct_answer": "Gram Panchayat",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Gram Panchayat is the lowest rural government"
+        },
+        "option_b": {
+          "misconception": "local_government",
+          "explanation": "Student confused Gram Panchayat with Zila Parishad (district level)"
+        },
+        "option_c": {
+          "misconception": "local_government",
+          "explanation": "Student confused local body with state legislature (Vidhan Sabha)"
+        },
+        "option_d": {
+          "misconception": "local_government",
+          "explanation": "Student confused local body with national legislature (Lok Sabha)"
+        }
+      }
+    },
+    {
+      "concept": "earth_geography",
+      "concept_description": "Atmospheric layers",
+      "btl_level": "Analyze",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "Which layer of the atmosphere contains the ozone layer?",
+      "options": [
+        "Troposphere",
+        "Stratosphere",
+        "Mesosphere",
+        "Thermosphere"
+      ],
+      "correct_answer": "Stratosphere",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "atmospheric_layers",
+          "explanation": "Student confused stratosphere with troposphere (lowest layer)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Ozone layer is in the stratosphere"
+        },
+        "option_c": {
+          "misconception": "atmospheric_layers",
+          "explanation": "Student confused stratosphere with mesosphere"
+        },
+        "option_d": {
+          "misconception": "atmospheric_layers",
+          "explanation": "Student confused stratosphere with thermosphere"
+        }
+      }
+    },
+    {
+      "concept": "human_settlements",
+      "concept_description": "Urbanization",
+      "btl_level": "Evaluate",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "What is a major problem caused by urbanization?",
+      "options": [
+        "More jobs",
+        "Better education",
+        "Pollution",
+        "Better healthcare"
+      ],
+      "correct_answer": "Pollution",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "urbanization_effects",
+          "explanation": "Student thinks urbanization causes more jobs (positive effect, not problem)"
+        },
+        "option_b": {
+          "misconception": "urbanization_effects",
+          "explanation": "Student thinks urbanization causes better education (positive effect, not problem)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Pollution is a major negative effect of urbanization"
+        },
+        "option_d": {
+          "misconception": "urbanization_effects",
+          "explanation": "Student thinks urbanization causes better healthcare (positive effect, not problem)"
+        }
+      }
+    }
+  ]
+}

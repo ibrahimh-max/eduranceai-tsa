@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 10,
+  "subject": "Mathematics",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "real_numbers",
+      "concept_description": "LCM and HCF",
+      "btl_level": "Apply",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "What is the HCF of 12 and 18?",
+      "options": [
+        "3",
+        "6",
+        "9",
+        "12"
+      ],
+      "correct_answer": "6",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "hcf_calculation",
+          "explanation": "Student incorrectly found HCF as 3 (actually 6 divides both)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: HCF of 12 and 18 is 6"
+        },
+        "option_c": {
+          "misconception": "hcf_calculation",
+          "explanation": "Student thinks HCF is 9 (9 doesn't divide 12)"
+        },
+        "option_d": {
+          "misconception": "hcf_calculation",
+          "explanation": "Student thinks HCF is 12 (12 doesn't divide 18)"
+        }
+      }
+    },
+    {
+      "concept": "polynomials",
+      "concept_description": "Relationship between zeroes and coefficients",
+      "btl_level": "Apply",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "For the polynomial x² - 5x + 6, the sum of zeroes is:",
+      "options": [
+        "5",
+        "-5",
+        "6",
+        "-6"
+      ],
+      "correct_answer": "5",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Sum = -b/a = -(-5)/1 = 5"
+        },
+        "option_b": {
+          "misconception": "zeroes_coefficient",
+          "explanation": "Student forgot negative sign: -b/a = -(-5)= -5"
+        },
+        "option_c": {
+          "misconception": "zeroes_coefficient",
+          "explanation": "Student confused sum with product: c/a = 6"
+        },
+        "option_d": {
+          "misconception": "zeroes_coefficient",
+          "explanation": "Student used wrong sign and value: -c/a = -6"
+        }
+      }
+    },
+    {
+      "concept": "quadratic_equations",
+      "concept_description": "Solving quadratic equations by factorisation",
+      "btl_level": "Apply",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "Solve: x² - 5x + 6 = 0",
+      "options": [
+        "2,3",
+        "-2,-3",
+        "2,-3",
+        "-2,3"
+      ],
+      "correct_answer": "2,3",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: x²-5x+6 = (x-2)(x-3) → x=2,3"
+        },
+        "option_b": {
+          "misconception": "factorisation",
+          "explanation": "Student got signs wrong: -2,-3 gives x²+5x+6=0"
+        },
+        "option_c": {
+          "misconception": "factorisation",
+          "explanation": "Student got one sign wrong: 2,-3 gives x²+x-6=0"
+        },
+        "option_d": {
+          "misconception": "factorisation",
+          "explanation": "Student got signs wrong: -2,3 gives x²-x-6=0"
+        }
+      }
+    },
+    {
+      "concept": "trigonometry",
+      "concept_description": "Trigonometric identities",
+      "btl_level": "Apply",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "What is tan θ in terms of sin θ and cos θ?",
+      "options": [
+        "sin θ / cos θ",
+        "cos θ / sin θ",
+        "sin θ × cos θ",
+        "1 / (sin θ cos θ)"
+      ],
+      "correct_answer": "sin θ / cos θ",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: tan θ = sin θ / cos θ"
+        },
+        "option_b": {
+          "misconception": "trigonometric_ratios",
+          "explanation": "Student inverted ratio: cos/sin = cot θ"
+        },
+        "option_c": {
+          "misconception": "trigonometric_ratios",
+          "explanation": "Student multiplied instead of dividing"
+        },
+        "option_d": {
+          "misconception": "trigonometric_ratios",
+          "explanation": "Student used reciprocal of product"
+        }
+      }
+    },
+    {
+      "concept": "statistics",
+      "concept_description": "Finding median",
+      "btl_level": "Analyze",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "Find the median of: 15, 20, 25, 30, 35",
+      "options": [
+        "15",
+        "20",
+        "25",
+        "30"
+      ],
+      "correct_answer": "25",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "median_calculation",
+          "explanation": "Student picked minimum value"
+        },
+        "option_b": {
+          "misconception": "median_calculation",
+          "explanation": "Student picked second smallest value"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Median is the middle value = 25"
+        },
+        "option_d": {
+          "misconception": "median_calculation",
+          "explanation": "Student picked second largest value"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 7,
+  "subject": "Science",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "nutrition_plants",
+      "concept_description": "Nutrition in plants",
+      "btl_level": "Understand",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "What is the pigment that gives plants their green color and helps in photosynthesis?",
+      "options": [
+        "Chlorophyll",
+        "Carotene",
+        "Xanthophyll",
+        "Anthocyanin"
+      ],
+      "correct_answer": "Chlorophyll",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Chlorophyll is the green pigment"
+        },
+        "option_b": {
+          "misconception": "plant_pigments",
+          "explanation": "Student confused chlorophyll with carotene (orange pigment)"
+        },
+        "option_c": {
+          "misconception": "plant_pigments",
+          "explanation": "Student confused chlorophyll with xanthophyll (yellow pigment)"
+        },
+        "option_d": {
+          "misconception": "plant_pigments",
+          "explanation": "Student confused chlorophyll with anthocyanin (red/purple pigment)"
+        }
+      }
+    },
+    {
+      "concept": "nutrition_animals",
+      "concept_description": "Nutrition in animals",
+      "btl_level": "Analyze",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "Which organ absorbs nutrients from digested food in humans?",
+      "options": [
+        "Stomach",
+        "Small intestine",
+        "Large intestine",
+        "Liver"
+      ],
+      "correct_answer": "Small intestine",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "human_organ_functions",
+          "explanation": "Student confused small intestine with stomach (digests food, doesn't absorb)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Small intestine absorbs nutrients"
+        },
+        "option_c": {
+          "misconception": "human_organ_functions",
+          "explanation": "Student confused small intestine with large intestine (absorbs water)"
+        },
+        "option_d": {
+          "misconception": "human_organ_functions",
+          "explanation": "Student confused small intestine with liver (processes nutrients)"
+        }
+      }
+    },
+    {
+      "concept": "heat",
+      "concept_description": "Heat transfer",
+      "btl_level": "Apply",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "Which is the best conductor of electricity?",
+      "options": [
+        "Wood",
+        "Plastic",
+        "Copper",
+        "Glass"
+      ],
+      "correct_answer": "Copper",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "electrical_conduction",
+          "explanation": "Student thinks wood conducts electricity well (insulator)"
+        },
+        "option_b": {
+          "misconception": "electrical_conduction",
+          "explanation": "Student thinks plastic conducts electricity well (insulator)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Copper is a good conductor of electricity"
+        },
+        "option_d": {
+          "misconception": "electrical_conduction",
+          "explanation": "Student thinks glass conducts electricity well (insulator)"
+        }
+      }
+    },
+    {
+      "concept": "motion",
+      "concept_description": "Types of motion",
+      "btl_level": "Analyze",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "A fan rotating shows what type of motion?",
+      "options": [
+        "Circular",
+        "Rectilinear",
+        "Periodic",
+        "Random"
+      ],
+      "correct_answer": "Circular",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Fan rotates in circular motion"
+        },
+        "option_b": {
+          "misconception": "motion_types",
+          "explanation": "Student confused circular with straight-line motion"
+        },
+        "option_c": {
+          "misconception": "motion_types",
+          "explanation": "Student confused circular with periodic (fan's motion repeats)"
+        },
+        "option_d": {
+          "misconception": "motion_types",
+          "explanation": "Student confused circular with random motion"
+        }
+      }
+    },
+    {
+      "concept": "acids_bases",
+      "concept_description": "Acids and bases",
+      "btl_level": "Analyze",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "What color does litmus paper turn in a base?",
+      "options": [
+        "Blue",
+        "Red",
+        "Green",
+        "Yellow"
+      ],
+      "correct_answer": "Blue",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Red litmus turns blue in base"
+        },
+        "option_b": {
+          "misconception": "acid_base_indicator",
+          "explanation": "Student thinks litmus turns red in base (turns red in acid)"
+        },
+        "option_c": {
+          "misconception": "acid_base_indicator",
+          "explanation": "Student thinks litmus turns green in base (not true)"
+        },
+        "option_d": {
+          "misconception": "acid_base_indicator",
+          "explanation": "Student thinks litmus turns yellow in base (not true)"
+        }
+      }
+    }
+  ]
+}

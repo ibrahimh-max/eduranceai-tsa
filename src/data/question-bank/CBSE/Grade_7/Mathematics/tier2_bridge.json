@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 7,
+  "subject": "Mathematics",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "integers",
+      "concept_description": "Multiplication and division of integers",
+      "btl_level": "Apply",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "What is (-6) × (-5)?",
+      "options": [
+        "-30",
+        "30",
+        "-11",
+        "11"
+      ],
+      "correct_answer": "30",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "integer_multiplication",
+          "explanation": "Student thinks negative × negative = negative (wrong sign rule)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Negative × Negative = Positive, 6×5=30"
+        },
+        "option_c": {
+          "misconception": "integer_multiplication",
+          "explanation": "Student added instead of multiplying: -6 + (-5) = -11"
+        },
+        "option_d": {
+          "misconception": "integer_multiplication",
+          "explanation": "Student added with wrong sign: -6 + 5 = -1 (not applicable)"
+        }
+      }
+    },
+    {
+      "concept": "algebraic_expressions",
+      "concept_description": "Simplifying algebraic expressions",
+      "btl_level": "Apply",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "Simplify: 3x + 2x - 4",
+      "options": [
+        "5x - 4",
+        "x - 4",
+        "5x + 4",
+        "6x - 4"
+      ],
+      "correct_answer": "5x - 4",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Combine like terms: 3x + 2x = 5x, then -4"
+        },
+        "option_b": {
+          "misconception": "algebraic_simplification",
+          "explanation": "Student incorrectly combined: 3x-2x = x, then -4"
+        },
+        "option_c": {
+          "misconception": "algebraic_simplification",
+          "explanation": "Student changed sign: 3x+2x+4 = 5x+4"
+        },
+        "option_d": {
+          "misconception": "algebraic_simplification",
+          "explanation": "Student multiplied coefficients: 3×2=6, then -4"
+        }
+      }
+    },
+    {
+      "concept": "lines_angles",
+      "concept_description": "Angles in intersecting lines",
+      "btl_level": "Analyze",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "If two angles are supplementary, what is their sum?",
+      "options": [
+        "90°",
+        "180°",
+        "360°",
+        "45°"
+      ],
+      "correct_answer": "180°",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "angle_relationship",
+          "explanation": "Student confused supplementary with complementary angles"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Supplementary angles sum to 180°"
+        },
+        "option_c": {
+          "misconception": "angle_relationship",
+          "explanation": "Student confused supplementary with complete angle"
+        },
+        "option_d": {
+          "misconception": "angle_relationship",
+          "explanation": "Student confused supplementary with 45° angles"
+        }
+      }
+    },
+    {
+      "concept": "triangles",
+      "concept_description": "Properties of triangles",
+      "btl_level": "Understand",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "What is the sum of all angles in a triangle?",
+      "options": [
+        "90°",
+        "180°",
+        "270°",
+        "360°"
+      ],
+      "correct_answer": "180°",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "triangle_property",
+          "explanation": "Student confused triangle angle sum with right angle"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Sum of angles in triangle = 180°"
+        },
+        "option_c": {
+          "misconception": "triangle_property",
+          "explanation": "Student thinks triangle angles sum to 270°"
+        },
+        "option_d": {
+          "misconception": "triangle_property",
+          "explanation": "Student confused triangle with quadrilateral (360°)"
+        }
+      }
+    },
+    {
+      "concept": "perimeter_area",
+      "concept_description": "Area of parallelogram",
+      "btl_level": "Apply",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "A parallelogram has base 8 cm and height 5 cm. What is its area?",
+      "options": [
+        "13 cm²",
+        "26 cm²",
+        "40 cm²",
+        "80 cm²"
+      ],
+      "correct_answer": "40 cm²",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "area_formula_error",
+          "explanation": "Student added base and height: 8+5=13"
+        },
+        "option_b": {
+          "misconception": "perimeter_confusion",
+          "explanation": "Student used perimeter formula for parallelogram"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Area = base × height = 8×5 = 40 cm²"
+        },
+        "option_d": {
+          "misconception": "area_formula_error",
+          "explanation": "Student multiplied incorrectly: 8×5=80 (error in multiplication)"
+        }
+      }
+    }
+  ]
+}

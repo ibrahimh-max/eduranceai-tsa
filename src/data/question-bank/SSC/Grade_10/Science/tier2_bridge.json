@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 10,
+  "subject": "Science",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "chemical_reactions",
+      "concept_description": "Balancing chemical equations",
+      "btl_level": "Apply",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "Balance: Fe + O₂ → Fe₂O₃. What is the coefficient of O₂?",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_answer": "3",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "balancing_equations",
+          "explanation": "Student thinks coefficient is 1 (unbalanced equation)"
+        },
+        "option_b": {
+          "misconception": "balancing_equations",
+          "explanation": "Student misbalanced: 2"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: 4Fe + 3O₂ → 2Fe₂O₃, coefficient of O₂ is 3"
+        },
+        "option_d": {
+          "misconception": "balancing_equations",
+          "explanation": "Student misbalanced: 4"
+        }
+      }
+    },
+    {
+      "concept": "life_processes",
+      "concept_description": "Transportation in humans",
+      "btl_level": "Analyze",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "Which blood vessel carries oxygenated blood from the heart to the body?",
+      "options": [
+        "Artery",
+        "Vein",
+        "Capillary",
+        "Lymphatic"
+      ],
+      "correct_answer": "Artery",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Arteries carry oxygenated blood from heart"
+        },
+        "option_b": {
+          "misconception": "blood_vessels",
+          "explanation": "Student confused arteries with veins (carry deoxygenated blood to heart)"
+        },
+        "option_c": {
+          "misconception": "blood_vessels",
+          "explanation": "Student confused arteries with capillaries (exchange vessels)"
+        },
+        "option_d": {
+          "misconception": "blood_vessels",
+          "explanation": "Student confused arteries with lymphatic system"
+        }
+      }
+    },
+    {
+      "concept": "light_reflection",
+      "concept_description": "Image formation by convex mirror",
+      "btl_level": "Apply",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "A convex mirror always forms images that are:",
+      "options": [
+        "Real and inverted",
+        "Virtual and erect",
+        "Real and erect",
+        "Virtual and inverted"
+      ],
+      "correct_answer": "Virtual and erect",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "convex_mirror",
+          "explanation": "Student thinks convex mirror forms real images (always virtual)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Convex mirror always forms virtual and erect images"
+        },
+        "option_c": {
+          "misconception": "convex_mirror",
+          "explanation": "Student thinks convex mirror forms real and erect images"
+        },
+        "option_d": {
+          "misconception": "convex_mirror",
+          "explanation": "Student thinks convex mirror forms virtual and inverted images"
+        }
+      }
+    },
+    {
+      "concept": "electricity",
+      "concept_description": "Ohm's law",
+      "btl_level": "Apply",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "A 5 Ω resistor has a current of 3 A. What is the voltage?",
+      "options": [
+        "5 V",
+        "8 V",
+        "15 V",
+        "30 V"
+      ],
+      "correct_answer": "15 V",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "ohms_law",
+          "explanation": "Student used resistance value as voltage"
+        },
+        "option_b": {
+          "misconception": "ohms_law",
+          "explanation": "Student added resistance and current: 5+3=8"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: V = IR = 3 × 5 = 15 V"
+        },
+        "option_d": {
+          "misconception": "ohms_law",
+          "explanation": "Student multiplied and doubled: 3×5=15, then ×2=30"
+        }
+      }
+    },
+    {
+      "concept": "environment",
+      "concept_description": "Environmental issues",
+      "btl_level": "Analyze",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "What is the main cause of ozone layer depletion?",
+      "options": [
+        "Carbon dioxide",
+        "Chlorofluorocarbons (CFCs)",
+        "Methane",
+        "Nitrogen dioxide"
+      ],
+      "correct_answer": "Chlorofluorocarbons (CFCs)",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "ozone_depletion",
+          "explanation": "Student thinks CO₂ causes ozone depletion (causes global warming)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: CFCs cause ozone layer depletion"
+        },
+        "option_c": {
+          "misconception": "ozone_depletion",
+          "explanation": "Student thinks methane causes ozone depletion (causes global warming)"
+        },
+        "option_d": {
+          "misconception": "ozone_depletion",
+          "explanation": "Student thinks NO₂ causes ozone depletion (causes acid rain)"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 9,
+  "subject": "Social_Studies",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "indian_geography",
+      "concept_description": "Climate change in India",
+      "btl_level": "Evaluate",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "Which is the most significant cause of climate change in India?",
+      "options": [
+        "Deforestation",
+        "Industrial emissions",
+        "Vehicle pollution",
+        "Agricultural practices"
+      ],
+      "correct_answer": "Industrial emissions",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "climate_change_causes",
+          "explanation": "Student thinks deforestation is most significant (it's significant but not primary in India)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Industrial emissions are the primary cause in India"
+        },
+        "option_c": {
+          "misconception": "climate_change_causes",
+          "explanation": "Student thinks vehicle pollution is most significant (important but not primary)"
+        },
+        "option_d": {
+          "misconception": "climate_change_causes",
+          "explanation": "Student thinks agricultural practices are most significant (important but not primary)"
+        }
+      }
+    },
+    {
+      "concept": "french_revolution",
+      "concept_description": "Impact of French Revolution",
+      "btl_level": "Analyze",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "The French Revolution led to the spread of:",
+      "options": [
+        "Colonialism",
+        "Democracy",
+        "Feudalism",
+        "Capitalism"
+      ],
+      "correct_answer": "Democracy",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "french_revolution_impact",
+          "explanation": "Student thinks French Revolution spread colonialism (opposite effect)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: French Revolution spread democratic ideals"
+        },
+        "option_c": {
+          "misconception": "french_revolution_impact",
+          "explanation": "Student thinks French Revolution spread feudalism (it ended feudalism)"
+        },
+        "option_d": {
+          "misconception": "french_revolution_impact",
+          "explanation": "Student thinks French Revolution spread capitalism (not directly)"
+        }
+      }
+    },
+    {
+      "concept": "constitution",
+      "concept_description": "Amendments to Constitution",
+      "btl_level": "Apply",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "Which part of the Indian Constitution is called the 'Heart and Soul' of the Constitution?",
+      "options": [
+        "Fundamental Rights",
+        "Directive Principles",
+        "Preamble",
+        "Fundamental Duties"
+      ],
+      "correct_answer": "Preamble",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "constitution_parts",
+          "explanation": "Student thinks Fundamental Rights are heart and soul (important but not called that)"
+        },
+        "option_b": {
+          "misconception": "constitution_parts",
+          "explanation": "Student thinks Directive Principles are heart and soul (not called that)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Preamble is the heart and soul of the Constitution"
+        },
+        "option_d": {
+          "misconception": "constitution_parts",
+          "explanation": "Student thinks Fundamental Duties are heart and soul (not called that)"
+        }
+      }
+    },
+    {
+      "concept": "poverty",
+      "concept_description": "Poverty measures",
+      "btl_level": "Evaluate",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "What is the most effective way to reduce poverty?",
+      "options": [
+        "Providing free food",
+        "Skill development",
+        "Cash transfers",
+        "Subsidies"
+      ],
+      "correct_answer": "Skill development",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "poverty_reduction",
+          "explanation": "Student thinks free food is most effective (short-term solution only)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Skill development creates sustainable income"
+        },
+        "option_c": {
+          "misconception": "poverty_reduction",
+          "explanation": "Student thinks cash transfers are most effective (short-term only)"
+        },
+        "option_d": {
+          "misconception": "poverty_reduction",
+          "explanation": "Student thinks subsidies are most effective (distorts markets)"
+        }
+      }
+    },
+    {
+      "concept": "indian_geography",
+      "concept_description": "Water resources in India",
+      "btl_level": "Evaluate",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "What is the biggest challenge for water resources in India?",
+      "options": [
+        "Water pollution",
+        "Over-extraction of groundwater",
+        "Climate change",
+        "Inefficient irrigation"
+      ],
+      "correct_answer": "Over-extraction of groundwater",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "water_resources",
+          "explanation": "Student thinks pollution is biggest challenge (important but secondary)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Groundwater over-extraction is the biggest challenge"
+        },
+        "option_c": {
+          "misconception": "water_resources",
+          "explanation": "Student thinks climate change is biggest challenge (impact is long-term)"
+        },
+        "option_d": {
+          "misconception": "water_resources",
+          "explanation": "Student thinks inefficient irrigation is biggest challenge (important but not primary)"
+        }
+      }
+    }
+  ]
+}

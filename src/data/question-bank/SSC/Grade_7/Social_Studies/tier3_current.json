@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 7,
+  "subject": "Social_Studies",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "environment",
+      "concept_description": "Environmental conservation",
+      "btl_level": "Evaluate",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "What is the most effective way to reduce pollution in cities?",
+      "options": [
+        "Banning all vehicles",
+        "Promoting public transport",
+        "Building more roads",
+        "Increasing parking"
+      ],
+      "correct_answer": "Promoting public transport",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "pollution_control",
+          "explanation": "Student suggests extreme measure (banning all vehicles) instead of practical solution"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Public transport reduces pollution"
+        },
+        "option_c": {
+          "misconception": "pollution_control",
+          "explanation": "Student thinks more roads reduce pollution (increases pollution)"
+        },
+        "option_d": {
+          "misconception": "pollution_control",
+          "explanation": "Student thinks more parking reduces pollution (increases vehicle usage)"
+        }
+      }
+    },
+    {
+      "concept": "medieval_india",
+      "concept_description": "Bhakti and Sufi movements",
+      "btl_level": "Analyze",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "Sufi movement in India emphasized:",
+      "options": [
+        "Rituals",
+        "Devotion to God",
+        "Warfare",
+        "Wealth"
+      ],
+      "correct_answer": "Devotion to God",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "sufi_movement",
+          "explanation": "Student thinks Sufi was about rituals (it was about personal devotion)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Sufi movement emphasized devotion to God"
+        },
+        "option_c": {
+          "misconception": "sufi_movement",
+          "explanation": "Student thinks Sufi was about warfare (completely wrong)"
+        },
+        "option_d": {
+          "misconception": "sufi_movement",
+          "explanation": "Student thinks Sufi was about wealth (completely wrong)"
+        }
+      }
+    },
+    {
+      "concept": "government",
+      "concept_description": "Panchayati Raj system",
+      "btl_level": "Apply",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "What is the highest level of Panchayati Raj in a district?",
+      "options": [
+        "Gram Panchayat",
+        "Panchayat Samiti",
+        "Zila Parishad",
+        "Vidhan Sabha"
+      ],
+      "correct_answer": "Zila Parishad",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "panchayati_raj",
+          "explanation": "Student confused Zila Parishad with Gram Panchayat (village level)"
+        },
+        "option_b": {
+          "misconception": "panchayati_raj",
+          "explanation": "Student confused Zila Parishad with Panchayat Samiti (block level)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Zila Parishad is the highest district level"
+        },
+        "option_d": {
+          "misconception": "panchayati_raj",
+          "explanation": "Student confused local body with state legislature (Vidhan Sabha)"
+        }
+      }
+    },
+    {
+      "concept": "earth_geography",
+      "concept_description": "Atmospheric layers",
+      "btl_level": "Analyze",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "Which layer of the atmosphere is closest to the Earth?",
+      "options": [
+        "Troposphere",
+        "Stratosphere",
+        "Mesosphere",
+        "Thermosphere"
+      ],
+      "correct_answer": "Troposphere",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Troposphere is the lowest layer"
+        },
+        "option_b": {
+          "misconception": "atmospheric_layers",
+          "explanation": "Student confused troposphere with stratosphere (second layer)"
+        },
+        "option_c": {
+          "misconception": "atmospheric_layers",
+          "explanation": "Student confused troposphere with mesosphere (third layer)"
+        },
+        "option_d": {
+          "misconception": "atmospheric_layers",
+          "explanation": "Student confused troposphere with thermosphere (outer layer)"
+        }
+      }
+    },
+    {
+      "concept": "human_settlements",
+      "concept_description": "Urbanization",
+      "btl_level": "Evaluate",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "What is the main cause of urbanization in India?",
+      "options": [
+        "Better employment opportunities",
+        "Better weather",
+        "Better food",
+        "Better entertainment"
+      ],
+      "correct_answer": "Better employment opportunities",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Employment is the main pull factor for urbanization"
+        },
+        "option_b": {
+          "misconception": "urbanization_causes",
+          "explanation": "Student thinks weather causes urbanization (minor factor)"
+        },
+        "option_c": {
+          "misconception": "urbanization_causes",
+          "explanation": "Student thinks food causes urbanization (not a main factor)"
+        },
+        "option_d": {
+          "misconception": "urbanization_causes",
+          "explanation": "Student thinks entertainment causes urbanization (secondary factor)"
+        }
+      }
+    }
+  ]
+}

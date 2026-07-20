@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 7,
+  "subject": "Social_Studies",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "earth_basics",
+      "concept_description": "Earth's surface features",
+      "btl_level": "Remember",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "What is the layer of water on the Earth's surface called?",
+      "options": [
+        "Lithosphere",
+        "Hydrosphere",
+        "Atmosphere",
+        "Biosphere"
+      ],
+      "correct_answer": "Hydrosphere",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "earth_spheres",
+          "explanation": "Student confused hydrosphere with lithosphere (rock layer)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Hydrosphere is the water layer"
+        },
+        "option_c": {
+          "misconception": "earth_spheres",
+          "explanation": "Student confused hydrosphere with atmosphere (air layer)"
+        },
+        "option_d": {
+          "misconception": "earth_spheres",
+          "explanation": "Student confused hydrosphere with biosphere (life zone)"
+        }
+      }
+    },
+    {
+      "concept": "basic_history",
+      "concept_description": "Understanding timelines",
+      "btl_level": "Remember",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "What does A.D. stand for in history?",
+      "options": [
+        "After Death",
+        "Anno Domini",
+        "Before Christ",
+        "After Date"
+      ],
+      "correct_answer": "Anno Domini",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "historical_terms",
+          "explanation": "Student thinks A.D. = After Death (common misconception)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: A.D. = Anno Domini"
+        },
+        "option_c": {
+          "misconception": "historical_terms",
+          "explanation": "Student confused A.D. with B.C."
+        },
+        "option_d": {
+          "misconception": "historical_terms",
+          "explanation": "Student thinks A.D. = After Date"
+        }
+      }
+    },
+    {
+      "concept": "community",
+      "concept_description": "Understanding community",
+      "btl_level": "Understand",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "The term 'community' means:",
+      "options": [
+        "People living alone",
+        "People living together with common interests",
+        "People who work in offices",
+        "People who study together"
+      ],
+      "correct_answer": "People living together with common interests",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "community_definition",
+          "explanation": "Student thinks community = living alone (opposite)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Community is people with common interests"
+        },
+        "option_c": {
+          "misconception": "community_definition",
+          "explanation": "Student thinks community = office workers (too narrow)"
+        },
+        "option_d": {
+          "misconception": "community_definition",
+          "explanation": "Student thinks community = students (too narrow)"
+        }
+      }
+    },
+    {
+      "concept": "maps",
+      "concept_description": "Map reading basics",
+      "btl_level": "Remember",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "What does a map's scale show?",
+      "options": [
+        "The title",
+        "The symbols used",
+        "The relationship between map distance and actual distance",
+        "The directions"
+      ],
+      "correct_answer": "The relationship between map distance and actual distance",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "map_scale",
+          "explanation": "Student confused scale with map title"
+        },
+        "option_b": {
+          "misconception": "map_scale",
+          "explanation": "Student confused scale with legend"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Scale shows the relationship between map and actual distance"
+        },
+        "option_d": {
+          "misconception": "map_scale",
+          "explanation": "Student confused scale with compass/directions"
+        }
+      }
+    },
+    {
+      "concept": "culture",
+      "concept_description": "Cultural diversity",
+      "btl_level": "Understand",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "Different religions among people is called:",
+      "options": [
+        "Unity",
+        "Religious diversity",
+        "Equality",
+        "Harmony"
+      ],
+      "correct_answer": "Religious diversity",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "cultural_terms",
+          "explanation": "Student thinks diversity = unity (opposite meanings)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Different religions = religious diversity"
+        },
+        "option_c": {
+          "misconception": "cultural_terms",
+          "explanation": "Student confused diversity with equality"
+        },
+        "option_d": {
+          "misconception": "cultural_terms",
+          "explanation": "Student confused diversity with harmony"
+        }
+      }
+    }
+  ]
+}

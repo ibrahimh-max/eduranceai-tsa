@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 6,
+  "subject": "Social_Studies",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "earth_geography",
+      "concept_description": "Earth's geography and time zones",
+      "btl_level": "Evaluate",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "When it is 12:00 noon in India (GMT+5:30), what time is it in London (GMT)?",
+      "options": [
+        "6:30 AM",
+        "7:30 AM",
+        "4:30 PM",
+        "5:30 AM"
+      ],
+      "correct_answer": "6:30 AM",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "time_calculation",
+          "explanation": "Student correctly calculated: London is 5:30 hours behind India"
+        },
+        "option_b": {
+          "misconception": "time_calculation",
+          "explanation": "Student used wrong time difference (4:30 instead of 5:30)"
+        },
+        "option_c": {
+          "misconception": "time_calculation",
+          "explanation": "Student added instead of subtracting (India ahead of London)"
+        },
+        "option_d": {
+          "misconception": "time_calculation",
+          "explanation": "Student used wrong direction and difference (5:30 AM instead of 6:30 AM)"
+        }
+      }
+    },
+    {
+      "concept": "early_civilizations",
+      "concept_description": "Ancient river valley civilizations",
+      "btl_level": "Analyze",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "Why did early civilizations develop near rivers?",
+      "options": [
+        "For transportation",
+        "For fertile soil and water",
+        "For irrigation only",
+        "For trading"
+      ],
+      "correct_answer": "For fertile soil and water",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "civilization_reasoning",
+          "explanation": "Student focused on one benefit (transportation) instead of primary reason"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Rivers provided fertile soil for agriculture and water for sustenance"
+        },
+        "option_c": {
+          "misconception": "civilization_reasoning",
+          "explanation": "Student focused only on irrigation, missing broader importance"
+        },
+        "option_d": {
+          "misconception": "civilization_reasoning",
+          "explanation": "Student focused on trade as primary reason, missing subsistence basis"
+        }
+      }
+    },
+    {
+      "concept": "government",
+      "concept_description": "Types of government",
+      "btl_level": "Evaluate",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "In a democracy, who has the ultimate power?",
+      "options": [
+        "The ruler",
+        "The people",
+        "The army",
+        "The wealthy"
+      ],
+      "correct_answer": "The people",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "government_type_confusion",
+          "explanation": "Student confused democracy with monarchy"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: In democracy, power ultimately lies with the people"
+        },
+        "option_c": {
+          "misconception": "government_type_confusion",
+          "explanation": "Student confused democracy with military rule"
+        },
+        "option_d": {
+          "misconception": "government_type_confusion",
+          "explanation": "Student confused democracy with oligarchy/plutocracy"
+        }
+      }
+    },
+    {
+      "concept": "ancient_india",
+      "concept_description": "Ancient Indian civilization",
+      "btl_level": "Analyze",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "What was the main occupation of people in the Indus Valley Civilization?",
+      "options": [
+        "Farming",
+        "Trading",
+        "Fishing",
+        "Hunting"
+      ],
+      "correct_answer": "Farming",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Farming was the main occupation in the Indus Valley"
+        },
+        "option_b": {
+          "misconception": "historical_error",
+          "explanation": "Student thinks trading was main occupation (though trade did occur)"
+        },
+        "option_c": {
+          "misconception": "historical_error",
+          "explanation": "Student thinks fishing was main occupation (river-based but not primary)"
+        },
+        "option_d": {
+          "misconception": "historical_error",
+          "explanation": "Student thinks hunting was main occupation (nomadic activity, not settled civilization)"
+        }
+      }
+    },
+    {
+      "concept": "earth_geography",
+      "concept_description": "Latitudes and longitudes",
+      "btl_level": "Apply",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "Which line divides the Earth into Eastern and Western Hemispheres?",
+      "options": [
+        "Equator",
+        "Prime Meridian",
+        "Tropic of Cancer",
+        "International Date Line"
+      ],
+      "correct_answer": "Prime Meridian",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "hemisphere_confusion",
+          "explanation": "Student confused East-West division with North-South division (Equator)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Prime Meridian divides Earth into Eastern and Western Hemispheres"
+        },
+        "option_c": {
+          "misconception": "hemisphere_confusion",
+          "explanation": "Student confused with latitude line (Tropic of Cancer)"
+        },
+        "option_d": {
+          "misconception": "hemisphere_confusion",
+          "explanation": "Student confused International Date Line with Prime Meridian"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 9,
+  "subject": "Social_Studies",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "indian_geography",
+      "concept_description": "Basic geography of India",
+      "btl_level": "Remember",
+      "grade_band": "9",
+      "tier_level": 1,
+      "question": "Which is the largest state in India by area?",
+      "options": [
+        "Madhya Pradesh",
+        "Maharashtra",
+        "Rajasthan",
+        "Uttar Pradesh"
+      ],
+      "correct_answer": "Rajasthan",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "indian_states",
+          "explanation": "Student thinks Madhya Pradesh is largest (it's Rajasthan)"
+        },
+        "option_b": {
+          "misconception": "indian_states",
+          "explanation": "Student thinks Maharashtra is largest (it's Rajasthan)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Rajasthan is the largest state"
+        },
+        "option_d": {
+          "misconception": "indian_states",
+          "explanation": "Student thinks Uttar Pradesh is largest (it's Rajasthan)"
+        }
+      }
+    },
+    {
+      "concept": "french_revolution",
+      "concept_description": "French Revolution basics",
+      "btl_level": "Remember",
+      "grade_band": "9",
+      "tier_level": 1,
+      "question": "The French Revolution started from which city?",
+      "options": [
+        "Paris",
+        "London",
+        "Berlin",
+        "Rome"
+      ],
+      "correct_answer": "Paris",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: French Revolution started in Paris"
+        },
+        "option_b": {
+          "misconception": "french_revolution",
+          "explanation": "Student thinks it started in London (UK)"
+        },
+        "option_c": {
+          "misconception": "french_revolution",
+          "explanation": "Student thinks it started in Berlin (Germany)"
+        },
+        "option_d": {
+          "misconception": "french_revolution",
+          "explanation": "Student thinks it started in Rome (Italy)"
+        }
+      }
+    },
+    {
+      "concept": "constitution",
+      "concept_description": "Indian Constitution basics",
+      "btl_level": "Remember",
+      "grade_band": "9",
+      "tier_level": 1,
+      "question": "The Indian Constitution came into effect on:",
+      "options": [
+        "15 August 1947",
+        "26 January 1950",
+        "26 November 1949",
+        "2 October 1947"
+      ],
+      "correct_answer": "26 January 1950",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "constitution_dates",
+          "explanation": "Student confused with independence day (15 August 1947)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Constitution came into effect on 26 Jan 1950"
+        },
+        "option_c": {
+          "misconception": "constitution_dates",
+          "explanation": "Student confused with adoption day (26 November 1949)"
+        },
+        "option_d": {
+          "misconception": "constitution_dates",
+          "explanation": "Student confused with Gandhi Jayanti (2 October)"
+        }
+      }
+    },
+    {
+      "concept": "poverty",
+      "concept_description": "Understanding poverty",
+      "btl_level": "Understand",
+      "grade_band": "9",
+      "tier_level": 1,
+      "question": "What is the poverty line?",
+      "options": [
+        "A line on a map",
+        "A measure of minimum income needed for basic needs",
+        "A type of tax",
+        "A government scheme"
+      ],
+      "correct_answer": "A measure of minimum income needed for basic needs",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "poverty_line",
+          "explanation": "Student literally interprets poverty line as a line on map"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Poverty line measures minimum income needed"
+        },
+        "option_c": {
+          "misconception": "poverty_line",
+          "explanation": "Student thinks poverty line is a tax"
+        },
+        "option_d": {
+          "misconception": "poverty_line",
+          "explanation": "Student thinks poverty line is a government scheme"
+        }
+      }
+    },
+    {
+      "concept": "indian_geography",
+      "concept_description": "Indian rivers",
+      "btl_level": "Remember",
+      "grade_band": "9",
+      "tier_level": 1,
+      "question": "Which river is called the 'Ganga of the South'?",
+      "options": [
+        "Godavari",
+        "Krishna",
+        "Kaveri",
+        "Narmada"
+      ],
+      "correct_answer": "Godavari",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Godavari is called the 'Ganga of the South'"
+        },
+        "option_b": {
+          "misconception": "indian_rivers",
+          "explanation": "Student thinks Krishna is the 'Ganga of the South'"
+        },
+        "option_c": {
+          "misconception": "indian_rivers",
+          "explanation": "Student thinks Kaveri is the 'Ganga of the South'"
+        },
+        "option_d": {
+          "misconception": "indian_rivers",
+          "explanation": "Student thinks Narmada is the 'Ganga of the South'"
+        }
+      }
+    }
+  ]
+}

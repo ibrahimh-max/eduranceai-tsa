@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 10,
+  "subject": "Social_Studies",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "resources",
+      "concept_description": "Resource conservation",
+      "btl_level": "Analyze",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "What is the main reason for conserving resources?",
+      "options": [
+        "For economic growth",
+        "For future generations",
+        "For political reasons",
+        "For international trade"
+      ],
+      "correct_answer": "For future generations",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "resource_conservation",
+          "explanation": "Student thinks conservation is for economic growth (short-term view)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Conservation is for future generations"
+        },
+        "option_c": {
+          "misconception": "resource_conservation",
+          "explanation": "Student thinks conservation is for political reasons"
+        },
+        "option_d": {
+          "misconception": "resource_conservation",
+          "explanation": "Student thinks conservation is for international trade"
+        }
+      }
+    },
+    {
+      "concept": "nationalism",
+      "concept_description": "Indian independence movement",
+      "btl_level": "Analyze",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "Which movement was launched by Mahatma Gandhi against the British salt tax?",
+      "options": [
+        "Quit India Movement",
+        "Dandi March",
+        "Non-Cooperation Movement",
+        "Civil Disobedience Movement"
+      ],
+      "correct_answer": "Dandi March",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "independence_movements",
+          "explanation": "Student confused Dandi March with Quit India Movement (1942)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Dandi March was against salt tax"
+        },
+        "option_c": {
+          "misconception": "independence_movements",
+          "explanation": "Student confused Dandi March with Non-Cooperation Movement (1920)"
+        },
+        "option_d": {
+          "misconception": "independence_movements",
+          "explanation": "Student confused Dandi March with Civil Disobedience Movement (broader movement)"
+        }
+      }
+    },
+    {
+      "concept": "political_parties",
+      "concept_description": "Political party system",
+      "btl_level": "Analyze",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "India has a:",
+      "options": [
+        "Two-party system",
+        "Multi-party system",
+        "One-party system",
+        "No-party system"
+      ],
+      "correct_answer": "Multi-party system",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "party_systems",
+          "explanation": "Student thinks India has two-party system (like USA)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: India has a multi-party system"
+        },
+        "option_c": {
+          "misconception": "party_systems",
+          "explanation": "Student thinks India has one-party system (like China)"
+        },
+        "option_d": {
+          "misconception": "party_systems",
+          "explanation": "Student thinks India has no-party system"
+        }
+      }
+    },
+    {
+      "concept": "economic_development",
+      "concept_description": "Sectors of economy",
+      "btl_level": "Apply",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "Agriculture is a part of which sector?",
+      "options": [
+        "Primary sector",
+        "Secondary sector",
+        "Tertiary sector",
+        "Quaternary sector"
+      ],
+      "correct_answer": "Primary sector",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Agriculture is primary sector"
+        },
+        "option_b": {
+          "misconception": "economic_sectors",
+          "explanation": "Student thinks agriculture is secondary sector (manufacturing)"
+        },
+        "option_c": {
+          "misconception": "economic_sectors",
+          "explanation": "Student thinks agriculture is tertiary sector (services)"
+        },
+        "option_d": {
+          "misconception": "economic_sectors",
+          "explanation": "Student thinks agriculture is quaternary sector (research)"
+        }
+      }
+    },
+    {
+      "concept": "resources",
+      "concept_description": "Sustainable development",
+      "btl_level": "Evaluate",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "Which is NOT a sustainable development goal?",
+      "options": [
+        "Poverty reduction",
+        "Quality education",
+        "Gender equality",
+        "Excessive consumption"
+      ],
+      "correct_answer": "Excessive consumption",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "sustainable_goals",
+          "explanation": "Student thinks poverty reduction is not a goal (it is)"
+        },
+        "option_b": {
+          "misconception": "sustainable_goals",
+          "explanation": "Student thinks quality education is not a goal (it is)"
+        },
+        "option_c": {
+          "misconception": "sustainable_goals",
+          "explanation": "Student thinks gender equality is not a goal (it is)"
+        },
+        "option_d": {
+          "misconception": "correct",
+          "explanation": "Correct: Excessive consumption is not sustainable"
+        }
+      }
+    }
+  ]
+}

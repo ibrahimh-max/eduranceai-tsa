@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 8,
+  "subject": "Science",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "crop_production",
+      "concept_description": "Basics of crop production",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "The process of separating grains from the plant is called:",
+      "options": [
+        "Ploughing",
+        "Sowing",
+        "Harvesting",
+        "Threshing"
+      ],
+      "correct_answer": "Threshing",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "crop_production_steps",
+          "explanation": "Student confused threshing with ploughing (soil preparation)"
+        },
+        "option_b": {
+          "misconception": "crop_production_steps",
+          "explanation": "Student confused threshing with sowing (planting seeds)"
+        },
+        "option_c": {
+          "misconception": "crop_production_steps",
+          "explanation": "Student confused threshing with harvesting (cutting crop)"
+        },
+        "option_d": {
+          "misconception": "correct",
+          "explanation": "Correct: Threshing separates grains from plant"
+        }
+      }
+    },
+    {
+      "concept": "microorganisms",
+      "concept_description": "Types of microorganisms",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "Which microorganism causes malaria?",
+      "options": [
+        "Virus",
+        "Bacteria",
+        "Fungus",
+        "Protozoa"
+      ],
+      "correct_answer": "Protozoa",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "microorganism_diseases",
+          "explanation": "Student thinks virus causes malaria (it's protozoa)"
+        },
+        "option_b": {
+          "misconception": "microorganism_diseases",
+          "explanation": "Student thinks bacteria causes malaria (it's protozoa)"
+        },
+        "option_c": {
+          "misconception": "microorganism_diseases",
+          "explanation": "Student thinks fungus causes malaria (it's protozoa)"
+        },
+        "option_d": {
+          "misconception": "correct",
+          "explanation": "Correct: Malaria is caused by protozoa"
+        }
+      }
+    },
+    {
+      "concept": "synthetic_materials",
+      "concept_description": "Types of synthetic materials",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "Which is a natural fibre?",
+      "options": [
+        "Nylon",
+        "Polyester",
+        "Cotton",
+        "Rayon"
+      ],
+      "correct_answer": "Cotton",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "natural_vs_synthetic",
+          "explanation": "Student thinks nylon is natural (it's synthetic)"
+        },
+        "option_b": {
+          "misconception": "natural_vs_synthetic",
+          "explanation": "Student thinks polyester is natural (it's synthetic)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Cotton is a natural fibre"
+        },
+        "option_d": {
+          "misconception": "natural_vs_synthetic",
+          "explanation": "Student thinks rayon is natural (it's semi-synthetic)"
+        }
+      }
+    },
+    {
+      "concept": "metals_nonmetals",
+      "concept_description": "Properties of non-metals",
+      "btl_level": "Understand",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "Which of these is a non-metal?",
+      "options": [
+        "Iron",
+        "Copper",
+        "Sulphur",
+        "Aluminium"
+      ],
+      "correct_answer": "Sulphur",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "metals_nonmetals",
+          "explanation": "Student thinks iron is non-metal (it's metal)"
+        },
+        "option_b": {
+          "misconception": "metals_nonmetals",
+          "explanation": "Student thinks copper is non-metal (it's metal)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Sulphur is a non-metal"
+        },
+        "option_d": {
+          "misconception": "metals_nonmetals",
+          "explanation": "Student thinks aluminium is non-metal (it's metal)"
+        }
+      }
+    },
+    {
+      "concept": "pollution",
+      "concept_description": "Types of pollution",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "The contamination of water bodies is called:",
+      "options": [
+        "Air pollution",
+        "Water pollution",
+        "Noise pollution",
+        "Land pollution"
+      ],
+      "correct_answer": "Water pollution",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "pollution_types",
+          "explanation": "Student confused water pollution with air pollution"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Water bodies contamination = water pollution"
+        },
+        "option_c": {
+          "misconception": "pollution_types",
+          "explanation": "Student confused water pollution with noise pollution"
+        },
+        "option_d": {
+          "misconception": "pollution_types",
+          "explanation": "Student confused water pollution with land pollution"
+        }
+      }
+    }
+  ]
+}

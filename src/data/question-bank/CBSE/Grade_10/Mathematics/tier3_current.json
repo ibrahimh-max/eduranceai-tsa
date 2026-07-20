@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 10,
+  "subject": "Mathematics",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "real_numbers",
+      "concept_description": "Proofs in number system",
+      "btl_level": "Evaluate",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "Which of these is an irrational number?",
+      "options": [
+        "2.5",
+        "√3",
+        "1/3",
+        "3.14"
+      ],
+      "correct_answer": "√3",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "irrational_numbers",
+          "explanation": "Student thinks 2.5 is irrational (it's rational as 5/2)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: √3 is irrational"
+        },
+        "option_c": {
+          "misconception": "irrational_numbers",
+          "explanation": "Student thinks 1/3 is irrational (it's rational)"
+        },
+        "option_d": {
+          "misconception": "irrational_numbers",
+          "explanation": "Student thinks 3.14 is irrational (it's rational as 314/100)"
+        }
+      }
+    },
+    {
+      "concept": "polynomials",
+      "concept_description": "Division algorithm for polynomials",
+      "btl_level": "Apply",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "Divide x² - 3x + 2 by x - 1",
+      "options": [
+        "x - 2",
+        "x + 2",
+        "x - 1",
+        "x + 1"
+      ],
+      "correct_answer": "x - 2",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: (x²-3x+2) ÷ (x-1) = (x-1)(x-2)/(x-1) = x-2"
+        },
+        "option_b": {
+          "misconception": "polynomial_division",
+          "explanation": "Student got sign wrong: x+2 (would give x²-x-2)"
+        },
+        "option_c": {
+          "misconception": "polynomial_division",
+          "explanation": "Student thinks quotient is same as divisor"
+        },
+        "option_d": {
+          "misconception": "polynomial_division",
+          "explanation": "Student got wrong quotient: x+1 (would give x²-1)"
+        }
+      }
+    },
+    {
+      "concept": "quadratic_equations",
+      "concept_description": "Nature of roots",
+      "btl_level": "Analyze",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "For the equation 2x² - 4x + 2 = 0, the discriminant is:",
+      "options": [
+        "0",
+        "8",
+        "16",
+        "4"
+      ],
+      "correct_answer": "0",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: D = b² - 4ac = (-4)² - 4(2)(2) = 16-16 = 0"
+        },
+        "option_b": {
+          "misconception": "discriminant_calculation",
+          "explanation": "Student used wrong formula: b² - ac = 16 - 4 = 8"
+        },
+        "option_c": {
+          "misconception": "discriminant_calculation",
+          "explanation": "Student calculated: b² - 4ac = 16 + 16 = 32 → 16"
+        },
+        "option_d": {
+          "misconception": "discriminant_calculation",
+          "explanation": "Student used: b² + 4ac = 16 + 16 = 4"
+        }
+      }
+    },
+    {
+      "concept": "trigonometry",
+      "concept_description": "Applications of trigonometry",
+      "btl_level": "Apply",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "A ladder 10 m long leans against a wall. If the angle it makes with the ground is 60°, the height it reaches is:",
+      "options": [
+        "5 m",
+        "5√3 m",
+        "10 m",
+        "10√3 m"
+      ],
+      "correct_answer": "5√3 m",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "trigonometry_applications",
+          "explanation": "Student used sin 30° instead of sin 60°: 10×1/2=5"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Height = 10 × sin 60° = 10 × √3/2 = 5√3 m"
+        },
+        "option_c": {
+          "misconception": "trigonometry_applications",
+          "explanation": "Student thinks height = length of ladder"
+        },
+        "option_d": {
+          "misconception": "trigonometry_applications",
+          "explanation": "Student used tan 60° instead of sin: 10 × √3 = 10√3"
+        }
+      }
+    },
+    {
+      "concept": "statistics",
+      "concept_description": "Mode of grouped data",
+      "btl_level": "Evaluate",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "In a class interval, the mode is:",
+      "options": [
+        "The middle value",
+        "The most frequent value",
+        "The average value",
+        "The least value"
+      ],
+      "correct_answer": "The most frequent value",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "mode_concept",
+          "explanation": "Student confused mode with median (middle value)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Mode is the most frequent value"
+        },
+        "option_c": {
+          "misconception": "mode_concept",
+          "explanation": "Student confused mode with mean (average)"
+        },
+        "option_d": {
+          "misconception": "mode_concept",
+          "explanation": "Student confused mode with minimum value"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 6,
+  "subject": "Science",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "components_of_food",
+      "concept_description": "Balanced diet and nutrients",
+      "btl_level": "Evaluate",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "A child is suffering from scurvy. Which food should they eat more of?",
+      "options": [
+        "Meat",
+        "Rice",
+        "Citrus fruits",
+        "Butter"
+      ],
+      "correct_answer": "Citrus fruits",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "nutrient_deficiency_confusion",
+          "explanation": "Student confused scurvy (vitamin C) with protein deficiency"
+        },
+        "option_b": {
+          "misconception": "nutrient_deficiency_confusion",
+          "explanation": "Student thought scurvy is caused by carbohydrate deficiency"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Scurvy is caused by Vitamin C deficiency; citrus fruits are rich in Vitamin C"
+        },
+        "option_d": {
+          "misconception": "nutrient_deficiency_confusion",
+          "explanation": "Student thought scurvy is caused by fat deficiency"
+        }
+      }
+    },
+    {
+      "concept": "sorting_materials",
+      "concept_description": "Classification of materials",
+      "btl_level": "Analyze",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "Which of these will sink in water?",
+      "options": [
+        "Plastic",
+        "Wood",
+        "Iron",
+        "Cork"
+      ],
+      "correct_answer": "Iron",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "density_confusion",
+          "explanation": "Student thinks all plastics sink (most plastics float)"
+        },
+        "option_b": {
+          "misconception": "density_confusion",
+          "explanation": "Student thinks wood sinks (wood floats due to low density)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Iron has high density and sinks in water"
+        },
+        "option_d": {
+          "misconception": "density_confusion",
+          "explanation": "Student thinks cork sinks (cork floats due to trapped air)"
+        }
+      }
+    },
+    {
+      "concept": "separation",
+      "concept_description": "Methods of separating mixtures",
+      "btl_level": "Apply",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "How can you separate salt from salt water?",
+      "options": [
+        "Filtration",
+        "Evaporation",
+        "Decantation",
+        "Sublimation"
+      ],
+      "correct_answer": "Evaporation",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "separation_method_confusion",
+          "explanation": "Student confused filtration (for insoluble solids) with evaporation"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Evaporation removes water, leaving salt behind"
+        },
+        "option_c": {
+          "misconception": "separation_method_confusion",
+          "explanation": "Student confused decantation (pouring liquid) with evaporation"
+        },
+        "option_d": {
+          "misconception": "separation_method_confusion",
+          "explanation": "Student confused sublimation (solid to gas) with evaporation"
+        }
+      }
+    },
+    {
+      "concept": "living_organisms",
+      "concept_description": "Characteristics of living things",
+      "btl_level": "Analyze",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "Which is NOT a characteristic of living things?",
+      "options": [
+        "Growth",
+        "Movement",
+        "Reproduction",
+        "Magnetism"
+      ],
+      "correct_answer": "Magnetism",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "living_characteristic",
+          "explanation": "Student thinks growth is not a characteristic (all living things grow)"
+        },
+        "option_b": {
+          "misconception": "living_characteristic",
+          "explanation": "Student thinks movement is not a characteristic (most living things move)"
+        },
+        "option_c": {
+          "misconception": "living_characteristic",
+          "explanation": "Student thinks reproduction is not a characteristic (all living things reproduce)"
+        },
+        "option_d": {
+          "misconception": "correct",
+          "explanation": "Correct: Magnetism is not a characteristic of living things"
+        }
+      }
+    },
+    {
+      "concept": "motion",
+      "concept_description": "Types of motion",
+      "btl_level": "Evaluate",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "A child on a swing demonstrates which type of motion?",
+      "options": [
+        "Circular motion",
+        "Rectilinear motion",
+        "Periodic motion",
+        "Rotational motion"
+      ],
+      "correct_answer": "Periodic motion",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "motion_type_confusion",
+          "explanation": "Student confused periodic motion with circular motion"
+        },
+        "option_b": {
+          "misconception": "motion_type_confusion",
+          "explanation": "Student confused periodic motion with straight-line motion"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Swinging motion repeats at regular intervals = periodic motion"
+        },
+        "option_d": {
+          "misconception": "motion_type_confusion",
+          "explanation": "Student confused periodic motion with spinning motion"
+        }
+      }
+    }
+  ]
+}

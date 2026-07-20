@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 7,
+  "subject": "Mathematics",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "rational_numbers",
+      "concept_description": "Operations on rational numbers",
+      "btl_level": "Analyze",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "What is (2/3) × (3/4)?",
+      "options": [
+        "6/12",
+        "1/2",
+        "5/7",
+        "8/9"
+      ],
+      "correct_answer": "1/2",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "fraction_multiplication",
+          "explanation": "Student didn't simplify: 2×3/3×4=6/12"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: 2/3 × 3/4 = 6/12 = 1/2"
+        },
+        "option_c": {
+          "misconception": "fraction_addition",
+          "explanation": "Student added instead of multiplying: 2+3/3+4=5/7"
+        },
+        "option_d": {
+          "misconception": "fraction_multiplication",
+          "explanation": "Student multiplied incorrectly: 2×3=8, 3×4=9"
+        }
+      }
+    },
+    {
+      "concept": "simple_equations",
+      "concept_description": "Solving equations with variables on both sides",
+      "btl_level": "Apply",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "Solve for x: 3x + 2 = 5x - 4",
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correct_answer": "3",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: 3x+2=5x-4 → 2+4=5x-3x → 6=2x → x=3"
+        },
+        "option_b": {
+          "misconception": "equation_solving_error",
+          "explanation": "Student made error: 3x+2=5x-4 → 2+4=5x+3x → x=4"
+        },
+        "option_c": {
+          "misconception": "equation_solving_error",
+          "explanation": "Student incorrectly solved: 3x+2=5x-4 → 2+4=5x-3x → 6=3x → x=5"
+        },
+        "option_d": {
+          "misconception": "equation_solving_error",
+          "explanation": "Student made multiple errors: 3x+2=5x-4 → 3x-5x=-4-2 → x=6"
+        }
+      }
+    },
+    {
+      "concept": "triangles",
+      "concept_description": "Properties of isosceles triangles",
+      "btl_level": "Analyze",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "In an isosceles triangle, the base angles are 40° each. What is the vertex angle?",
+      "options": [
+        "40°",
+        "80°",
+        "100°",
+        "120°"
+      ],
+      "correct_answer": "100°",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "triangle_angles",
+          "explanation": "Student thinks all angles are 40°"
+        },
+        "option_b": {
+          "misconception": "triangle_angles",
+          "explanation": "Student subtracted incorrectly: 180-40-40=80°"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: 180° - 40° - 40° = 100°"
+        },
+        "option_d": {
+          "misconception": "triangle_angles",
+          "explanation": "Student added base angles: 40+40=80, then 180-80=100° but chose 120°"
+        }
+      }
+    },
+    {
+      "concept": "lines_angles",
+      "concept_description": "Parallel lines and transversals",
+      "btl_level": "Evaluate",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "If two parallel lines are cut by a transversal, the alternate interior angles are:",
+      "options": [
+        "Supplementary",
+        "Equal",
+        "Complementary",
+        "Different"
+      ],
+      "correct_answer": "Equal",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "parallel_lines",
+          "explanation": "Student confused alternate interior angles with corresponding angles"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Alternate interior angles are equal"
+        },
+        "option_c": {
+          "misconception": "parallel_lines",
+          "explanation": "Student confused alternate interior angles with complementary angles"
+        },
+        "option_d": {
+          "misconception": "parallel_lines",
+          "explanation": "Student thinks alternate interior angles are different"
+        }
+      }
+    },
+    {
+      "concept": "perimeter_area",
+      "concept_description": "Circumference of circle",
+      "btl_level": "Apply",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "What is the circumference of a circle with radius 7 cm? (Use π = 22/7)",
+      "options": [
+        "44 cm",
+        "154 cm",
+        "308 cm",
+        "22 cm"
+      ],
+      "correct_answer": "44 cm",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Circumference = 2πr = 2 × 22/7 × 7 = 44 cm"
+        },
+        "option_b": {
+          "misconception": "circle_formula",
+          "explanation": "Student found area: πr² = 22/7 × 7 × 7 = 154 cm²"
+        },
+        "option_c": {
+          "misconception": "circle_formula",
+          "explanation": "Student used 2πr²: 2 × 22/7 × 7 × 7 = 308"
+        },
+        "option_d": {
+          "misconception": "circle_formula",
+          "explanation": "Student used πr: 22/7 × 7 = 22"
+        }
+      }
+    }
+  ]
+}

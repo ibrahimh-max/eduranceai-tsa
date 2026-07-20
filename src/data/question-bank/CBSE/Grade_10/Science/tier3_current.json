@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 10,
+  "subject": "Science",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "chemical_reactions",
+      "concept_description": "Redox reactions",
+      "btl_level": "Analyze",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "In the reaction 2Mg + O₂ → 2MgO, which is oxidized?",
+      "options": [
+        "Oxygen",
+        "Magnesium",
+        "Both",
+        "Neither"
+      ],
+      "correct_answer": "Magnesium",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "redox_reactions",
+          "explanation": "Student thinks oxygen is oxidized (oxygen is reduced)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Magnesium loses electrons (oxidized)"
+        },
+        "option_c": {
+          "misconception": "redox_reactions",
+          "explanation": "Student thinks both are oxidized (only Mg is oxidized)"
+        },
+        "option_d": {
+          "misconception": "redox_reactions",
+          "explanation": "Student thinks neither is oxidized (it's a redox reaction)"
+        }
+      }
+    },
+    {
+      "concept": "life_processes",
+      "concept_description": "Photosynthesis",
+      "btl_level": "Evaluate",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "What is the main factor limiting photosynthesis on a cloudy day?",
+      "options": [
+        "Water",
+        "Carbon dioxide",
+        "Light",
+        "Temperature"
+      ],
+      "correct_answer": "Light",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "photosynthesis_factors",
+          "explanation": "Student thinks water is limiting (sunlight is the limiting factor)"
+        },
+        "option_b": {
+          "misconception": "photosynthesis_factors",
+          "explanation": "Student thinks CO₂ is limiting (light is the factor)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Cloudy days reduce light availability"
+        },
+        "option_d": {
+          "misconception": "photosynthesis_factors",
+          "explanation": "Student thinks temperature is limiting (less important than light)"
+        }
+      }
+    },
+    {
+      "concept": "light_reflection",
+      "concept_description": "Refraction of light",
+      "btl_level": "Apply",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "A ray of light travels from air to water. The angle of refraction is:",
+      "options": [
+        "Equal to angle of incidence",
+        "Greater than angle of incidence",
+        "Less than angle of incidence",
+        "Zero"
+      ],
+      "correct_answer": "Less than angle of incidence",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "refraction",
+          "explanation": "Student thinks angle of refraction = angle of incidence (if no refraction)"
+        },
+        "option_b": {
+          "misconception": "refraction",
+          "explanation": "Student thinks angle of refraction is greater (air to water = bends towards normal)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Air to denser medium (water) bends towards normal"
+        },
+        "option_d": {
+          "misconception": "refraction",
+          "explanation": "Student thinks angle of refraction is zero (normal incidence only)"
+        }
+      }
+    },
+    {
+      "concept": "electricity",
+      "concept_description": "Series and parallel circuits",
+      "btl_level": "Evaluate",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "In a series circuit, the current is:",
+      "options": [
+        "Same everywhere",
+        "Different at different points",
+        "Higher at the beginning",
+        "Lower at the end"
+      ],
+      "correct_answer": "Same everywhere",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Current is constant in a series circuit"
+        },
+        "option_b": {
+          "misconception": "series_circuits",
+          "explanation": "Student thinks current varies (it's same)"
+        },
+        "option_c": {
+          "misconception": "series_circuits",
+          "explanation": "Student thinks current decreases along the circuit"
+        },
+        "option_d": {
+          "misconception": "series_circuits",
+          "explanation": "Student thinks current decreases at the end"
+        }
+      }
+    },
+    {
+      "concept": "environment",
+      "concept_description": "Waste management",
+      "btl_level": "Evaluate",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "What is the most environmentally friendly way to dispose of organic waste?",
+      "options": [
+        "Burning",
+        "Composting",
+        "Landfill",
+        "Recycling"
+      ],
+      "correct_answer": "Composting",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "waste_management",
+          "explanation": "Student thinks burning is environmentally friendly (releases pollutants)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Composting recycles organic waste naturally"
+        },
+        "option_c": {
+          "misconception": "waste_management",
+          "explanation": "Student thinks landfill is environmentally friendly (not for organic waste)"
+        },
+        "option_d": {
+          "misconception": "waste_management",
+          "explanation": "Student thinks recycling is best (for non-organic waste, not organic)"
+        }
+      }
+    }
+  ]
+}

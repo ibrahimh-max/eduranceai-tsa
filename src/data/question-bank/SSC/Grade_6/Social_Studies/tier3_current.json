@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 6,
+  "subject": "Social_Studies",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "government",
+      "concept_description": "Types of government in India",
+      "btl_level": "Evaluate",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "Why is India called a democratic country?",
+      "options": [
+        "It has a monarchy",
+        "People elect their leaders",
+        "It has a dictator",
+        "It has a king"
+      ],
+      "correct_answer": "People elect their leaders",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "democracy_confusion",
+          "explanation": "Student confused democracy with monarchy"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: India is democratic because people elect their leaders"
+        },
+        "option_c": {
+          "misconception": "democracy_confusion",
+          "explanation": "Student confused democracy with dictatorship"
+        },
+        "option_d": {
+          "misconception": "democracy_confusion",
+          "explanation": "Student confused democracy with monarchy (has no king)"
+        }
+      }
+    },
+    {
+      "concept": "environment",
+      "concept_description": "Environmental conservation",
+      "btl_level": "Evaluate",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "Why are trees important for the environment?",
+      "options": [
+        "They provide shade",
+        "They give oxygen and absorb CO₂",
+        "They are beautiful",
+        "They provide wood"
+      ],
+      "correct_answer": "They give oxygen and absorb CO₂",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "environmental_importance",
+          "explanation": "Student focuses on secondary benefit instead of crucial ecosystem service"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Trees produce oxygen and absorb carbon dioxide"
+        },
+        "option_c": {
+          "misconception": "environmental_importance",
+          "explanation": "Student focuses on aesthetic value instead of ecological importance"
+        },
+        "option_d": {
+          "misconception": "environmental_importance",
+          "explanation": "Student focuses on resource extraction instead of ecosystem services"
+        }
+      }
+    },
+    {
+      "concept": "ancient_civilizations",
+      "concept_description": "Indus Valley Civilization",
+      "btl_level": "Analyze",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "The Indus Valley Civilization was known for:",
+      "options": [
+        "Great monuments",
+        "Advanced city planning",
+        "Large armies",
+        "Religious temples"
+      ],
+      "correct_answer": "Advanced city planning",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "civilization_feature",
+          "explanation": "Student confuses Indus Valley with Egyptian pyramids"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Indus Valley had advanced drainage and grid city planning"
+        },
+        "option_c": {
+          "misconception": "civilization_feature",
+          "explanation": "Student thinks Indus Valley was known for military (not widely true)"
+        },
+        "option_d": {
+          "misconception": "civilization_feature",
+          "explanation": "Student thinks Indus Valley had large temples (evidence limited)"
+        }
+      }
+    },
+    {
+      "concept": "government",
+      "concept_description": "Election process",
+      "btl_level": "Apply",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "In India, after how many years are general elections held?",
+      "options": [
+        "3 years",
+        "4 years",
+        "5 years",
+        "6 years"
+      ],
+      "correct_answer": "5 years",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "election_timing",
+          "explanation": "Student thinks elections are every 3 years (some state elections are 3 years)"
+        },
+        "option_b": {
+          "misconception": "election_timing",
+          "explanation": "Student thinks elections are every 4 years (common in US)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: General elections in India are every 5 years"
+        },
+        "option_d": {
+          "misconception": "election_timing",
+          "explanation": "Student thinks elections are every 6 years (no basis)"
+        }
+      }
+    },
+    {
+      "concept": "resources",
+      "concept_description": "Natural and human resources",
+      "btl_level": "Analyze",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "Which is a human resource?",
+      "options": [
+        "Water",
+        "Air",
+        "Knowledge",
+        "Sunlight"
+      ],
+      "correct_answer": "Knowledge",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "resource_type_confusion",
+          "explanation": "Student thinks water is a human resource (it's natural resource)"
+        },
+        "option_b": {
+          "misconception": "resource_type_confusion",
+          "explanation": "Student thinks air is a human resource (it's natural resource)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Knowledge is a human resource (developed through education)"
+        },
+        "option_d": {
+          "misconception": "resource_type_confusion",
+          "explanation": "Student thinks sunlight is a human resource (it's natural resource)"
+        }
+      }
+    }
+  ]
+}

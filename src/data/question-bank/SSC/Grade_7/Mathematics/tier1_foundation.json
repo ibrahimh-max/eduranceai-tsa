@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 7,
+  "subject": "Mathematics",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "fractions_operations",
+      "concept_description": "Addition and subtraction of fractions",
+      "btl_level": "Apply",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "What is 2/5 + 3/5?",
+      "options": [
+        "5/10",
+        "1",
+        "5/5",
+        "6/5"
+      ],
+      "correct_answer": "1",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "fraction_addition_error",
+          "explanation": "Student added numerators and denominators: 2+3=5, 5+5=10"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: 2/5 + 3/5 = 5/5 = 1"
+        },
+        "option_c": {
+          "misconception": "fraction_addition_error",
+          "explanation": "Student didn't simplify: 5/5 (should be 1)"
+        },
+        "option_d": {
+          "misconception": "fraction_addition_error",
+          "explanation": "Student added incorrectly: 2+3=5, kept denominator as 5, then added extra 1"
+        }
+      }
+    },
+    {
+      "concept": "decimals",
+      "concept_description": "Decimal place value",
+      "btl_level": "Understand",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "What is 0.7 as a fraction?",
+      "options": [
+        "7/10",
+        "7/100",
+        "70/10",
+        "7/1000"
+      ],
+      "correct_answer": "7/10",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: 0.7 = 7/10"
+        },
+        "option_b": {
+          "misconception": "decimal_fraction_conversion",
+          "explanation": "Student misidentified place value as hundredths"
+        },
+        "option_c": {
+          "misconception": "decimal_fraction_conversion",
+          "explanation": "Student confused 0.7 with 7.0"
+        },
+        "option_d": {
+          "misconception": "decimal_fraction_conversion",
+          "explanation": "Student added extra zeros"
+        }
+      }
+    },
+    {
+      "concept": "basic_geometry",
+      "concept_description": "Understanding angles",
+      "btl_level": "Remember",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "What is a right angle?",
+      "options": [
+        "45°",
+        "90°",
+        "180°",
+        "360°"
+      ],
+      "correct_answer": "90°",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "angle_confusion",
+          "explanation": "Student confused right angle with 45° angle"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: A right angle is 90°"
+        },
+        "option_c": {
+          "misconception": "angle_confusion",
+          "explanation": "Student confused right angle with straight angle"
+        },
+        "option_d": {
+          "misconception": "angle_confusion",
+          "explanation": "Student confused right angle with complete angle"
+        }
+      }
+    },
+    {
+      "concept": "measurement",
+      "concept_description": "Converting units of length",
+      "btl_level": "Apply",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "How many centimeters are in 2 meters?",
+      "options": [
+        "20 cm",
+        "200 cm",
+        "2000 cm",
+        "2 cm"
+      ],
+      "correct_answer": "200 cm",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "unit_conversion_error",
+          "explanation": "Student used 1m = 10cm instead of 100cm"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: 2 × 100 = 200 cm"
+        },
+        "option_c": {
+          "misconception": "unit_conversion_error",
+          "explanation": "Student added extra zero: 2 × 1000 = 2000"
+        },
+        "option_d": {
+          "misconception": "unit_conversion_error",
+          "explanation": "Student didn't convert at all"
+        }
+      }
+    },
+    {
+      "concept": "simple_equations",
+      "concept_description": "Solving simple linear equations",
+      "btl_level": "Apply",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "Solve for x: x - 3 = 7",
+      "options": [
+        "4",
+        "10",
+        "21",
+        "3"
+      ],
+      "correct_answer": "10",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "equation_solving_error",
+          "explanation": "Student subtracted instead of adding: 7-3=4"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: x = 7 + 3 = 10"
+        },
+        "option_c": {
+          "misconception": "equation_solving_error",
+          "explanation": "Student multiplied: 7×3=21"
+        },
+        "option_d": {
+          "misconception": "equation_solving_error",
+          "explanation": "Student thought x = 3 (confused with constant)"
+        }
+      }
+    }
+  ]
+}

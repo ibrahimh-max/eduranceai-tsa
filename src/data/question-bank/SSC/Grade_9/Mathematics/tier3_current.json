@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 9,
+  "subject": "Mathematics",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "number_systems",
+      "concept_description": "Rationalizing denominators",
+      "btl_level": "Apply",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "Rationalize: 2/√3",
+      "options": [
+        "2√3/3",
+        "√3/2",
+        "2/√3",
+        "√3"
+      ],
+      "correct_answer": "2√3/3",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: 2/√3 × √3/√3 = 2√3/3"
+        },
+        "option_b": {
+          "misconception": "rationalization",
+          "explanation": "Student inverted: √3/2"
+        },
+        "option_c": {
+          "misconception": "rationalization",
+          "explanation": "Student didn't rationalize at all"
+        },
+        "option_d": {
+          "misconception": "rationalization",
+          "explanation": "Student incorrectly simplified"
+        }
+      }
+    },
+    {
+      "concept": "polynomials",
+      "concept_description": "Factor theorem",
+      "btl_level": "Analyze",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "If (x-3) is a factor of x² - 6x + k, find k.",
+      "options": [
+        "3",
+        "6",
+        "9",
+        "12"
+      ],
+      "correct_answer": "9",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "factor_theorem",
+          "explanation": "Student solved incorrectly: 9-18+k=3 → k=3 (sign error)"
+        },
+        "option_b": {
+          "misconception": "factor_theorem",
+          "explanation": "Student solved incorrectly: 9-18+k=6 → k=6"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: f(3)=9-18+k=0 → k=9"
+        },
+        "option_d": {
+          "misconception": "factor_theorem",
+          "explanation": "Student solved incorrectly: 9-18+k=12 → k=12"
+        }
+      }
+    },
+    {
+      "concept": "coordinate_geometry",
+      "concept_description": "Distance formula",
+      "btl_level": "Apply",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "Find the distance between points A(1,2) and B(4,6).",
+      "options": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "correct_answer": "5",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "distance_formula",
+          "explanation": "Student calculated: (4-1)+(6-2)=3+4=7 → near 3"
+        },
+        "option_b": {
+          "misconception": "distance_formula",
+          "explanation": "Student used √(3²+4²)=√25=4 (addition error)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: √[(4-1)²+(6-2)²] = √(9+16) = √25 = 5"
+        },
+        "option_d": {
+          "misconception": "distance_formula",
+          "explanation": "Student used 3+4=7 (ignored square root)"
+        }
+      }
+    },
+    {
+      "concept": "triangles",
+      "concept_description": "Pythagoras theorem",
+      "btl_level": "Apply",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "In a right triangle, if one leg is 5 cm and other leg is 12 cm, the hypotenuse is:",
+      "options": [
+        "13 cm",
+        "15 cm",
+        "17 cm",
+        "10 cm"
+      ],
+      "correct_answer": "13 cm",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: √(5²+12²) = √(25+144) = √169 = 13"
+        },
+        "option_b": {
+          "misconception": "pythagoras_theorem",
+          "explanation": "Student added: 5+12=15 (ignored square root)"
+        },
+        "option_c": {
+          "misconception": "pythagoras_theorem",
+          "explanation": "Student added incorrectly: 5+12+? = 17"
+        },
+        "option_d": {
+          "misconception": "pythagoras_theorem",
+          "explanation": "Student subtracted: 12-5=7 → used 10"
+        }
+      }
+    },
+    {
+      "concept": "statistics",
+      "concept_description": "Measures of central tendency",
+      "btl_level": "Evaluate",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "The mean of 4 numbers is 15. If one number is 18, what is the sum of the other three?",
+      "options": [
+        "42",
+        "45",
+        "60",
+        "72"
+      ],
+      "correct_answer": "42",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Sum=60, 60-18=42"
+        },
+        "option_b": {
+          "misconception": "mean_calculation",
+          "explanation": "Student thinks sum of other three = mean = 15"
+        },
+        "option_c": {
+          "misconception": "mean_calculation",
+          "explanation": "Student calculated: 4×18=72 → 72-12=60"
+        },
+        "option_d": {
+          "misconception": "mean_calculation",
+          "explanation": "Student used 4×18=72 (forgot to subtract)"
+        }
+      }
+    }
+  ]
+}

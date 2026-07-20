@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 9,
+  "subject": "Science",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "cell_biology",
+      "concept_description": "Cell division",
+      "btl_level": "Analyze",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "The process by which gametes are formed is called:",
+      "options": [
+        "Mitosis",
+        "Meiosis",
+        "Fertilization",
+        "Mutation"
+      ],
+      "correct_answer": "Meiosis",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "cell_division",
+          "explanation": "Student confused meiosis with mitosis (body cell division)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Meiosis produces gametes"
+        },
+        "option_c": {
+          "misconception": "cell_division",
+          "explanation": "Student confused meiosis with fertilization (fusion of gametes)"
+        },
+        "option_d": {
+          "misconception": "cell_division",
+          "explanation": "Student confused meiosis with mutation (genetic change)"
+        }
+      }
+    },
+    {
+      "concept": "atoms_molecules",
+      "concept_description": "Mole concept",
+      "btl_level": "Apply",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "What is the molecular mass of H₂O? (H=1, O=16)",
+      "options": [
+        "16",
+        "17",
+        "18",
+        "19"
+      ],
+      "correct_answer": "18",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "molecular_mass",
+          "explanation": "Student used only oxygen mass: 16"
+        },
+        "option_b": {
+          "misconception": "molecular_mass",
+          "explanation": "Student added incorrectly: 1+16=17 (forgot two hydrogen atoms)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: 2(1) + 16 = 18"
+        },
+        "option_d": {
+          "misconception": "molecular_mass",
+          "explanation": "Student added incorrectly: 2+16+1=19"
+        }
+      }
+    },
+    {
+      "concept": "motion",
+      "concept_description": "Newton's laws of motion",
+      "btl_level": "Evaluate",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "The rate of change of momentum is proportional to the applied force. This is Newton's:",
+      "options": [
+        "First law",
+        "Second law",
+        "Third law",
+        "Law of gravitation"
+      ],
+      "correct_answer": "Second law",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "newtons_laws",
+          "explanation": "Student confused second law with first law (inertia)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Second law relates force and momentum change"
+        },
+        "option_c": {
+          "misconception": "newtons_laws",
+          "explanation": "Student confused second law with third law (action-reaction)"
+        },
+        "option_d": {
+          "misconception": "newtons_laws",
+          "explanation": "Student confused with law of gravitation"
+        }
+      }
+    },
+    {
+      "concept": "sound",
+      "concept_description": "Echo and ultrasound",
+      "btl_level": "Apply",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "If you hear an echo after 1 second, and speed of sound is 340 m/s, the distance to the reflecting surface is:",
+      "options": [
+        "170 m",
+        "340 m",
+        "680 m",
+        "85 m"
+      ],
+      "correct_answer": "170 m",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Distance = 340 × 1 / 2 = 170 m (echo travels both ways)"
+        },
+        "option_b": {
+          "misconception": "echo_calculation",
+          "explanation": "Student didn't divide by 2: 340 m"
+        },
+        "option_c": {
+          "misconception": "echo_calculation",
+          "explanation": "Student multiplied incorrectly: 340×2=680"
+        },
+        "option_d": {
+          "misconception": "echo_calculation",
+          "explanation": "Student divided incorrectly: 340/4=85"
+        }
+      }
+    },
+    {
+      "concept": "natural_resources",
+      "concept_description": "Sustainable development",
+      "btl_level": "Evaluate",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "What is the most sustainable source of energy?",
+      "options": [
+        "Coal",
+        "Petroleum",
+        "Solar energy",
+        "Natural gas"
+      ],
+      "correct_answer": "Solar energy",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "sustainable_energy",
+          "explanation": "Student thinks coal is sustainable (it's non-renewable)"
+        },
+        "option_b": {
+          "misconception": "sustainable_energy",
+          "explanation": "Student thinks petroleum is sustainable (it's non-renewable)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Solar energy is renewable and sustainable"
+        },
+        "option_d": {
+          "misconception": "sustainable_energy",
+          "explanation": "Student thinks natural gas is sustainable (it's non-renewable)"
+        }
+      }
+    }
+  ]
+}

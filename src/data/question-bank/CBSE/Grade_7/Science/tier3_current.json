@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 7,
+  "subject": "Science",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "nutrition",
+      "concept_description": "Nutritional deficiency diseases",
+      "btl_level": "Evaluate",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "A child with a swollen belly and thin arms is likely suffering from:",
+      "options": [
+        "Scurvy",
+        "Rickets",
+        "Kwashiorkor",
+        "Anemia"
+      ],
+      "correct_answer": "Kwashiorkor",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "deficiency_diseases",
+          "explanation": "Student confused kwashiorkor with scurvy (Vitamin C deficiency)"
+        },
+        "option_b": {
+          "misconception": "deficiency_diseases",
+          "explanation": "Student confused kwashiorkor with rickets (Vitamin D deficiency)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Kwashiorkor = protein deficiency with edema"
+        },
+        "option_d": {
+          "misconception": "deficiency_diseases",
+          "explanation": "Student confused kwashiorkor with anemia (iron deficiency)"
+        }
+      }
+    },
+    {
+      "concept": "heat",
+      "concept_description": "Heat and temperature",
+      "btl_level": "Analyze",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "The Kelvin scale temperature of boiling water is:",
+      "options": [
+        "100 K",
+        "273 K",
+        "373 K",
+        "373 K"
+      ],
+      "correct_answer": "373 K",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "temperature_scales",
+          "explanation": "Student thinks Kelvin = Celsius (100 K = 100°C, wrong)"
+        },
+        "option_b": {
+          "misconception": "temperature_scales",
+          "explanation": "Student confused Kelvin with absolute zero (273 K = 0°C)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: 100°C = 373 K (K = °C + 273)"
+        },
+        "option_d": {
+          "misconception": "temperature_scales",
+          "explanation": "Same as correct, duplicate option"
+        }
+      }
+    },
+    {
+      "concept": "light",
+      "concept_description": "Reflection of light",
+      "btl_level": "Apply",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "The angle between incident ray and normal is 30°. What is the angle of reflection?",
+      "options": [
+        "15°",
+        "30°",
+        "60°",
+        "90°"
+      ],
+      "correct_answer": "30°",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "reflection_law",
+          "explanation": "Student thinks angle of incidence is half of reflection angle"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Angle of incidence = Angle of reflection (30°)"
+        },
+        "option_c": {
+          "misconception": "reflection_law",
+          "explanation": "Student thinks reflection angle = 180° - incidence (180-30=150, then half=75)"
+        },
+        "option_d": {
+          "misconception": "reflection_law",
+          "explanation": "Student confuses incidence angle with normal (90°)"
+        }
+      }
+    },
+    {
+      "concept": "acids_bases",
+      "concept_description": "Neutralization reactions",
+      "btl_level": "Evaluate",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "What is formed when an acid reacts with a base?",
+      "options": [
+        "Salt only",
+        "Water only",
+        "Salt and water",
+        "Hydrogen gas"
+      ],
+      "correct_answer": "Salt and water",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "neutralization",
+          "explanation": "Student thinks only salt is formed (incomplete understanding)"
+        },
+        "option_b": {
+          "misconception": "neutralization",
+          "explanation": "Student thinks only water is formed (incomplete understanding)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Acid + Base → Salt + Water"
+        },
+        "option_d": {
+          "misconception": "neutralization",
+          "explanation": "Student confused neutralization with metal-acid reaction"
+        }
+      }
+    },
+    {
+      "concept": "motion",
+      "concept_description": "Speed and velocity",
+      "btl_level": "Analyze",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "A car travels 100 km in 2 hours. What is its speed?",
+      "options": [
+        "25 km/h",
+        "50 km/h",
+        "100 km/h",
+        "200 km/h"
+      ],
+      "correct_answer": "50 km/h",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "speed_calculation",
+          "explanation": "Student divided incorrectly: 100÷4=25 (used wrong divisor)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Speed = Distance/Time = 100/2 = 50 km/h"
+        },
+        "option_c": {
+          "misconception": "speed_calculation",
+          "explanation": "Student thinks distance = speed"
+        },
+        "option_d": {
+          "misconception": "speed_calculation",
+          "explanation": "Student multiplied instead of dividing: 100×2=200"
+        }
+      }
+    }
+  ]
+}

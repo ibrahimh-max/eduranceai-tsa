@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 8,
+  "subject": "Mathematics",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "rational_numbers",
+      "concept_description": "Operations on rational numbers",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 3,
+      "question": "Find the value: (2/3) × (-4/5)",
+      "options": [
+        "-8/15",
+        "8/15",
+        "-8/5",
+        "-6/8"
+      ],
+      "correct_answer": "-8/15",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: 2×(-4)/3×5 = -8/15"
+        },
+        "option_b": {
+          "misconception": "rational_operations",
+          "explanation": "Student forgot negative sign: 8/15"
+        },
+        "option_c": {
+          "misconception": "rational_operations",
+          "explanation": "Student didn't multiply denominators: -8/5"
+        },
+        "option_d": {
+          "misconception": "rational_operations",
+          "explanation": "Student incorrectly simplified: -6/8 = -3/4"
+        }
+      }
+    },
+    {
+      "concept": "linear_equations",
+      "concept_description": "Solving equations with variables on both sides",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 3,
+      "question": "Solve: 5x + 2 = 3x + 10",
+      "options": [
+        "x = 2",
+        "x = 3",
+        "x = 4",
+        "x = 5"
+      ],
+      "correct_answer": "x = 4",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "equation_solving",
+          "explanation": "Student solved incorrectly: 5x-3x=10-2 → 2x=8 → x=2 (division error)"
+        },
+        "option_b": {
+          "misconception": "equation_solving",
+          "explanation": "Student solved incorrectly: 5x-3x=10+2 → 2x=12 → x=3 (sign error)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: 5x-3x=10-2 → 2x=8 → x=4"
+        },
+        "option_d": {
+          "misconception": "equation_solving",
+          "explanation": "Student solved incorrectly: 5x+3x=10+2 → 8x=12 → x=5 (operational error)"
+        }
+      }
+    },
+    {
+      "concept": "quadrilaterals",
+      "concept_description": "Properties of parallelograms",
+      "btl_level": "Evaluate",
+      "grade_band": "8",
+      "tier_level": 3,
+      "question": "In a parallelogram, what is true about opposite angles?",
+      "options": [
+        "They are supplementary",
+        "They are equal",
+        "They sum to 90°",
+        "They are different"
+      ],
+      "correct_answer": "They are equal",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "parallelogram_properties",
+          "explanation": "Student confused opposite angles with adjacent angles (supplementary)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Opposite angles in a parallelogram are equal"
+        },
+        "option_c": {
+          "misconception": "parallelogram_properties",
+          "explanation": "Student thinks opposite angles are complementary (90°)"
+        },
+        "option_d": {
+          "misconception": "parallelogram_properties",
+          "explanation": "Student thinks opposite angles are different"
+        }
+      }
+    },
+    {
+      "concept": "exponents",
+      "concept_description": "Laws of exponents",
+      "btl_level": "Apply",
+      "grade_band": "8",
+      "tier_level": 3,
+      "question": "Simplify: 2³ × 2⁴",
+      "options": [
+        "2⁷",
+        "2¹²",
+        "4⁷",
+        "8⁷"
+      ],
+      "correct_answer": "2⁷",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: 2³⁺⁴ = 2⁷"
+        },
+        "option_b": {
+          "misconception": "exponent_laws",
+          "explanation": "Student multiplied exponents: 2³×4 = 2¹²"
+        },
+        "option_c": {
+          "misconception": "exponent_laws",
+          "explanation": "Student multiplied bases: (2×2)³⁺⁴ = 4⁷"
+        },
+        "option_d": {
+          "misconception": "exponent_laws",
+          "explanation": "Student multiplied bases and added: (2×4)⁷ = 8⁷"
+        }
+      }
+    },
+    {
+      "concept": "data_handling",
+      "concept_description": "Interpretation of data",
+      "btl_level": "Evaluate",
+      "grade_band": "8",
+      "tier_level": 3,
+      "question": "The mean of 5, 7, 9, 11, 13 is:",
+      "options": [
+        "7",
+        "8",
+        "9",
+        "10"
+      ],
+      "correct_answer": "9",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "mean_calculation",
+          "explanation": "Student divided by 4 instead of 5: (5+7+9+11+13)=45 → 45/5=9"
+        },
+        "option_b": {
+          "misconception": "mean_calculation",
+          "explanation": "Student didn't count properly: 45/5=9 → selected 8"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Sum=45, n=5, Mean=45/5=9"
+        },
+        "option_d": {
+          "misconception": "mean_calculation",
+          "explanation": "Student miscalculated sum: 5+7+9+11+13=45, 45/5=10 (division error)"
+        }
+      }
+    }
+  ]
+}

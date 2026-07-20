@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 7,
+  "subject": "Mathematics",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "rational_numbers",
+      "concept_description": "Operations on rational numbers",
+      "btl_level": "Analyze",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "What is (3/4) ÷ (2/5)?",
+      "options": [
+        "6/20",
+        "15/8",
+        "8/15",
+        "20/6"
+      ],
+      "correct_answer": "15/8",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "fraction_division",
+          "explanation": "Student multiplied numerator and denominator without inverting: 3×2/4×5=6/20"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: (3/4) × (5/2) = 15/8"
+        },
+        "option_c": {
+          "misconception": "fraction_division",
+          "explanation": "Student inverted incorrectly: (3/4) × (2/5) = 6/20 = 8/15 (incorrect simplification)"
+        },
+        "option_d": {
+          "misconception": "fraction_division",
+          "explanation": "Student added instead of multiplying: 3+5/4+2=8/6=20/6"
+        }
+      }
+    },
+    {
+      "concept": "simple_equations",
+      "concept_description": "Solving equations with variables on both sides",
+      "btl_level": "Apply",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "Solve for x: 2x + 3 = 4x - 5",
+      "options": [
+        "4",
+        "3",
+        "5",
+        "6"
+      ],
+      "correct_answer": "4",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: 2x + 3 = 4x - 5 → 3+5 = 4x-2x → 8=2x → x=4"
+        },
+        "option_b": {
+          "misconception": "equation_solving_error",
+          "explanation": "Student made error: 2x+3=4x-5 → 3+5=4x+2x → x=3"
+        },
+        "option_c": {
+          "misconception": "equation_solving_error",
+          "explanation": "Student incorrectly solved: 2x+3=4x-5 → 3+5=4x-2x → 8=4x → x=5"
+        },
+        "option_d": {
+          "misconception": "equation_solving_error",
+          "explanation": "Student made multiple errors: 2x+3=4x-5 → 2x-4x=-5-3 → x=6"
+        }
+      }
+    },
+    {
+      "concept": "triangles",
+      "concept_description": "Properties of isosceles triangles",
+      "btl_level": "Analyze",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "In an isosceles triangle, the base angles are 50° each. What is the vertex angle?",
+      "options": [
+        "50°",
+        "80°",
+        "100°",
+        "130°"
+      ],
+      "correct_answer": "80°",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "triangle_angles",
+          "explanation": "Student thinks all angles are 50° (confuses with equilateral)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: 180° - 50° - 50° = 80°"
+        },
+        "option_c": {
+          "misconception": "triangle_angles",
+          "explanation": "Student subtracted incorrectly: 180-50=130, 130-50=100° (wrong operation)"
+        },
+        "option_d": {
+          "misconception": "triangle_angles",
+          "explanation": "Student added base angles: 50+50=100, then 180-100=130° (wrong calculation)"
+        }
+      }
+    },
+    {
+      "concept": "lines_angles",
+      "concept_description": "Parallel lines and transversals",
+      "btl_level": "Evaluate",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "If two parallel lines are cut by a transversal, the corresponding angles are:",
+      "options": [
+        "Supplementary",
+        "Equal",
+        "Complementary",
+        "Different"
+      ],
+      "correct_answer": "Equal",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "parallel_lines",
+          "explanation": "Student confused corresponding angles with alternate interior angles (180°)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Corresponding angles are equal"
+        },
+        "option_c": {
+          "misconception": "parallel_lines",
+          "explanation": "Student confused corresponding angles with complementary angles"
+        },
+        "option_d": {
+          "misconception": "parallel_lines",
+          "explanation": "Student thinks corresponding angles are not related"
+        }
+      }
+    },
+    {
+      "concept": "perimeter_area",
+      "concept_description": "Area of circle",
+      "btl_level": "Apply",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "What is the area of a circle with radius 7 cm? (Use π = 22/7)",
+      "options": [
+        "44 cm²",
+        "154 cm²",
+        "308 cm²",
+        "22 cm²"
+      ],
+      "correct_answer": "154 cm²",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "circle_formula",
+          "explanation": "Student calculated circumference: 2×22/7×7=44"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Area = πr² = 22/7 × 7 × 7 = 154 cm²"
+        },
+        "option_c": {
+          "misconception": "circle_formula",
+          "explanation": "Student used 2πr²: 2×22/7×7×7=308"
+        },
+        "option_d": {
+          "misconception": "circle_formula",
+          "explanation": "Student used 2πr: 2×22/7×7=44, then half =22"
+        }
+      }
+    }
+  ]
+}

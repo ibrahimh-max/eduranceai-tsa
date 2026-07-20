@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 8,
+  "subject": "Social_Studies",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "resources",
+      "concept_description": "Types of resources - renewable vs non-renewable",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "Which is a non-renewable resource?",
+      "options": [
+        "Sunlight",
+        "Water",
+        "Coal",
+        "Wind"
+      ],
+      "correct_answer": "Coal",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "renewable_nonrenewable",
+          "explanation": "Student thinks sunlight is non-renewable (it's renewable)"
+        },
+        "option_b": {
+          "misconception": "renewable_nonrenewable",
+          "explanation": "Student thinks water is non-renewable (it's renewable with cycle)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Coal is non-renewable"
+        },
+        "option_d": {
+          "misconception": "renewable_nonrenewable",
+          "explanation": "Student thinks wind is non-renewable (it's renewable)"
+        }
+      }
+    },
+    {
+      "concept": "modern_history",
+      "concept_description": "The British rule in India",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "What was the main objective of the British rule in India?",
+      "options": [
+        "To develop India",
+        "To exploit resources",
+        "To spread education",
+        "To improve living standards"
+      ],
+      "correct_answer": "To exploit resources",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "british_rule_objective",
+          "explanation": "Student thinks British came to develop India (false)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: British exploited India's resources"
+        },
+        "option_c": {
+          "misconception": "british_rule_objective",
+          "explanation": "Student thinks British came for education (false)"
+        },
+        "option_d": {
+          "misconception": "british_rule_objective",
+          "explanation": "Student thinks British improved living standards (false)"
+        }
+      }
+    },
+    {
+      "concept": "government",
+      "concept_description": "Indian constitution",
+      "btl_level": "Understand",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "What is the supreme law of India?",
+      "options": [
+        "The Constitution",
+        "The Parliament",
+        "The President",
+        "The Judiciary"
+      ],
+      "correct_answer": "The Constitution",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: The Constitution is the supreme law"
+        },
+        "option_b": {
+          "misconception": "supreme_law_confusion",
+          "explanation": "Student thinks Parliament is the supreme law (it creates laws)"
+        },
+        "option_c": {
+          "misconception": "supreme_law_confusion",
+          "explanation": "Student thinks President is the supreme law (constitutional head)"
+        },
+        "option_d": {
+          "misconception": "supreme_law_confusion",
+          "explanation": "Student thinks Judiciary is the supreme law (interprets laws)"
+        }
+      }
+    },
+    {
+      "concept": "agriculture",
+      "concept_description": "Agricultural practices",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "Which is a Kharif crop?",
+      "options": [
+        "Wheat",
+        "Rice",
+        "Mustard",
+        "Peas"
+      ],
+      "correct_answer": "Rice",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "kharif_rabi",
+          "explanation": "Student thinks wheat is Kharif (it's Rabi - winter crop)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Rice is a Kharif crop (summer crop)"
+        },
+        "option_c": {
+          "misconception": "kharif_rabi",
+          "explanation": "Student thinks mustard is Kharif (it's Rabi)"
+        },
+        "option_d": {
+          "misconception": "kharif_rabi",
+          "explanation": "Student thinks peas are Kharif (they're Rabi)"
+        }
+      }
+    },
+    {
+      "concept": "earth_geography",
+      "concept_description": "Interior of Earth",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "Which layer of the Earth is the hottest?",
+      "options": [
+        "Crust",
+        "Mantle",
+        "Core",
+        "Lithosphere"
+      ],
+      "correct_answer": "Core",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "earth_layers",
+          "explanation": "Student thinks crust is hottest (it's the coolest outer layer)"
+        },
+        "option_b": {
+          "misconception": "earth_layers",
+          "explanation": "Student thinks mantle is hottest (core is hotter)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: The core is the hottest layer"
+        },
+        "option_d": {
+          "misconception": "earth_layers",
+          "explanation": "Student confused core with lithosphere (uppermost layer)"
+        }
+      }
+    }
+  ]
+}

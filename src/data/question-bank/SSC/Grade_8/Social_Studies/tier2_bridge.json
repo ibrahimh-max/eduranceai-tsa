@@ -1,0 +1,174 @@
+{
+  "board": "SSC",
+  "grade": 8,
+  "subject": "Social_Studies",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "resources",
+      "concept_description": "Types of resources - renewable vs non-renewable",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "Which is a renewable resource?",
+      "options": [
+        "Petroleum",
+        "Coal",
+        "Wind energy",
+        "Natural gas"
+      ],
+      "correct_answer": "Wind energy",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "renewable_nonrenewable",
+          "explanation": "Student thinks petroleum is renewable (it's non-renewable)"
+        },
+        "option_b": {
+          "misconception": "renewable_nonrenewable",
+          "explanation": "Student thinks coal is renewable (it's non-renewable)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Wind energy is renewable"
+        },
+        "option_d": {
+          "misconception": "renewable_nonrenewable",
+          "explanation": "Student thinks natural gas is renewable (it's non-renewable)"
+        }
+      }
+    },
+    {
+      "concept": "modern_history",
+      "concept_description": "British rule in India",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "The British introduced railways in India primarily for:",
+      "options": [
+        "Indian welfare",
+        "Transporting goods and troops",
+        "Tourism",
+        "Education"
+      ],
+      "correct_answer": "Transporting goods and troops",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "british_railways",
+          "explanation": "Student thinks British built railways for Indian welfare (false)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Railways were built for British economic and military purposes"
+        },
+        "option_c": {
+          "misconception": "british_railways",
+          "explanation": "Student thinks railways were for tourism (false)"
+        },
+        "option_d": {
+          "misconception": "british_railways",
+          "explanation": "Student thinks railways were for education (false)"
+        }
+      }
+    },
+    {
+      "concept": "government",
+      "concept_description": "Indian constitution",
+      "btl_level": "Understand",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "Which organ of the government implements laws?",
+      "options": [
+        "Legislature",
+        "Executive",
+        "Judiciary",
+        "Parliament"
+      ],
+      "correct_answer": "Executive",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "government_organs",
+          "explanation": "Student confused executive with legislature (makes laws)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Executive implements laws"
+        },
+        "option_c": {
+          "misconception": "government_organs",
+          "explanation": "Student confused executive with judiciary (interprets laws)"
+        },
+        "option_d": {
+          "misconception": "government_organs",
+          "explanation": "Student confused executive with Parliament (includes legislature)"
+        }
+      }
+    },
+    {
+      "concept": "agriculture",
+      "concept_description": "Agricultural practices",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "Which is a Rabi crop?",
+      "options": [
+        "Rice",
+        "Maize",
+        "Wheat",
+        "Cotton"
+      ],
+      "correct_answer": "Wheat",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "kharif_rabi",
+          "explanation": "Student thinks rice is Rabi (it's Kharif)"
+        },
+        "option_b": {
+          "misconception": "kharif_rabi",
+          "explanation": "Student thinks maize is Rabi (it's Kharif)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Wheat is a Rabi crop (winter crop)"
+        },
+        "option_d": {
+          "misconception": "kharif_rabi",
+          "explanation": "Student thinks cotton is Rabi (it's Kharif)"
+        }
+      }
+    },
+    {
+      "concept": "earth_geography",
+      "concept_description": "Interior of Earth",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "Which layer of the Earth is composed mostly of molten rock?",
+      "options": [
+        "Crust",
+        "Mantle",
+        "Core",
+        "Lithosphere"
+      ],
+      "correct_answer": "Mantle",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "earth_layers",
+          "explanation": "Student thinks crust is molten (it's solid rock)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Mantle is composed of molten rock"
+        },
+        "option_c": {
+          "misconception": "earth_layers",
+          "explanation": "Student thinks core is molten (it's mostly metallic)"
+        },
+        "option_d": {
+          "misconception": "earth_layers",
+          "explanation": "Student confused mantle with lithosphere (solid crust)"
+        }
+      }
+    }
+  ]
+}

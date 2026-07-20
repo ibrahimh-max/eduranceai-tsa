@@ -1,0 +1,174 @@
+{
+  "board": "CBSE",
+  "grade": 9,
+  "subject": "Social_Studies",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "indian_geography",
+      "concept_description": "Physical features of India",
+      "btl_level": "Analyze",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "The Himalayan mountains are located in:",
+      "options": [
+        "North India",
+        "South India",
+        "East India",
+        "West India"
+      ],
+      "correct_answer": "North India",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Himalayas are in North India"
+        },
+        "option_b": {
+          "misconception": "indian_geography",
+          "explanation": "Student thinks Himalayas are in South India (that's Western Ghats)"
+        },
+        "option_c": {
+          "misconception": "indian_geography",
+          "explanation": "Student thinks Himalayas are in East India (that's Eastern Ghats)"
+        },
+        "option_d": {
+          "misconception": "indian_geography",
+          "explanation": "Student thinks Himalayas are in West India (that's Western Ghats)"
+        }
+      }
+    },
+    {
+      "concept": "french_revolution",
+      "concept_description": "Causes of French Revolution",
+      "btl_level": "Analyze",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "Which was the main cause of the French Revolution?",
+      "options": [
+        "Economic crisis",
+        "War with England",
+        "Industrialization",
+        "Colonial expansion"
+      ],
+      "correct_answer": "Economic crisis",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Economic crisis was the main cause"
+        },
+        "option_b": {
+          "misconception": "french_revolution_causes",
+          "explanation": "Student thinks war with England was main cause (it was a factor, not main)"
+        },
+        "option_c": {
+          "misconception": "french_revolution_causes",
+          "explanation": "Student thinks industrialization was cause (France was not industrialized)"
+        },
+        "option_d": {
+          "misconception": "french_revolution_causes",
+          "explanation": "Student thinks colonial expansion was cause (France focused on Europe)"
+        }
+      }
+    },
+    {
+      "concept": "constitution",
+      "concept_description": "Features of Constitution",
+      "btl_level": "Understand",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "Which feature makes the Indian Constitution the longest in the world?",
+      "options": [
+        "Fundamental Rights",
+        "Directive Principles",
+        "Detailed provisions",
+        "Single citizenship"
+      ],
+      "correct_answer": "Detailed provisions",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "constitution_features",
+          "explanation": "Student thinks Fundamental Rights make it long (they're just one part)"
+        },
+        "option_b": {
+          "misconception": "constitution_features",
+          "explanation": "Student thinks Directive Principles make it long (they're one part)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Detailed provisions make it the longest"
+        },
+        "option_d": {
+          "misconception": "constitution_features",
+          "explanation": "Student thinks single citizenship makes it long (it's a feature, not length)"
+        }
+      }
+    },
+    {
+      "concept": "poverty",
+      "concept_description": "Poverty alleviation",
+      "btl_level": "Analyze",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "Which is the main reason for poverty in India?",
+      "options": [
+        "Lack of resources",
+        "Population growth",
+        "Lack of education",
+        "All of these"
+      ],
+      "correct_answer": "Population growth",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "poverty_causes",
+          "explanation": "Student thinks lack of resources is main reason (India has resources)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Population growth is the main cause of poverty in India"
+        },
+        "option_c": {
+          "misconception": "poverty_causes",
+          "explanation": "Student thinks lack of education is main reason (effect of poverty)"
+        },
+        "option_d": {
+          "misconception": "poverty_causes",
+          "explanation": "Student lists all but misses the primary cause"
+        }
+      }
+    },
+    {
+      "concept": "indian_geography",
+      "concept_description": "Monsoon in India",
+      "btl_level": "Analyze",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "The monsoon in India is caused by:",
+      "options": [
+        "Ocean currents",
+        "Pressure difference",
+        "Earth's rotation",
+        "Mountain ranges"
+      ],
+      "correct_answer": "Pressure difference",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "monsoon_cause",
+          "explanation": "Student thinks ocean currents cause monsoon (they influence but not cause)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Pressure difference between land and sea causes monsoon"
+        },
+        "option_c": {
+          "misconception": "monsoon_cause",
+          "explanation": "Student thinks Earth's rotation causes monsoon (affects direction, not cause)"
+        },
+        "option_d": {
+          "misconception": "monsoon_cause",
+          "explanation": "Student thinks mountain ranges cause monsoon (they affect distribution)"
+        }
+      }
+    }
+  ]
+}
