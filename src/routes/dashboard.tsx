@@ -226,7 +226,7 @@ function Dashboard() {
 
 function DiagnosticRing({ mri }: { mri: MRIEnvelope }) {
   // Show the overall diagnostic score as a real metric.
-  const score = Math.round(mri.mri.overall?.scorePct ?? 0);
+  const score = Math.round(mri.mri.overall_performance?.overallScore ?? 0);
   return (
     <div className="glass floating relative flex w-full flex-col items-center gap-3 rounded-3xl p-6 lg:w-64">
       <div className="relative h-32 w-32">
