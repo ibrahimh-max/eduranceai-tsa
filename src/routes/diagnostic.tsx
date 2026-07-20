@@ -223,6 +223,7 @@ function DiagnosticPage() {
           bank={bank}
           order={order}
           state={engineState}
+          submitting={submitting}
           onState={(next) => {
             setEngineState(next);
             if (!next.submitted) saveState(next);
