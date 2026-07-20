@@ -366,12 +366,14 @@ function QuizFlow({
   bank,
   order,
   state,
+  submitting,
   onState,
   onSubmit,
 }: {
   bank: { subjects: DiagnosticSubject[]; questions: DiagnosticQuestion[] };
   order: DiagnosticQuestion[];
   state: DiagnosticEngineState;
+  submitting: boolean;
   onState: (s: DiagnosticEngineState) => void;
   onSubmit: () => void;
 }) {
