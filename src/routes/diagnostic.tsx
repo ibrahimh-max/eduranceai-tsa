@@ -511,7 +511,7 @@ function QuizFlow({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           onClick={handlePrev}
-          disabled={!cursor || cursor.isFirst}
+          disabled={!cursor || cursor.isFirst || submitting}
           className="inline-flex items-center gap-2 rounded-2xl bg-white/85 px-5 py-3 text-sm font-bold shadow-md transition-all hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -521,7 +521,7 @@ function QuizFlow({
         <div className="flex gap-2">
           <button
             onClick={handleNext}
-            disabled={!cursor || (cursor.isLast ? true : !canAdvance)}
+            disabled={!cursor || (cursor.isLast ? true : !canAdvance) || submitting}
             className="inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-all hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40"
             style={{ background: "var(--gradient-button)" }}
           >
@@ -530,10 +530,18 @@ function QuizFlow({
           </button>
           <button
             onClick={onSubmit}
-            disabled={!hasQuestions}
-            className="inline-flex items-center gap-2 rounded-2xl bg-white/85 px-6 py-3 text-sm font-bold shadow-md transition-all hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
+            disabled={!hasQuestions || submitting}
+            aria-busy={submitting}
+            className="inline-flex items-center gap-2 rounded-2xl bg-white/85 px-6 py-3 text-sm font-bold shadow-md transition-all hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Submit
+            {submitting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Submitting…
+              </>
+            ) : (
+              "Submit"
+            )}
           </button>
         </div>
       </div>
