@@ -1,6 +1,9 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
+import { registerLocalJsonQuestionRepository } from "./modules/diagnostic/localJsonRepository";
+
+registerLocalJsonQuestionRepository();
 
 export const getRouter = () => {
   const queryClient = new QueryClient();
