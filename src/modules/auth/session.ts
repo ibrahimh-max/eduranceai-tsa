@@ -113,8 +113,18 @@ function purgeAllUserScopedCaches(options?: { keepAuth?: boolean }) {
 // --- In-memory auth cache, kept in sync with supabase.auth.onAuthStateChange ---
 let currentSession: Session | null = null;
 let currentVerified = false;
-let currentUid: string | null = null;
+// Seed from the last-known uid so a page refresh for the SAME user does not
+// wipe legitimately persisted state (diagnostic in progress, MRI cache, etc).
+const LAST_UID_KEY = "edurance.last_uid";
+let currentUid: string | null =
+  typeof window !== "undefined" ? window.localStorage.getItem(LAST_UID_KEY) : null;
 let hydrating = false;
+
+function rememberUid(uid: string | null) {
+  if (typeof window === "undefined") return;
+  if (uid) window.localStorage.setItem(LAST_UID_KEY, uid);
+  else window.localStorage.removeItem(LAST_UID_KEY);
+}
 
 function toMockUser(user: User | null): MockUser | null {
   if (!user) return null;
