@@ -86,16 +86,28 @@ function writeOnboardingFor(uid: string | null, state: StoredOnboarding) {
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
-function purgeAllOnboardingCaches() {
+// Purge every app-scoped cache from BOTH localStorage and sessionStorage.
+// This is critical when the auth user changes or signs out: several
+// modules (MRI, diagnostic session, latest diagnostic, learning progress,
+// onboarding) write to storage with un-namespaced keys, so leftover data
+// from a previous account would otherwise be shown to the next user.
+//
+// We deliberately keep the Supabase auth token (`edurance.auth`) so the
+// active session isn't destroyed when this runs during a sign-in.
+function purgeAllUserScopedCaches(options?: { keepAuth?: boolean }) {
   if (typeof window === "undefined") return;
-  const toRemove: string[] = [];
-  for (let i = 0; i < window.sessionStorage.length; i++) {
-    const k = window.sessionStorage.key(i);
-    if (k && (k.startsWith(ONBOARDING_KEY_PREFIX) || k === "edurance.onboarding.v1")) {
-      toRemove.push(k);
+  const keepAuth = options?.keepAuth ?? true;
+  const isAppKey = (k: string | null) =>
+    !!k && k.startsWith("edurance.") && !(keepAuth && k === "edurance.auth");
+
+  for (const storage of [window.localStorage, window.sessionStorage]) {
+    const toRemove: string[] = [];
+    for (let i = 0; i < storage.length; i++) {
+      const k = storage.key(i);
+      if (isAppKey(k)) toRemove.push(k!);
     }
+    for (const k of toRemove) storage.removeItem(k);
   }
-  for (const k of toRemove) window.sessionStorage.removeItem(k);
 }
 
 // --- In-memory auth cache, kept in sync with supabase.auth.onAuthStateChange ---
