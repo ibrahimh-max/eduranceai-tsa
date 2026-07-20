@@ -98,7 +98,10 @@ function purgeAllUserScopedCaches(options?: { keepAuth?: boolean }) {
   if (typeof window === "undefined") return;
   const keepAuth = options?.keepAuth ?? true;
   const isAppKey = (k: string | null) =>
-    !!k && k.startsWith("edurance.") && !(keepAuth && k === "edurance.auth");
+    !!k &&
+    k.startsWith("edurance.") &&
+    k !== "edurance.last_uid" &&
+    !(keepAuth && k === "edurance.auth");
 
   for (const storage of [window.localStorage, window.sessionStorage]) {
     const toRemove: string[] = [];
