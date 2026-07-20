@@ -86,23 +86,48 @@ function writeOnboardingFor(uid: string | null, state: StoredOnboarding) {
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
-function purgeAllOnboardingCaches() {
+// Purge every app-scoped cache from BOTH localStorage and sessionStorage.
+// This is critical when the auth user changes or signs out: several
+// modules (MRI, diagnostic session, latest diagnostic, learning progress,
+// onboarding) write to storage with un-namespaced keys, so leftover data
+// from a previous account would otherwise be shown to the next user.
+//
+// We deliberately keep the Supabase auth token (`edurance.auth`) so the
+// active session isn't destroyed when this runs during a sign-in.
+function purgeAllUserScopedCaches(options?: { keepAuth?: boolean }) {
   if (typeof window === "undefined") return;
-  const toRemove: string[] = [];
-  for (let i = 0; i < window.sessionStorage.length; i++) {
-    const k = window.sessionStorage.key(i);
-    if (k && (k.startsWith(ONBOARDING_KEY_PREFIX) || k === "edurance.onboarding.v1")) {
-      toRemove.push(k);
+  const keepAuth = options?.keepAuth ?? true;
+  const isAppKey = (k: string | null) =>
+    !!k &&
+    k.startsWith("edurance.") &&
+    k !== "edurance.last_uid" &&
+    !(keepAuth && k === "edurance.auth");
+
+  for (const storage of [window.localStorage, window.sessionStorage]) {
+    const toRemove: string[] = [];
+    for (let i = 0; i < storage.length; i++) {
+      const k = storage.key(i);
+      if (isAppKey(k)) toRemove.push(k!);
     }
+    for (const k of toRemove) storage.removeItem(k);
   }
-  for (const k of toRemove) window.sessionStorage.removeItem(k);
 }
 
 // --- In-memory auth cache, kept in sync with supabase.auth.onAuthStateChange ---
 let currentSession: Session | null = null;
 let currentVerified = false;
-let currentUid: string | null = null;
+// Seed from the last-known uid so a page refresh for the SAME user does not
+// wipe legitimately persisted state (diagnostic in progress, MRI cache, etc).
+const LAST_UID_KEY = "edurance.last_uid";
+let currentUid: string | null =
+  typeof window !== "undefined" ? window.localStorage.getItem(LAST_UID_KEY) : null;
 let hydrating = false;
+
+function rememberUid(uid: string | null) {
+  if (typeof window === "undefined") return;
+  if (uid) window.localStorage.setItem(LAST_UID_KEY, uid);
+  else window.localStorage.removeItem(LAST_UID_KEY);
+}
 
 function toMockUser(user: User | null): MockUser | null {
   if (!user) return null;
@@ -155,13 +180,14 @@ function onAuthUserChanged(next: Session | null) {
   const nextUid = next?.user?.id ?? null;
   currentSession = next;
   currentUid = nextUid;
+  rememberUid(nextUid);
 
-  if (prevUid && prevUid !== nextUid) {
-    // Different (or no) user — drop the previous user's cache from this tab.
-    if (typeof window !== "undefined") {
-      const k = keyFor(prevUid);
-      if (k) window.sessionStorage.removeItem(k);
-    }
+  if (prevUid !== nextUid) {
+    // Different (or no) user — nuke every app-scoped cache in this tab so
+    // the new user can never see the previous user's MRI, diagnostic,
+    // onboarding or progress data. Keep the Supabase auth token so the
+    // just-established session survives.
+    purgeAllUserScopedCaches({ keepAuth: true });
   }
 
   if (!nextUid) {
@@ -182,7 +208,7 @@ if (typeof window !== "undefined") {
   supabase.auth.onAuthStateChange((event, next) => {
     if (event === "SIGNED_OUT") {
       currentVerified = false;
-      purgeAllOnboardingCaches();
+      purgeAllUserScopedCaches();
       onAuthUserChanged(null);
       return;
     }
@@ -215,7 +241,7 @@ export const session = {
     });
     if (error) throw error;
     // Any cached onboarding from previous accounts in this tab is invalid.
-    purgeAllOnboardingCaches();
+    purgeAllUserScopedCaches();
     if (data.session) onAuthUserChanged(data.session);
   },
 
@@ -234,14 +260,14 @@ export const session = {
     if (error) throw error;
     currentVerified = true;
     // Drop any stale caches from other users on this device before hydrating.
-    purgeAllOnboardingCaches();
+    purgeAllUserScopedCaches();
     onAuthUserChanged(data.session);
   },
 
   async logout() {
     await supabase.auth.signOut();
     currentVerified = false;
-    purgeAllOnboardingCaches();
+    purgeAllUserScopedCaches();
     onAuthUserChanged(null);
   },
 
