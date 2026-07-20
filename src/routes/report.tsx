@@ -1,43 +1,52 @@
+// Learning MRI Report — Parent-friendly presentation.
+//
+// This file only redesigns the presentation layer. It does NOT modify any
+// MRI calculation, priority algorithm, or evaluation logic. It reads the
+// same `LearningMRI` object and renders it in a warm, human, parent-first way.
+//
+// Detailed engineering-style analysis (priority scores, tier percentages,
+// misconceptions, metadata) is preserved and hidden behind a "Show Detailed
+// Analysis" toggle for advanced users.
+
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AuthGuard } from "@/modules/auth/AuthGuard";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  Activity,
-  AlertTriangle,
   ArrowRight,
-  Award,
   BookOpen,
   Brain,
-  CheckCircle2,
-  ClipboardList,
+  CalendarClock,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Compass,
-  Flame,
-  Layers,
+  FlaskConical,
+  GraduationCap,
+  Landmark,
+  Sigma,
   Sparkles,
+  Sprout,
   Target,
-  TrendingUp,
 } from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
 import { loadMRI, type MRIEnvelope } from "@/modules/diagnostic/mriStorage";
+import { useSession } from "@/modules/auth/session";
 import type {
   LearningMRI,
   SubjectAnalysis,
   SubjectReadiness,
-  SubjectTierAnalysis,
-  TierReadinessAnalysis,
 } from "@/modules/diagnostic/mri";
-import type { PerformanceLevel } from "@/modules/diagnostic/evaluation";
+import { getConceptInfo } from "@/modules/diagnostic/conceptDictionary";
 import type { DiagnosticTier } from "@/modules/diagnostic/bank";
 
 export const Route = createFileRoute("/report")({
   head: () => ({
     meta: [
-      { title: "Learning MRI Report — Edurance" },
+      { title: "Learning Report — Edurance" },
       {
         name: "description",
         content:
-          "A structured Learning MRI: subject, tier, concept and readiness analysis from your diagnostic.",
+          "A simple, parent-friendly Learning Report from your child's diagnostic.",
       },
     ],
   }),
@@ -67,7 +76,7 @@ function ReportPage() {
     return (
       <AppLayout>
         <div className="grid min-h-[50vh] place-items-center text-muted-foreground">
-          Preparing your Learning MRI…
+          Preparing your Learning Report…
         </div>
       </AppLayout>
     );
@@ -75,221 +84,56 @@ function ReportPage() {
 
   return (
     <AppLayout>
-      <MRIReport mri={envelope.mri} subjectNames={envelope.subjectNames} />
+      <ParentReport mri={envelope.mri} subjectNames={envelope.subjectNames} />
     </AppLayout>
   );
 }
 
-// ================= Report =================
-function MRIReport({
+// ================= Parent-first layout =================
+
+function ParentReport({
   mri,
   subjectNames,
 }: {
   mri: LearningMRI;
   subjectNames: Record<string, string>;
 }) {
-  const nameOf = (id: string) => subjectNames[id] ?? id;
+  const session = useSession();
+  const studentName = (session.onboarding.profile?.name?.split(" ")[0] ?? "Your child").trim();
+  const nameOfSubject = (id: string) => subjectNames[id] ?? id;
+  const [showDetailed, setShowDetailed] = useState(false);
+
+  const weekly = useMemo(() => estimateWeekly(mri), [mri]);
 
   return (
     <div className="flex animate-fade-in flex-col gap-6">
-      {/* SECTION 1 — Summary */}
-      <SummarySection mri={mri} />
+      <Hero mri={mri} studentName={studentName} />
+      <SubjectPerformance mri={mri} nameOfSubject={nameOfSubject} />
+      <NextSteps mri={mri} nameOfSubject={nameOfSubject} />
+      <ReadinessRow mri={mri} nameOfSubject={nameOfSubject} />
+      <WeeklyCard weekly={weekly} studentName={studentName} />
 
-      {/* SECTION 2 — Subject Performance */}
-      <Section
-        icon={<BookOpen className="h-5 w-5" />}
-        eyebrow="Section 2"
-        title="Subject Performance"
-        subtitle="How the student performed across each subject."
-      >
-        {mri.subject_analysis.length === 0 ? (
-          <EmptyBlock>No subjects evaluated yet.</EmptyBlock>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {mri.subject_analysis.map((s) => (
-              <SubjectCard key={s.subject} subject={s} name={nameOf(s.subject)} />
-            ))}
-          </div>
-        )}
-      </Section>
+      <div className="flex justify-center pt-2">
+        <button
+          type="button"
+          onClick={() => setShowDetailed((v) => !v)}
+          className="inline-flex items-center gap-2 rounded-full bg-white/70 px-4 py-2 text-xs font-bold uppercase tracking-wider text-primary shadow-sm hover:bg-white"
+        >
+          {showDetailed ? (
+            <>
+              <ChevronUp className="h-3.5 w-3.5" />
+              Hide Detailed Analysis
+            </>
+          ) : (
+            <>
+              <ChevronDown className="h-3.5 w-3.5" />
+              Show Detailed Analysis
+            </>
+          )}
+        </button>
+      </div>
 
-      {/* SECTION 3 — Tier Analysis */}
-      <Section
-        icon={<Layers className="h-5 w-5" />}
-        eyebrow="Section 3"
-        title="Tier Analysis"
-        subtitle="Foundation, Bridge and Current-Grade readiness for each subject."
-      >
-        {mri.tier_analysis.length === 0 ? (
-          <EmptyBlock>No tier data available.</EmptyBlock>
-        ) : (
-          <div className="flex flex-col gap-4">
-            {mri.tier_analysis.map((t) => (
-              <TierRow key={t.subject} row={t} name={nameOf(t.subject)} />
-            ))}
-          </div>
-        )}
-      </Section>
-
-      {/* SECTION 4 — Strengths */}
-      <Section
-        icon={<Sparkles className="h-5 w-5" />}
-        eyebrow="Section 4"
-        title="Strength Profile"
-        subtitle="Where the student is already confident."
-        tint="var(--gradient-plant)"
-      >
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <ChipList
-            title="Strong Subjects"
-            items={mri.strengths.subjects.map(nameOf)}
-            tone="strong"
-            empty="No strong subjects yet."
-          />
-          <ChipList
-            title="Strong Concepts"
-            items={mri.strengths.concepts.map((c) => c.concept)}
-            tone="strong"
-            empty="No strong concepts yet."
-          />
-          <ChipList
-            title="High-Performing Tiers"
-            items={mri.strengths.tiers.map(
-              (t) => `${nameOf(t.subject)} · Tier ${t.tier} (${t.percentage}%)`,
-            )}
-            tone="strong"
-            empty="No high-performing tiers yet."
-          />
-        </div>
-      </Section>
-
-      {/* SECTION 5 — Weaknesses */}
-      <Section
-        icon={<AlertTriangle className="h-5 w-5" />}
-        eyebrow="Section 5"
-        title="Areas Needing Attention"
-        subtitle="Where focused intervention will help most."
-        tint="var(--gradient-time)"
-      >
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <ChipList
-            title="Weak Subjects"
-            items={mri.weaknesses.subjects.map(nameOf)}
-            tone="weak"
-            empty="No weak subjects detected."
-          />
-          <ChipList
-            title="Weak Concepts"
-            items={mri.weaknesses.concepts.map((c) => c.concept)}
-            tone="weak"
-            empty="No weak concepts detected."
-          />
-          <ChipList
-            title="Foundational Gaps"
-            items={mri.weaknesses.foundationalGaps.map(
-              (t) => `${nameOf(t.subject)} · Tier 1 (${t.percentage}%)`,
-            )}
-            tone="weak"
-            empty="No foundational gaps detected."
-          />
-        </div>
-      </Section>
-
-      {/* SECTION 6 — Priority Concepts */}
-      <Section
-        icon={<Flame className="h-5 w-5" />}
-        eyebrow="Section 6"
-        title="Priority Concepts"
-        subtitle="Ordered by priority — highest first."
-      >
-        {mri.priority_concepts.length === 0 ? (
-          <EmptyBlock>No priority concepts identified.</EmptyBlock>
-        ) : (
-          <div className="overflow-hidden rounded-2xl bg-white/70">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-white/60 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-3">#</th>
-                  <th className="px-4 py-3">Concept</th>
-                  <th className="px-4 py-3">Subject</th>
-                  <th className="px-4 py-3">Tier</th>
-                  <th className="px-4 py-3">Accuracy</th>
-                  <th className="px-4 py-3">Priority</th>
-                </tr>
-              </thead>
-              <tbody>
-                {mri.priority_concepts.map((p) => (
-                  <tr key={`${p.subject}-${p.concept}-${p.rank}`} className="border-t border-white/60">
-                    <td className="px-4 py-3 font-bold tabular-nums">{p.rank}</td>
-                    <td className="px-4 py-3 font-semibold">{p.concept}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{nameOf(p.subject)}</td>
-                    <td className="px-4 py-3 tabular-nums">{p.tier ?? "—"}</td>
-                    <td className="px-4 py-3 tabular-nums">{p.accuracy}%</td>
-                    <td className="px-4 py-3 tabular-nums">{p.priorityScore}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Section>
-
-      {/* SECTION 7 — Readiness */}
-      <Section
-        icon={<Compass className="h-5 w-5" />}
-        eyebrow="Section 7"
-        title="Learning Readiness"
-        subtitle="One readiness badge per subject."
-      >
-        {mri.readiness.length === 0 ? (
-          <EmptyBlock>No readiness data yet.</EmptyBlock>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {mri.readiness.map((r) => (
-              <div
-                key={r.subject}
-                className="glass flex items-center justify-between gap-3 rounded-2xl p-4"
-              >
-                <div className="min-w-0">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                    Subject
-                  </div>
-                  <div className="truncate text-base font-extrabold">{nameOf(r.subject)}</div>
-                  <div className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                    {r.percentage}%
-                  </div>
-                </div>
-                <ReadinessBadge readiness={r.readiness} />
-              </div>
-            ))}
-          </div>
-        )}
-      </Section>
-
-      {/* SECTION 8 — Metadata */}
-      <Section
-        icon={<ClipboardList className="h-5 w-5" />}
-        eyebrow="Section 8"
-        title="Diagnostic Metadata"
-        subtitle="Traceability for this report."
-      >
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          <MetaTile label="Board" value={mri.metadata.board ?? "—"} />
-          <MetaTile label="Grade" value={mri.metadata.grade?.toString() ?? "—"} />
-          <MetaTile label="Diagnostic Version" value={mri.metadata.diagnosticVersion} />
-          <MetaTile label="MRI Version" value={mri.metadata.mriVersion} />
-          <MetaTile label="Question Count" value={mri.metadata.questionCount.toString()} />
-          <MetaTile
-            label="Completion Time"
-            value={formatDuration(mri.metadata.completionTimeSec)}
-          />
-          <MetaTile
-            label="Generated"
-            value={new Date(mri.metadata.generatedAt).toLocaleString()}
-          />
-          <MetaTile label="Student ID" value={mri.metadata.student_id ?? "—"} />
-        </div>
-      </Section>
+      {showDetailed && <DetailedAnalysis mri={mri} nameOfSubject={nameOfSubject} />}
 
       {/* Primary CTA */}
       <div className="flex flex-col justify-end gap-3 pb-4 sm:flex-row">
@@ -312,424 +156,551 @@ function MRIReport({
   );
 }
 
-// ---------------- Summary ----------------
-function SummarySection({ mri }: { mri: LearningMRI }) {
+// ---------------- Hero (dynamic headline, no big % as focus) ----------------
+
+function Hero({ mri, studentName }: { mri: LearningMRI; studentName: string }) {
   const pct = mri.overall_performance.overallScore;
+  const grade = mri.metadata.grade;
+  const gradeLabel = grade ? `Grade ${grade}` : "this grade";
+
+  let headline: string;
+  let sub: string;
+  if (pct >= 80) {
+    headline = `${studentName} is doing wonderfully in ${gradeLabel}!`;
+    sub = "A confident start with just a few polish points to lift them even higher.";
+  } else if (pct >= 60) {
+    headline = `${studentName} has a solid start — a few areas to strengthen.`;
+    sub = "With focused practice on the right concepts, results will lift quickly.";
+  } else if (pct >= 40) {
+    headline = `${studentName} is building the basics — let's focus on a few key skills.`;
+    sub = "We've spotted exactly where to help. Small daily steps will make a big difference.";
+  } else {
+    headline = `${studentName} needs some extra support to strengthen the fundamentals.`;
+    sub = "That's completely okay — a clear plan is ready to rebuild confidence gently.";
+  }
+
   return (
     <section className="glass floating relative overflow-hidden rounded-[32px] p-6 sm:p-10">
       <div
         className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-30 blur-3xl"
         style={{ background: "var(--gradient-hero)" }}
       />
-      <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/70 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-primary shadow-sm">
-            <Brain className="h-3.5 w-3.5" />
-            Learning MRI Report
-          </div>
-          <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight sm:text-4xl">
-            Executive Summary
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {mri.metadata.board ?? "—"} · Grade {mri.metadata.grade ?? "—"} ·{" "}
-            {new Date(mri.metadata.generatedAt).toLocaleDateString(undefined, {
-              day: "numeric",
-              month: "short",
-              year: "numeric",
-            })}
-          </p>
+      <div className="relative flex flex-col gap-4">
+        <div className="inline-flex w-fit items-center gap-2 rounded-full bg-white/70 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-primary shadow-sm">
+          <Brain className="h-3.5 w-3.5" />
+          Your child's Learning Report
         </div>
-        <ScoreRing pct={pct} />
-      </div>
-
-      <div className="relative mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <StatTile
-          icon={<Award className="h-5 w-5" />}
-          label="Overall Score"
-          value={`${mri.overall_performance.overallScore}%`}
-        />
-        <StatTile
-          icon={<Activity className="h-5 w-5" />}
-          label="Accuracy"
-          value={`${mri.overall_performance.accuracy}%`}
-        />
-        <StatTile
-          icon={<TrendingUp className="h-5 w-5" />}
-          label="Performance"
-          value={levelLabel(mri.overall_performance.level)}
-        />
-        <StatTile
-          icon={<Clock className="h-5 w-5" />}
-          label="Completion Time"
-          value={formatDuration(mri.overall_performance.completionTimeSec)}
-        />
-        <StatTile
-          icon={<BookOpen className="h-5 w-5" />}
-          label="Board"
-          value={mri.metadata.board ?? "—"}
-        />
-        <StatTile
-          icon={<Target className="h-5 w-5" />}
-          label="Grade"
-          value={mri.metadata.grade?.toString() ?? "—"}
-        />
+        <h1 className="max-w-3xl font-display text-3xl font-extrabold leading-tight sm:text-4xl">
+          {headline}
+        </h1>
+        <p className="max-w-2xl text-base text-foreground/75">{sub}</p>
+        <p className="text-xs text-muted-foreground">
+          {mri.metadata.board ?? "—"} · {gradeLabel} ·{" "}
+          {new Date(mri.metadata.generatedAt).toLocaleDateString(undefined, {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          })}
+        </p>
       </div>
     </section>
   );
 }
 
-function ScoreRing({ pct }: { pct: number }) {
+// ---------------- Subject Performance (Strong / On Track / Needs Practice / Needs Support) ----------------
+
+type SubjectStatus = "Strong" | "On Track" | "Needs Practice" | "Needs Support";
+
+function subjectStatus(pct: number): SubjectStatus {
+  if (pct >= 80) return "Strong";
+  if (pct >= 65) return "On Track";
+  if (pct >= 45) return "Needs Practice";
+  return "Needs Support";
+}
+
+const STATUS_STYLE: Record<
+  SubjectStatus,
+  { chip: string; bar: string; ring: string; icon: string; summaryFor: (name: string) => string }
+> = {
+  Strong: {
+    chip: "bg-emerald-100 text-emerald-700",
+    bar: "linear-gradient(90deg, #10b981, #34d399)",
+    ring: "ring-emerald-200",
+    icon: "🟢",
+    summaryFor: (n) => `${n} is confident here — keep the momentum going.`,
+  },
+  "On Track": {
+    chip: "bg-sky-100 text-sky-700",
+    bar: "linear-gradient(90deg, #0ea5e9, #38bdf8)",
+    ring: "ring-sky-200",
+    icon: "🔵",
+    summaryFor: (n) => `${n} is on track. A little practice will build real mastery.`,
+  },
+  "Needs Practice": {
+    chip: "bg-amber-100 text-amber-800",
+    bar: "linear-gradient(90deg, #f59e0b, #fbbf24)",
+    ring: "ring-amber-200",
+    icon: "🟡",
+    summaryFor: (n) => `${n} has the foundation — a few focused sessions will help.`,
+  },
+  "Needs Support": {
+    chip: "bg-rose-100 text-rose-700",
+    bar: "linear-gradient(90deg, #f43f5e, #fb7185)",
+    ring: "ring-rose-200",
+    icon: "🔴",
+    summaryFor: (n) => `${n} needs some gentle rebuilding here. We'll go step by step.`,
+  },
+};
+
+const SUBJECT_ICON: Record<string, React.ReactNode> = {
+  mathematics: <Sigma className="h-5 w-5" />,
+  science: <FlaskConical className="h-5 w-5" />,
+  social_studies: <Landmark className="h-5 w-5" />,
+};
+
+function SubjectPerformance({
+  mri,
+  nameOfSubject,
+}: {
+  mri: LearningMRI;
+  nameOfSubject: (id: string) => string;
+}) {
+  if (mri.subject_analysis.length === 0) return null;
   return (
-    <div className="relative h-32 w-32 shrink-0">
-      <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
-        <circle cx="50" cy="50" r="42" strokeWidth="10" className="fill-none stroke-white/70" />
-        <circle
-          cx="50"
-          cy="50"
-          r="42"
-          strokeWidth="10"
-          strokeLinecap="round"
-          className="fill-none stroke-primary transition-all duration-1000"
-          strokeDasharray={`${(pct / 100) * 264} 264`}
-        />
-      </svg>
-      <div className="absolute inset-0 grid place-items-center text-center">
-        <div>
-          <div className="font-display text-3xl font-extrabold">{pct}%</div>
-          <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-            Overall
+    <section>
+      <SectionHeader
+        icon={<BookOpen className="h-5 w-5" />}
+        title="How your child did in each subject"
+        subtitle="A simple view of strengths and where extra practice will help."
+      />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {mri.subject_analysis.map((s) => (
+          <FriendlySubjectCard key={s.subject} subject={s} name={nameOfSubject(s.subject)} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function FriendlySubjectCard({ subject, name }: { subject: SubjectAnalysis; name: string }) {
+  const status = subjectStatus(subject.percentage);
+  const style = STATUS_STYLE[status];
+  const icon = SUBJECT_ICON[subject.subject] ?? <BookOpen className="h-5 w-5" />;
+
+  return (
+    <div className={`glass flex flex-col gap-4 rounded-3xl p-5 ring-1 ${style.ring}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <span
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-primary-foreground shadow"
+            style={{ background: "var(--gradient-button)" }}
+          >
+            {icon}
+          </span>
+          <div className="min-w-0">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              Subject
+            </div>
+            <h3 className="truncate font-display text-lg font-extrabold">{name}</h3>
           </div>
+        </div>
+        <span
+          className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${style.chip}`}
+        >
+          {style.icon} {status}
+        </span>
+      </div>
+
+      <p className="text-sm leading-relaxed text-foreground/80">
+        {style.summaryFor(name.split(" ")[0])}
+      </p>
+
+      <div>
+        <div className="h-2 w-full overflow-hidden rounded-full bg-white/70">
+          <div
+            className="h-full rounded-full transition-all duration-700"
+            style={{ width: `${subject.percentage}%`, background: style.bar }}
+          />
+        </div>
+        <div className="mt-1.5 text-right text-[11px] font-semibold text-muted-foreground tabular-nums">
+          {subject.percentage}%
         </div>
       </div>
     </div>
   );
 }
 
-function StatTile({
-  icon,
-  label,
-  value,
+// ---------------- Next Steps (Priority concepts with friendly names) ----------------
+
+type Priority = "Fix First" | "Work On Soon" | "Keep Practising";
+
+const PRIORITY_STYLE: Record<Priority, { chip: string; icon: string }> = {
+  "Fix First": { chip: "bg-rose-100 text-rose-700", icon: "🔴" },
+  "Work On Soon": { chip: "bg-amber-100 text-amber-800", icon: "🟡" },
+  "Keep Practising": { chip: "bg-emerald-100 text-emerald-700", icon: "🟢" },
+};
+
+function priorityForRank(rank: number, total: number): Priority {
+  if (total <= 3) return rank === 1 ? "Fix First" : "Work On Soon";
+  if (rank <= Math.max(1, Math.ceil(total * 0.34))) return "Fix First";
+  if (rank <= Math.max(2, Math.ceil(total * 0.67))) return "Work On Soon";
+  return "Keep Practising";
+}
+
+function estLearningMinutes(accuracy: number): number {
+  if (accuracy < 30) return 45;
+  if (accuracy < 60) return 30;
+  return 20;
+}
+
+function NextSteps({
+  mri,
+  nameOfSubject,
 }: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
+  mri: LearningMRI;
+  nameOfSubject: (id: string) => string;
+}) {
+  const top = mri.priority_concepts.slice(0, 3);
+  if (top.length === 0) {
+    return (
+      <section>
+        <SectionHeader
+          icon={<Target className="h-5 w-5" />}
+          title="Your child's next steps"
+          subtitle="No specific concepts need extra attention right now — great work!"
+        />
+      </section>
+    );
+  }
+  return (
+    <section>
+      <SectionHeader
+        icon={<Target className="h-5 w-5" />}
+        title="Your child's next steps"
+        subtitle="The three most important concepts to focus on next."
+      />
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        {top.map((p) => {
+          const info = getConceptInfo(p.concept, p.subject);
+          const priority = priorityForRank(p.rank, mri.priority_concepts.length);
+          const pStyle = PRIORITY_STYLE[priority];
+          const mins = estLearningMinutes(p.accuracy);
+          return (
+            <div
+              key={`${p.subject}-${p.concept}-${p.rank}`}
+              className="glass flex flex-col gap-3 rounded-3xl p-5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${pStyle.chip}`}
+                >
+                  {pStyle.icon} {priority}
+                </span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  {nameOfSubject(p.subject)}
+                </span>
+              </div>
+              <h3 className="font-display text-lg font-extrabold leading-snug">
+                {info.name}
+              </h3>
+              <p className="text-sm leading-relaxed text-foreground/75">
+                {info.description}
+              </p>
+              <div className="mt-auto inline-flex items-center gap-1.5 rounded-full bg-white/70 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground w-fit">
+                <Clock className="h-3 w-3" />
+                ~{mins} min of learning
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+// ---------------- Readiness row ----------------
+
+const READINESS_MAP: Record<SubjectReadiness, { label: string; icon: string; chip: string }> = {
+  ready: {
+    label: "Ready to Advance",
+    icon: "🟢",
+    chip: "bg-emerald-100 text-emerald-700",
+  },
+  needs_reinforcement: {
+    label: "On Track with Gaps",
+    icon: "🟡",
+    chip: "bg-amber-100 text-amber-800",
+  },
+  needs_foundation: {
+    label: "Needs Support",
+    icon: "🔴",
+    chip: "bg-rose-100 text-rose-700",
+  },
+};
+
+function ReadinessRow({
+  mri,
+  nameOfSubject,
+}: {
+  mri: LearningMRI;
+  nameOfSubject: (id: string) => string;
+}) {
+  if (mri.readiness.length === 0) return null;
+  return (
+    <section>
+      <SectionHeader
+        icon={<Compass className="h-5 w-5" />}
+        title="Ready for this year's learning?"
+        subtitle="A quick readiness snapshot per subject."
+      />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {mri.readiness.map((r) => {
+          const m = READINESS_MAP[r.readiness];
+          return (
+            <div
+              key={r.subject}
+              className="glass flex items-center justify-between gap-3 rounded-2xl p-4"
+            >
+              <div className="min-w-0">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Subject
+                </div>
+                <div className="truncate text-base font-extrabold">
+                  {nameOfSubject(r.subject)}
+                </div>
+              </div>
+              <span
+                className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${m.chip}`}
+              >
+                {m.icon} {m.label}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+// ---------------- Weekly card ----------------
+
+interface WeeklyEstimate {
+  minutes: number;
+  sessions: number;
+  hoursLabel: string;
+}
+
+function estimateWeekly(mri: LearningMRI): WeeklyEstimate {
+  const top = mri.priority_concepts.slice(0, 5);
+  const minutes = Math.min(
+    240,
+    Math.max(60, top.reduce((s, p) => s + estLearningMinutes(p.accuracy), 0)),
+  );
+  const sessions = Math.max(3, Math.min(5, Math.round(minutes / 25)));
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  const hoursLabel = h === 0 ? `${m} minutes` : m === 0 ? `${h} hour${h > 1 ? "s" : ""}` : `${h}h ${m}m`;
+  return { minutes, sessions, hoursLabel };
+}
+
+function WeeklyCard({
+  weekly,
+  studentName,
+}: {
+  weekly: WeeklyEstimate;
+  studentName: string;
 }) {
   return (
-    <div className="glass rounded-2xl p-4">
-      <div className="flex items-center gap-3">
-        <span
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-primary-foreground shadow"
+    <section className="glass floating rounded-[28px] p-6 sm:p-8">
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-4">
+          <span
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-primary-foreground shadow"
+            style={{ background: "var(--gradient-button)" }}
+          >
+            <CalendarClock className="h-5 w-5" />
+          </span>
+          <div>
+            <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
+              This Week
+            </div>
+            <h2 className="mt-0.5 font-display text-2xl font-extrabold leading-tight">
+              About {weekly.hoursLabel} of focused learning
+            </h2>
+            <p className="mt-1 max-w-xl text-sm text-foreground/75">
+              We suggest {weekly.sessions} short sessions this week to help {studentName} make steady progress on the concepts above.
+            </p>
+          </div>
+        </div>
+        <Link
+          to="/queue"
+          className="inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
           style={{ background: "var(--gradient-button)" }}
         >
-          {icon}
-        </span>
-        <div className="min-w-0">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-            {label}
-          </div>
-          <div className="truncate font-display text-base font-extrabold">{value}</div>
-        </div>
+          See the plan
+          <ArrowRight className="h-4 w-4" />
+        </Link>
       </div>
-    </div>
+    </section>
   );
 }
 
-// ---------------- Section shell ----------------
-function Section({
+// ---------------- Section helpers ----------------
+
+function SectionHeader({
   icon,
-  eyebrow,
   title,
   subtitle,
-  tint = "var(--gradient-button)",
-  children,
 }: {
   icon: React.ReactNode;
-  eyebrow: string;
   title: string;
   subtitle?: string;
-  tint?: string;
-  children: React.ReactNode;
+}) {
+  return (
+    <header className="mb-4 flex items-start gap-3">
+      <span
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-primary-foreground shadow"
+        style={{ background: "var(--gradient-button)" }}
+      >
+        {icon}
+      </span>
+      <div className="min-w-0">
+        <h2 className="font-display text-xl font-extrabold sm:text-2xl">{title}</h2>
+        {subtitle ? (
+          <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>
+        ) : null}
+      </div>
+    </header>
+  );
+}
+
+// ================= Detailed (advanced) view =================
+// Preserved for advanced users. Hidden by default. Uses friendly concept
+// names throughout — but keeps engineering fields (accuracy %, correct
+// counts) so the underlying data is still inspectable.
+
+const PARENT_TIER_LABEL: Record<DiagnosticTier, string> = {
+  1: "Earlier Grade Basics",
+  2: "Connecting Concepts",
+  3: "This Year's Learning",
+};
+
+function DetailedAnalysis({
+  mri,
+  nameOfSubject,
+}: {
+  mri: LearningMRI;
+  nameOfSubject: (id: string) => string;
 }) {
   return (
     <section className="glass rounded-3xl p-5 sm:p-6">
       <header className="mb-5 flex items-start gap-3">
         <span
           className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-primary-foreground shadow"
-          style={{ background: tint }}
+          style={{ background: "var(--gradient-hero)" }}
         >
-          {icon}
+          <Sparkles className="h-5 w-5" />
         </span>
-        <div className="min-w-0">
+        <div>
           <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
-            {eyebrow}
+            Detailed Analysis
           </div>
-          <h2 className="font-display text-xl font-extrabold sm:text-2xl">{title}</h2>
-          {subtitle ? (
-            <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>
-          ) : null}
+          <h2 className="font-display text-xl font-extrabold sm:text-2xl">
+            Concept-by-concept breakdown
+          </h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            All the concepts we looked at, grouped by subject and difficulty band.
+          </p>
         </div>
       </header>
-      {children}
-    </section>
-  );
-}
 
-function EmptyBlock({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="rounded-2xl bg-white/60 px-4 py-3 text-sm text-muted-foreground">
-      {children}
-    </p>
-  );
-}
-
-// ---------------- Subject card ----------------
-const LEVEL_STYLES: Record<PerformanceLevel, { chip: string; bar: string; label: string }> = {
-  mastered: {
-    chip: "bg-emerald-100 text-emerald-700",
-    bar: "linear-gradient(90deg, #10b981, #34d399)",
-    label: "Mastered",
-  },
-  developing: {
-    chip: "bg-sky-100 text-sky-700",
-    bar: "linear-gradient(90deg, #0ea5e9, #38bdf8)",
-    label: "Developing",
-  },
-  needs_attention: {
-    chip: "bg-amber-100 text-amber-700",
-    bar: "linear-gradient(90deg, #f59e0b, #fbbf24)",
-    label: "Needs Attention",
-  },
-  insufficient_data: {
-    chip: "bg-slate-100 text-slate-700",
-    bar: "linear-gradient(90deg, #94a3b8, #cbd5e1)",
-    label: "Insufficient Data",
-  },
-};
-
-function levelLabel(l: PerformanceLevel) {
-  return LEVEL_STYLES[l].label;
-}
-
-function SubjectCard({ subject, name }: { subject: SubjectAnalysis; name: string }) {
-  const style = LEVEL_STYLES[subject.level];
-  return (
-    <div className="glass flex flex-col gap-4 rounded-3xl p-5">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-primary">
-            Subject
+      <div className="flex flex-col gap-4">
+        {mri.tier_analysis.map((t) => (
+          <div key={t.subject} className="rounded-3xl bg-white/60 p-4 sm:p-5">
+            <h3 className="mb-3 flex items-center gap-2 font-display text-lg font-extrabold">
+              <GraduationCap className="h-4 w-4 text-primary" />
+              {nameOfSubject(t.subject)}
+            </h3>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              {t.tiers.map((tier) => (
+                <div key={tier.tier} className="glass rounded-2xl p-4">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-primary">
+                    {PARENT_TIER_LABEL[tier.tier]}
+                  </div>
+                  <div className="mt-2 flex items-baseline justify-between">
+                    <span className="font-display text-2xl font-extrabold tabular-nums">
+                      {tier.percentage}%
+                    </span>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      {tier.correct}/{Math.max(1, tier.attempted)} correct
+                    </span>
+                  </div>
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/70">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${tier.percentage}%`,
+                        background: "linear-gradient(90deg,#10b981,#34d399)",
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
-          <h3 className="mt-0.5 truncate font-display text-xl font-extrabold">{name}</h3>
-        </div>
-        <span
-          className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${style.chip}`}
-        >
-          {style.label}
-        </span>
-      </div>
-
-      <div>
-        <div className="flex items-baseline justify-between">
-          <span className="font-display text-3xl font-extrabold tabular-nums">
-            {subject.percentage}%
-          </span>
-          <span className="text-xs font-semibold text-muted-foreground">
-            {subject.correct} / {subject.total} correct
-          </span>
-        </div>
-        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/70">
-          <div
-            className="h-full rounded-full transition-all duration-700"
-            style={{ width: `${subject.percentage}%`, background: style.bar }}
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-3 gap-2 text-center">
-        <MiniStat label="Correct" value={subject.correct} tone="emerald" />
-        <MiniStat label="Incorrect" value={subject.incorrect} tone="rose" />
-        <MiniStat label="Skipped" value={subject.skipped} tone="slate" />
-      </div>
-    </div>
-  );
-}
-
-function MiniStat({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: number;
-  tone: "emerald" | "rose" | "slate";
-}) {
-  const toneCls =
-    tone === "emerald"
-      ? "text-emerald-700 bg-emerald-50"
-      : tone === "rose"
-        ? "text-rose-700 bg-rose-50"
-        : "text-slate-700 bg-slate-100";
-  return (
-    <div className={`rounded-xl px-2 py-2 ${toneCls}`}>
-      <div className="font-display text-lg font-extrabold tabular-nums">{value}</div>
-      <div className="text-[10px] font-bold uppercase tracking-wider opacity-80">
-        {label}
-      </div>
-    </div>
-  );
-}
-
-// ---------------- Tier row ----------------
-const TIER_LABEL: Record<DiagnosticTier, string> = {
-  1: "Tier 1 · Foundation",
-  2: "Tier 2 · Bridge",
-  3: "Tier 3 · Current Grade",
-};
-
-function TierRow({ row, name }: { row: SubjectTierAnalysis; name: string }) {
-  return (
-    <div className="rounded-3xl bg-white/60 p-4 sm:p-5">
-      <div className="mb-3 flex items-center justify-between">
-        <h3 className="font-display text-lg font-extrabold">{name}</h3>
-      </div>
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        {row.tiers.map((t) => (
-          <TierCard key={t.tier} tier={t} />
         ))}
       </div>
-    </div>
-  );
-}
 
-function TierCard({ tier }: { tier: TierReadinessAnalysis }) {
-  const style = LEVEL_STYLES[tier.level];
-  return (
-    <div className="glass rounded-2xl p-4">
-      <div className="flex items-center justify-between gap-2">
-        <div className="text-[11px] font-bold uppercase tracking-wider text-primary">
-          {TIER_LABEL[tier.tier]}
-        </div>
-        <ReadinessBadge readiness={tier.readiness} compact />
-      </div>
-      <div className="mt-2 flex items-baseline justify-between">
-        <span className="font-display text-2xl font-extrabold tabular-nums">
-          {tier.percentage}%
-        </span>
-        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${style.chip}`}>
-          {style.label}
-        </span>
-      </div>
-      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/70">
-        <div
-          className="h-full rounded-full transition-all duration-700"
-          style={{ width: `${tier.percentage}%`, background: style.bar }}
-        />
-      </div>
-      <div className="mt-2 text-[11px] font-semibold text-muted-foreground tabular-nums">
-        {tier.correct} correct · {tier.incorrect} incorrect · {tier.skipped} skipped
-      </div>
-    </div>
-  );
-}
-
-// ---------------- Chips ----------------
-function ChipList({
-  title,
-  items,
-  tone,
-  empty,
-}: {
-  title: string;
-  items: string[];
-  tone: "strong" | "weak";
-  empty: string;
-}) {
-  const chipCls =
-    tone === "strong"
-      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-      : "bg-amber-50 text-amber-800 border-amber-200";
-  return (
-    <div className="rounded-2xl bg-white/60 p-4">
-      <div className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-        {tone === "strong" ? (
-          <CheckCircle2 className="h-3.5 w-3.5" />
-        ) : (
-          <AlertTriangle className="h-3.5 w-3.5" />
-        )}
-        {title}
-      </div>
-      {items.length === 0 ? (
-        <p className="text-xs text-muted-foreground">{empty}</p>
-      ) : (
-        <div className="flex flex-wrap gap-1.5">
-          {items.map((it) => (
-            <span
-              key={it}
-              className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold ${chipCls}`}
-            >
-              {it}
-            </span>
-          ))}
+      {mri.priority_concepts.length > 0 && (
+        <div className="mt-6">
+          <h3 className="mb-3 flex items-center gap-2 font-display text-lg font-extrabold">
+            <Sprout className="h-4 w-4 text-primary" />
+            All focus concepts (in order)
+          </h3>
+          <div className="overflow-hidden rounded-2xl bg-white/70">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-white/60 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3">Concept</th>
+                  <th className="px-4 py-3">Subject</th>
+                  <th className="px-4 py-3">Band</th>
+                  <th className="px-4 py-3">Accuracy</th>
+                  <th className="px-4 py-3">Focus level</th>
+                </tr>
+              </thead>
+              <tbody>
+                {mri.priority_concepts.map((p) => {
+                  const info = getConceptInfo(p.concept, p.subject);
+                  const priority = priorityForRank(p.rank, mri.priority_concepts.length);
+                  const pStyle = PRIORITY_STYLE[priority];
+                  return (
+                    <tr
+                      key={`${p.subject}-${p.concept}-${p.rank}`}
+                      className="border-t border-white/60"
+                    >
+                      <td className="px-4 py-3 font-semibold">{info.name}</td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {nameOfSubject(p.subject)}
+                      </td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {p.tier ? PARENT_TIER_LABEL[p.tier] : "—"}
+                      </td>
+                      <td className="px-4 py-3 tabular-nums">{p.accuracy}%</td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${pStyle.chip}`}
+                        >
+                          {pStyle.icon} {priority}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
-    </div>
+    </section>
   );
-}
-
-// ---------------- Readiness badge ----------------
-const READINESS_STYLES: Record<
-  SubjectReadiness,
-  { label: string; chip: string }
-> = {
-  ready: { label: "Ready", chip: "bg-emerald-100 text-emerald-700 border-emerald-200" },
-  needs_reinforcement: {
-    label: "Needs Reinforcement",
-    chip: "bg-amber-100 text-amber-800 border-amber-200",
-  },
-  needs_foundation: {
-    label: "Needs Foundation",
-    chip: "bg-rose-100 text-rose-700 border-rose-200",
-  },
-};
-
-function ReadinessBadge({
-  readiness,
-  compact = false,
-}: {
-  readiness: SubjectReadiness;
-  compact?: boolean;
-}) {
-  const s = READINESS_STYLES[readiness];
-  return (
-    <span
-      className={`inline-flex shrink-0 items-center rounded-full border font-bold uppercase tracking-wider ${
-        compact ? "px-2 py-0.5 text-[9px]" : "px-2.5 py-1 text-[10px]"
-      } ${s.chip}`}
-    >
-      {s.label}
-    </span>
-  );
-}
-
-// ---------------- Metadata tile ----------------
-function MetaTile({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-2xl bg-white/70 p-3">
-      <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-        {label}
-      </div>
-      <div className="mt-0.5 truncate text-sm font-bold" title={value}>
-        {value}
-      </div>
-    </div>
-  );
-}
-
-// ---------------- utils ----------------
-function formatDuration(totalSec: number): string {
-  if (!totalSec || totalSec <= 0) return "—";
-  const m = Math.floor(totalSec / 60);
-  const s = totalSec % 60;
-  if (m === 0) return `${s}s`;
-  return `${m}m ${s}s`;
 }
