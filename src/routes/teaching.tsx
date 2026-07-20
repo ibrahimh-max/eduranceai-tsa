@@ -464,20 +464,18 @@ function RoadmapPanel({
               <Link
                 to="/teaching"
                 search={{ subject, lecture: it.id }}
-                className={`flex items-center gap-3 rounded-2xl border px-3 py-2 text-sm transition-colors ${
-                  it.completed
+                className={`flex items-center gap-3 rounded-2xl border px-3 py-2 text-sm transition-colors ${it.completed
                     ? "border-emerald-200 bg-emerald-50/60 text-emerald-900"
                     : isActive
                       ? "border-primary/40 bg-white ring-2 ring-primary/20"
                       : "border-border/60 bg-white/70 hover:bg-white"
-                }`}
+                  }`}
               >
                 <span
-                  className={`grid h-7 w-7 shrink-0 place-items-center rounded-xl text-[11px] font-extrabold ${
-                    it.completed
+                  className={`grid h-7 w-7 shrink-0 place-items-center rounded-xl text-[11px] font-extrabold ${it.completed
                       ? "bg-emerald-500 text-white"
                       : "text-primary-foreground"
-                  }`}
+                    }`}
                   style={
                     it.completed ? undefined : { background: "var(--gradient-button)" }
                   }

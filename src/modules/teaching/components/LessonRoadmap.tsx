@@ -140,7 +140,7 @@ export function LessonRoadmap({ currentConceptId }: { currentConceptId: string }
     .reduce((s, n) => s + n.durationMin, 0);
   const overallMastery = Math.round(
     nodes.reduce((s, n) => s + (n.state === "completed" ? 100 : n.completionPct), 0) /
-      Math.max(1, nodes.length),
+    Math.max(1, nodes.length),
   );
 
   return (
@@ -221,27 +221,25 @@ function RoadmapItem({ node, index }: { node: RoadmapNode; index: number }) {
   const badge = STATE_BADGES[node.state];
   const body = (
     <div
-      className={`relative flex items-center gap-4 rounded-2xl border px-4 py-4 transition-colors sm:px-5 ${
-        node.state === "current"
+      className={`relative flex items-center gap-4 rounded-2xl border px-4 py-4 transition-colors sm:px-5 ${node.state === "current"
           ? "border-primary/40 bg-primary/5"
           : node.state === "completed"
             ? "border-border/60 bg-white/50"
             : node.state === "next"
               ? "border-border/70 bg-white/70 hover:border-primary/30"
               : "border-border/50 bg-muted/30"
-      }`}
+        }`}
     >
       {/* Node marker */}
       <div
-        className={`relative z-[1] grid h-10 w-10 shrink-0 place-items-center rounded-full ring-4 transition-colors ${
-          node.state === "completed"
+        className={`relative z-[1] grid h-10 w-10 shrink-0 place-items-center rounded-full ring-4 transition-colors ${node.state === "completed"
             ? "bg-primary text-primary-foreground ring-primary/15"
             : node.state === "current"
               ? "bg-white text-primary ring-primary/25"
               : node.state === "next"
                 ? "bg-white text-foreground ring-border/60"
                 : "bg-muted text-muted-foreground/70 ring-transparent"
-        }`}
+          }`}
       >
         {node.state === "completed" ? (
           <Check className="h-4 w-4" strokeWidth={3} />
@@ -279,9 +277,8 @@ function RoadmapItem({ node, index }: { node: RoadmapNode; index: number }) {
           <div className="mt-3 flex items-center gap-3">
             <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
               <div
-                className={`h-full rounded-full transition-[width] duration-500 ${
-                  node.state === "completed" ? "bg-primary" : "bg-primary/70"
-                }`}
+                className={`h-full rounded-full transition-[width] duration-500 ${node.state === "completed" ? "bg-primary" : "bg-primary/70"
+                  }`}
                 style={{ width: `${node.state === "completed" ? 100 : node.completionPct}%` }}
               />
             </div>

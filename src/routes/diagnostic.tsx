@@ -591,17 +591,15 @@ function AnswerRenderer({
               key={opt}
               type="button"
               onClick={() => onChange(opt)}
-              className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-left text-sm font-semibold shadow-md transition-all ${
-                selected
+              className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-left text-sm font-semibold shadow-md transition-all ${selected
                   ? "text-primary-foreground ring-2 ring-primary"
                   : "bg-white/85 hover:-translate-y-0.5"
-              }`}
+                }`}
               style={selected ? { background: "var(--gradient-button)" } : undefined}
             >
               <span
-                className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${
-                  selected ? "border-white bg-white/20" : "border-foreground/20"
-                }`}
+                className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${selected ? "border-white bg-white/20" : "border-foreground/20"
+                  }`}
               >
                 {selected ? <Check className="h-3.5 w-3.5" /> : null}
               </span>

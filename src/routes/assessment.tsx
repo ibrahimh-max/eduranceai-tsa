@@ -700,11 +700,10 @@ function ChoiceInput({
             key={opt.id}
             type="button"
             onClick={() => onChange(opt.id)}
-            className={`rounded-2xl px-4 py-3 text-left text-sm font-semibold shadow-sm transition-transform ${
-              selected
+            className={`rounded-2xl px-4 py-3 text-left text-sm font-semibold shadow-sm transition-transform ${selected
                 ? "scale-[1.01] bg-primary text-primary-foreground"
                 : "bg-white/80 hover:bg-white"
-            }`}
+              }`}
           >
             {opt.text}
           </button>
@@ -739,9 +738,8 @@ function MultiSelectInput({
               key={opt.id}
               type="button"
               onClick={() => toggle(opt.id)}
-              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold shadow-sm ${
-                on ? "bg-primary text-primary-foreground" : "bg-white/80 text-foreground"
-              }`}
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold shadow-sm ${on ? "bg-primary text-primary-foreground" : "bg-white/80 text-foreground"
+                }`}
             >
               {on ? <CheckCircle2 className="h-4 w-4" /> : null}
               {opt.text}
@@ -856,9 +854,8 @@ function MatchInput({
               key={id}
               type="button"
               onClick={() => setActiveLeft(active ? null : id)}
-              className={`flex items-center justify-between gap-2 rounded-2xl px-3 py-2 text-left text-sm font-bold shadow-sm ${
-                active ? "bg-primary text-primary-foreground" : "bg-white/80"
-              }`}
+              className={`flex items-center justify-between gap-2 rounded-2xl px-3 py-2 text-left text-sm font-bold shadow-sm ${active ? "bg-primary text-primary-foreground" : "bg-white/80"
+                }`}
             >
               <span>{labelFor(id)}</span>
               {paired && (
@@ -882,13 +879,12 @@ function MatchInput({
               type="button"
               disabled={!activeLeft || taken}
               onClick={() => pickRight(id)}
-              className={`rounded-2xl px-3 py-2 text-left text-sm font-bold shadow-sm ${
-                taken
+              className={`rounded-2xl px-3 py-2 text-left text-sm font-bold shadow-sm ${taken
                   ? "bg-emerald-500/20 text-emerald-700"
                   : activeLeft
                     ? "bg-white/90"
                     : "bg-white/60 text-muted-foreground"
-              }`}
+                }`}
             >
               {labelFor(id)}
             </button>
@@ -1119,21 +1115,18 @@ function BigScorePill({
 }) {
   return (
     <div
-      className={`rounded-3xl p-4 text-center ${
-        tone === "solid" ? "bg-white text-foreground" : "bg-white/20"
-      }`}
+      className={`rounded-3xl p-4 text-center ${tone === "solid" ? "bg-white text-foreground" : "bg-white/20"
+        }`}
     >
       <div
-        className={`text-[10px] font-bold uppercase tracking-[0.18em] ${
-          tone === "solid" ? "text-primary" : "text-white/80"
-        }`}
+        className={`text-[10px] font-bold uppercase tracking-[0.18em] ${tone === "solid" ? "text-primary" : "text-white/80"
+          }`}
       >
         {label}
       </div>
       <div
-        className={`font-display text-4xl font-extrabold tabular-nums ${
-          tone === "solid" ? "" : "text-white"
-        }`}
+        className={`font-display text-4xl font-extrabold tabular-nums ${tone === "solid" ? "" : "text-white"
+          }`}
       >
         {value}%
       </div>
@@ -1159,11 +1152,10 @@ function ConceptComparisonRow({ c }: { c: ConceptComparison }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm font-bold">{c.conceptName}</span>
         <span
-          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
-            positive
+          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${positive
               ? "bg-emerald-500/15 text-emerald-700"
               : "bg-rose-500/15 text-rose-700"
-          }`}
+            }`}
         >
           <TrendingUp className={`h-3 w-3 ${positive ? "" : "rotate-180"}`} />
           {positive ? "+" : ""}
@@ -1269,11 +1261,10 @@ function BloomCard({ b }: { b: BloomComparison }) {
       <div className="flex items-center justify-between">
         <span className="text-sm font-bold">{b.label}</span>
         <span
-          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-            positive
+          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${positive
               ? "bg-emerald-500/15 text-emerald-700"
               : "bg-rose-500/15 text-rose-700"
-          }`}
+            }`}
         >
           {positive ? "+" : ""}
           {b.deltaPct}%

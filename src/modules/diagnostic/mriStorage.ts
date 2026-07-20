@@ -12,8 +12,11 @@ import { supabase } from "@/integrations/supabase/client";
 import type { DiagnosticSubject } from "./bank";
 import type { LearningMRI } from "./mri";
 
-const KEY = "edurance.mri.v1";
 const TABLE = "learning_mri_reports";
+
+function getCacheKey(userId: string) {
+  return `edurance.mri.${userId}`;
+}
 
 export interface MRIEnvelope {
   mri: LearningMRI;
@@ -31,19 +34,19 @@ interface Row {
 
 // ---------- Local cache ----------
 
-function writeCache(env: MRIEnvelope): void {
+function writeCache(env: MRIEnvelope, userId: string): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(env));
+    window.localStorage.setItem(getCacheKey(userId), JSON.stringify(env));
   } catch {
     /* ignore */
   }
 }
 
-function readCache(): MRIEnvelope | null {
+function readCache(userId: string): MRIEnvelope | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw = window.localStorage.getItem(getCacheKey(userId));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as MRIEnvelope;
     if (!parsed || !parsed.mri) return null;
@@ -53,22 +56,43 @@ function readCache(): MRIEnvelope | null {
   }
 }
 
+function getSyncUserId(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem("edurance.auth");
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.user?.id) return parsed.user.id;
+    }
+  } catch {
+    // ignore
+  }
+  return window.localStorage.getItem("edurance.last_uid");
+}
+
 // Synchronous cache accessor — kept for fast first render.
 export function loadMRI(): MRIEnvelope | null {
-  return readCache();
+  const uid = getSyncUserId();
+  if (!uid) return null;
+  return readCache(uid);
 }
 
 export function clearMRI(): void {
   if (typeof window === "undefined") return;
-  window.localStorage.removeItem(KEY);
+  const uid = getSyncUserId();
+  if (uid) {
+    window.localStorage.removeItem(getCacheKey(uid));
+  }
 }
 
 // ---------- Remote (Supabase) ----------
 
 async function currentUserId(): Promise<string | null> {
   try {
-    const { data } = await supabase.auth.getUser();
-    return data.user?.id ?? null;
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    return user?.id ?? null;
   } catch {
     return null;
   }
@@ -86,19 +110,40 @@ export async function saveMRI(
   const subjectNames: Record<string, string> = {};
   for (const s of subjects) subjectNames[s.id] = s.name;
   const envelope: MRIEnvelope = { mri, subjectNames, savedAt: Date.now() };
-  writeCache(envelope);
 
   const uid = await currentUserId();
   if (!uid) return;
+  
+  writeCache(envelope, uid);
+
   try {
-    const { error } = await supabase.from(TABLE).insert({
+    const { data: existing } = await supabase
+      .from(TABLE)
+      .select("id")
+      .eq("user_id", uid)
+      .maybeSingle();
+
+    const payload = {
       user_id: uid,
       mri,
       subject_names: subjectNames,
       generated_at: new Date(envelope.savedAt).toISOString(),
-    });
-    if (error && import.meta.env.DEV) {
-      console.warn("[mri] remote save failed", error.message);
+    };
+
+    if (existing?.id) {
+      const { error } = await supabase
+        .from(TABLE)
+        .update(payload)
+        .eq("id", existing.id)
+        .eq("user_id", uid);
+      if (error && import.meta.env.DEV) {
+        console.warn("[mri] remote update failed", error.message);
+      }
+    } else {
+      const { error } = await supabase.from(TABLE).insert(payload);
+      if (error && import.meta.env.DEV) {
+        console.warn("[mri] remote save failed", error.message);
+      }
     }
   } catch (err) {
     if (import.meta.env.DEV) console.warn("[mri] remote save error", err);
@@ -118,7 +163,6 @@ export async function fetchLatestMRI(): Promise<MRIEnvelope | null> {
       .select("*")
       .eq("user_id", uid)
       .order("generated_at", { ascending: false })
-      .limit(1)
       .maybeSingle();
     if (error) {
       if (import.meta.env.DEV) console.warn("[mri] remote load failed", error.message);
@@ -131,7 +175,7 @@ export async function fetchLatestMRI(): Promise<MRIEnvelope | null> {
       subjectNames: row.subject_names ?? {},
       savedAt: new Date(row.generated_at).getTime(),
     };
-    writeCache(envelope);
+    writeCache(envelope, uid);
     return envelope;
   } catch (err) {
     if (import.meta.env.DEV) console.warn("[mri] remote load error", err);
@@ -147,7 +191,8 @@ export async function fetchLatestMRI(): Promise<MRIEnvelope | null> {
 export async function loadLatestMRI(options?: {
   onRemote?: (env: MRIEnvelope | null) => void;
 }): Promise<MRIEnvelope | null> {
-  const cached = readCache();
+  const uid = getSyncUserId();
+  const cached = uid ? readCache(uid) : null;
   const remotePromise = fetchLatestMRI().then((remote) => {
     if (remote && options?.onRemote) options.onRemote(remote);
     return remote;

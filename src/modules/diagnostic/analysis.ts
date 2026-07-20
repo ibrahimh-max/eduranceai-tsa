@@ -346,20 +346,17 @@ function buildEncouragement(
   primary: SubjectAnalysis | null,
 ): string {
   if (overall === "excellent") {
-    return `Outstanding work — you're performing at an excellent level${
-      strongest ? `, especially in ${strongest.label}` : ""
-    }. Keep it steady with light weekly revision.`;
+    return `Outstanding work — you're performing at an excellent level${strongest ? `, especially in ${strongest.label}` : ""
+      }. Keep it steady with light weekly revision.`;
   }
   if (overall === "good") {
-    return `You have a solid foundation${
-      strongest ? ` in ${strongest.label}` : ""
-    }. Consistent revision over the next week will help strengthen weaker concepts.`;
+    return `You have a solid foundation${strongest ? ` in ${strongest.label}` : ""
+      }. Consistent revision over the next week will help strengthen weaker concepts.`;
   }
   if (overall === "needs-improvement") {
     return primary
-      ? `Great work! Focus on ${primary.label} this week${
-          strongest ? ` while maintaining your strong performance in ${strongest.label}` : ""
-        }.`
+      ? `Great work! Focus on ${primary.label} this week${strongest ? ` while maintaining your strong performance in ${strongest.label}` : ""
+      }.`
       : "Steady practice this week will lift your overall performance.";
   }
   return primary
