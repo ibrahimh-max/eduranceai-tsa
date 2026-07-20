@@ -179,7 +179,7 @@ function DiagnosticPage() {
         },
       });
       const mri = generateLearningMRI({ evaluation });
-      saveMRI(mri, bank.subjects);
+      await saveMRI(mri, bank.subjects);
 
       clearState();
       if (import.meta.env.DEV) {

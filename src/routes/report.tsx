@@ -29,7 +29,7 @@ import {
   Target,
 } from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
-import { loadMRI, type MRIEnvelope } from "@/modules/diagnostic/mriStorage";
+import { loadMRI, loadLatestMRI, type MRIEnvelope } from "@/modules/diagnostic/mriStorage";
 import { useSession } from "@/modules/auth/session";
 import type {
   LearningMRI,
@@ -63,13 +63,35 @@ function ReportPage() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const e = loadMRI();
-    if (!e) {
-      void navigate({ to: "/diagnostic" });
-      return;
+    let cancelled = false;
+    // Cache-first for instant render.
+    const cached = loadMRI();
+    if (cached) {
+      setEnvelope(cached);
+      setReady(true);
     }
-    setEnvelope(e);
-    setReady(true);
+    // Reconcile with Supabase (source of truth). If remote has a newer or
+    // first-time-on-this-device MRI, swap it in.
+    loadLatestMRI({
+      onRemote: (remote) => {
+        if (cancelled || !remote) return;
+        setEnvelope(remote);
+        setReady(true);
+      },
+    }).then((initial) => {
+      if (cancelled) return;
+      if (!cached && !initial) {
+        void navigate({ to: "/diagnostic" });
+        return;
+      }
+      if (!cached && initial) {
+        setEnvelope(initial);
+        setReady(true);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [navigate]);
 
   if (!ready || !envelope) {
