@@ -28,6 +28,7 @@ function Login() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     setError(null);
     setBusy(true);
     try {
@@ -36,7 +37,7 @@ function Login() {
       if (s.onboardingComplete) navigate({ to: "/dashboard" });
       else navigate({ to: "/onboarding/board" });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed.");
+      setError(friendlyAuthError(err));
     } finally {
       setBusy(false);
     }
