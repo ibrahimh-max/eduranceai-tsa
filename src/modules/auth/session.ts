@@ -194,7 +194,7 @@ if (typeof window !== "undefined") {
   supabase.auth.onAuthStateChange((event, next) => {
     if (event === "SIGNED_OUT") {
       currentVerified = false;
-      purgeAllOnboardingCaches();
+      purgeAllUserScopedCaches();
       onAuthUserChanged(null);
       return;
     }
@@ -227,7 +227,7 @@ export const session = {
     });
     if (error) throw error;
     // Any cached onboarding from previous accounts in this tab is invalid.
-    purgeAllOnboardingCaches();
+    purgeAllUserScopedCaches();
     if (data.session) onAuthUserChanged(data.session);
   },
 
@@ -246,14 +246,14 @@ export const session = {
     if (error) throw error;
     currentVerified = true;
     // Drop any stale caches from other users on this device before hydrating.
-    purgeAllOnboardingCaches();
+    purgeAllUserScopedCaches();
     onAuthUserChanged(data.session);
   },
 
   async logout() {
     await supabase.auth.signOut();
     currentVerified = false;
-    purgeAllOnboardingCaches();
+    purgeAllUserScopedCaches();
     onAuthUserChanged(null);
   },
 
