@@ -66,6 +66,8 @@ function DiagnosticPage() {
   const navigate = useNavigate();
   const [phase, setPhase] = useState<Phase>("instructions");
   const [ready, setReady] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [engineState, setEngineState] = useState<DiagnosticEngineState>(() =>
     initialState(),
   );
