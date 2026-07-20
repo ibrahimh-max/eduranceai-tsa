@@ -180,6 +180,7 @@ function onAuthUserChanged(next: Session | null) {
   const nextUid = next?.user?.id ?? null;
   currentSession = next;
   currentUid = nextUid;
+  rememberUid(nextUid);
 
   if (prevUid !== nextUid) {
     // Different (or no) user — nuke every app-scoped cache in this tab so
