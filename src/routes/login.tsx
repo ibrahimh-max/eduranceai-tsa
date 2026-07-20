@@ -6,6 +6,7 @@ import {
   TextField,
 } from "@/modules/shared/OnboardingShell";
 import { session } from "@/modules/auth/session";
+import { friendlyAuthError } from "@/lib/password";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
