@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { AppLayout } from "@/components/AppLayout";
-import { session } from "@/modules/auth/session";
+import { useSession } from "@/modules/auth/session";
 import {
   type DiagnosticQuestion,
   type DiagnosticQuestionType,
@@ -74,19 +74,15 @@ function DiagnosticPage() {
 
   // Repository-driven bank load. The engine never touches storage
   // directly — it receives `bank` through this hook.
-  const s = session.get();
-  console.log("Diagnostic Session", {
-    board: s.onboarding.board,
-    grade: s.onboarding.grade,
-    profile: s.onboarding.profile,
-  });
-  const query = useMemo(
-    () => ({
-      board: s.onboarding.board ?? "",
-      grade: s.onboarding.grade ?? 0,
-    }),
-    [s.onboarding.board, s.onboarding.grade],
-  );
+const s = useSession();
+
+const query = useMemo(
+  () => ({
+    board: s.onboarding.board ?? "",
+    grade: Number(s.onboarding.grade ?? 0),
+  }),
+  [s.onboarding.board, s.onboarding.grade],
+);
   const result = useQuestionBank(query);
   const bank: { subjects: DiagnosticSubject[]; questions: DiagnosticQuestion[] } = {
     subjects: result.subjects,

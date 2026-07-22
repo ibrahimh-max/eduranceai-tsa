@@ -172,6 +172,9 @@ interface ParsedFile {
 
 function parseFile(path: string, raw: unknown): ParsedFile | null {
 
+  console.log("PATH:", path);
+  console.log("RAW:", raw);
+
   try {
 
     // path: /src/data/question-bank/CBSE/Grade_7/Science/tier1_foundation.json
@@ -298,6 +301,9 @@ const PARSED: ParsedFile[] = Object.entries(RAW_FILES)
 
   .filter((x): x is ParsedFile => x != null);
 
+  console.log("PARSED COUNT:", PARSED.length);
+console.log("SSC FILES:", PARSED.filter(f => f.board === "SSC").length);
+console.log("CBSE FILES:", PARSED.filter(f => f.board === "CBSE").length);
 
 
 console.log("[question-bank] Total files loaded by import.meta.glob():", Object.keys(RAW_FILES).length);
