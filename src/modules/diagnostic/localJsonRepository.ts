@@ -149,6 +149,12 @@ const PARSED: ParsedFile[] = Object.entries(RAW_FILES)
   .map(([path, raw]) => parseFile(path, raw))
   .filter((x): x is ParsedFile => x != null);
 
+console.log("[question-bank] Total files loaded by import.meta.glob():", Object.keys(RAW_FILES).length);
+console.log("[question-bank] Total files after parsing:", PARSED.length);
+console.log("[question-bank] Available boards:", [...new Set(PARSED.map(f => f.board))]);
+console.log("[question-bank] Available grades:", [...new Set(PARSED.map(f => f.grade))]);
+console.log("[question-bank] Available subjects:", [...new Set(PARSED.map(f => f.subjectFolder))]);
+
 // Normalize board names to match folder structure
 function normalizeBoard(board: string): string {
   // Map "State" (from onboarding) to "SSC" (folder name)
@@ -169,14 +175,24 @@ export class LocalJsonQuestionRepository extends BaseQuestionRepository {
   }): Promise<QuestionBank> {
     const board = query.board;
     const grade = query.grade;
+    console.log("[question-bank] fetchAll called with Board:", board, "Grade:", grade);
+
     if (!board || !grade) {
       return { subjects: [], questions: [] };
     }
 
     const normalizedBoard = normalizeBoard(board);
-    const matching = PARSED.filter(
-      (f) => f.board === normalizedBoard && f.grade === grade,
-    );
+    console.log("[question-bank] Normalized board:", normalizedBoard);
+
+    // Step 1: Filter by board
+    const boardFiltered = PARSED.filter((f) => f.board === normalizedBoard);
+    console.log("[question-bank] Files after board filtering:", boardFiltered.length);
+    console.log("[question-bank] Board filter condition: f.board === normalizedBoard", { f_board_values: boardFiltered.map(f => f.board), normalizedBoard });
+
+    // Step 2: Filter by grade
+    const matching = boardFiltered.filter((f) => f.grade === grade);
+    console.log("[question-bank] Files after grade filtering:", matching.length);
+    console.log("[question-bank] Grade filter condition: f.grade === grade", { f_grade_values: matching.map(f => f.grade), grade });
 
     if (matching.length === 0) {
       console.info(
@@ -204,6 +220,7 @@ export class LocalJsonQuestionRepository extends BaseQuestionRepository {
     });
 
     const questions = matching.flatMap((f) => f.questions);
+    console.log("[question-bank] Questions loaded:", questions.length);
     return { subjects, questions };
   }
 }
