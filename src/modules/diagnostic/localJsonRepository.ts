@@ -376,23 +376,13 @@ export class LocalJsonQuestionRepository extends BaseQuestionRepository {
 
 
 
-    // Step 1: Filter by board
-
-  const boardFiltered = PARSED;
-
+    // Step 1: Filter by normalized board
+    const boardFiltered = PARSED.filter((f) => f.board === normalizedBoard);
     console.log("[question-bank] Files after board filtering:", boardFiltered.length);
 
-    console.log("[question-bank] Board filter condition: f.board === normalizedBoard", { f_board_values: boardFiltered.map(f => f.board), normalizedBoard });
-
-
-
     // Step 2: Filter by grade
-
-    const matching = PARSED;
-
+    const matching = boardFiltered.filter((f) => f.grade === grade);
     console.log("[question-bank] Files after grade filtering:", matching.length);
-
-    console.log("[question-bank] Grade filter condition: f.grade === grade", { f_grade_values: matching.map(f => f.grade), grade });
 
 
 
@@ -446,8 +436,13 @@ export class LocalJsonQuestionRepository extends BaseQuestionRepository {
 
 
 
-    const questions = matching.flatMap((f) => f.questions);
-
+    // Remap each question's `board` field back to the caller's original
+    // query board value (e.g. "State") so the downstream
+    // `filterQuestions` equality check in BaseQuestionRepository.load()
+    // passes. Without this, SSC (queried as "State") gets filtered out.
+    const questions = matching.flatMap((f) =>
+      f.questions.map((q) => ({ ...q, board })),
+    );
     console.log("[question-bank] Questions loaded:", questions.length);
 
     return { subjects, questions };
