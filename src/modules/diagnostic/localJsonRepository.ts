@@ -149,6 +149,17 @@ const PARSED: ParsedFile[] = Object.entries(RAW_FILES)
   .map(([path, raw]) => parseFile(path, raw))
   .filter((x): x is ParsedFile => x != null);
 
+// Normalize board names to match folder structure
+function normalizeBoard(board: string): string {
+  // Map "State" (from onboarding) to "SSC" (folder name)
+  // Also make comparison case-insensitive
+  const normalized = board.toUpperCase();
+  if (normalized === "STATE") return "SSC";
+  if (normalized === "CBSE") return "CBSE";
+  if (normalized === "ICSE") return "ICSE";
+  return board; // Return original if no mapping needed
+}
+
 export class LocalJsonQuestionRepository extends BaseQuestionRepository {
   readonly name = "local-json";
 
@@ -162,13 +173,14 @@ export class LocalJsonQuestionRepository extends BaseQuestionRepository {
       return { subjects: [], questions: [] };
     }
 
+    const normalizedBoard = normalizeBoard(board);
     const matching = PARSED.filter(
-      (f) => f.board === board && f.grade === grade,
+      (f) => f.board === normalizedBoard && f.grade === grade,
     );
 
     if (matching.length === 0) {
       console.info(
-        `[question-bank] no JSON files found for ${board} / Grade_${grade}`,
+        `[question-bank] no JSON files found for ${normalizedBoard} (requested: ${board}) / Grade_${grade}`,
       );
       return { subjects: [], questions: [] };
     }
