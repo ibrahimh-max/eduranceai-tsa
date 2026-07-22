@@ -75,6 +75,11 @@ function DiagnosticPage() {
   // Repository-driven bank load. The engine never touches storage
   // directly — it receives `bank` through this hook.
   const s = session.get();
+  console.log("Diagnostic Session", {
+    board: s.onboarding.board,
+    grade: s.onboarding.grade,
+    profile: s.onboarding.profile,
+  });
   const query = useMemo(
     () => ({
       board: s.onboarding.board ?? "",
