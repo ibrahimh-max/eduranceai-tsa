@@ -262,7 +262,7 @@ export function generateLearningMRI(input: GenerateMRIInput): LearningMRI {
     completedAt: ev.completedAt,
   };
 
-  const tierMap = buildConceptTierMap(ev.subjects);
+  const tierMap = buildConceptTierMap(ev);
 
   // ---- concept analysis (sorted lowest accuracy first) ----
   const concept_analysis: ConceptAnalysisEntry[] = ev.concepts
