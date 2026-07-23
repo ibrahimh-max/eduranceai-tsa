@@ -1,5 +1,5 @@
-@import "tailwindcss" source(none);
-@source "../src";
+@import "tailwindcss";
+@source "../src" source(none);
 
 @import "tw-animate-css";
 @import "@fontsource/sora/400.css";
