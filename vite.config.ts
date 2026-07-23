@@ -1,10 +1,18 @@
 import { defineConfig } from "vite";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import tsconfigPaths from "vite-tsconfig-paths";
+import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
-  plugins: [], // Add plugins here later if needed
-
-  // TanStack Start specific options
+  plugins: [
+    tsconfigPaths(),
+    tailwindcss(),
+    tanstackStart({
+      target: "cloudflare-module",
+      customViteReactPlugin: true,
+    }),
+  ],
   ssr: {
-    noExternal: [], // Add packages here if needed
+    noExternal: [],
   },
 });
