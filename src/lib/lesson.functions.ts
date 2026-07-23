@@ -53,7 +53,7 @@ const FALLBACK = (data: z.infer<typeof InputSchema>): GeneratedLesson => ({
 });
 
 export const generateLesson = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => InputSchema.parse(d))
+  .validator((d: unknown) => InputSchema.parse(d))
   .handler(async ({ data }): Promise<GeneratedLesson> => {
     const key = process.env.LOVABLE_API_KEY;
     if (!key) return FALLBACK(data);

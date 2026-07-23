@@ -172,8 +172,7 @@ interface ParsedFile {
 
 function parseFile(path: string, raw: unknown): ParsedFile | null {
 
-  console.log("PATH:", path);
-  console.log("RAW:", raw);
+
 
   try {
 
@@ -301,20 +300,6 @@ const PARSED: ParsedFile[] = Object.entries(RAW_FILES)
 
   .filter((x): x is ParsedFile => x != null);
 
-  console.log("PARSED COUNT:", PARSED.length);
-console.log("SSC FILES:", PARSED.filter(f => f.board === "SSC").length);
-console.log("CBSE FILES:", PARSED.filter(f => f.board === "CBSE").length);
-
-
-console.log("[question-bank] Total files loaded by import.meta.glob():", Object.keys(RAW_FILES).length);
-
-console.log("[question-bank] Total files after parsing:", PARSED.length);
-
-console.log("[question-bank] Available boards:", [...new Set(PARSED.map(f => f.board))]);
-
-console.log("[question-bank] Available grades:", [...new Set(PARSED.map(f => f.grade))]);
-
-console.log("[question-bank] Available subjects:", [...new Set(PARSED.map(f => f.subjectFolder))]);
 
 
 
@@ -358,7 +343,7 @@ export class LocalJsonQuestionRepository extends BaseQuestionRepository {
 
     const grade = Number(query.grade);
 
-    console.log("[question-bank] fetchAll called with Board:", board, "Grade:", grade);
+  
 
 
 
@@ -372,17 +357,17 @@ export class LocalJsonQuestionRepository extends BaseQuestionRepository {
 
     const normalizedBoard = normalizeBoard(board);
 
-    console.log("[question-bank] Normalized board:", normalizedBoard);
+   
 
 
 
     // Step 1: Filter by normalized board
     const boardFiltered = PARSED.filter((f) => f.board === normalizedBoard);
-    console.log("[question-bank] Files after board filtering:", boardFiltered.length);
+
 
     // Step 2: Filter by grade
     const matching = boardFiltered.filter((f) => f.grade === grade);
-    console.log("[question-bank] Files after grade filtering:", matching.length);
+
 
 
 

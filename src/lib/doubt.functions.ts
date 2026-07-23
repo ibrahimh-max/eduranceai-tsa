@@ -22,7 +22,7 @@ const InputSchema = z.object({
 export type DoubtAnswer = { answer: string };
 
 export const askDoubt = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => InputSchema.parse(data))
+  .validator((data: unknown) => InputSchema.parse(data))
   .handler(async ({ data }): Promise<DoubtAnswer> => {
     const key = process.env.LOVABLE_API_KEY;
     if (!key) throw new Error("Missing LOVABLE_API_KEY");
