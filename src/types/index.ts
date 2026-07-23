@@ -22,6 +22,7 @@ export interface Concept {
   name: string;
   subjectId: string;
   description?: string;
+  skill_category?: string;
 }
 
 export interface DiagnosticQuestion {

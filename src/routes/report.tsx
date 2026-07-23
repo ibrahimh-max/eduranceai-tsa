@@ -36,7 +36,11 @@ import type {
   SubjectAnalysis,
   SubjectReadiness,
 } from "@/modules/diagnostic/mri";
-import { getConceptInfo } from "@/modules/diagnostic/conceptDictionary";
+import {
+  getConceptInfo,
+  getSkillCategoryName,
+  cleanConceptNameForSentence,
+} from "@/modules/diagnostic/conceptDictionary";
 import type { DiagnosticTier } from "@/modules/diagnostic/bank";
 
 export const Route = createFileRoute("/report")({
@@ -131,7 +135,7 @@ function ParentReport({
     <div className="flex animate-fade-in flex-col gap-6">
       <Hero mri={mri} studentName={studentName} />
       <SubjectPerformance mri={mri} nameOfSubject={nameOfSubject} />
-      <NextSteps mri={mri} nameOfSubject={nameOfSubject} />
+      <NextSteps mri={mri} nameOfSubject={nameOfSubject} studentName={studentName} />
       <ReadinessRow mri={mri} nameOfSubject={nameOfSubject} />
       <WeeklyCard weekly={weekly} studentName={studentName} />
 
@@ -440,6 +444,123 @@ function FriendlySubjectCard({
 
 // ---------------- Next Steps (Priority concepts with friendly names) ----------------
 
+export interface PatternInsight {
+  categoryKey: string;
+  categoryName: string;
+  concepts: string[];
+  formattedConceptList: string;
+  subjectName: string;
+  message: string;
+}
+
+function formatConceptList(names: string[]): string {
+  if (names.length === 0) return "";
+  if (names.length === 1) return names[0];
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+export function getPatternInsight(mri: LearningMRI, studentName: string): PatternInsight | null {
+  const weakItems: Array<{ concept: string; subject: string }> = [];
+  const seen = new Set<string>();
+
+  for (const p of mri.priority_concepts) {
+    if (!seen.has(p.concept)) {
+      seen.add(p.concept);
+      weakItems.push({ concept: p.concept, subject: p.subject });
+    }
+  }
+
+  for (const w of mri.weaknesses.concepts) {
+    if (!seen.has(w.concept)) {
+      seen.add(w.concept);
+      weakItems.push({ concept: w.concept, subject: w.subject });
+    }
+  }
+
+  if (weakItems.length < 2) return null;
+
+  const groups = new Map<string, Array<{ concept: string; subject: string; name: string }>>();
+
+  for (const item of weakItems) {
+    const info = getConceptInfo(item.concept, item.subject);
+    const cat = info.skill_category;
+    const arr = groups.get(cat) ?? [];
+    arr.push({ ...item, name: info.name });
+    groups.set(cat, arr);
+  }
+
+  let bestCategory: string | null = null;
+  let maxCount = 0;
+
+  for (const [cat, items] of groups.entries()) {
+    if (items.length >= 2 && items.length > maxCount) {
+      maxCount = items.length;
+      bestCategory = cat;
+    }
+  }
+
+  if (!bestCategory) return null;
+
+  const matchedItems = groups.get(bestCategory)!;
+  const categoryName = getSkillCategoryName(bestCategory);
+
+  const cleanNames: string[] = [];
+  const nameSeen = new Set<string>();
+
+  for (const item of matchedItems) {
+    const cleanName = cleanConceptNameForSentence(item.name);
+    if (!nameSeen.has(cleanName)) {
+      nameSeen.add(cleanName);
+      cleanNames.push(cleanName);
+    }
+  }
+
+  if (cleanNames.length < 2) return null;
+
+  const formattedConceptList = formatConceptList(cleanNames);
+  const info = getConceptInfo(matchedItems[0].concept, matchedItems[0].subject);
+  const subjectLower = (info.subject || "Mathematics").toLowerCase();
+
+  const message = `${studentName}'s challenges with ${formattedConceptList} all point to one underlying area: ${categoryName}. Strengthening this one skill will improve several ${subjectLower} topics together.`;
+
+  return {
+    categoryKey: bestCategory,
+    categoryName,
+    concepts: cleanNames,
+    formattedConceptList,
+    subjectName: info.subject,
+    message,
+  };
+}
+
+function PatternInsightCard({ insight }: { insight: PatternInsight }) {
+  return (
+    <div
+      className="glass mb-5 flex flex-col gap-3 rounded-3xl p-5 shadow-md border border-primary/20"
+      style={{
+        background: "linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(243, 244, 246, 0.9) 100%)",
+      }}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span
+          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-primary-foreground shadow-sm"
+          style={{ background: "var(--gradient-button)" }}
+        >
+          <Brain className="h-3.5 w-3.5" />
+          Pattern Insight
+        </span>
+        <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground ring-1 ring-black/5">
+          {insight.categoryName}
+        </span>
+      </div>
+      <p className="text-base font-semibold leading-relaxed text-foreground/90">
+        {insight.message}
+      </p>
+    </div>
+  );
+}
+
 type Priority = "Fix First" | "Work On Soon" | "Keep Practising";
 
 const PRIORITY_STYLE: Record<Priority, { chip: string; icon: string }> = {
@@ -464,12 +585,16 @@ function estLearningMinutes(accuracy: number): number {
 function NextSteps({
   mri,
   nameOfSubject,
+  studentName,
 }: {
   mri: LearningMRI;
   nameOfSubject: (id: string) => string;
+  studentName: string;
 }) {
   const top = mri.priority_concepts.slice(0, 3);
-  if (top.length === 0) {
+  const insight = useMemo(() => getPatternInsight(mri, studentName), [mri, studentName]);
+
+  if (top.length === 0 && !insight) {
     return (
       <section>
         <SectionHeader
@@ -482,46 +607,51 @@ function NextSteps({
   }
   return (
     <section>
-      <SectionHeader
-        icon={<Target className="h-5 w-5" />}
-        title="Your child's next steps"
-        subtitle="The three most important concepts to focus on next."
-      />
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        {top.map((p) => {
-          const info = getConceptInfo(p.concept, p.subject);
-          const priority = priorityForRank(p.rank, mri.priority_concepts.length);
-          const pStyle = PRIORITY_STYLE[priority];
-          const mins = estLearningMinutes(p.accuracy);
-          return (
-            <div
-              key={`${p.subject}-${p.concept}-${p.rank}`}
-              className="glass flex flex-col gap-3 rounded-3xl p-5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${pStyle.chip}`}
+      {insight && <PatternInsightCard insight={insight} />}
+      {top.length > 0 && (
+        <>
+          <SectionHeader
+            icon={<Target className="h-5 w-5" />}
+            title="Your child's next steps"
+            subtitle="The three most important concepts to focus on next."
+          />
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            {top.map((p) => {
+              const info = getConceptInfo(p.concept, p.subject);
+              const priority = priorityForRank(p.rank, mri.priority_concepts.length);
+              const pStyle = PRIORITY_STYLE[priority];
+              const mins = estLearningMinutes(p.accuracy);
+              return (
+                <div
+                  key={`${p.subject}-${p.concept}-${p.rank}`}
+                  className="glass flex flex-col gap-3 rounded-3xl p-5"
                 >
-                  {pStyle.icon} {priority}
-                </span>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                  {nameOfSubject(p.subject)}
-                </span>
-              </div>
-              <h3 className="font-display text-lg font-extrabold leading-snug">
-                {info.name}
-              </h3>
-              <p className="text-sm leading-relaxed text-foreground/75">
-                {info.description}
-              </p>
-              <div className="mt-auto inline-flex items-center gap-1.5 rounded-full bg-white/70 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground w-fit">
-                <Clock className="h-3 w-3" />
-                ~{mins} min of learning
-              </div>
-            </div>
-          );
-        })}
-      </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${pStyle.chip}`}
+                    >
+                      {pStyle.icon} {priority}
+                    </span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                      {nameOfSubject(p.subject)}
+                    </span>
+                  </div>
+                  <h3 className="font-display text-lg font-extrabold leading-snug">
+                    {info.name}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-foreground/75">
+                    {info.description}
+                  </p>
+                  <div className="mt-auto inline-flex items-center gap-1.5 rounded-full bg-white/70 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground w-fit">
+                    <Clock className="h-3 w-3" />
+                    ~{mins} min of learning
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
     </section>
   );
 }
