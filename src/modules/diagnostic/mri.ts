@@ -14,7 +14,7 @@ import type {
   EvaluationConfig,
   MisconceptionCount,
   PerformanceLevel,
-  SubjectEvaluation,
+  SubjectEvaluation as _SubjectEvaluation,
   TierEvaluation,
 } from "./evaluation";
 
