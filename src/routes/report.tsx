@@ -242,35 +242,35 @@ function subjectStatus(pct: number): SubjectStatus {
 
 const STATUS_STYLE: Record<
   SubjectStatus,
-  { chip: string; bar: string; ring: string; icon: string; summaryFor: (name: string) => string }
+  { chip: string; bar: string; ring: string; icon: string; fallback: (name: string) => string }
 > = {
   Strong: {
     chip: "bg-emerald-100 text-emerald-700",
     bar: "linear-gradient(90deg, #10b981, #34d399)",
     ring: "ring-emerald-200",
     icon: "🟢",
-    summaryFor: (n) => `${n} is confident here — keep the momentum going.`,
+    fallback: (n) => `${n} is confident here — keep the momentum going.`,
   },
   "On Track": {
     chip: "bg-sky-100 text-sky-700",
     bar: "linear-gradient(90deg, #0ea5e9, #38bdf8)",
     ring: "ring-sky-200",
     icon: "🔵",
-    summaryFor: (n) => `${n} is on track. A little practice will build real mastery.`,
+    fallback: (n) => `${n} is on track. A little practice will build real mastery.`,
   },
   "Needs Practice": {
     chip: "bg-amber-100 text-amber-800",
     bar: "linear-gradient(90deg, #f59e0b, #fbbf24)",
     ring: "ring-amber-200",
     icon: "🟡",
-    summaryFor: (n) => `${n} has the foundation — a few focused sessions will help.`,
+    fallback: (n) => `${n} has the foundation — a few focused sessions will help.`,
   },
   "Needs Support": {
     chip: "bg-rose-100 text-rose-700",
     bar: "linear-gradient(90deg, #f43f5e, #fb7185)",
     ring: "ring-rose-200",
     icon: "🔴",
-    summaryFor: (n) => `${n} needs some gentle rebuilding here. We'll go step by step.`,
+    fallback: (n) => `${n} needs some gentle rebuilding here. We'll go step by step.`,
   },
 };
 
@@ -279,6 +279,80 @@ const SUBJECT_ICON: Record<string, React.ReactNode> = {
   science: <FlaskConical className="h-5 w-5" />,
   social_studies: <Landmark className="h-5 w-5" />,
 };
+
+// Parent-friendly tier phrases used when calling out a specific weak concept.
+const TIER_PHRASE: Record<DiagnosticTier, string> = {
+  1: "foundation gaps in",
+  2: "earlier-grade bridge skills like",
+  3: "current-grade",
+};
+
+// Very small moderation gate. Concept names come from the internal dictionary,
+// but we still guard against accidental unsafe strings before rendering. If a
+// sentence fails, callers use the safe template fallback.
+const BLOCKED = /(?:\bfuck|shit|bitch|damn|<script|https?:\/\/)/i;
+function sanitize(sentence: string): string | null {
+  const s = sentence.replace(/\s+/g, " ").trim();
+  if (!s || s.length > 240) return null;
+  if (BLOCKED.test(s)) return null;
+  return s;
+}
+
+function weakConceptsForSubject(
+  mri: LearningMRI,
+  subjectId: string,
+): Array<{ name: string; tier: DiagnosticTier | null; accuracy: number }> {
+  return mri.concept_analysis
+    .filter((c) => c.subject === subjectId && c.attempted > 0)
+    .sort((a, b) => a.accuracy - b.accuracy || b.incorrect - a.incorrect)
+    .slice(0, 2)
+    .filter((c) => c.accuracy < 80)
+    .map((c) => ({
+      name: getConceptInfo(c.concept, subjectId).name,
+      tier: c.tier,
+      accuracy: c.accuracy,
+    }));
+}
+
+function buildSubjectSummary(
+  mri: LearningMRI,
+  subject: SubjectAnalysis,
+  name: string,
+  status: SubjectStatus,
+): string {
+  const firstName = name.split(" ")[0];
+  const fallback = STATUS_STYLE[status].fallback(firstName);
+
+  // Strong subjects: highlight a top strength if one exists; else fallback.
+  if (status === "Strong") {
+    const strong = subject.strongConcepts[0];
+    if (!strong) return fallback;
+    const friendly = getConceptInfo(strong, subject.subject).name;
+    const s = sanitize(
+      `${firstName} is confident here — especially with ${friendly}. Keep the momentum going.`,
+    );
+    return s ?? fallback;
+  }
+
+  const weak = weakConceptsForSubject(mri, subject.subject);
+  if (weak.length === 0) return fallback;
+
+  const [w1, w2] = weak;
+  const t1 = w1.tier ? TIER_PHRASE[w1.tier] : "practice with";
+  const opener =
+    status === "Needs Support"
+      ? `${firstName} needs gentle rebuilding around ${t1} ${w1.name}`
+      : status === "Needs Practice"
+        ? `${firstName} is close, but ${t1} ${w1.name} needs focused practice`
+        : `${firstName} is on track — a small nudge on ${t1} ${w1.name} will lift mastery`;
+
+  const closer = w2
+    ? `, and ${w2.tier ? TIER_PHRASE[w2.tier] : "work on"} ${w2.name} is the next best step.`
+    : `.`;
+
+  const s = sanitize(`${opener}${closer}`);
+  return s ?? fallback;
+}
 
 function SubjectPerformance({
   mri,
@@ -297,17 +371,31 @@ function SubjectPerformance({
       />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {mri.subject_analysis.map((s) => (
-          <FriendlySubjectCard key={s.subject} subject={s} name={nameOfSubject(s.subject)} />
+          <FriendlySubjectCard
+            key={s.subject}
+            subject={s}
+            name={nameOfSubject(s.subject)}
+            mri={mri}
+          />
         ))}
       </div>
     </section>
   );
 }
 
-function FriendlySubjectCard({ subject, name }: { subject: SubjectAnalysis; name: string }) {
+function FriendlySubjectCard({
+  subject,
+  name,
+  mri,
+}: {
+  subject: SubjectAnalysis;
+  name: string;
+  mri: LearningMRI;
+}) {
   const status = subjectStatus(subject.percentage);
   const style = STATUS_STYLE[status];
   const icon = SUBJECT_ICON[subject.subject] ?? <BookOpen className="h-5 w-5" />;
+  const summary = buildSubjectSummary(mri, subject, name, status);
 
   return (
     <div className={`glass flex flex-col gap-4 rounded-3xl p-5 ring-1 ${style.ring}`}>
@@ -333,9 +421,7 @@ function FriendlySubjectCard({ subject, name }: { subject: SubjectAnalysis; name
         </span>
       </div>
 
-      <p className="text-sm leading-relaxed text-foreground/80">
-        {style.summaryFor(name.split(" ")[0])}
-      </p>
+      <p className="text-sm leading-relaxed text-foreground/80">{summary}</p>
 
       <div>
         <div className="h-2 w-full overflow-hidden rounded-full bg-white/70">
