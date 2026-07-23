@@ -50,6 +50,7 @@ const PROOF_POINTS = [
 ];
 
 function Welcome() {
+  useRedirectIfAuthed();
   const [hookIndex, setHookIndex] = useState(0);
 
   useEffect(() => {
