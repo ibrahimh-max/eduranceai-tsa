@@ -1,4 +1,4 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { AuthGuard } from "@/modules/auth/AuthGuard";
 import type { ReactNode } from "react";
 import {
@@ -7,9 +7,10 @@ import {
   Target,
   Menu,
   Sparkles,
+  LogOut,
 } from "lucide-react";
-import { useState } from "react";
-import { useSession } from "@/modules/auth/session";
+import { useEffect, useRef, useState } from "react";
+import { session, useSession } from "@/modules/auth/session";
 
 const navItems = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -29,10 +30,39 @@ function EduLogo() {
 
 export function AppLayout({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
   const s = useSession();
   const studentName = s.onboarding.profile?.name ?? "Student";
   const studentAvatar = s.onboarding.profile?.avatar ?? studentName.charAt(0).toUpperCase();
+  const parentEmail = s.user?.email ?? "";
+  const parentName = s.user?.parentName ?? "Parent";
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, [menuOpen]);
+
+  const handleLogout = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await session.logout();
+    } finally {
+      setMenuOpen(false);
+      setSigningOut(false);
+      navigate({ to: "/login", replace: true });
+    }
+  };
 
   const isActive = (to: string) =>
     to === "/dashboard"
