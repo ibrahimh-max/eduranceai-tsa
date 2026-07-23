@@ -6,6 +6,7 @@ import {
   PrimaryButton,
 } from "@/modules/shared/OnboardingShell";
 import { session, useSession } from "@/modules/auth/session";
+import { useRedirectIfAuthed } from "@/modules/auth/useRedirectIfAuthed";
 
 export const Route = createFileRoute("/verify-email")({
   head: () => ({
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/verify-email")({
 });
 
 function VerifyEmail() {
+  useRedirectIfAuthed();
   const navigate = useNavigate();
   const s = useSession();
   const [resent, setResent] = useState(false);

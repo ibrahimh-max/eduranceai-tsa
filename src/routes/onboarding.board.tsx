@@ -8,6 +8,7 @@ import {
   SelectableCard,
 } from "@/modules/shared/OnboardingShell";
 import { session } from "@/modules/auth/session";
+import { useRedirectIfAuthed } from "@/modules/auth/useRedirectIfAuthed";
 import type { Board } from "@/types";
 
 export const Route = createFileRoute("/onboarding/board")({
@@ -22,6 +23,7 @@ const BOARDS: { id: Board; name: string; blurb: string }[] = [
 ];
 
 function BoardStep() {
+  useRedirectIfAuthed({ allowIncompleteOnboarding: true });
   const navigate = useNavigate();
   const [selected, setSelected] = useState<Board | undefined>(undefined);
   useEffect(() => {

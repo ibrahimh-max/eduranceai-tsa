@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Sparkles, Search, Map, TrendingUp, ArrowRight, CheckCircle2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useRedirectIfAuthed } from "@/modules/auth/useRedirectIfAuthed";
 
 export const Route = createFileRoute("/welcome")({
   head: () => ({
@@ -49,6 +50,7 @@ const PROOF_POINTS = [
 ];
 
 function Welcome() {
+  useRedirectIfAuthed();
   const [hookIndex, setHookIndex] = useState(0);
 
   useEffect(() => {

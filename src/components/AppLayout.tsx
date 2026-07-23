@@ -1,4 +1,4 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { AuthGuard } from "@/modules/auth/AuthGuard";
 import type { ReactNode } from "react";
 import {
@@ -7,9 +7,10 @@ import {
   Target,
   Menu,
   Sparkles,
+  LogOut,
 } from "lucide-react";
-import { useState } from "react";
-import { useSession } from "@/modules/auth/session";
+import { useEffect, useRef, useState } from "react";
+import { session, useSession } from "@/modules/auth/session";
 
 const navItems = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -29,10 +30,39 @@ function EduLogo() {
 
 export function AppLayout({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
   const s = useSession();
   const studentName = s.onboarding.profile?.name ?? "Student";
   const studentAvatar = s.onboarding.profile?.avatar ?? studentName.charAt(0).toUpperCase();
+  const parentEmail = s.user?.email ?? "";
+  const parentName = s.user?.parentName ?? "Parent";
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, [menuOpen]);
+
+  const handleLogout = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await session.logout();
+    } finally {
+      setMenuOpen(false);
+      setSigningOut(false);
+      navigate({ to: "/login", replace: true });
+    }
+  };
 
   const isActive = (to: string) =>
     to === "/dashboard"
@@ -64,16 +94,50 @@ export function AppLayout({ children }: { children: ReactNode }) {
             </div>
           </Link>
 
-          <div className="ml-auto flex items-center gap-2">
-            <div
-              className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full font-bold text-white shadow-lg ring-2 ring-white"
+          <div className="relative ml-auto flex items-center gap-2" ref={menuRef}>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full font-bold text-white shadow-lg ring-2 ring-white transition hover:scale-105 focus:outline-none focus:ring-primary"
               style={{ background: "var(--gradient-hero)" }}
-              aria-label="Student avatar"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-label="Account menu"
               title={studentName}
             >
               {studentAvatar}
-            </div>
+            </button>
+
+            {menuOpen && (
+              <div
+                role="menu"
+                className="glass floating absolute right-0 top-12 z-50 w-64 rounded-2xl p-2 shadow-xl animate-fade-up"
+              >
+                <div className="px-3 py-2">
+                  <div className="truncate font-display text-sm font-bold text-foreground">
+                    {parentName}
+                  </div>
+                  {parentEmail && (
+                    <div className="truncate text-xs text-muted-foreground">
+                      {parentEmail}
+                    </div>
+                  )}
+                </div>
+                <div className="my-1 h-px bg-white/50" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleLogout}
+                  disabled={signingOut}
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-semibold text-foreground transition hover:bg-white/60 disabled:opacity-60"
+                >
+                  <LogOut className="h-4 w-4" strokeWidth={2.5} />
+                  {signingOut ? "Logging out…" : "Log out"}
+                </button>
+              </div>
+            )}
           </div>
+
         </div>
       </header>
 

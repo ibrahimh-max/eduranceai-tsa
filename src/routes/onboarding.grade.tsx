@@ -7,6 +7,7 @@ import {
   SelectableCard,
 } from "@/modules/shared/OnboardingShell";
 import { session } from "@/modules/auth/session";
+import { useRedirectIfAuthed } from "@/modules/auth/useRedirectIfAuthed";
 import type { Grade } from "@/types";
 
 export const Route = createFileRoute("/onboarding/grade")({
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/onboarding/grade")({
 const GRADES: Grade[] = [6, 7, 8, 9, 10];
 
 function GradeStep() {
+  useRedirectIfAuthed({ allowIncompleteOnboarding: true });
   const navigate = useNavigate();
   const [selected, setSelected] = useState<Grade | undefined>(undefined);
   useEffect(() => {
