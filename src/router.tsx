@@ -6,7 +6,17 @@ import { registerLocalJsonQuestionRepository } from "./modules/diagnostic/localJ
 registerLocalJsonQuestionRepository();
 
 export const getRouter = () => {
-  const queryClient = new QueryClient();
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        staleTime: 5 * 60 * 1000,
+        gcTime: 30 * 60 * 1000,
+        retry: 1,
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: true,
+      },
+    },
+  });
 
   const router = createRouter({
     routeTree,
