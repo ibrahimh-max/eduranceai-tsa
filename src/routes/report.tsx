@@ -29,7 +29,8 @@ import {
   Target,
 } from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
-import { loadMRI, loadLatestMRI, type MRIEnvelope } from "@/modules/diagnostic/mriStorage";
+import { loadMRI, loadLatestMRI, fetchPreviousMRI, type MRIEnvelope } from "@/modules/diagnostic/mriStorage";
+import { moderateText } from "@/modules/shared";
 import { useSession } from "@/modules/auth/session";
 import type {
   LearningMRI,
@@ -64,6 +65,7 @@ export const Route = createFileRoute("/report")({
 function ReportPage() {
   const navigate = useNavigate();
   const [envelope, setEnvelope] = useState<MRIEnvelope | null>(null);
+  const [previousMri, setPreviousMri] = useState<LearningMRI | null>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -93,6 +95,14 @@ function ReportPage() {
         setReady(true);
       }
     });
+
+    // Load previous MRI in the background
+    fetchPreviousMRI().then((prev) => {
+      if (!cancelled && prev) {
+        setPreviousMri(prev.mri);
+      }
+    });
+
     return () => {
       cancelled = true;
     };
@@ -110,7 +120,7 @@ function ReportPage() {
 
   return (
     <AppLayout>
-      <ParentReport mri={envelope.mri} subjectNames={envelope.subjectNames} />
+      <ParentReport mri={envelope.mri} previousMri={previousMri} subjectNames={envelope.subjectNames} />
     </AppLayout>
   );
 }
@@ -119,9 +129,11 @@ function ReportPage() {
 
 function ParentReport({
   mri,
+  previousMri,
   subjectNames,
 }: {
   mri: LearningMRI;
+  previousMri: LearningMRI | null;
   subjectNames: Record<string, string>;
 }) {
   const session = useSession();
@@ -135,7 +147,7 @@ function ParentReport({
     <div className="flex animate-fade-in flex-col gap-6">
       <Hero mri={mri} studentName={studentName} />
       <SubjectPerformance mri={mri} nameOfSubject={nameOfSubject} />
-      <NextSteps mri={mri} nameOfSubject={nameOfSubject} studentName={studentName} />
+      <NextSteps mri={mri} previousMri={previousMri} nameOfSubject={nameOfSubject} studentName={studentName} />
       <ReadinessRow mri={mri} nameOfSubject={nameOfSubject} />
       <WeeklyCard weekly={weekly} studentName={studentName} />
 
@@ -159,7 +171,7 @@ function ParentReport({
         </button>
       </div>
 
-      {showDetailed && <DetailedAnalysis mri={mri} nameOfSubject={nameOfSubject} />}
+      {showDetailed && <DetailedAnalysis mri={mri} previousMri={previousMri} nameOfSubject={nameOfSubject} />}
 
       {/* Primary CTA */}
       <div className="flex flex-col justify-end gap-3 pb-4 sm:flex-row">
@@ -332,10 +344,10 @@ function buildSubjectSummary(
     const strong = subject.strongConcepts[0];
     if (!strong) return fallback;
     const friendly = getConceptInfo(strong, subject.subject).name;
-    const s = sanitize(
-      `${firstName} is confident here — especially with ${friendly}. Keep the momentum going.`,
-    );
-    return s ?? fallback;
+    const raw = `${firstName} is confident here — especially with ${friendly}. Keep the momentum going.`;
+    const s = sanitize(raw);
+    const isSafe = s ? moderateText(s, { conceptName: friendly }) : false;
+    return isSafe ? s! : fallback;
   }
 
   const weak = weakConceptsForSubject(mri, subject.subject);
@@ -354,8 +366,10 @@ function buildSubjectSummary(
     ? `, and ${w2.tier ? TIER_PHRASE[w2.tier] : "work on"} ${w2.name} is the next best step.`
     : `.`;
 
-  const s = sanitize(`${opener}${closer}`);
-  return s ?? fallback;
+  const raw = `${opener}${closer}`;
+  const s = sanitize(raw);
+  const isSafe = s ? moderateText(s, { conceptName: w1.name }) : false;
+  return isSafe ? s! : fallback;
 }
 
 function SubjectPerformance({
@@ -524,13 +538,16 @@ export function getPatternInsight(mri: LearningMRI, studentName: string): Patter
 
   const message = `${studentName}'s challenges with ${formattedConceptList} all point to one underlying area: ${categoryName}. Strengthening this one skill will improve several ${subjectLower} topics together.`;
 
+  const isSafe = moderateText(message);
+  const safeMessage = isSafe ? message : "Focusing on this pattern will improve performance across several related topics.";
+
   return {
     categoryKey: bestCategory,
     categoryName,
     concepts: cleanNames,
     formattedConceptList,
     subjectName: info.subject,
-    message,
+    message: safeMessage,
   };
 }
 
@@ -561,6 +578,62 @@ function PatternInsightCard({ insight }: { insight: PatternInsight }) {
   );
 }
 
+interface ConceptImprovement {
+  conceptId: string;
+  subjectId: string;
+  name: string;
+  prevAccuracy: number;
+  currentAccuracy: number;
+  improvement: number;
+  message: string;
+}
+
+function getStrongestImprovement(
+  current: LearningMRI,
+  previous: LearningMRI | null,
+  studentName: string
+): ConceptImprovement | null {
+  if (!previous) return null;
+
+  let best: ConceptImprovement | null = null;
+
+  for (const currConcept of current.concept_analysis) {
+    if (currConcept.attempted === 0) continue;
+    const prevConcept = previous.concept_analysis.find(
+      (c) => c.concept === currConcept.concept && c.subject === currConcept.subject
+    );
+    if (!prevConcept || prevConcept.attempted === 0) continue;
+
+    const improvement = currConcept.accuracy - prevConcept.accuracy;
+    if (improvement <= 0) continue;
+
+    const info = getConceptInfo(currConcept.concept, currConcept.subject);
+    const friendlyName = cleanConceptNameForSentence(info.name);
+    const msg = `${friendlyName} improved from ${prevConcept.accuracy}% to ${currConcept.accuracy}%, representing ${studentName}'s strongest recent improvement.`;
+
+    const isSafe = moderateText(msg, {
+      conceptName: info.name,
+      expectedPercentages: [prevConcept.accuracy, currConcept.accuracy],
+    });
+
+    if (!isSafe) continue;
+
+    if (!best || improvement > best.improvement) {
+      best = {
+        conceptId: currConcept.concept,
+        subjectId: currConcept.subject,
+        name: info.name,
+        prevAccuracy: prevConcept.accuracy,
+        currentAccuracy: currConcept.accuracy,
+        improvement,
+        message: msg,
+      };
+    }
+  }
+
+  return best;
+}
+
 type Priority = "Fix First" | "Work On Soon" | "Keep Practising";
 
 const PRIORITY_STYLE: Record<Priority, { chip: string; icon: string }> = {
@@ -584,15 +657,22 @@ function estLearningMinutes(accuracy: number): number {
 
 function NextSteps({
   mri,
+  previousMri,
   nameOfSubject,
   studentName,
 }: {
   mri: LearningMRI;
+  previousMri: LearningMRI | null;
   nameOfSubject: (id: string) => string;
   studentName: string;
 }) {
   const top = mri.priority_concepts.slice(0, 3);
   const insight = useMemo(() => getPatternInsight(mri, studentName), [mri, studentName]);
+
+  const strongestImprovement = useMemo(
+    () => getStrongestImprovement(mri, previousMri, studentName),
+    [mri, previousMri, studentName]
+  );
 
   if (top.length === 0 && !insight) {
     return (
@@ -621,17 +701,34 @@ function NextSteps({
               const priority = priorityForRank(p.rank, mri.priority_concepts.length);
               const pStyle = PRIORITY_STYLE[priority];
               const mins = estLearningMinutes(p.accuracy);
+
+              // Check if this concept has trajectory info
+              const prevConcept = previousMri?.concept_analysis.find(
+                (c) => c.concept === p.concept && c.subject === p.subject && c.attempted > 0
+              );
+              const hasTrajectory = !!prevConcept;
+              const prevAccuracy = prevConcept?.accuracy ?? 0;
+
+              const isStrongest = strongestImprovement && strongestImprovement.conceptId === p.concept && strongestImprovement.subjectId === p.subject;
+
               return (
                 <div
                   key={`${p.subject}-${p.concept}-${p.rank}`}
                   className="glass flex flex-col gap-3 rounded-3xl p-5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${pStyle.chip}`}
-                    >
-                      {pStyle.icon} {priority}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${pStyle.chip}`}
+                      >
+                        {pStyle.icon} {priority}
+                      </span>
+                      {isStrongest && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 text-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider">
+                          ✨ Strongest Improvement
+                        </span>
+                      )}
+                    </div>
                     <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                       {nameOfSubject(p.subject)}
                     </span>
@@ -642,6 +739,35 @@ function NextSteps({
                   <p className="text-sm leading-relaxed text-foreground/75">
                     {info.description}
                   </p>
+
+                  {/* Accuracy/Progress Section if previousMri exists */}
+                  {previousMri && (
+                    <div className="mt-2">
+                      <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
+                        <span>Accuracy</span>
+                        <span className="tabular-nums font-bold">
+                          {hasTrajectory ? `${prevAccuracy}% → ${p.accuracy}%` : `${p.accuracy}%`}
+                        </span>
+                      </div>
+                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/70">
+                        <div
+                          className="h-full rounded-full transition-all duration-700"
+                          style={{
+                            width: `${p.accuracy}%`,
+                            background: hasTrajectory ? "linear-gradient(90deg, #10b981, #34d399)" : "linear-gradient(90deg, #f59e0b, #fbbf24)",
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Trajectory message below accuracy/progress section */}
+                  {isStrongest && strongestImprovement && (
+                    <p className="mt-1 text-xs font-medium text-emerald-700 leading-relaxed bg-emerald-50 p-2.5 rounded-2xl border border-emerald-100/50">
+                      {strongestImprovement.message}
+                    </p>
+                  )}
+
                   <div className="mt-auto inline-flex items-center gap-1.5 rounded-full bg-white/70 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground w-fit">
                     <Clock className="h-3 w-3" />
                     ~{mins} min of learning
@@ -825,9 +951,11 @@ const PARENT_TIER_LABEL: Record<DiagnosticTier, string> = {
 
 function DetailedAnalysis({
   mri,
+  previousMri,
   nameOfSubject,
 }: {
   mri: LearningMRI;
+  previousMri: LearningMRI | null;
   nameOfSubject: (id: string) => string;
 }) {
   return (
@@ -911,6 +1039,13 @@ function DetailedAnalysis({
                   const info = getConceptInfo(p.concept, p.subject);
                   const priority = priorityForRank(p.rank, mri.priority_concepts.length);
                   const pStyle = PRIORITY_STYLE[priority];
+
+                  const prevConcept = previousMri?.concept_analysis.find(
+                    (c) => c.concept === p.concept && c.subject === p.subject && c.attempted > 0
+                  );
+                  const hasTrajectory = !!prevConcept;
+                  const prevAccuracy = prevConcept?.accuracy ?? 0;
+
                   return (
                     <tr
                       key={`${p.subject}-${p.concept}-${p.rank}`}
@@ -923,7 +1058,9 @@ function DetailedAnalysis({
                       <td className="px-4 py-3 text-muted-foreground">
                         {p.tier ? PARENT_TIER_LABEL[p.tier] : "—"}
                       </td>
-                      <td className="px-4 py-3 tabular-nums">{p.accuracy}%</td>
+                      <td className="px-4 py-3 tabular-nums">
+                        {hasTrajectory ? `${prevAccuracy}% → ${p.accuracy}%` : `${p.accuracy}%`}
+                      </td>
                       <td className="px-4 py-3">
                         <span
                           className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${pStyle.chip}`}

@@ -6,6 +6,8 @@
 // This is a presentation-layer helper only. It never mutates any diagnostic
 // or MRI data — callers translate slugs at render time.
 
+import { moderateText } from "../shared/moderation";
+
 export type ConceptSubject = "Mathematics" | "Science" | "Social Studies" | "General";
 
 export interface ConceptInfo {
@@ -221,13 +223,24 @@ function defaultSkillCategory(subjectId?: string): string {
 export function getConceptInfo(slug: string, subjectId?: string): ConceptInfo {
   const key = (slug ?? "").toLowerCase().trim();
   const hit = DICTIONARY[key];
-  if (hit) return hit;
-  return {
-    name: titleCaseFallback(slug || "This Concept"),
-    subject: subjectFromId(subjectId),
-    description: "A key skill for this year's learning.",
-    skill_category: defaultSkillCategory(subjectId),
-  };
+  const info = hit
+    ? { ...hit }
+    : {
+        name: titleCaseFallback(slug || "This Concept"),
+        subject: subjectFromId(subjectId),
+        description: "A key skill for this year's learning.",
+        skill_category: defaultSkillCategory(subjectId),
+      };
+
+  // Moderate the name and description!
+  if (!moderateText(info.name)) {
+    info.name = "Learning Concept";
+  }
+  if (!moderateText(info.description)) {
+    info.description = "Educational topic for this grade level.";
+  }
+
+  return info;
 }
 
 export function friendlyConceptName(slug: string, subjectId?: string): string {

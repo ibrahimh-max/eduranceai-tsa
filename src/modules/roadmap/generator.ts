@@ -7,6 +7,7 @@
 // this object without changing the shape.
 
 import { concepts, getConcept } from "@/modules/content";
+import { moderateText } from "@/modules/shared";
 import type { DiagnosticSubjectId, DiagnosticTier } from "@/modules/diagnostic/bank";
 import type {
   LearningMRI,
@@ -330,7 +331,15 @@ export function generatePersonalizedRoadmap(
       if (displayNames.length === 1) namesString = displayNames[0];
       else if (displayNames.length === 2) namesString = `${displayNames[0]} and ${displayNames[1]}`;
       else namesString = `${displayNames.slice(0, -1).join(", ")} and ${displayNames[displayNames.length - 1]}`;
-      entry.unlockMessage = `Mastering this unlocks ${deps.size} future concept${deps.size > 1 ? "s" : ""} including ${namesString}.`;
+      
+      const rawMessage = `Mastering this unlocks ${deps.size} future concept${deps.size > 1 ? "s" : ""} including ${namesString}.`;
+      
+      // Moderate the generated text
+      const isSafe = moderateText(rawMessage, {
+        expectedPercentages: [], // no percentages expected in this message
+      });
+      
+      entry.unlockMessage = isSafe ? rawMessage : "Mastering this unlocks multiple future concepts.";
     }
   }
 

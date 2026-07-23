@@ -117,12 +117,6 @@ export async function saveMRI(
   writeCache(envelope, uid);
 
   try {
-    const { data: existing } = await supabase
-      .from(TABLE)
-      .select("id")
-      .eq("user_id", uid)
-      .maybeSingle();
-
     const payload = {
       user_id: uid,
       mri,
@@ -130,20 +124,10 @@ export async function saveMRI(
       generated_at: new Date(envelope.savedAt).toISOString(),
     };
 
-    if (existing?.id) {
-      const { error } = await supabase
-        .from(TABLE)
-        .update(payload)
-        .eq("id", existing.id)
-        .eq("user_id", uid);
-      if (error && import.meta.env.DEV) {
-        console.warn("[mri] remote update failed", error.message);
-      }
-    } else {
-      const { error } = await supabase.from(TABLE).insert(payload);
-      if (error && import.meta.env.DEV) {
-        console.warn("[mri] remote save failed", error.message);
-      }
+    // ALWAYS INSERT to preserve history!
+    const { error } = await supabase.from(TABLE).insert(payload);
+    if (error && import.meta.env.DEV) {
+      console.warn("[mri] remote save failed", error.message);
     }
   } catch (err) {
     if (import.meta.env.DEV) console.warn("[mri] remote save error", err);
@@ -163,13 +147,13 @@ export async function fetchLatestMRI(): Promise<MRIEnvelope | null> {
       .select("*")
       .eq("user_id", uid)
       .order("generated_at", { ascending: false })
-      .maybeSingle();
+      .limit(1);
     if (error) {
       if (import.meta.env.DEV) console.warn("[mri] remote load failed", error.message);
       return null;
     }
-    if (!data) return null;
-    const row = data as Row;
+    if (!data || data.length === 0) return null;
+    const row = data[0] as Row;
     const envelope: MRIEnvelope = {
       mri: row.mri,
       subjectNames: row.subject_names ?? {},
@@ -179,6 +163,37 @@ export async function fetchLatestMRI(): Promise<MRIEnvelope | null> {
     return envelope;
   } catch (err) {
     if (import.meta.env.DEV) console.warn("[mri] remote load error", err);
+    return null;
+  }
+}
+
+/**
+ * Fetch the second-most-recent MRI for the signed-in user from Supabase to construct the trajectory.
+ */
+export async function fetchPreviousMRI(): Promise<MRIEnvelope | null> {
+  const uid = await currentUserId();
+  if (!uid) return null;
+  try {
+    const { data, error } = await supabase
+      .from(TABLE)
+      .select("*")
+      .eq("user_id", uid)
+      .order("generated_at", { ascending: false })
+      .limit(2);
+    if (error) {
+      if (import.meta.env.DEV) console.warn("[mri] remote history load failed", error.message);
+      return null;
+    }
+    if (!data || data.length < 2) return null;
+    // index 1 is the second most recent row
+    const row = data[1] as Row;
+    return {
+      mri: row.mri,
+      subjectNames: row.subject_names ?? {},
+      savedAt: new Date(row.generated_at).getTime(),
+    };
+  } catch (err) {
+    if (import.meta.env.DEV) console.warn("[mri] remote history load error", err);
     return null;
   }
 }
