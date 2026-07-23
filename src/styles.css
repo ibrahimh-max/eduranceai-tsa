@@ -1,5 +1,6 @@
-@import "tailwindcss" source(none);
-@source "../src";
+@import "tailwindcss";
+@source "../src" source(none);
+
 @import "tw-animate-css";
 @import "@fontsource/sora/400.css";
 @import "@fontsource/sora/600.css";
@@ -20,6 +21,7 @@
   --radius-2xl: calc(var(--radius) + 8px);
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
+  
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -54,6 +56,7 @@
   --color-mint: var(--mint);
   --color-lime: var(--lime);
   --color-forest: var(--forest);
+
   --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
 }
@@ -413,4 +416,12 @@
   background: linear-gradient(90deg, color-mix(in oklab, var(--mint) 15%, white) 0%, white 50%, color-mix(in oklab, var(--mint) 15%, white) 100%);
   background-size: 800px 100%;
   animation: edu-shimmer 1.4s linear infinite;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in {
+  animation: fade-in 0.4s ease-out;
 }
