@@ -6,6 +6,7 @@
 // weekly progress, parent reports, AI recommendations) can attach to
 // this object without changing the shape.
 
+import { concepts, getConcept } from "@/modules/content";
 import type { DiagnosticSubjectId, DiagnosticTier } from "@/modules/diagnostic/bank";
 import type {
   LearningMRI,
@@ -45,6 +46,8 @@ export interface RoadmapConcept {
   priorityRank: number | null;
   priorityScore: number | null;
   source: ConceptSource;
+  downstreamCount?: number;
+  unlockMessage?: string;
   // future-ready — attach without changing the shape.
   teachingModuleId?: string | null;
   practiceSessionId?: string | null;
@@ -193,6 +196,40 @@ function aggregateStatus(mri: LearningMRI): RoadmapStatus {
   return readinesses.length ? "ready" : "ready";
 }
 
+let _cachedDependents: Map<string, Set<string>> | null = null;
+function getDependencyGraph() {
+  if (_cachedDependents) return _cachedDependents;
+  const directDependents = new Map<string, string[]>();
+  for (const c of concepts) {
+    if (!directDependents.has(c.id)) directDependents.set(c.id, []);
+    for (const pre of c.prerequisiteConceptIds) {
+      if (!directDependents.has(pre)) directDependents.set(pre, []);
+      directDependents.get(pre)!.push(c.id);
+    }
+  }
+
+  const allDependents = new Map<string, Set<string>>();
+  
+  function getDependents(id: string): Set<string> {
+    if (allDependents.has(id)) return allDependents.get(id)!;
+    const deps = new Set<string>();
+    // Need to avoid infinite loops if cycle exists
+    allDependents.set(id, deps);
+    for (const child of directDependents.get(id) || []) {
+      deps.add(child);
+      const childDeps = getDependents(child);
+      for (const cd of childDeps) deps.add(cd);
+    }
+    return deps;
+  }
+  
+  for (const c of concepts) {
+    getDependents(c.id);
+  }
+  _cachedDependents = allDependents;
+  return allDependents;
+}
+
 // ---------- engine ----------
 export interface GenerateRoadmapInput {
   mri: LearningMRI;
@@ -280,23 +317,89 @@ export function generatePersonalizedRoadmap(
     });
   }
 
-  // Split into phases by tier.
-  const byTier: Record<DiagnosticTier, PoolEntry[]> = { 1: [], 2: [], 3: [] };
-  for (const entry of pool.values()) byTier[entry.tier].push(entry);
+  const depGraph = getDependencyGraph();
+  for (const entry of pool.values()) {
+    const deps = depGraph.get(entry.concept) || new Set<string>();
+    entry.downstreamCount = deps.size;
+    if (deps.size >= 2) {
+      const names = Array.from(deps)
+        .map((id) => getConcept(id)?.name)
+        .filter((n): n is string => Boolean(n));
+      const displayNames = names.slice(0, 3);
+      let namesString = "";
+      if (displayNames.length === 1) namesString = displayNames[0];
+      else if (displayNames.length === 2) namesString = `${displayNames[0]} and ${displayNames[1]}`;
+      else namesString = `${displayNames.slice(0, -1).join(", ")} and ${displayNames[displayNames.length - 1]}`;
+      entry.unlockMessage = `Mastering this unlocks ${deps.size} future concept${deps.size > 1 ? "s" : ""} including ${namesString}.`;
+    }
+  }
 
-  // Order within a phase: priority rank (ascending), else orderKey (already
-  // low-accuracy first from MRI).
-  const phaseSort = (a: PoolEntry, b: PoolEntry) => {
-    const ar = a.priorityRank ?? Number.POSITIVE_INFINITY;
-    const br = b.priorityRank ?? Number.POSITIVE_INFINITY;
-    if (ar !== br) return ar - br;
-    if (a.accuracy !== b.accuracy) return a.accuracy - b.accuracy;
-    return a.orderKey - b.orderKey;
-  };
+  const poolEntries = Array.from(pool.values());
+  const inDegree = new Map<string, number>();
+  const conceptToEntry = new Map<string, PoolEntry>();
+  
+  for (const e of poolEntries) {
+    inDegree.set(e.concept, 0);
+    conceptToEntry.set(e.concept, e);
+  }
+  
+  for (const e of poolEntries) {
+    const conceptObj = getConcept(e.concept);
+    if (conceptObj) {
+      for (const pre of conceptObj.prerequisiteConceptIds) {
+        if (conceptToEntry.has(pre)) {
+          inDegree.set(e.concept, inDegree.get(e.concept)! + 1);
+        }
+      }
+    }
+  }
+  
+  const sortedGlobal: PoolEntry[] = [];
+  const available = poolEntries.filter((e) => inDegree.get(e.concept) === 0);
+  
+  while (available.length > 0) {
+    available.sort((a, b) => {
+      const diff = (b.downstreamCount || 0) - (a.downstreamCount || 0);
+      if (Math.abs(diff) > 1) return diff;
+      
+      const ar = a.priorityRank ?? Number.POSITIVE_INFINITY;
+      const br = b.priorityRank ?? Number.POSITIVE_INFINITY;
+      if (ar !== br) return ar - br;
+      
+      if (a.tier !== b.tier) return a.tier - b.tier;
+      
+      return a.orderKey - b.orderKey;
+    });
+    
+    const best = available.shift()!;
+    sortedGlobal.push(best);
+    
+    for (const e of poolEntries) {
+      const eObj = getConcept(e.concept);
+      if (eObj && eObj.prerequisiteConceptIds.includes(best.concept)) {
+        const current = inDegree.get(e.concept)! - 1;
+        inDegree.set(e.concept, current);
+        if (current === 0) {
+          available.push(e);
+        }
+      }
+    }
+  }
+  
+  if (sortedGlobal.length < poolEntries.length) {
+    const remaining = poolEntries.filter((e) => !sortedGlobal.includes(e));
+    sortedGlobal.push(...remaining);
+  }
+
+  // Split into phases by tier, preserving the global sort order.
+  const byTier: Record<DiagnosticTier, PoolEntry[]> = { 1: [], 2: [], 3: [] };
+  for (const entry of sortedGlobal) {
+    byTier[entry.tier].push(entry);
+  }
 
   const buildPhase = (id: PhaseId, entries: PoolEntry[]): RoadmapPhase => {
     const meta = PHASE_META[id];
-    const sorted = entries.slice().sort(phaseSort);
+    const sorted = entries;
     const capped =
       cfg.maxConceptsPerPhase > 0 ? sorted.slice(0, cfg.maxConceptsPerPhase) : sorted;
     const concepts: RoadmapConcept[] = capped.map(({ orderKey: _o, ...rest }) => rest);

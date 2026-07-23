@@ -479,6 +479,7 @@ function ConceptRow({ concept, order }: { concept: RoadmapConcept; order: number
         </div>
         <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground line-clamp-2">
           {info.description}
+          {concept.unlockMessage && ` ${concept.unlockMessage}`}
         </p>
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
           <span
