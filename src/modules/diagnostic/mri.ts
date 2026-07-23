@@ -14,7 +14,7 @@ import type {
   EvaluationConfig,
   MisconceptionCount,
   PerformanceLevel,
-  SubjectEvaluation,
+  
   TierEvaluation,
 } from "./evaluation";
 
@@ -177,15 +177,32 @@ function classifyReadiness(percentage: number, cfg: MRIConfig): SubjectReadiness
 }
 
 function buildConceptTierMap(
-  subjects: SubjectEvaluation[],
+  ev: DiagnosticEvaluation,
 ): Map<string, DiagnosticTier> {
-  // Best-effort mapping concept → dominant tier, derived from evaluation.
-  // Evaluation.concepts is subject-scoped but tier is not stored there, so
-  // we reconstruct a per-concept tier by scanning answers via subject.tiers
-  // counts is not possible; we default to null when unknown.
-  // Kept here for future extension when tier is attached at concept level.
-  void subjects;
-  return new Map();
+  // Derive each concept's dominant tier by counting occurrences across the
+  // answer log. Ties break toward the lowest tier (foundation-first).
+  const counts = new Map<string, Record<DiagnosticTier, number>>();
+  for (const a of ev.answers) {
+    if (!a.concept) continue;
+    const key = `${a.subject}::${a.concept}`;
+    const row = counts.get(key) ?? ({ 1: 0, 2: 0, 3: 0 } as Record<DiagnosticTier, number>);
+    row[a.tier] += 1;
+    counts.set(key, row);
+  }
+  const out = new Map<string, DiagnosticTier>();
+  counts.forEach((row, key) => {
+    const tiers: DiagnosticTier[] = [1, 2, 3];
+    let best: DiagnosticTier = 1;
+    let bestN = -1;
+    for (const t of tiers) {
+      if (row[t] > bestN) {
+        best = t;
+        bestN = row[t];
+      }
+    }
+    out.set(key, best);
+  });
+  return out;
 }
 
 function conceptEntry(
@@ -245,7 +262,7 @@ export function generateLearningMRI(input: GenerateMRIInput): LearningMRI {
     completedAt: ev.completedAt,
   };
 
-  const tierMap = buildConceptTierMap(ev.subjects);
+  const tierMap = buildConceptTierMap(ev);
 
   // ---- concept analysis (sorted lowest accuracy first) ----
   const concept_analysis: ConceptAnalysisEntry[] = ev.concepts
