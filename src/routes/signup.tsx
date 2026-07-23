@@ -7,6 +7,7 @@ import {
 } from "@/modules/shared/OnboardingShell";
 import { session } from "@/modules/auth/session";
 import { friendlyAuthError, validatePassword } from "@/lib/password";
+import { useRedirectIfAuthed } from "@/modules/auth/useRedirectIfAuthed";
 
 export const Route = createFileRoute("/signup")({
   head: () => ({
@@ -22,6 +23,7 @@ export const Route = createFileRoute("/signup")({
 });
 
 function SignUp() {
+  useRedirectIfAuthed();
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");

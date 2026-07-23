@@ -7,6 +7,7 @@ import {
   TextField,
 } from "@/modules/shared/OnboardingShell";
 import { session } from "@/modules/auth/session";
+import { useRedirectIfAuthed } from "@/modules/auth/useRedirectIfAuthed";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/onboarding/profile")({
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/onboarding/profile")({
 const AVATARS = ["🦊", "🐼", "🦁", "🐧", "🐨", "🦄", "🐵", "🐯"];
 
 function ProfileStep() {
+  useRedirectIfAuthed({ allowIncompleteOnboarding: true });
   const navigate = useNavigate();
 
   const [name, setName] = useState("");

@@ -17,6 +17,7 @@ export const Route = createFileRoute("/login")({
 });
 
 function Login() {
+  useRedirectIfAuthed();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
