@@ -29,20 +29,28 @@ import {
   Target,
 } from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
-import { loadMRI, loadLatestMRI, fetchPreviousMRI, type MRIEnvelope } from "@/modules/diagnostic/mriStorage";
+import {
+  loadMRI,
+  loadLatestMRI,
+  fetchPreviousMRI,
+  type MRIEnvelope,
+} from "@/modules/diagnostic/mriStorage";
 import { moderateText } from "@/modules/shared";
 import { useSession } from "@/modules/auth/session";
-import type {
-  LearningMRI,
-  SubjectAnalysis,
-  SubjectReadiness,
-} from "@/modules/diagnostic/mri";
+import type { LearningMRI, SubjectAnalysis, SubjectReadiness } from "@/modules/diagnostic/mri";
 import {
   getConceptInfo,
   getSkillCategoryName,
   cleanConceptNameForSentence,
 } from "@/modules/diagnostic/conceptDictionary";
 import type { DiagnosticTier } from "@/modules/diagnostic/bank";
+// Evaluation Engine integration point. The engine supplies Academic
+// Performance, Class Performance, Board Analysis and Talent Intelligence.
+// This route passes the MRI in and renders the result — it performs no
+// scoring, grading or comparison of its own.
+import { useEvaluationReport } from "@/modules/reports/evaluation";
+import { EvaluationSections } from "@/modules/reports/components/EvaluationSections";
+import { SectionHeader } from "@/modules/reports/components/SectionHeader";
 
 export const Route = createFileRoute("/report")({
   head: () => ({
@@ -50,8 +58,7 @@ export const Route = createFileRoute("/report")({
       { title: "Learning Report — Edurance" },
       {
         name: "description",
-        content:
-          "A simple, parent-friendly Learning Report from your child's diagnostic.",
+        content: "A simple, parent-friendly Learning Report from your child's diagnostic.",
       },
     ],
   }),
@@ -120,7 +127,11 @@ function ReportPage() {
 
   return (
     <AppLayout>
-      <ParentReport mri={envelope.mri} previousMri={previousMri} subjectNames={envelope.subjectNames} />
+      <ParentReport
+        mri={envelope.mri}
+        previousMri={previousMri}
+        subjectNames={envelope.subjectNames}
+      />
     </AppLayout>
   );
 }
@@ -143,11 +154,23 @@ function ParentReport({
 
   const weekly = useMemo(() => estimateWeekly(mri), [mri]);
 
+  // Evaluation Engine output. Null while loading or if the engine could not
+  // run — in either case the MRI sections below render exactly as before.
+  const { report: evaluationReport } = useEvaluationReport(mri);
+
   return (
     <div className="flex animate-fade-in flex-col gap-6">
       <Hero mri={mri} studentName={studentName} />
+      {/* Engine-driven sections. Each renders its own placeholder when the
+          underlying dataset is not available yet. */}
+      <EvaluationSections report={evaluationReport} />
       <SubjectPerformance mri={mri} nameOfSubject={nameOfSubject} />
-      <NextSteps mri={mri} previousMri={previousMri} nameOfSubject={nameOfSubject} studentName={studentName} />
+      <NextSteps
+        mri={mri}
+        previousMri={previousMri}
+        nameOfSubject={nameOfSubject}
+        studentName={studentName}
+      />
       <ReadinessRow mri={mri} nameOfSubject={nameOfSubject} />
       <WeeklyCard weekly={weekly} studentName={studentName} />
 
@@ -171,7 +194,9 @@ function ParentReport({
         </button>
       </div>
 
-      {showDetailed && <DetailedAnalysis mri={mri} previousMri={previousMri} nameOfSubject={nameOfSubject} />}
+      {showDetailed && (
+        <DetailedAnalysis mri={mri} previousMri={previousMri} nameOfSubject={nameOfSubject} />
+      )}
 
       {/* Primary CTA */}
       <div className="flex flex-col justify-end gap-3 pb-4 sm:flex-row">
@@ -539,7 +564,9 @@ export function getPatternInsight(mri: LearningMRI, studentName: string): Patter
   const message = `${studentName}'s challenges with ${formattedConceptList} all point to one underlying area: ${categoryName}. Strengthening this one skill will improve several ${subjectLower} topics together.`;
 
   const isSafe = moderateText(message);
-  const safeMessage = isSafe ? message : "Focusing on this pattern will improve performance across several related topics.";
+  const safeMessage = isSafe
+    ? message
+    : "Focusing on this pattern will improve performance across several related topics.";
 
   return {
     categoryKey: bestCategory,
@@ -556,7 +583,8 @@ function PatternInsightCard({ insight }: { insight: PatternInsight }) {
     <div
       className="glass mb-5 flex flex-col gap-3 rounded-3xl p-5 shadow-md border border-primary/20"
       style={{
-        background: "linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(243, 244, 246, 0.9) 100%)",
+        background:
+          "linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(243, 244, 246, 0.9) 100%)",
       }}
     >
       <div className="flex items-center justify-between gap-2">
@@ -591,7 +619,7 @@ interface ConceptImprovement {
 function getStrongestImprovement(
   current: LearningMRI,
   previous: LearningMRI | null,
-  studentName: string
+  studentName: string,
 ): ConceptImprovement | null {
   if (!previous) return null;
 
@@ -600,7 +628,7 @@ function getStrongestImprovement(
   for (const currConcept of current.concept_analysis) {
     if (currConcept.attempted === 0) continue;
     const prevConcept = previous.concept_analysis.find(
-      (c) => c.concept === currConcept.concept && c.subject === currConcept.subject
+      (c) => c.concept === currConcept.concept && c.subject === currConcept.subject,
     );
     if (!prevConcept || prevConcept.attempted === 0) continue;
 
@@ -671,7 +699,7 @@ function NextSteps({
 
   const strongestImprovement = useMemo(
     () => getStrongestImprovement(mri, previousMri, studentName),
-    [mri, previousMri, studentName]
+    [mri, previousMri, studentName],
   );
 
   if (top.length === 0 && !insight) {
@@ -704,12 +732,15 @@ function NextSteps({
 
               // Check if this concept has trajectory info
               const prevConcept = previousMri?.concept_analysis.find(
-                (c) => c.concept === p.concept && c.subject === p.subject && c.attempted > 0
+                (c) => c.concept === p.concept && c.subject === p.subject && c.attempted > 0,
               );
               const hasTrajectory = !!prevConcept;
               const prevAccuracy = prevConcept?.accuracy ?? 0;
 
-              const isStrongest = strongestImprovement && strongestImprovement.conceptId === p.concept && strongestImprovement.subjectId === p.subject;
+              const isStrongest =
+                strongestImprovement &&
+                strongestImprovement.conceptId === p.concept &&
+                strongestImprovement.subjectId === p.subject;
 
               return (
                 <div
@@ -733,12 +764,8 @@ function NextSteps({
                       {nameOfSubject(p.subject)}
                     </span>
                   </div>
-                  <h3 className="font-display text-lg font-extrabold leading-snug">
-                    {info.name}
-                  </h3>
-                  <p className="text-sm leading-relaxed text-foreground/75">
-                    {info.description}
-                  </p>
+                  <h3 className="font-display text-lg font-extrabold leading-snug">{info.name}</h3>
+                  <p className="text-sm leading-relaxed text-foreground/75">{info.description}</p>
 
                   {/* Accuracy/Progress Section if previousMri exists */}
                   {previousMri && (
@@ -754,7 +781,9 @@ function NextSteps({
                           className="h-full rounded-full transition-all duration-700"
                           style={{
                             width: `${p.accuracy}%`,
-                            background: hasTrajectory ? "linear-gradient(90deg, #10b981, #34d399)" : "linear-gradient(90deg, #f59e0b, #fbbf24)",
+                            background: hasTrajectory
+                              ? "linear-gradient(90deg, #10b981, #34d399)"
+                              : "linear-gradient(90deg, #f59e0b, #fbbf24)",
                           }}
                         />
                       </div>
@@ -769,8 +798,7 @@ function NextSteps({
                   )}
 
                   <div className="mt-auto inline-flex items-center gap-1.5 rounded-full bg-white/70 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground w-fit">
-                    <Clock className="h-3 w-3" />
-                    ~{mins} min of learning
+                    <Clock className="h-3 w-3" />~{mins} min of learning
                   </div>
                 </div>
               );
@@ -829,9 +857,7 @@ function ReadinessRow({
                 <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                   Subject
                 </div>
-                <div className="truncate text-base font-extrabold">
-                  {nameOfSubject(r.subject)}
-                </div>
+                <div className="truncate text-base font-extrabold">{nameOfSubject(r.subject)}</div>
               </div>
               <span
                 className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${m.chip}`}
@@ -858,22 +884,20 @@ function estimateWeekly(mri: LearningMRI): WeeklyEstimate {
   const top = mri.priority_concepts.slice(0, 5);
   const minutes = Math.min(
     240,
-    Math.max(60, top.reduce((s, p) => s + estLearningMinutes(p.accuracy), 0)),
+    Math.max(
+      60,
+      top.reduce((s, p) => s + estLearningMinutes(p.accuracy), 0),
+    ),
   );
   const sessions = Math.max(3, Math.min(5, Math.round(minutes / 25)));
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  const hoursLabel = h === 0 ? `${m} minutes` : m === 0 ? `${h} hour${h > 1 ? "s" : ""}` : `${h}h ${m}m`;
+  const hoursLabel =
+    h === 0 ? `${m} minutes` : m === 0 ? `${h} hour${h > 1 ? "s" : ""}` : `${h}h ${m}m`;
   return { minutes, sessions, hoursLabel };
 }
 
-function WeeklyCard({
-  weekly,
-  studentName,
-}: {
-  weekly: WeeklyEstimate;
-  studentName: string;
-}) {
+function WeeklyCard({ weekly, studentName }: { weekly: WeeklyEstimate; studentName: string }) {
   return (
     <section className="glass floating rounded-[28px] p-6 sm:p-8">
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
@@ -892,7 +916,8 @@ function WeeklyCard({
               About {weekly.hoursLabel} of focused learning
             </h2>
             <p className="mt-1 max-w-xl text-sm text-foreground/75">
-              We suggest {weekly.sessions} short sessions this week to help {studentName} make steady progress on the concepts above.
+              We suggest {weekly.sessions} short sessions this week to help {studentName} make
+              steady progress on the concepts above.
             </p>
           </div>
         </div>
@@ -911,32 +936,8 @@ function WeeklyCard({
 
 // ---------------- Section helpers ----------------
 
-function SectionHeader({
-  icon,
-  title,
-  subtitle,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  subtitle?: string;
-}) {
-  return (
-    <header className="mb-4 flex items-start gap-3">
-      <span
-        className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-primary-foreground shadow"
-        style={{ background: "var(--gradient-button)" }}
-      >
-        {icon}
-      </span>
-      <div className="min-w-0">
-        <h2 className="font-display text-xl font-extrabold sm:text-2xl">{title}</h2>
-        {subtitle ? (
-          <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>
-        ) : null}
-      </div>
-    </header>
-  );
-}
+// SectionHeader now lives in @/modules/reports/components/SectionHeader and is
+// shared with the Evaluation Engine sections, so both render identically.
 
 // ================= Detailed (advanced) view =================
 // Preserved for advanced users. Hidden by default. Uses friendly concept
@@ -1041,7 +1042,7 @@ function DetailedAnalysis({
                   const pStyle = PRIORITY_STYLE[priority];
 
                   const prevConcept = previousMri?.concept_analysis.find(
-                    (c) => c.concept === p.concept && c.subject === p.subject && c.attempted > 0
+                    (c) => c.concept === p.concept && c.subject === p.subject && c.attempted > 0,
                   );
                   const hasTrajectory = !!prevConcept;
                   const prevAccuracy = prevConcept?.accuracy ?? 0;
