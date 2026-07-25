@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Sparkles, Search, Map, TrendingUp, ArrowRight, CheckCircle2 } from "lucide-react";
+import { Search, Map, TrendingUp, ArrowRight, CheckCircle2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useRedirectIfAuthed } from "@/modules/auth/useRedirectIfAuthed";
 
 export const Route = createFileRoute("/welcome")({
   head: () => ({
@@ -50,42 +49,42 @@ const PROOF_POINTS = [
 ];
 
 function Welcome() {
-  useRedirectIfAuthed();
   const [hookIndex, setHookIndex] = useState(0);
 
   useEffect(() => {
     const interval = setInterval(() => {
       setHookIndex((i) => (i + 1) % HOOKS.length);
-    }, 4200);
+    }, 4800);
     return () => clearInterval(interval);
   }, []);
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen overflow-x-hidden">
       {/* NAV */}
-      <header className="sticky top-0 z-30 border-b border-white/40 bg-white/60 backdrop-blur-lg">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-2">
+      <header className="sticky top-0 z-30 border-b border-black/5 bg-white/70 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5 sm:px-6">
+          <Link to="/welcome" className="flex items-center gap-2.5">
             <div
-              className="grid h-9 w-9 place-items-center rounded-2xl text-primary-foreground shadow-md"
+              className="grid h-9 w-9 place-items-center rounded-2xl text-sm font-extrabold text-primary-foreground shadow-sm"
               style={{ background: "var(--gradient-mint)" }}
             >
-              <Sparkles className="h-5 w-5" strokeWidth={2.5} />
+              E
             </div>
-            <span className="font-display text-lg font-extrabold tracking-tight">
+            <span className="font-display text-[17px] font-extrabold tracking-tight text-foreground">
               Edurance
             </span>
-          </div>
-          <div className="flex items-center gap-3">
+          </Link>
+
+          <div className="flex items-center gap-2.5 sm:gap-3">
             <Link
               to="/login"
-              className="hidden text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground sm:inline"
+              className="hidden text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground sm:inline-block"
             >
               Login
             </Link>
             <Link
               to="/signup"
-              className="inline-flex items-center justify-center rounded-full px-5 py-2.5 font-display text-sm font-bold text-primary-foreground shadow-md transition-all hover:-translate-y-0.5"
+              className="inline-flex items-center justify-center rounded-full px-5 py-2.5 font-display text-sm font-bold text-primary-foreground shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0"
               style={{ background: "var(--gradient-button)" }}
             >
               Start free diagnostic
@@ -95,55 +94,70 @@ function Welcome() {
       </header>
 
       {/* HERO */}
-      <section className="relative overflow-hidden px-6 pb-20 pt-16 sm:pb-28 sm:pt-24">
+      <section className="relative px-5 pb-16 pt-14 sm:px-6 sm:pb-24 sm:pt-20">
+        {/* soft background glow */}
+        <div
+          className="pointer-events-none absolute inset-0 -z-10 opacity-60"
+          style={{
+            background:
+              "radial-gradient(ellipse 80% 50% at 50% -20%, color-mix(in oklab, var(--mint) 18%, transparent), transparent)",
+          }}
+        />
+
         <div className="mx-auto max-w-3xl text-center">
-          <div className="glass mx-auto inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wide text-primary">
-            <Sparkles className="h-3.5 w-3.5" />
-            Diagnose. Learn. Improve.
+          <div className="animate-fade-up inline-flex items-center gap-1.5 rounded-full border border-black/5 bg-white/70 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-primary shadow-sm backdrop-blur-sm">
+            Diagnose · Learn · Improve
           </div>
 
-          <h1 className="mt-6 font-display text-4xl font-extrabold leading-tight tracking-tight sm:text-6xl">
+          <h1 className="animate-fade-up mt-7 font-display text-[2.4rem] font-extrabold leading-[1.12] tracking-tight text-foreground sm:text-6xl sm:leading-[1.08]">
             Most report cards
             <br />
-            can't tell you this.
+            can&apos;t tell you this.
           </h1>
 
-          <div className="mx-auto mt-6 min-h-[64px] max-w-xl px-2">
+          <div className="mx-auto mt-6 min-h-[72px] max-w-xl px-1">
             <p
               key={hookIndex}
-              className="animate-fade-in text-lg font-medium leading-snug text-muted-foreground sm:text-xl"
+              className="animate-fade-in text-[17px] font-medium leading-relaxed text-muted-foreground sm:text-xl"
             >
               {HOOKS[hookIndex]}
             </p>
           </div>
 
-          <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link
               to="/signup"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl px-7 py-3.5 font-display text-base font-bold text-primary-foreground shadow-lg transition-all hover:-translate-y-0.5 sm:w-auto"
+              className="group inline-flex w-full items-center justify-center gap-2 rounded-2xl px-7 py-3.5 font-display text-[15px] font-bold text-primary-foreground shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0 sm:w-auto"
               style={{ background: "var(--gradient-button)" }}
             >
-              Start my child's free diagnostic
-              <ArrowRight className="h-4 w-4" />
+              Start my child&apos;s free diagnostic
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </Link>
+
             <Link
               to="/login"
-              className="inline-flex w-full items-center justify-center rounded-2xl border-2 border-white/70 bg-white/70 px-7 py-3.5 font-display text-base font-bold text-foreground transition-all hover:-translate-y-0.5 hover:border-primary/40 sm:w-auto"
+              className="inline-flex w-full items-center justify-center rounded-2xl border border-black/10 bg-white/80 px-7 py-3.5 font-display text-[15px] font-bold text-foreground shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md active:translate-y-0 sm:w-auto"
             >
               Login
             </Link>
           </div>
 
-          <p className="mt-4 text-xs font-medium text-muted-foreground">
+          <p className="mt-4 text-[13px] font-medium text-muted-foreground">
             Takes 15 minutes · No credit card · Just answers
           </p>
         </div>
 
         {/* proof strip */}
-        <div className="mx-auto mt-16 flex max-w-4xl flex-wrap items-center justify-center gap-x-8 gap-y-3">
+        <div className="mx-auto mt-14 flex max-w-4xl flex-wrap items-center justify-center gap-x-7 gap-y-3 sm:mt-16">
           {PROOF_POINTS.map((point) => (
-            <div key={point} className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-              <CheckCircle2 className="h-4 w-4 text-primary" strokeWidth={2.5} />
+            <div
+              key={point}
+              className="flex items-center gap-2 text-[13px] font-semibold text-muted-foreground"
+            >
+              <CheckCircle2
+                className="h-4 w-4 shrink-0 text-primary"
+                strokeWidth={2.5}
+              />
               {point}
             </div>
           ))}
@@ -151,15 +165,15 @@ function Welcome() {
       </section>
 
       {/* PROBLEM SECTION */}
-      <section className="px-6 py-16 sm:py-20">
-        <div className="glass mx-auto max-w-4xl rounded-[32px] p-8 text-center sm:p-12">
-          <h2 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
-            "Good, but not urgent" isn't a school problem.
-            <br />
-            It's a visibility problem.
+      <section className="px-5 py-12 sm:px-6 sm:py-16">
+        <div className="glass mx-auto max-w-4xl rounded-[28px] border border-white/60 p-8 text-center shadow-sm sm:rounded-[32px] sm:p-12">
+          <h2 className="font-display text-[1.65rem] font-extrabold leading-snug tracking-tight text-foreground sm:text-3xl">
+            &quot;Good, but not urgent&quot; isn&apos;t a school problem.
+            <br className="hidden sm:block" />
+            It&apos;s a visibility problem.
           </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-base text-muted-foreground sm:text-lg">
-            A child struggling in Grade 8 Maths usually isn't struggling with
+          <p className="mx-auto mt-5 max-w-2xl text-[15px] leading-relaxed text-muted-foreground sm:text-base">
+            A child struggling in Grade 8 Maths usually isn&apos;t struggling with
             Grade 8 Maths. The real gap is often two grades back — never
             caught, never fixed, quietly compounding every year since. Edurance
             finds that gap first, then builds the plan around it.
@@ -168,35 +182,38 @@ function Welcome() {
       </section>
 
       {/* HOW IT WORKS */}
-      <section className="px-6 py-16 sm:py-20">
+      <section className="px-5 py-14 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-5xl">
           <div className="text-center">
-            <p className="text-xs font-bold uppercase tracking-wide text-primary">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-primary">
               How it works
             </p>
-            <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+            <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
               Three steps. One clear picture.
             </h2>
           </div>
 
-          <div className="mt-12 grid gap-6 sm:grid-cols-3">
-            {STEPS.map((step) => {
+          <div className="mt-11 grid gap-5 sm:mt-12 sm:grid-cols-3 sm:gap-6">
+            {STEPS.map((step, index) => {
               const Icon = step.icon;
               return (
                 <div
                   key={step.title}
-                  className="glass floating rounded-[28px] p-7 text-left transition-transform hover:-translate-y-1"
+                  className="group rounded-[24px] border border-black/5 bg-white/70 p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md sm:rounded-[28px] sm:p-7"
+                  style={{
+                    animationDelay: `${index * 80}ms`,
+                  }}
                 >
                   <div
-                    className="grid h-12 w-12 place-items-center rounded-2xl text-primary-foreground shadow-md"
+                    className="grid h-11 w-11 place-items-center rounded-2xl text-primary-foreground shadow-sm transition-transform duration-300 group-hover:scale-105"
                     style={{ background: "var(--gradient-mint)" }}
                   >
-                    <Icon className="h-6 w-6" strokeWidth={2.5} />
+                    <Icon className="h-5 w-5" strokeWidth={2.25} />
                   </div>
-                  <h3 className="mt-5 font-display text-xl font-extrabold tracking-tight">
+                  <h3 className="mt-5 font-display text-lg font-extrabold tracking-tight text-foreground">
                     {step.title}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  <p className="mt-2.5 text-[14px] leading-relaxed text-muted-foreground">
                     {step.body}
                   </p>
                 </div>
@@ -207,42 +224,44 @@ function Welcome() {
       </section>
 
       {/* FINAL CTA */}
-      <section className="px-6 pb-24 pt-4 sm:pb-32">
+      <section className="px-5 pb-20 pt-2 sm:px-6 sm:pb-28">
         <div
-          className="mx-auto max-w-3xl rounded-[32px] p-10 text-center shadow-xl sm:p-14"
+          className="mx-auto max-w-3xl rounded-[28px] p-9 text-center shadow-xl sm:rounded-[32px] sm:p-12"
           style={{ background: "var(--gradient-mint)" }}
         >
-          <h2 className="font-display text-2xl font-extrabold tracking-tight text-primary-foreground sm:text-3xl">
+          <h2 className="font-display text-[1.7rem] font-extrabold tracking-tight text-primary-foreground sm:text-3xl">
             Know exactly where your child stands.
           </h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-primary-foreground/90 sm:text-base">
+          <p className="mx-auto mt-3.5 max-w-xl text-[14px] leading-relaxed text-primary-foreground/90 sm:text-base">
             Free diagnostic, plain-language report, a roadmap that actually
             explains itself. Fifteen minutes to a clearer picture than a full
             term of report cards.
           </p>
           <Link
             to="/signup"
-            className="mt-7 inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-7 py-3.5 font-display text-base font-bold text-foreground shadow-lg transition-all hover:-translate-y-0.5"
+            className="group mt-7 inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-7 py-3.5 font-display text-[15px] font-bold text-foreground shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0"
           >
             Start free diagnostic
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
           </Link>
         </div>
       </section>
 
       {/* FOOTER */}
-      <footer className="border-t border-white/40 px-6 py-8">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 sm:flex-row">
+      <footer className="border-t border-black/5 px-5 py-7 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3.5 sm:flex-row">
           <div className="flex items-center gap-2">
             <div
-              className="grid h-7 w-7 place-items-center rounded-xl text-primary-foreground"
+              className="grid h-7 w-7 place-items-center rounded-xl text-xs font-extrabold text-primary-foreground"
               style={{ background: "var(--gradient-mint)" }}
             >
-              <Sparkles className="h-4 w-4" strokeWidth={2.5} />
+              E
             </div>
-            <span className="font-display text-sm font-bold">Edurance</span>
+            <span className="font-display text-sm font-bold text-foreground">
+              Edurance
+            </span>
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-center text-[12px] text-muted-foreground sm:text-left">
             Learn · Play · Grow — built for CBSE & SSC, Grades 6–10
           </p>
         </div>
