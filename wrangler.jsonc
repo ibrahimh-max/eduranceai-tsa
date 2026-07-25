@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+
+  // Worker name must stay stable: it is the identity of the already-deployed
+  // Worker (and any custom domain / route bound to it in the Cloudflare
+  // dashboard). Renaming this creates a SECOND Worker and orphans the live site.
+  "name": "ibrahimh-max-eduranceai-tsa",
+
+  // TanStack Start (Vite Environment API build) emits the SSR Worker entry here.
+  // See src/server.ts -> dist/server/server.js
+  "main": "dist/server/server.js",
+
+  "compatibility_date": "2026-07-24",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // Client build output. Cloudflare's static-asset layer serves these files
+  // directly (before the Worker runs); anything that is not a file on disk
+  // falls through to the Worker for SSR. No ASSETS binding is required
+  // because the server bundle never reads env.ASSETS.
+  "assets": {
+    "directory": "dist/client"
+  },
+
+  "observability": {
+    "enabled": true
+  }
+}
