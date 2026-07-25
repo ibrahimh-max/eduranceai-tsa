@@ -53,18 +53,13 @@ export function available<T>(data: T): Availability<T> {
   return { status: "available", data };
 }
 
-export function unavailable<T>(
-  reason: UnavailableReason,
-  detail?: string,
-): Availability<T> {
+export function unavailable<T>(reason: UnavailableReason, detail?: string): Availability<T> {
   return detail === undefined
     ? { status: "unavailable", reason }
     : { status: "unavailable", reason, detail };
 }
 
-export function isAvailable<T>(
-  value: Availability<T>,
-): value is AvailableResult<T> {
+export function isAvailable<T>(value: Availability<T>): value is AvailableResult<T> {
   return value.status === "available";
 }
 
@@ -74,10 +69,7 @@ export function unwrapOr<T>(value: Availability<T>, fallback: T): T {
 }
 
 /** Transform the payload, preserving an `unavailable` state untouched. */
-export function mapAvailable<T, U>(
-  value: Availability<T>,
-  fn: (data: T) => U,
-): Availability<U> {
+export function mapAvailable<T, U>(value: Availability<T>, fn: (data: T) => U): Availability<U> {
   return isAvailable(value) ? available(fn(value.data)) : value;
 }
 
@@ -108,13 +100,7 @@ export interface CohortKey {
 
 /** Stable, order-independent string form of a cohort key (cache/index key). */
 export function cohortKeyToString(key: CohortKey): string {
-  return [
-    key.schoolId,
-    key.board,
-    String(key.grade),
-    key.section,
-    key.assessmentId,
-  ]
+  return [key.schoolId, key.board, String(key.grade), key.section, key.assessmentId]
     .map((part) => part.trim().toLowerCase())
     .join("::");
 }

@@ -11,11 +11,7 @@ import { available, round, unavailable } from "../types";
 import type { Availability, CohortKey, Percentage } from "../types";
 import { percentileOf, rankOf } from "../math/statistics";
 import type { ClassCohortSnapshot } from "../ports";
-import type {
-  ClassAnalysisConfig,
-  ClassBandRule,
-  ClassPerformanceBand,
-} from "../config/types";
+import type { ClassAnalysisConfig, ClassBandRule, ClassPerformanceBand } from "../config/types";
 
 export interface ClassPerformanceLabel {
   readonly id: string;
@@ -115,10 +111,7 @@ export function analyzeClassPerformance(
   const { cohort, config } = input;
 
   if (!cohort) {
-    return unavailable(
-      "no_class_data",
-      "This student was not assessed as part of a class cohort.",
-    );
+    return unavailable("no_class_data", "This student was not assessed as part of a class cohort.");
   }
 
   const { distribution } = cohort;

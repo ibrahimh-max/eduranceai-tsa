@@ -34,9 +34,5 @@ export {
   DEFAULT_EVALUATION_ENGINE_CONFIG,
 } from "./defaults";
 
-export {
-  resolveEvaluationConfig,
-  InMemoryConfigProvider,
-  NULL_CONFIG_PROVIDER,
-} from "./registry";
+export { resolveEvaluationConfig, InMemoryConfigProvider, NULL_CONFIG_PROVIDER } from "./registry";
 export type { EvaluationConfigProvider } from "./registry";

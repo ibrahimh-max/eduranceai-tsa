@@ -65,10 +65,7 @@ export class InMemoryCohortProvider implements ClassCohortProvider {
   async getCohort(key: CohortKey): Promise<Availability<ClassCohortSnapshot>> {
     const snapshot = this.snapshots.get(cohortKeyToString(key));
     if (!snapshot) {
-      return unavailable(
-        "no_class_data",
-        `No cohort recorded for ${cohortKeyToString(key)}.`,
-      );
+      return unavailable("no_class_data", `No cohort recorded for ${cohortKeyToString(key)}.`);
     }
     return available(snapshot);
   }
@@ -77,9 +74,7 @@ export class InMemoryCohortProvider implements ClassCohortProvider {
 export class StaticBenchmarkProvider implements BoardBenchmarkProvider {
   constructor(private readonly benchmarks: BoardBenchmarks) {}
 
-  async getBenchmarks(
-    _query: BoardBenchmarkQuery,
-  ): Promise<Availability<BoardBenchmarks>> {
+  async getBenchmarks(_query: BoardBenchmarkQuery): Promise<Availability<BoardBenchmarks>> {
     return available(this.benchmarks);
   }
 }

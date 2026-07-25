@@ -8,10 +8,7 @@
 // concurrently can never observe each other's settings. Nothing here mutates
 // module-level state.
 
-import type {
-  EvaluationEngineConfig,
-  EvaluationEngineConfigOverrides,
-} from "./types";
+import type { EvaluationEngineConfig, EvaluationEngineConfigOverrides } from "./types";
 import { DEFAULT_EVALUATION_ENGINE_CONFIG } from "./defaults";
 
 /**
@@ -84,10 +81,7 @@ export class InMemoryConfigProvider implements EvaluationConfigProvider {
 
   getOverrides(schoolId: string | null): EvaluationEngineConfigOverrides | undefined {
     if (!schoolId) return this.globalOverrides;
-    return (
-      this.overridesBySchool.get(schoolId.trim().toLowerCase()) ??
-      this.globalOverrides
-    );
+    return this.overridesBySchool.get(schoolId.trim().toLowerCase()) ?? this.globalOverrides;
   }
 }
 

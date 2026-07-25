@@ -79,9 +79,7 @@ interface CareerAccumulator {
  * raw count, so a career with 20 mapped concepts is not out-ranked by one
  * with 2 purely on arithmetic.
  */
-function buildCareerFootprint(
-  catalog: CareerCatalog,
-): ReadonlyMap<CareerId, number> {
+function buildCareerFootprint(catalog: CareerCatalog): ReadonlyMap<CareerId, number> {
   const footprint = new Map<CareerId, number>();
   for (const links of catalog.byConcept.values()) {
     for (const link of links) {
@@ -91,16 +89,11 @@ function buildCareerFootprint(
   return footprint;
 }
 
-export function recommendCareers(
-  input: CareerEngineInput,
-): Availability<CareerRecommendations> {
+export function recommendCareers(input: CareerEngineInput): Availability<CareerRecommendations> {
   const { catalog, config } = input;
 
   if (!catalog || catalog.careers.size === 0) {
-    return unavailable(
-      "no_career_mappings",
-      "Career mapping dataset is not published yet.",
-    );
+    return unavailable("no_career_mappings", "Career mapping dataset is not published yet.");
   }
 
   // Only well-evidenced concepts in a qualifying mastery band may speak.
@@ -118,8 +111,7 @@ export function recommendCareers(
   const byCareer = new Map<CareerId, CareerAccumulator>();
 
   for (const concept of qualifying) {
-    const links: readonly CareerLink[] =
-      catalog.byConcept.get(concept.conceptId) ?? [];
+    const links: readonly CareerLink[] = catalog.byConcept.get(concept.conceptId) ?? [];
 
     for (const link of links) {
       const acc = byCareer.get(link.careerId) ?? {
@@ -155,8 +147,7 @@ export function recommendCareers(
     if (!career) continue; // Dangling edge — ignore rather than invent a career.
 
     // 0–1 components.
-    const mastery =
-      acc.relevanceTotal > 0 ? acc.weightedAccuracy / acc.relevanceTotal / 100 : 0;
+    const mastery = acc.relevanceTotal > 0 ? acc.weightedAccuracy / acc.relevanceTotal / 100 : 0;
     const relevance = acc.relevanceTotal / acc.supporting.length;
     const mapped = footprint.get(careerId) ?? acc.supporting.length;
     const coverage = mapped > 0 ? Math.min(1, acc.supporting.length / mapped) : 0;

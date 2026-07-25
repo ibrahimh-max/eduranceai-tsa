@@ -76,9 +76,7 @@ export interface BoardBenchmarkQuery {
  * (a national average may exist long before a state one does).
  */
 export interface BoardBenchmarkProvider {
-  getBenchmarks(
-    query: BoardBenchmarkQuery,
-  ): Promise<Availability<BoardBenchmarks>>;
+  getBenchmarks(query: BoardBenchmarkQuery): Promise<Availability<BoardBenchmarks>>;
 }
 
 // ---------------------------------------------------------------------------

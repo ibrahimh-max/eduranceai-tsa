@@ -10,13 +10,7 @@
 // module or the diagnostic module being modified.
 
 import { round } from "../types";
-import type {
-  BoardId,
-  ConceptId,
-  GradeId,
-  Percentage,
-  SubjectId,
-} from "../types";
+import type { BoardId, ConceptId, GradeId, Percentage, SubjectId } from "../types";
 
 export type ItemStatus = "correct" | "incorrect" | "skipped";
 
@@ -153,10 +147,7 @@ interface SubjectAccumulator {
   skipped: number;
 }
 
-function aggregateSubjects(
-  items: readonly AnsweredItem[],
-  decimals: number,
-): SubjectScore[] {
+function aggregateSubjects(items: readonly AnsweredItem[], decimals: number): SubjectScore[] {
   const bySubject = new Map<SubjectId, SubjectAccumulator>();
 
   for (const item of items) {
@@ -197,10 +188,7 @@ interface ConceptAccumulator {
   incorrect: number;
 }
 
-function aggregateConcepts(
-  items: readonly AnsweredItem[],
-  decimals: number,
-): ConceptScore[] {
+function aggregateConcepts(items: readonly AnsweredItem[], decimals: number): ConceptScore[] {
   const byConcept = new Map<ConceptId, ConceptAccumulator>();
 
   for (const item of items) {

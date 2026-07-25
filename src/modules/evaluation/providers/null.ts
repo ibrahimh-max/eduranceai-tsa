@@ -32,8 +32,7 @@ export const EMPTY_CAREER_CATALOG: CareerCatalog = {
 };
 
 export const NULL_COHORT_PROVIDER: ClassCohortProvider = {
-  getCohort: async () =>
-    unavailable("no_class_data", "No cohort provider is configured."),
+  getCohort: async () => unavailable("no_class_data", "No cohort provider is configured."),
 };
 
 export const NULL_BENCHMARK_PROVIDER: BoardBenchmarkProvider = {
@@ -54,10 +53,7 @@ export const NULL_CONCEPT_GRAPH_PROVIDER: ConceptGraphProvider = {
 
 export const NULL_CAREER_PROVIDER: CareerMappingProvider = {
   getCatalog: async () =>
-    unavailable(
-      "no_career_mappings",
-      "Career mapping dataset is not published yet.",
-    ),
+    unavailable("no_career_mappings", "Career mapping dataset is not published yet."),
 };
 
 /** All ports null. Safe to pass anywhere a provider bundle is expected. */

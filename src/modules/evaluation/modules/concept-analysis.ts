@@ -12,14 +12,7 @@
 // chapter and skill projections light up when the taxonomy graph arrives.
 
 import { available, round, unavailable } from "../types";
-import type {
-  Availability,
-  ChapterId,
-  ConceptId,
-  Percentage,
-  SkillId,
-  SubjectId,
-} from "../types";
+import type { Availability, ChapterId, ConceptId, Percentage, SkillId, SubjectId } from "../types";
 import type { ConceptGraph } from "../ports";
 import type { ConceptAnalysisConfig, ConceptMasteryBand } from "../config/types";
 import type { ConceptScore } from "./score-analysis";
@@ -99,16 +92,11 @@ const FALLBACK_BAND: MasteryBandRef = {
   qualifiesForCareerSignal: false,
 };
 
-export function analyzeConcepts(
-  input: ConceptAnalysisInput,
-): Availability<ConceptAnalysis> {
+export function analyzeConcepts(input: ConceptAnalysisInput): Availability<ConceptAnalysis> {
   const { conceptScores, graph, config } = input;
 
   if (conceptScores.length === 0) {
-    return unavailable(
-      "no_concept_data",
-      "No concept-tagged questions were answered.",
-    );
+    return unavailable("no_concept_data", "No concept-tagged questions were answered.");
   }
 
   const decimals = config.decimals;
@@ -170,16 +158,10 @@ function projectSkills(
   decimals: number,
 ): Availability<readonly SkillMastery[]> {
   if (!graph || graph.concepts.size === 0) {
-    return unavailable(
-      "no_concept_mappings",
-      "Concept → skill mappings are not published yet.",
-    );
+    return unavailable("no_concept_mappings", "Concept → skill mappings are not published yet.");
   }
 
-  const accumulator = new Map<
-    SkillId,
-    { total: number; count: number; conceptIds: ConceptId[] }
-  >();
+  const accumulator = new Map<SkillId, { total: number; count: number; conceptIds: ConceptId[] }>();
 
   for (const concept of concepts) {
     if (!concept.hasSufficientEvidence) continue;

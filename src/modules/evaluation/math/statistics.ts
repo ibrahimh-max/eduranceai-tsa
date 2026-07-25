@@ -73,10 +73,7 @@ export function medianOfSorted(sorted: readonly number[]): number {
   return n % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
-export function buildDistribution(
-  values: readonly number[],
-  decimals = 2,
-): ScoreDistribution {
+export function buildDistribution(values: readonly number[], decimals = 2): ScoreDistribution {
   const clean = values.filter((v) => Number.isFinite(v));
   if (clean.length === 0) return EMPTY_DISTRIBUTION;
 
@@ -126,10 +123,7 @@ export interface CountsAround {
   readonly above: number;
 }
 
-export function countsAround(
-  distribution: ScoreDistribution,
-  score: number,
-): CountsAround {
+export function countsAround(distribution: ScoreDistribution, score: number): CountsAround {
   const { sorted } = distribution;
   const below = lowerBound(sorted, score);
   const equal = upperBound(sorted, score) - below;

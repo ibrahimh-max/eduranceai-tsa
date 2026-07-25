@@ -10,11 +10,7 @@
 import { available, round, unavailable } from "../types";
 import type { Availability, BoardId, Percentage } from "../types";
 import { lookupBoard } from "../config/boards";
-import type {
-  BoardAnalysisConfig,
-  BoardBenchmarks,
-  GradingBand,
-} from "../config/types";
+import type { BoardAnalysisConfig, BoardBenchmarks, GradingBand } from "../config/types";
 
 /**
  * Outcome of comparing the student against one reference figure.
@@ -23,12 +19,7 @@ import type {
  * for board/state/national averages today. `reference` means the figure is
  * real but is not a like-for-like comparison against a student score.
  */
-export type BenchmarkStatus =
-  | "above"
-  | "at"
-  | "below"
-  | "unavailable"
-  | "reference";
+export type BenchmarkStatus = "above" | "at" | "below" | "unavailable" | "reference";
 
 export type BenchmarkKind =
   /** A mean score, directly comparable to the student's score. */
@@ -136,8 +127,7 @@ function compare(
   }
 
   const difference = round(studentScore - value, decimals);
-  const status: BenchmarkStatus =
-    difference > 0 ? "above" : difference < 0 ? "below" : "at";
+  const status: BenchmarkStatus = difference > 0 ? "above" : difference < 0 ? "below" : "at";
   return { id, label, kind, value, difference, status };
 }
 
@@ -154,8 +144,7 @@ export function analyzeBoardCompetency(
   const { config } = input;
 
   const board =
-    lookupBoard(config.boards, input.board) ??
-    lookupBoard(config.boards, config.fallbackBoardId);
+    lookupBoard(config.boards, input.board) ?? lookupBoard(config.boards, config.fallbackBoardId);
 
   if (!board) {
     return unavailable(
@@ -171,10 +160,7 @@ export function analyzeBoardCompetency(
 
   const band = resolveGradingBand(input.studentScore, board.gradingBands);
   if (!band) {
-    return unavailable(
-      "not_configured",
-      `Board "${board.id}" has no grading bands configured.`,
-    );
+    return unavailable("not_configured", `Board "${board.id}" has no grading bands configured.`);
   }
 
   const effective: BoardBenchmarks = input.benchmarks ?? board.benchmarks;
