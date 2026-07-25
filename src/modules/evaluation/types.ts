@@ -76,6 +76,7 @@ export function mapAvailable<T, U>(
 export type BoardId = string;
 export type GradeId = number;
 export type SubjectId = string;
+export type ChapterId = string;
 export type ConceptId = string;
 export type SkillId = string;
 export type CareerId = string;
