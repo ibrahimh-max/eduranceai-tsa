@@ -2,11 +2,7 @@
 // Pure data transformation: input = stored diagnostic answers, output = a
 // fully-materialized report the UI can render without further computation.
 
-import {
-  concepts as ALL_CONCEPTS,
-  getConcept,
-  getLecturesForConcept,
-} from "@/modules/content";
+import { concepts as ALL_CONCEPTS, getConcept, getLecturesForConcept } from "@/modules/content";
 import type { BloomLevel, Concept, Lecture } from "@/modules/content";
 import type { DiagnosticAnswer } from "@/modules/diagnostic";
 
@@ -146,10 +142,8 @@ function computeConceptStats(answers: DiagnosticAnswer[]): ConceptStat[] {
     const correct = list.filter((a) => a.correct).length;
     const incorrect = attempts - correct;
     const accuracy = attempts ? correct / attempts : 0;
-    const avgTimeSec =
-      attempts ? list.reduce((s, a) => s + a.timeTakenSec, 0) / attempts : 0;
-    const confidence =
-      attempts ? list.reduce((s, a) => s + a.confidence, 0) / attempts : 0;
+    const avgTimeSec = attempts ? list.reduce((s, a) => s + a.timeTakenSec, 0) / attempts : 0;
+    const confidence = attempts ? list.reduce((s, a) => s + a.confidence, 0) / attempts : 0;
     const bloomCounts: Record<BloomLevel, number> = {
       remember: 0,
       understand: 0,
@@ -328,10 +322,6 @@ export function generateReport(answers: DiagnosticAnswer[]): LearningReport {
     bloom: computeBloomStats(answers),
     prescription: buildPrescription(weak, improving),
     roadmap: buildRoadmap(conceptStats),
-    motivation: buildMotivation(
-      conceptsMastered,
-      conceptsNeedingImprovement,
-      overallAccuracy,
-    ),
+    motivation: buildMotivation(conceptsMastered, conceptsNeedingImprovement, overallAccuracy),
   };
 }

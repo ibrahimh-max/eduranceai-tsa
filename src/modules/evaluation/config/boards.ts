@@ -103,6 +103,13 @@ export const DEFAULT_BOARDS: Readonly<Record<BoardId, BoardConfig>> = {
   ssc: makeBoard("ssc", "SSC"),
   cbse: makeBoard("cbse", "CBSE"),
   icse: makeBoard("icse", "ICSE"),
+  // Registered because the app's own `Board` union (src/types) can produce
+  // these two. Without entries here those students would get a
+  // no_board_config card, which is a configuration gap rather than a real
+  // "we don't know your board" state. Bands are the shared defaults until
+  // board-specific rules are supplied.
+  state: makeBoard("state", "State Board"),
+  ib: makeBoard("ib", "IB"),
 };
 
 /** Boards are looked up case-insensitively; ids are normalised on the way in. */

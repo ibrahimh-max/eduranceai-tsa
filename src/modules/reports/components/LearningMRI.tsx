@@ -66,13 +66,7 @@ export function LearningMRI({
 }
 
 // ---------------- Header ----------------
-function ReportHeader({
-  student,
-  date,
-}: {
-  student: StudentContext;
-  date: string;
-}) {
+function ReportHeader({ student, date }: { student: StudentContext; date: string }) {
   return (
     <section className="glass floating relative overflow-hidden rounded-[32px] p-6 sm:p-10">
       <div
@@ -89,9 +83,7 @@ function ReportHeader({
             {student.studentName}
           </h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <Tag icon={<GraduationCap className="h-3.5 w-3.5" />}>
-              Grade {student.grade}
-            </Tag>
+            <Tag icon={<GraduationCap className="h-3.5 w-3.5" />}>Grade {student.grade}</Tag>
             <Tag icon={<BookOpen className="h-3.5 w-3.5" />}>{student.board}</Tag>
             <Tag icon={<Calendar className="h-3.5 w-3.5" />}>{date}</Tag>
           </div>
@@ -103,9 +95,7 @@ function ReportHeader({
         >
           <Award className="h-5 w-5" />
           <div className="leading-tight">
-            <div className="text-[10px] font-bold uppercase tracking-wider opacity-90">
-              Status
-            </div>
+            <div className="text-[10px] font-bold uppercase tracking-wider opacity-90">Status</div>
             <div className="text-sm font-bold">Diagnostic Complete</div>
           </div>
         </div>
@@ -204,13 +194,7 @@ function RingCard({
     <div className="glass flex items-center gap-4 rounded-3xl p-5">
       <div className="relative h-24 w-24 shrink-0">
         <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
-          <circle
-            cx="50"
-            cy="50"
-            r="42"
-            strokeWidth="10"
-            className="fill-none stroke-white/70"
-          />
+          <circle cx="50" cy="50" r="42" strokeWidth="10" className="fill-none stroke-white/70" />
           <circle
             cx="50"
             cy="50"
@@ -231,14 +215,8 @@ function RingCard({
         </svg>
         <div className="absolute inset-0 grid place-items-center">
           <div className="text-center leading-none">
-            <div className="font-display text-2xl font-extrabold tabular-nums">
-              {value}
-            </div>
-            {suffix && (
-              <div className="text-[10px] font-bold text-muted-foreground">
-                {suffix}
-              </div>
-            )}
+            <div className="font-display text-2xl font-extrabold tabular-nums">{value}</div>
+            {suffix && <div className="text-[10px] font-bold text-muted-foreground">{suffix}</div>}
           </div>
         </div>
       </div>
@@ -273,9 +251,7 @@ function StatCard({
         <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
           {label}
         </div>
-        <div className="mt-0.5 font-display text-2xl font-extrabold tabular-nums">
-          {value}
-        </div>
+        <div className="mt-0.5 font-display text-2xl font-extrabold tabular-nums">{value}</div>
       </div>
     </div>
   );
@@ -342,9 +318,7 @@ function ConceptGroup({
       <div className="flex items-end justify-between gap-3">
         <div>
           <div className="text-2xl leading-none">{emoji}</div>
-          <h3 className="mt-2 font-display text-lg font-bold sm:text-xl">
-            {title}
-          </h3>
+          <h3 className="mt-2 font-display text-lg font-bold sm:text-xl">{title}</h3>
           <p className="text-xs text-muted-foreground">{subtitle}</p>
         </div>
         <span className="glass rounded-full px-3 py-1 text-xs font-bold text-muted-foreground">
@@ -396,9 +370,7 @@ function ConceptCard({ stat, band }: { stat: ConceptStat; band: MasteryBand }) {
             {stat.dominantBloom}
           </p>
         </div>
-        <span
-          className={`rounded-full px-3 py-1 text-[11px] font-bold ${styles.chip}`}
-        >
+        <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${styles.chip}`}>
           {stat.status}
         </span>
       </div>
@@ -473,8 +445,7 @@ function PrescriptionSection({ items }: { items: PrescriptionItem[] }) {
     >
       {items.length === 0 ? (
         <div className="glass rounded-3xl p-6 text-sm text-muted-foreground">
-          You&apos;re on top of every concept we tested — new challenges coming
-          soon.
+          You&apos;re on top of every concept we tested — new challenges coming soon.
         </div>
       ) : (
         <div className="grid gap-3">
@@ -487,17 +458,13 @@ function PrescriptionSection({ items }: { items: PrescriptionItem[] }) {
                 className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-primary-foreground shadow-lg"
                 style={{ background: "var(--gradient-button)" }}
               >
-                <span className="font-display text-lg font-extrabold">
-                  {it.priority}
-                </span>
+                <span className="font-display text-lg font-extrabold">{it.priority}</span>
               </div>
               <div className="min-w-0 flex-1">
                 <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
                   Priority {it.priority}
                 </div>
-                <div className="mt-0.5 truncate text-base font-bold">
-                  {it.conceptName}
-                </div>
+                <div className="mt-0.5 truncate text-base font-bold">{it.conceptName}</div>
                 <p className="mt-0.5 text-xs text-muted-foreground">{it.reason}</p>
                 {it.recommendedLectureTitle && (
                   <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/70 px-3 py-1 text-[11px] font-bold text-foreground/80">
@@ -569,20 +536,12 @@ function RoadmapSection({ steps }: { steps: RoadmapStep[] }) {
 
 function BandDot({ band }: { band: MasteryBand }) {
   const color =
-    band === "strong"
-      ? "bg-emerald-400"
-      : band === "improving"
-        ? "bg-amber-400"
-        : "bg-rose-400";
+    band === "strong" ? "bg-emerald-400" : band === "improving" ? "bg-amber-400" : "bg-rose-400";
   return <span className={`h-2.5 w-2.5 rounded-full ${color}`} />;
 }
 
 // ---------------- Motivation ----------------
-function MotivationSection({
-  motivation,
-}: {
-  motivation: LearningReport["motivation"];
-}) {
+function MotivationSection({ motivation }: { motivation: LearningReport["motivation"] }) {
   return (
     <section
       className="glass floating relative overflow-hidden rounded-[32px] p-6 sm:p-8"
@@ -593,9 +552,7 @@ function MotivationSection({
           <TrendingUp className="h-6 w-6" />
         </span>
         <div>
-          <h3 className="font-display text-2xl font-extrabold">
-            {motivation.headline}
-          </h3>
+          <h3 className="font-display text-2xl font-extrabold">{motivation.headline}</h3>
           <p className="mt-1 max-w-xl text-sm opacity-95">{motivation.detail}</p>
         </div>
       </div>
@@ -655,9 +612,7 @@ function Section({
           <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
             {eyebrow}
           </div>
-          <h2 className="mt-0.5 font-display text-2xl font-bold sm:text-3xl">
-            {title}
-          </h2>
+          <h2 className="mt-0.5 font-display text-2xl font-bold sm:text-3xl">{title}</h2>
           <p className="text-sm text-muted-foreground">{subtitle}</p>
         </div>
       </div>
