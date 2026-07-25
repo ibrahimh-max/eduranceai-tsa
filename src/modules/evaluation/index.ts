@@ -155,4 +155,8 @@ export type {
 } from "./aggregator";
 
 // ---- adapters ----
-export { fromDiagnosticEvaluation } from "./adapters/diagnostic";
+export {
+  fromDiagnosticEvaluation,
+  conceptGraphFromQuestions,
+  fromLearningMRI,
+} from "./adapters/diagnostic";

@@ -15,13 +15,7 @@ export type DiagnosticTier = 1 | 2 | 3;
 
 export type DiagnosticQuestionType = "mcq" | "fill_blank" | "one_word";
 
-export type BloomLevel =
-  | "remember"
-  | "understand"
-  | "apply"
-  | "analyze"
-  | "evaluate"
-  | "create";
+export type BloomLevel = "remember" | "understand" | "apply" | "analyze" | "evaluate" | "create";
 
 export type Difficulty = "easy" | "medium" | "hard";
 
@@ -41,6 +35,51 @@ export interface DiagnosticQuestion {
   options?: string[];
   correct_answer: string;
   misconception_taxonomy?: string;
+
+  // ---------------------------------------------------------------------
+  // Taxonomy metadata (Evaluation Engine v2) — ALL OPTIONAL.
+  //
+  // Every field below is additive. The existing question bank and all
+  // shipped JSON files remain valid without them, and the diagnostic
+  // behaves identically when they are absent.
+  //
+  // When present, the Evaluation Engine uses them to resolve the
+  // Question → Subject → Chapter → Topic → Concept → Skill chain, which is
+  // what unlocks Concept Analysis and, later, Talent Intelligence. When
+  // absent, the engine falls back to the legacy `concept` string.
+  //
+  // Populate these incrementally: a partially tagged bank is valid, and
+  // each tagged question improves concept resolution for that question
+  // alone.
+  // ---------------------------------------------------------------------
+
+  /** Stable concept id. Falls back to `concept` when omitted. */
+  conceptId?: string;
+  /** Human-readable concept name. Falls back to `concept` when omitted. */
+  conceptName?: string;
+
+  chapterId?: string;
+  chapterName?: string;
+
+  topicId?: string;
+  topicName?: string;
+
+  /** Skill this question evidences. Feeds the future career mapping. */
+  skillId?: string;
+  skillName?: string;
+
+  /**
+   * camelCase alias for `bloom_level`. Provided so newly authored content
+   * can use one consistent naming style; `bloom_level` remains the
+   * canonical required field and is used when this is absent.
+   *
+   * Note: `difficulty` is already a required first-class field above, so
+   * it needs no optional alias — it is listed here only for clarity.
+   */
+  bloomLevel?: BloomLevel;
+
+  /** Stable misconception id. Falls back to `misconception_taxonomy`. */
+  misconceptionId?: string;
 }
 
 export interface DiagnosticSubject {
@@ -77,10 +116,7 @@ export const DIAGNOSTIC_TIERS: readonly DiagnosticTier[] = [1, 2, 3] as const;
 export function groupBySubjectAndTier(
   questions: DiagnosticQuestion[],
 ): Map<DiagnosticSubjectId, Map<DiagnosticTier, DiagnosticQuestion[]>> {
-  const bySubject = new Map<
-    DiagnosticSubjectId,
-    Map<DiagnosticTier, DiagnosticQuestion[]>
-  >();
+  const bySubject = new Map<DiagnosticSubjectId, Map<DiagnosticTier, DiagnosticQuestion[]>>();
   for (const q of questions) {
     let tierMap = bySubject.get(q.subject);
     if (!tierMap) {
