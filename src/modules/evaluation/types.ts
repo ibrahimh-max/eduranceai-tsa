@@ -29,14 +29,25 @@ export type UnavailableReason =
  * missing dimension always carries a machine-readable reason, and so
  * adding a new dimension cannot silently render as a blank card.
  */
-export type Availability<T> =
-  | { readonly status: "available"; readonly data: T }
-  | {
-      readonly status: "unavailable";
-      readonly reason: UnavailableReason;
-      /** Human-readable context for debugging / admin surfaces. */
-      readonly detail?: string;
-    };
+export interface AvailableResult<T> {
+  readonly status: "available";
+  readonly data: T;
+}
+
+export interface UnavailableResult {
+  readonly status: "unavailable";
+  readonly reason: UnavailableReason;
+  /** Human-readable context for debugging / admin surfaces. */
+  readonly detail?: string;
+}
+
+/**
+ * Named union members (rather than inline object literals) so that the
+ * negative branch of `isAvailable` narrows to `UnavailableResult`, which is
+ * payload-independent and therefore assignable across type parameters —
+ * that is what lets `mapAvailable` forward an unavailable state unchanged.
+ */
+export type Availability<T> = AvailableResult<T> | UnavailableResult;
 
 export function available<T>(data: T): Availability<T> {
   return { status: "available", data };
@@ -53,7 +64,7 @@ export function unavailable<T>(
 
 export function isAvailable<T>(
   value: Availability<T>,
-): value is { status: "available"; data: T } {
+): value is AvailableResult<T> {
   return value.status === "available";
 }
 
