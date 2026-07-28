@@ -6,167 +6,200 @@
   "tier_name": "Foundation",
   "questions": [
     {
-      "concept": "chemical_reactions",
-      "concept_description": "Types of chemical reactions",
-      "btl_level": "Remember",
-      "grade_band": "10",
-      "tier_level": 1,
-      "question": "A reaction in which a single compound breaks down into two or more simpler substances is called:",
-      "options": [
-        "Combination",
-        "Decomposition",
-        "Displacement",
-        "Double displacement"
-      ],
-      "correct_answer": "Decomposition",
-      "wrong_answer_taxonomy": {
-        "option_a": {
-          "misconception": "reaction_types",
-          "explanation": "Student confused decomposition with combination (joining)"
-        },
-        "option_b": {
-          "misconception": "correct",
-          "explanation": "Correct: Decomposition breaks down compounds"
-        },
-        "option_c": {
-          "misconception": "reaction_types",
-          "explanation": "Student confused decomposition with displacement"
-        },
-        "option_d": {
-          "misconception": "reaction_types",
-          "explanation": "Student confused decomposition with double displacement"
-        }
-      }
-    },
-    {
-      "concept": "life_processes",
-      "concept_description": "Life processes basics",
-      "btl_level": "Remember",
-      "grade_band": "10",
-      "tier_level": 1,
-      "question": "The process of releasing energy from food is called:",
-      "options": [
-        "Nutrition",
-        "Respiration",
-        "Digestion",
-        "Excretion"
-      ],
-      "correct_answer": "Respiration",
-      "wrong_answer_taxonomy": {
-        "option_a": {
-          "misconception": "life_processes",
-          "explanation": "Student confused respiration with nutrition (obtaining food)"
-        },
-        "option_b": {
-          "misconception": "correct",
-          "explanation": "Correct: Respiration releases energy from food"
-        },
-        "option_c": {
-          "misconception": "life_processes",
-          "explanation": "Student confused respiration with digestion (breaking down food)"
-        },
-        "option_d": {
-          "misconception": "life_processes",
-          "explanation": "Student confused respiration with excretion (removing waste)"
-        }
-      }
-    },
-    {
       "concept": "light_reflection",
-      "concept_description": "Reflection of light",
+      "concept_description": "Spherical mirrors: focal length and radius of curvature",
       "btl_level": "Remember",
       "grade_band": "10",
       "tier_level": 1,
-      "question": "The image formed by a plane mirror is:",
+      "question": "For a spherical mirror, the focal length (f) and radius of curvature (R) are related as:",
       "options": [
-        "Real and inverted",
-        "Virtual and erect",
-        "Real and erect",
-        "Virtual and inverted"
+        "f = R",
+        "f = 2R",
+        "f = R/2",
+        "f = R²"
       ],
-      "correct_answer": "Virtual and erect",
+      "correct_answer": "f = R/2",
       "wrong_answer_taxonomy": {
         "option_a": {
-          "misconception": "plane_mirror",
-          "explanation": "Student thinks plane mirror forms real image (it forms virtual)"
+          "misconception": "mirror_focal_length_relation",
+          "explanation": "Student thinks the focus lies on the centre of curvature"
+        },
+        "option_b": {
+          "misconception": "mirror_focal_length_relation",
+          "explanation": "Student inverted the relation, doubling R instead of halving it"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: f = R/2 for a spherical mirror"
+        },
+        "option_d": {
+          "misconception": "mirror_focal_length_relation",
+          "explanation": "Student treated the relation as a square rather than a ratio"
+        }
+      }
+    },
+    {
+      "concept": "human_eye",
+      "concept_description": "Defects of vision and their correction",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "The defect of vision in which a person cannot see distant objects clearly is called:",
+      "options": [
+        "hypermetropia",
+        "myopia",
+        "presbyopia",
+        "astigmatism"
+      ],
+      "correct_answer": "myopia",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "vision_defects",
+          "explanation": "Student confused far-sightedness (hypermetropia) with near-sightedness"
         },
         "option_b": {
           "misconception": "correct",
-          "explanation": "Correct: Plane mirror forms virtual and erect image"
+          "explanation": "Correct: Myopia is short-sightedness — distant objects appear blurred"
         },
         "option_c": {
-          "misconception": "plane_mirror",
-          "explanation": "Student thinks plane mirror forms real and erect image"
+          "misconception": "vision_defects",
+          "explanation": "Student confused age-related loss of accommodation with myopia"
         },
         "option_d": {
-          "misconception": "plane_mirror",
-          "explanation": "Student thinks plane mirror forms virtual and inverted image"
+          "misconception": "vision_defects",
+          "explanation": "Student confused an uneven curvature defect with myopia"
+        }
+      }
+    },
+    {
+      "concept": "periodic_classification",
+      "concept_description": "Modern Periodic Table and periodic law",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "In the Modern Periodic Table, elements are arranged in order of increasing:",
+      "options": [
+        "atomic mass",
+        "atomic number",
+        "number of neutrons",
+        "melting point"
+      ],
+      "correct_answer": "atomic number",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "periodic_law",
+          "explanation": "Student recalled Mendeleev’s older arrangement by atomic mass"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: The modern periodic law arranges elements by increasing atomic number"
+        },
+        "option_c": {
+          "misconception": "periodic_law",
+          "explanation": "Student thinks neutron count decides the position of an element"
+        },
+        "option_d": {
+          "misconception": "periodic_law",
+          "explanation": "Student thinks a physical property such as melting point orders the table"
         }
       }
     },
     {
       "concept": "electricity",
-      "concept_description": "Basics of electric current",
+      "concept_description": "Magnetic effects of current: motors and generators",
       "btl_level": "Remember",
       "grade_band": "10",
       "tier_level": 1,
-      "question": "The SI unit of resistance is:",
+      "question": "The device that converts mechanical energy into electrical energy is called a:",
       "options": [
-        "Volt",
-        "Ampere",
-        "Ohm",
-        "Watt"
+        "motor",
+        "generator",
+        "transformer",
+        "battery"
       ],
-      "correct_answer": "Ohm",
+      "correct_answer": "generator",
       "wrong_answer_taxonomy": {
         "option_a": {
-          "misconception": "electric_units",
-          "explanation": "Student confused resistance with voltage (Volt)"
+          "misconception": "generator_vs_motor",
+          "explanation": "Student reversed the conversion — a motor turns electrical energy into mechanical energy"
         },
         "option_b": {
-          "misconception": "electric_units",
-          "explanation": "Student confused resistance with current (Ampere)"
+          "misconception": "correct",
+          "explanation": "Correct: A generator converts mechanical energy into electrical energy"
         },
         "option_c": {
-          "misconception": "correct",
-          "explanation": "Correct: Ohm is the SI unit of resistance"
+          "misconception": "generator_vs_motor",
+          "explanation": "Student thinks a transformer generates energy rather than changing voltage"
         },
         "option_d": {
-          "misconception": "electric_units",
-          "explanation": "Student confused resistance with power (Watt)"
+          "misconception": "generator_vs_motor",
+          "explanation": "Student confused chemical-to-electrical conversion with mechanical-to-electrical"
         }
       }
     },
     {
-      "concept": "environment",
-      "concept_description": "Ecosystem basics",
+      "concept": "human_body",
+      "concept_description": "Control and coordination: the nervous system",
       "btl_level": "Remember",
       "grade_band": "10",
       "tier_level": 1,
-      "question": "The number of organisms of the same species living in an area is called:",
+      "question": "The basic functional unit of the nervous system is the:",
       "options": [
-        "Community",
-        "Population",
-        "Ecosystem",
-        "Habitat"
+        "neuron",
+        "nephron",
+        "axon",
+        "synapse"
       ],
-      "correct_answer": "Population",
+      "correct_answer": "neuron",
       "wrong_answer_taxonomy": {
         "option_a": {
-          "misconception": "ecological_terms",
-          "explanation": "Student confused population with community (different species)"
+          "misconception": "correct",
+          "explanation": "Correct: The neuron is the structural and functional unit of the nervous system"
+        },
+        "option_b": {
+          "misconception": "nervous_system_unit",
+          "explanation": "Student confused the kidney unit (nephron) with the nerve cell"
+        },
+        "option_c": {
+          "misconception": "nervous_system_unit",
+          "explanation": "Student named a part of the neuron rather than the whole cell"
+        },
+        "option_d": {
+          "misconception": "nervous_system_unit",
+          "explanation": "Student named the junction between neurons rather than the unit itself"
+        }
+      }
+    },
+    {
+      "concept": "evolution",
+      "concept_description": "Heredity and evolution: natural selection",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "The theory of evolution by natural selection was proposed by:",
+      "options": [
+        "Gregor Mendel",
+        "Charles Darwin",
+        "Charles Lyell",
+        "Louis Pasteur"
+      ],
+      "correct_answer": "Charles Darwin",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "evolution_scientists",
+          "explanation": "Student credited the founder of genetics with the theory of evolution"
         },
         "option_b": {
           "misconception": "correct",
-          "explanation": "Correct: Population is same species in an area"
+          "explanation": "Correct: Charles Darwin proposed evolution by natural selection"
         },
         "option_c": {
-          "misconception": "ecological_terms",
-          "explanation": "Student confused population with ecosystem (includes environment)"
+          "misconception": "evolution_scientists",
+          "explanation": "Student credited the geologist whose work influenced Darwin"
         },
         "option_d": {
-          "misconception": "ecological_terms",
-          "explanation": "Student confused population with habitat (where organisms live)"
+          "misconception": "evolution_scientists",
+          "explanation": "Student credited the scientist known for germ theory"
         }
       }
     }

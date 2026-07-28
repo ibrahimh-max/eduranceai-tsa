@@ -6,167 +6,101 @@
   "tier_name": "Current",
   "questions": [
     {
-      "concept": "real_numbers",
-      "concept_description": "Proofs in number system",
-      "btl_level": "Evaluate",
-      "grade_band": "10",
-      "tier_level": 3,
-      "question": "Which of these is a rational number?",
-      "options": [
-        "2.333...",
-        "√3",
-        "π",
-        "1.414213..."
-      ],
-      "correct_answer": "2.333...",
-      "wrong_answer_taxonomy": {
-        "option_a": {
-          "misconception": "correct",
-          "explanation": "Correct: 2.333... = 7/3 is rational"
-        },
-        "option_b": {
-          "misconception": "rational_numbers",
-          "explanation": "Student thinks √3 is rational (it's irrational)"
-        },
-        "option_c": {
-          "misconception": "rational_numbers",
-          "explanation": "Student thinks π is rational (it's irrational)"
-        },
-        "option_d": {
-          "misconception": "rational_numbers",
-          "explanation": "Student thinks 1.414213... is rational (it's √2, irrational)"
-        }
-      }
-    },
-    {
-      "concept": "polynomials",
-      "concept_description": "Division algorithm for polynomials",
+      "concept": "lcm_hcf",
+      "concept_description": "Relationship between HCF, LCM and the product of two numbers",
       "btl_level": "Apply",
       "grade_band": "10",
       "tier_level": 3,
-      "question": "Divide x² + 5x + 6 by x + 2",
+      "question": "The HCF of two numbers is 18 and their LCM is 720. If one number is 72, the other number is:",
       "options": [
-        "x + 3",
-        "x + 4",
-        "x + 2",
-        "x + 1"
+        "90",
+        "180",
+        "360",
+        "240"
       ],
-      "correct_answer": "x + 3",
+      "correct_answer": "180",
       "wrong_answer_taxonomy": {
         "option_a": {
-          "misconception": "correct",
-          "explanation": "Correct: (x+2)(x+3)/(x+2) = x+3"
+          "misconception": "hcf_lcm_product_rule",
+          "explanation": "Student added or guessed instead of using HCF × LCM = product of the numbers"
         },
         "option_b": {
-          "misconception": "polynomial_division",
-          "explanation": "Student got wrong quotient: x+4 (would give x²+6x+8)"
+          "misconception": "correct",
+          "explanation": "Correct: (18 × 720) ÷ 72 = 180"
         },
         "option_c": {
-          "misconception": "polynomial_division",
-          "explanation": "Student thinks quotient is same as divisor"
+          "misconception": "hcf_lcm_product_rule",
+          "explanation": "Student divided the LCM by 2 instead of applying the product rule"
         },
         "option_d": {
-          "misconception": "polynomial_division",
-          "explanation": "Student got wrong quotient: x+1 (would give x²+3x+2)"
+          "misconception": "hcf_lcm_product_rule",
+          "explanation": "Student used a wrong division, e.g. dividing the LCM by 3"
         }
       }
     },
     {
       "concept": "quadratic_equations",
-      "concept_description": "Nature of roots",
+      "concept_description": "Discriminant and the nature of roots",
       "btl_level": "Analyze",
       "grade_band": "10",
       "tier_level": 3,
-      "question": "For the equation x² - 6x + 9 = 0, the discriminant is:",
+      "question": "The nature of the roots of 2x² − 4x + 3 = 0 is:",
       "options": [
-        "0",
-        "12",
-        "36",
-        "9"
+        "real and distinct",
+        "real and equal",
+        "no real roots",
+        "cannot be determined"
       ],
-      "correct_answer": "0",
+      "correct_answer": "no real roots",
       "wrong_answer_taxonomy": {
         "option_a": {
-          "misconception": "correct",
-          "explanation": "Correct: D = b² - 4ac = 36 - 36 = 0"
+          "misconception": "discriminant_interpretation",
+          "explanation": "Student assumed b² − 4ac > 0 without computing it"
         },
         "option_b": {
-          "misconception": "discriminant_calculation",
-          "explanation": "Student used wrong formula: b² - ac = 36-9=12"
+          "misconception": "discriminant_interpretation",
+          "explanation": "Student concluded the roots are equal, which needs b² − 4ac = 0"
         },
         "option_c": {
-          "misconception": "discriminant_calculation",
-          "explanation": "Student used b² only: 36"
+          "misconception": "correct",
+          "explanation": "Correct: b² − 4ac = 16 − 24 = −8 < 0, so there are no real roots"
         },
         "option_d": {
-          "misconception": "discriminant_calculation",
-          "explanation": "Student used c only: 9"
+          "misconception": "discriminant_interpretation",
+          "explanation": "Student did not know the discriminant decides the nature of the roots"
         }
       }
     },
     {
       "concept": "trigonometry",
-      "concept_description": "Applications of trigonometry",
+      "concept_description": "Heights and distances using angles of elevation",
       "btl_level": "Apply",
       "grade_band": "10",
       "tier_level": 3,
-      "question": "A ladder 10 m long leans against a wall. If the angle it makes with the ground is 30°, the height it reaches is:",
+      "question": "A tower’s angle of elevation from a point 20 m away on level ground is 45°. The height of the tower is:",
       "options": [
-        "5 m",
-        "5√3 m",
         "10 m",
-        "10√3 m"
+        "20 m",
+        "20√3 m",
+        "40 m"
       ],
-      "correct_answer": "5 m",
+      "correct_answer": "20 m",
       "wrong_answer_taxonomy": {
         "option_a": {
-          "misconception": "correct",
-          "explanation": "Correct: Height = 10 × sin 30° = 10 × 1/2 = 5 m"
+          "misconception": "angle_of_elevation",
+          "explanation": "Student halved the distance instead of using tan 45° = 1"
         },
         "option_b": {
-          "misconception": "trigonometry_applications",
-          "explanation": "Student used sin 60° instead of sin 30°: 10×√3/2=5√3"
-        },
-        "option_c": {
-          "misconception": "trigonometry_applications",
-          "explanation": "Student thinks height = length of ladder"
-        },
-        "option_d": {
-          "misconception": "trigonometry_applications",
-          "explanation": "Student used tan 30° instead of sin: 10×√3=10√3"
-        }
-      }
-    },
-    {
-      "concept": "statistics",
-      "concept_description": "Mode of grouped data",
-      "btl_level": "Evaluate",
-      "grade_band": "10",
-      "tier_level": 3,
-      "question": "What is the mode of the data: 3, 5, 7, 7, 9, 11, 11, 11, 13?",
-      "options": [
-        "7",
-        "9",
-        "11",
-        "13"
-      ],
-      "correct_answer": "11",
-      "wrong_answer_taxonomy": {
-        "option_a": {
-          "misconception": "mode_calculation",
-          "explanation": "Student picked first repeated value (7) instead of most frequent"
-        },
-        "option_b": {
-          "misconception": "mode_calculation",
-          "explanation": "Student picked middle value (9)"
-        },
-        "option_c": {
           "misconception": "correct",
-          "explanation": "Correct: 11 appears most frequently (3 times)"
+          "explanation": "Correct: tan 45° = height / 20 = 1, so the height is 20 m"
+        },
+        "option_c": {
+          "misconception": "angle_of_elevation",
+          "explanation": "Student used tan 60° = √3 instead of tan 45°"
         },
         "option_d": {
-          "misconception": "mode_calculation",
-          "explanation": "Student picked maximum value (13)"
+          "misconception": "angle_of_elevation",
+          "explanation": "Student doubled the distance instead of applying the tangent ratio"
         }
       }
     }

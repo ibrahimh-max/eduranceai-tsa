@@ -6,167 +6,134 @@
   "tier_name": "Current",
   "questions": [
     {
-      "concept": "resources",
-      "concept_description": "Global resource distribution",
-      "btl_level": "Evaluate",
+      "concept": "economic_development",
+      "concept_description": "Sustainable development",
+      "btl_level": "Understand",
       "grade_band": "10",
       "tier_level": 3,
-      "question": "What is the most important reason for international trade?",
+      "question": "Development that meets present needs without compromising future generations’ ability to meet theirs is called:",
       "options": [
-        "Unequal distribution of resources",
-        "Political relations",
-        "Cultural exchange",
-        "Tourism"
+        "economic growth",
+        "sustainable development",
+        "industrialization",
+        "urbanization"
       ],
-      "correct_answer": "Unequal distribution of resources",
+      "correct_answer": "sustainable development",
       "wrong_answer_taxonomy": {
         "option_a": {
-          "misconception": "correct",
-          "explanation": "Correct: Unequal distribution drives international trade"
-        },
-        "option_b": {
-          "misconception": "trade_reasons",
-          "explanation": "Student thinks political relations are main reason (trade drives relations)"
-        },
-        "option_c": {
-          "misconception": "trade_reasons",
-          "explanation": "Student thinks cultural exchange is main reason (byproduct of trade)"
-        },
-        "option_d": {
-          "misconception": "trade_reasons",
-          "explanation": "Student thinks tourism is main reason (not primary for trade)"
-        }
-      }
-    },
-    {
-      "concept": "nationalism",
-      "concept_description": "Global nationalism",
-      "btl_level": "Analyze",
-      "grade_band": "10",
-      "tier_level": 3,
-      "question": "What is the most significant factor driving nationalism today?",
-      "options": [
-        "Economic interests",
-        "Cultural identity",
-        "Political boundaries",
-        "Historical grievances"
-      ],
-      "correct_answer": "Cultural identity",
-      "wrong_answer_taxonomy": {
-        "option_a": {
-          "misconception": "nationalism_drivers",
-          "explanation": "Student thinks economic interests drive nationalism (secondary factor)"
+          "misconception": "sustainable_development_definition",
+          "explanation": "Student equated any rise in output with sustainability"
         },
         "option_b": {
           "misconception": "correct",
-          "explanation": "Correct: Cultural identity is the most significant factor"
+          "explanation": "Correct: This is the standard definition of sustainable development"
         },
         "option_c": {
-          "misconception": "nationalism_drivers",
-          "explanation": "Student thinks political boundaries drive nationalism (they define nations)"
+          "misconception": "sustainable_development_definition",
+          "explanation": "Student named a process of development, not the principle behind it"
         },
         "option_d": {
-          "misconception": "nationalism_drivers",
-          "explanation": "Student thinks historical grievances drive nationalism (secondary factor)"
-        }
-      }
-    },
-    {
-      "concept": "political_parties",
-      "concept_description": "Coalition politics",
-      "btl_level": "Analyze",
-      "grade_band": "10",
-      "tier_level": 3,
-      "question": "What is a coalition government?",
-      "options": [
-        "Government formed by one party",
-        "Government formed by multiple parties",
-        "Government without any party",
-        "Government by the military"
-      ],
-      "correct_answer": "Government formed by multiple parties",
-      "wrong_answer_taxonomy": {
-        "option_a": {
-          "misconception": "coalition_government",
-          "explanation": "Student thinks coalition = single party government"
-        },
-        "option_b": {
-          "misconception": "correct",
-          "explanation": "Correct: Coalition is formed by multiple parties"
-        },
-        "option_c": {
-          "misconception": "coalition_government",
-          "explanation": "Student thinks coalition = no-party government"
-        },
-        "option_d": {
-          "misconception": "coalition_government",
-          "explanation": "Student thinks coalition = military government"
+          "misconception": "sustainable_development_definition",
+          "explanation": "Student named a demographic shift rather than a development principle"
         }
       }
     },
     {
       "concept": "economic_development",
-      "concept_description": "Globalization",
-      "btl_level": "Evaluate",
+      "concept_description": "Employment and underemployment",
+      "btl_level": "Understand",
       "grade_band": "10",
       "tier_level": 3,
-      "question": "What is the main effect of globalization on developing countries?",
+      "question": "Underemployment refers to a situation where:",
       "options": [
-        "Increased exports",
-        "Greater inequality",
-        "More foreign investment",
-        "All of these"
+        "people are unemployed",
+        "people work but are underutilized or paid less than their capability",
+        "all people have full-time jobs",
+        "there is no work available at all"
       ],
-      "correct_answer": "All of these",
+      "correct_answer": "people work but are underutilized or paid less than their capability",
       "wrong_answer_taxonomy": {
         "option_a": {
-          "misconception": "globalization_effects",
-          "explanation": "Student recognizes only positive effect (exports)"
+          "misconception": "underemployment_vs_unemployment",
+          "explanation": "Student confused having no work at all with being underused at work"
         },
         "option_b": {
-          "misconception": "globalization_effects",
-          "explanation": "Student recognizes only negative effect (inequality)"
+          "misconception": "correct",
+          "explanation": "Correct: Underemployed people do work, but below their capacity or pay level"
         },
         "option_c": {
-          "misconception": "globalization_effects",
-          "explanation": "Student recognizes only one positive effect (investment)"
+          "misconception": "underemployment_vs_unemployment",
+          "explanation": "Student described full employment instead"
         },
         "option_d": {
-          "misconception": "correct",
-          "explanation": "Correct: Globalization has multiple effects"
+          "misconception": "underemployment_vs_unemployment",
+          "explanation": "Student described total unemployment instead"
         }
       }
     },
     {
-      "concept": "resources",
-      "concept_description": "Water crisis",
-      "btl_level": "Evaluate",
+      "concept": "agriculture",
+      "concept_description": "Food security and buffer stocks",
+      "btl_level": "Understand",
       "grade_band": "10",
       "tier_level": 3,
-      "question": "What is the main cause of water scarcity in India?",
+      "question": "The organization responsible for maintaining buffer stocks of foodgrains in India is the:",
       "options": [
-        "Climate change",
-        "Population growth",
-        "Pollution",
-        "Over-extraction"
+        "NABARD",
+        "Food Corporation of India (FCI)",
+        "RBI",
+        "SEBI"
       ],
-      "correct_answer": "Over-extraction",
+      "correct_answer": "Food Corporation of India (FCI)",
       "wrong_answer_taxonomy": {
         "option_a": {
-          "misconception": "water_scarcity",
-          "explanation": "Student thinks climate change is main cause (long-term factor)"
+          "misconception": "food_security_institutions",
+          "explanation": "Student named the rural credit refinancing body"
         },
         "option_b": {
-          "misconception": "water_scarcity",
-          "explanation": "Student thinks population growth is main cause (contributing factor)"
+          "misconception": "correct",
+          "explanation": "Correct: The Food Corporation of India procures and stores buffer stocks"
         },
         "option_c": {
-          "misconception": "water_scarcity",
-          "explanation": "Student thinks pollution is main cause (quality issue, not scarcity)"
+          "misconception": "food_security_institutions",
+          "explanation": "Student named the central bank"
         },
         "option_d": {
+          "misconception": "food_security_institutions",
+          "explanation": "Student named the securities market regulator"
+        }
+      }
+    },
+    {
+      "concept": "economic_development",
+      "concept_description": "Liberalization and the Indian economy",
+      "btl_level": "Understand",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "India’s economic liberalization reforms were carried out in:",
+      "options": [
+        "1985",
+        "1991",
+        "1995",
+        "2000"
+      ],
+      "correct_answer": "1991",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "liberalization_chronology",
+          "explanation": "Student dated the reforms to earlier partial changes"
+        },
+        "option_b": {
           "misconception": "correct",
-          "explanation": "Correct: Groundwater over-extraction is the main cause"
+          "explanation": "Correct: The major liberalization reforms began in 1991"
+        },
+        "option_c": {
+          "misconception": "liberalization_chronology",
+          "explanation": "Student dated the reforms after they actually began"
+        },
+        "option_d": {
+          "misconception": "liberalization_chronology",
+          "explanation": "Student dated the reforms to the turn of the century"
         }
       }
     }

@@ -6,167 +6,134 @@
   "tier_name": "Foundation",
   "questions": [
     {
-      "concept": "real_numbers",
-      "concept_description": "Real numbers - rational and irrational",
+      "concept": "mensuration",
+      "concept_description": "Surface area and volume of solids",
       "btl_level": "Remember",
       "grade_band": "10",
       "tier_level": 1,
-      "question": "Which of these is an irrational number?",
+      "question": "The volume of a sphere of radius r is:",
       "options": [
-        "1.5",
-        "2/3",
-        "√2",
-        "0.75"
+        "(4/3)πr³",
+        "4πr²",
+        "(2/3)πr³",
+        "πr³"
       ],
-      "correct_answer": "√2",
+      "correct_answer": "(4/3)πr³",
       "wrong_answer_taxonomy": {
         "option_a": {
-          "misconception": "irrational_numbers",
-          "explanation": "Student thinks 1.5 is irrational (it's rational as 3/2)"
+          "misconception": "correct",
+          "explanation": "Correct: Volume of a sphere = (4/3)πr³"
         },
         "option_b": {
-          "misconception": "irrational_numbers",
-          "explanation": "Student thinks 2/3 is irrational (it's rational)"
+          "misconception": "sphere_volume_formula",
+          "explanation": "Student gave the surface area of a sphere (4πr²) instead of the volume"
         },
         "option_c": {
-          "misconception": "correct",
-          "explanation": "Correct: √2 is irrational"
+          "misconception": "sphere_volume_formula",
+          "explanation": "Student used the hemisphere volume formula (2/3)πr³ for a full sphere"
         },
         "option_d": {
-          "misconception": "irrational_numbers",
-          "explanation": "Student thinks 0.75 is irrational (it's rational as 3/4)"
-        }
-      }
-    },
-    {
-      "concept": "polynomials",
-      "concept_description": "Types of polynomials",
-      "btl_level": "Remember",
-      "grade_band": "10",
-      "tier_level": 1,
-      "question": "How many zeroes can a cubic polynomial have at most?",
-      "options": [
-        "1",
-        "2",
-        "3",
-        "4"
-      ],
-      "correct_answer": "3",
-      "wrong_answer_taxonomy": {
-        "option_a": {
-          "misconception": "polynomial_zeroes",
-          "explanation": "Student thinks cubic has 1 zero (it can have 3)"
-        },
-        "option_b": {
-          "misconception": "polynomial_zeroes",
-          "explanation": "Student thinks cubic has 2 zeroes (confused with quadratic)"
-        },
-        "option_c": {
-          "misconception": "correct",
-          "explanation": "Correct: Cubic polynomial has at most 3 zeroes"
-        },
-        "option_d": {
-          "misconception": "polynomial_zeroes",
-          "explanation": "Student thinks cubic has 4 zeroes (only quartic has 4)"
-        }
-      }
-    },
-    {
-      "concept": "quadratic_equations",
-      "concept_description": "Standard form of quadratic equation",
-      "btl_level": "Remember",
-      "grade_band": "10",
-      "tier_level": 1,
-      "question": "Which of these is a quadratic equation?",
-      "options": [
-        "2x + 3 = 0",
-        "x² - 4 = 0",
-        "x³ + 2 = 0",
-        "x + 1/x = 0"
-      ],
-      "correct_answer": "x² - 4 = 0",
-      "wrong_answer_taxonomy": {
-        "option_a": {
-          "misconception": "quadratic_equation",
-          "explanation": "Student thinks linear equation is quadratic"
-        },
-        "option_b": {
-          "misconception": "correct",
-          "explanation": "Correct: This is a quadratic equation"
-        },
-        "option_c": {
-          "misconception": "quadratic_equation",
-          "explanation": "Student thinks cubic equation is quadratic"
-        },
-        "option_d": {
-          "misconception": "quadratic_equation",
-          "explanation": "Student thinks irrational equation is quadratic"
-        }
-      }
-    },
-    {
-      "concept": "trigonometry",
-      "concept_description": "Trigonometric ratios basics",
-      "btl_level": "Remember",
-      "grade_band": "10",
-      "tier_level": 1,
-      "question": "What is cos 0°?",
-      "options": [
-        "0",
-        "1/2",
-        "1",
-        "√3/2"
-      ],
-      "correct_answer": "1",
-      "wrong_answer_taxonomy": {
-        "option_a": {
-          "misconception": "trigonometric_values",
-          "explanation": "Student thinks cos 0° = 0 (confused with sin 0°)"
-        },
-        "option_b": {
-          "misconception": "trigonometric_values",
-          "explanation": "Student thinks cos 0° = 1/2 (confused with cos 60°)"
-        },
-        "option_c": {
-          "misconception": "correct",
-          "explanation": "Correct: cos 0° = 1"
-        },
-        "option_d": {
-          "misconception": "trigonometric_values",
-          "explanation": "Student thinks cos 0° = √3/2 (confused with cos 30°)"
+          "misconception": "sphere_volume_formula",
+          "explanation": "Student dropped the 4/3 factor from the volume formula"
         }
       }
     },
     {
       "concept": "statistics",
-      "concept_description": "Basic statistical concepts",
+      "concept_description": "Median of ungrouped data",
       "btl_level": "Understand",
       "grade_band": "10",
       "tier_level": 1,
-      "question": "What is the formula for the median of an odd number of observations?",
+      "question": "The median of 4, 7, 2, 9, 5 is:",
       "options": [
-        "Sum of observations / Number",
-        "(n+1)/2th observation",
-        "n/2th observation",
-        "(n-1)/2th observation"
+        "4",
+        "5",
+        "7",
+        "5.4"
       ],
-      "correct_answer": "(n+1)/2th observation",
+      "correct_answer": "5",
       "wrong_answer_taxonomy": {
         "option_a": {
-          "misconception": "median_formula",
-          "explanation": "Student confused median with mean formula"
+          "misconception": "median_unsorted_data",
+          "explanation": "Student picked the middle value without sorting the data first"
         },
         "option_b": {
           "misconception": "correct",
-          "explanation": "Correct: Median = (n+1)/2th observation"
+          "explanation": "Correct: Sorted the data is 2, 4, 5, 7, 9 so the median is 5"
         },
         "option_c": {
-          "misconception": "median_formula",
-          "explanation": "Student used formula for even number (n/2)"
+          "misconception": "median_unsorted_data",
+          "explanation": "Student picked a value at random from the middle of the list as written"
         },
         "option_d": {
-          "misconception": "median_formula",
-          "explanation": "Student used incorrect formula"
+          "misconception": "median_unsorted_data",
+          "explanation": "Student calculated the mean (27/5 = 5.4) instead of the median"
+        }
+      }
+    },
+    {
+      "concept": "linear_equations",
+      "concept_description": "Pair of linear equations in two variables",
+      "btl_level": "Understand",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "The pair of linear equations 2x + 3y = 7 and 4x + 6y = 14 has:",
+      "options": [
+        "a unique solution",
+        "no solution",
+        "infinitely many solutions",
+        "two solutions"
+      ],
+      "correct_answer": "infinitely many solutions",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "consistency_of_linear_pair",
+          "explanation": "Student assumed every pair of linear equations meets at one point"
+        },
+        "option_b": {
+          "misconception": "consistency_of_linear_pair",
+          "explanation": "Student saw equal ratios of coefficients and concluded the lines are parallel"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: a1/a2 = b1/b2 = c1/c2, so the lines coincide and there are infinitely many solutions"
+        },
+        "option_d": {
+          "misconception": "consistency_of_linear_pair",
+          "explanation": "Student treated the pair like a quadratic and expected two solutions"
+        }
+      }
+    },
+    {
+      "concept": "polynomials",
+      "concept_description": "Zeroes of a quadratic polynomial",
+      "btl_level": "Understand",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "If one zero of the polynomial x² − 5x + 6 is 2, the other zero is:",
+      "options": [
+        "2",
+        "3",
+        "−3",
+        "6"
+      ],
+      "correct_answer": "3",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "sum_product_of_zeroes",
+          "explanation": "Student repeated the given zero instead of finding the second one"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Sum of zeroes = 5, so the other zero is 5 − 2 = 3"
+        },
+        "option_c": {
+          "misconception": "sum_product_of_zeroes",
+          "explanation": "Student got the sign wrong, using −3 when the product of zeroes is +6"
+        },
+        "option_d": {
+          "misconception": "sum_product_of_zeroes",
+          "explanation": "Student used the constant term 6 as the zero"
         }
       }
     }

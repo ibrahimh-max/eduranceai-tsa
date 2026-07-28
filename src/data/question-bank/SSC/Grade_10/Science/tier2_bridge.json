@@ -6,167 +6,200 @@
   "tier_name": "Bridge",
   "questions": [
     {
-      "concept": "chemical_reactions",
-      "concept_description": "Balancing chemical equations",
-      "btl_level": "Apply",
+      "concept": "chemical_bonding",
+      "concept_description": "Ionic and covalent bonding",
+      "btl_level": "Understand",
       "grade_band": "10",
       "tier_level": 2,
-      "question": "Balance: Fe + O₂ → Fe₂O₃. What is the coefficient of O₂?",
+      "question": "The bond formed by the complete transfer of electrons between atoms is called:",
       "options": [
-        "1",
-        "2",
-        "3",
-        "4"
+        "covalent bond",
+        "ionic bond",
+        "metallic bond",
+        "hydrogen bond"
       ],
-      "correct_answer": "3",
+      "correct_answer": "ionic bond",
       "wrong_answer_taxonomy": {
         "option_a": {
-          "misconception": "balancing_equations",
-          "explanation": "Student thinks coefficient is 1 (unbalanced equation)"
+          "misconception": "bond_types",
+          "explanation": "Student confused sharing of electrons with complete transfer"
         },
         "option_b": {
-          "misconception": "balancing_equations",
-          "explanation": "Student misbalanced: 2"
+          "misconception": "correct",
+          "explanation": "Correct: An ionic bond forms when electrons are completely transferred"
         },
         "option_c": {
-          "misconception": "correct",
-          "explanation": "Correct: 4Fe + 3O₂ → 2Fe₂O₃, coefficient of O₂ is 3"
+          "misconception": "bond_types",
+          "explanation": "Student confused a sea of delocalised electrons in metals with transfer"
         },
         "option_d": {
-          "misconception": "balancing_equations",
-          "explanation": "Student misbalanced: 4"
+          "misconception": "bond_types",
+          "explanation": "Student confused a weak intermolecular attraction with electron transfer"
+        }
+      }
+    },
+    {
+      "concept": "carbon_compounds",
+      "concept_description": "Allotropes of carbon",
+      "btl_level": "Understand",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "Diamond and graphite are:",
+      "options": [
+        "isotopes of carbon",
+        "allotropes of carbon",
+        "isomers of carbon",
+        "different elements"
+      ],
+      "correct_answer": "allotropes of carbon",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "allotropes_vs_isotopes",
+          "explanation": "Student confused different forms of the same element with different neutron counts"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: They are allotropes — different structural forms of the same element"
+        },
+        "option_c": {
+          "misconception": "allotropes_vs_isotopes",
+          "explanation": "Student confused structural forms of an element with isomers of a compound"
+        },
+        "option_d": {
+          "misconception": "allotropes_vs_isotopes",
+          "explanation": "Student thinks diamond and graphite are made of different elements"
         }
       }
     },
     {
       "concept": "life_processes",
-      "concept_description": "Transportation in humans",
-      "btl_level": "Analyze",
+      "concept_description": "Nutrition: digestive enzymes",
+      "btl_level": "Understand",
       "grade_band": "10",
       "tier_level": 2,
-      "question": "Which blood vessel carries oxygenated blood from the heart to the body?",
+      "question": "Which enzyme in saliva breaks down starch?",
       "options": [
-        "Artery",
-        "Vein",
-        "Capillary",
-        "Lymphatic"
+        "pepsin",
+        "amylase (ptyalin)",
+        "lipase",
+        "trypsin"
       ],
-      "correct_answer": "Artery",
+      "correct_answer": "amylase (ptyalin)",
       "wrong_answer_taxonomy": {
         "option_a": {
-          "misconception": "correct",
-          "explanation": "Correct: Arteries carry oxygenated blood from heart"
+          "misconception": "digestive_enzymes",
+          "explanation": "Student named the stomach protein-digesting enzyme"
         },
         "option_b": {
-          "misconception": "blood_vessels",
-          "explanation": "Student confused arteries with veins (carry deoxygenated blood to heart)"
+          "misconception": "correct",
+          "explanation": "Correct: Salivary amylase (ptyalin) breaks starch into sugars"
         },
         "option_c": {
-          "misconception": "blood_vessels",
-          "explanation": "Student confused arteries with capillaries (exchange vessels)"
+          "misconception": "digestive_enzymes",
+          "explanation": "Student named the fat-digesting enzyme"
         },
         "option_d": {
-          "misconception": "blood_vessels",
-          "explanation": "Student confused arteries with lymphatic system"
+          "misconception": "digestive_enzymes",
+          "explanation": "Student named a pancreatic protein-digesting enzyme"
         }
       }
     },
     {
-      "concept": "light_reflection",
-      "concept_description": "Image formation by convex mirror",
-      "btl_level": "Apply",
+      "concept": "life_processes",
+      "concept_description": "Excretion: structure of the kidney",
+      "btl_level": "Understand",
       "grade_band": "10",
       "tier_level": 2,
-      "question": "A convex mirror always forms images that are:",
+      "question": "The functional unit of the human kidney is called the:",
       "options": [
-        "Real and inverted",
-        "Virtual and erect",
-        "Real and erect",
-        "Virtual and inverted"
+        "neuron",
+        "nephron",
+        "alveolus",
+        "nucleus"
       ],
-      "correct_answer": "Virtual and erect",
+      "correct_answer": "nephron",
       "wrong_answer_taxonomy": {
         "option_a": {
-          "misconception": "convex_mirror",
-          "explanation": "Student thinks convex mirror forms real images (always virtual)"
+          "misconception": "excretory_system_unit",
+          "explanation": "Student confused the nerve cell with the kidney unit"
         },
         "option_b": {
           "misconception": "correct",
-          "explanation": "Correct: Convex mirror always forms virtual and erect images"
+          "explanation": "Correct: The nephron is the functional unit of the kidney"
         },
         "option_c": {
-          "misconception": "convex_mirror",
-          "explanation": "Student thinks convex mirror forms real and erect images"
+          "misconception": "excretory_system_unit",
+          "explanation": "Student named the gas-exchange unit of the lungs"
         },
         "option_d": {
-          "misconception": "convex_mirror",
-          "explanation": "Student thinks convex mirror forms virtual and inverted images"
+          "misconception": "excretory_system_unit",
+          "explanation": "Student named a cell organelle instead of the kidney unit"
         }
       }
     },
     {
-      "concept": "electricity",
-      "concept_description": "Ohm's law",
-      "btl_level": "Apply",
+      "concept": "reproduction",
+      "concept_description": "Sexual reproduction and fertilization",
+      "btl_level": "Understand",
       "grade_band": "10",
       "tier_level": 2,
-      "question": "A 5 Ω resistor has a current of 3 A. What is the voltage?",
+      "question": "The fusion of male and female gametes is called:",
       "options": [
-        "5 V",
-        "8 V",
-        "15 V",
-        "30 V"
+        "fertilization",
+        "pollination",
+        "germination",
+        "mitosis"
       ],
-      "correct_answer": "15 V",
+      "correct_answer": "fertilization",
       "wrong_answer_taxonomy": {
         "option_a": {
-          "misconception": "ohms_law",
-          "explanation": "Student used resistance value as voltage"
+          "misconception": "correct",
+          "explanation": "Correct: Fertilization is the fusion of male and female gametes"
         },
         "option_b": {
-          "misconception": "ohms_law",
-          "explanation": "Student added resistance and current: 5+3=8"
+          "misconception": "fertilization_concept",
+          "explanation": "Student confused the transfer of pollen with the fusion of gametes"
         },
         "option_c": {
-          "misconception": "correct",
-          "explanation": "Correct: V = IR = 3 × 5 = 15 V"
+          "misconception": "fertilization_concept",
+          "explanation": "Student confused a seed sprouting with gamete fusion"
         },
         "option_d": {
-          "misconception": "ohms_law",
-          "explanation": "Student multiplied and doubled: 3×5=15, then ×2=30"
+          "misconception": "fertilization_concept",
+          "explanation": "Student confused ordinary cell division with fusion of gametes"
         }
       }
     },
     {
-      "concept": "environment",
-      "concept_description": "Environmental issues",
-      "btl_level": "Analyze",
+      "concept": "natural_resources",
+      "concept_description": "Renewable and non-renewable resources",
+      "btl_level": "Understand",
       "grade_band": "10",
       "tier_level": 2,
-      "question": "What is the main cause of ozone layer depletion?",
+      "question": "Which of the following is a non-renewable natural resource?",
       "options": [
-        "Carbon dioxide",
-        "Chlorofluorocarbons (CFCs)",
-        "Methane",
-        "Nitrogen dioxide"
+        "solar energy",
+        "wind energy",
+        "fossil fuels",
+        "water"
       ],
-      "correct_answer": "Chlorofluorocarbons (CFCs)",
+      "correct_answer": "fossil fuels",
       "wrong_answer_taxonomy": {
         "option_a": {
-          "misconception": "ozone_depletion",
-          "explanation": "Student thinks CO₂ causes ozone depletion (causes global warming)"
+          "misconception": "renewable_vs_nonrenewable",
+          "explanation": "Student thinks sunlight can be exhausted like a fuel"
         },
         "option_b": {
-          "misconception": "correct",
-          "explanation": "Correct: CFCs cause ozone layer depletion"
+          "misconception": "renewable_vs_nonrenewable",
+          "explanation": "Student thinks wind is a limited stock rather than a flow resource"
         },
         "option_c": {
-          "misconception": "ozone_depletion",
-          "explanation": "Student thinks methane causes ozone depletion (causes global warming)"
+          "misconception": "correct",
+          "explanation": "Correct: Fossil fuels take millions of years to form, so they are non-renewable"
         },
         "option_d": {
-          "misconception": "ozone_depletion",
-          "explanation": "Student thinks NO₂ causes ozone depletion (causes acid rain)"
+          "misconception": "renewable_vs_nonrenewable",
+          "explanation": "Student classified water, which is renewed by the water cycle, as non-renewable"
         }
       }
     }

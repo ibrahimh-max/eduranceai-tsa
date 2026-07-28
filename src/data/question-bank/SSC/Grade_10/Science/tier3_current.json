@@ -6,167 +6,200 @@
   "tier_name": "Current",
   "questions": [
     {
-      "concept": "chemical_reactions",
-      "concept_description": "Redox reactions",
-      "btl_level": "Analyze",
-      "grade_band": "10",
-      "tier_level": 3,
-      "question": "In the reaction 2Na + Cl₂ → 2NaCl, which is reduced?",
-      "options": [
-        "Sodium",
-        "Chlorine",
-        "Both",
-        "Neither"
-      ],
-      "correct_answer": "Chlorine",
-      "wrong_answer_taxonomy": {
-        "option_a": {
-          "misconception": "redox_reactions",
-          "explanation": "Student thinks sodium is reduced (sodium is oxidized)"
-        },
-        "option_b": {
-          "misconception": "correct",
-          "explanation": "Correct: Chlorine gains electrons (reduced)"
-        },
-        "option_c": {
-          "misconception": "redox_reactions",
-          "explanation": "Student thinks both are reduced (only chlorine is reduced)"
-        },
-        "option_d": {
-          "misconception": "redox_reactions",
-          "explanation": "Student thinks neither is reduced (it's a redox reaction)"
-        }
-      }
-    },
-    {
-      "concept": "life_processes",
-      "concept_description": "Photosynthesis",
-      "btl_level": "Evaluate",
-      "grade_band": "10",
-      "tier_level": 3,
-      "question": "Which gas is released as a byproduct of photosynthesis?",
-      "options": [
-        "Carbon dioxide",
-        "Oxygen",
-        "Nitrogen",
-        "Hydrogen"
-      ],
-      "correct_answer": "Oxygen",
-      "wrong_answer_taxonomy": {
-        "option_a": {
-          "misconception": "photosynthesis_gases",
-          "explanation": "Student thinks CO₂ is released (it's taken in)"
-        },
-        "option_b": {
-          "misconception": "correct",
-          "explanation": "Correct: Oxygen is released during photosynthesis"
-        },
-        "option_c": {
-          "misconception": "photosynthesis_gases",
-          "explanation": "Student thinks nitrogen is released (not true)"
-        },
-        "option_d": {
-          "misconception": "photosynthesis_gases",
-          "explanation": "Student thinks hydrogen is released (not true)"
-        }
-      }
-    },
-    {
-      "concept": "light_reflection",
-      "concept_description": "Refraction of light",
+      "concept": "light",
+      "concept_description": "Power of a lens",
       "btl_level": "Apply",
       "grade_band": "10",
       "tier_level": 3,
-      "question": "A ray of light travels from water to air. The angle of refraction is:",
+      "question": "The power of a lens of focal length 0.5 m is:",
       "options": [
-        "Equal to angle of incidence",
-        "Greater than angle of incidence",
-        "Less than angle of incidence",
-        "Zero"
+        "0.5 D",
+        "1 D",
+        "2 D",
+        "5 D"
       ],
-      "correct_answer": "Greater than angle of incidence",
+      "correct_answer": "2 D",
       "wrong_answer_taxonomy": {
         "option_a": {
-          "misconception": "refraction",
-          "explanation": "Student thinks angle of refraction = angle of incidence (if no refraction)"
+          "misconception": "lens_power_calculation",
+          "explanation": "Student reported the focal length instead of computing the power"
+        },
+        "option_b": {
+          "misconception": "lens_power_calculation",
+          "explanation": "Student ignored the reciprocal and rounded to 1 D"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: P = 1/f = 1/0.5 = 2 D"
+        },
+        "option_d": {
+          "misconception": "lens_power_calculation",
+          "explanation": "Student used the focal length in centimetres in the formula"
+        }
+      }
+    },
+    {
+      "concept": "chemical_reactions",
+      "concept_description": "Types of chemical reactions",
+      "btl_level": "Analyze",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "In the reaction Zn + H2SO4 → ZnSO4 + H2, the type of reaction is:",
+      "options": [
+        "combination",
+        "displacement",
+        "decomposition",
+        "neutralization"
+      ],
+      "correct_answer": "displacement",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "reaction_types",
+          "explanation": "Student thinks two reactants always mean a combination reaction"
         },
         "option_b": {
           "misconception": "correct",
-          "explanation": "Correct: Water to air (denser to rarer) bends away from normal"
+          "explanation": "Correct: Zinc displaces hydrogen from the acid, so it is a displacement reaction"
         },
         "option_c": {
-          "misconception": "refraction",
-          "explanation": "Student thinks angle of refraction is less (air to water case)"
+          "misconception": "reaction_types",
+          "explanation": "Student read the splitting of the acid as decomposition"
         },
         "option_d": {
-          "misconception": "refraction",
-          "explanation": "Student thinks angle of refraction is zero (normal incidence only)"
+          "misconception": "reaction_types",
+          "explanation": "Student assumed any reaction involving an acid is neutralization"
+        }
+      }
+    },
+    {
+      "concept": "acids_bases",
+      "concept_description": "Neutralization and common salts",
+      "btl_level": "Apply",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "Common salt (NaCl) is obtained by the neutralization of:",
+      "options": [
+        "HCl and NaOH",
+        "H2SO4 and NaOH",
+        "HNO3 and NaOH",
+        "CH3COOH and NaOH"
+      ],
+      "correct_answer": "HCl and NaOH",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: HCl + NaOH → NaCl + H₂O"
+        },
+        "option_b": {
+          "misconception": "acid_base_salt_pairs",
+          "explanation": "Student did not track the acid radical — this pair gives sodium sulphate"
+        },
+        "option_c": {
+          "misconception": "acid_base_salt_pairs",
+          "explanation": "Student did not track the acid radical — this pair gives sodium nitrate"
+        },
+        "option_d": {
+          "misconception": "acid_base_salt_pairs",
+          "explanation": "Student did not track the acid radical — this pair gives sodium acetate"
         }
       }
     },
     {
       "concept": "electricity",
-      "concept_description": "Series and parallel circuits",
-      "btl_level": "Evaluate",
+      "concept_description": "Ohm’s law",
+      "btl_level": "Apply",
       "grade_band": "10",
       "tier_level": 3,
-      "question": "In a parallel circuit, the voltage is:",
+      "question": "A resistor of 5 Ω carries a current of 2 A. The potential difference across it is:",
       "options": [
-        "Same across all branches",
-        "Different across each branch",
-        "Higher at the source",
-        "Lower at the load"
+        "2.5 V",
+        "7 V",
+        "10 V",
+        "20 V"
       ],
-      "correct_answer": "Same across all branches",
+      "correct_answer": "10 V",
       "wrong_answer_taxonomy": {
         "option_a": {
-          "misconception": "correct",
-          "explanation": "Correct: Voltage is same in parallel branches"
+          "misconception": "ohms_law_application",
+          "explanation": "Student divided resistance by current instead of multiplying"
         },
         "option_b": {
-          "misconception": "parallel_circuits",
-          "explanation": "Student thinks voltage varies (it's same)"
+          "misconception": "ohms_law_application",
+          "explanation": "Student added the values instead of applying V = IR"
         },
         "option_c": {
-          "misconception": "parallel_circuits",
-          "explanation": "Student thinks voltage is higher at source (drops across branches)"
+          "misconception": "correct",
+          "explanation": "Correct: V = IR = 2 × 5 = 10 V"
         },
         "option_d": {
-          "misconception": "parallel_circuits",
-          "explanation": "Student thinks voltage is lower at load (same across all)"
+          "misconception": "ohms_law_application",
+          "explanation": "Student multiplied by an extra factor, e.g. used 4 A instead of 2 A"
         }
       }
     },
     {
-      "concept": "environment",
-      "concept_description": "Waste management",
-      "btl_level": "Evaluate",
+      "concept": "life_processes",
+      "concept_description": "Respiration: aerobic and anaerobic pathways",
+      "btl_level": "Apply",
       "grade_band": "10",
       "tier_level": 3,
-      "question": "What is the most environmentally friendly way to dispose of plastic waste?",
+      "question": "Anaerobic respiration in human muscle cells produces:",
       "options": [
-        "Burning",
-        "Recycling",
-        "Landfill",
-        "Composting"
+        "ethanol",
+        "lactic acid",
+        "carbon dioxide only",
+        "water"
       ],
-      "correct_answer": "Recycling",
+      "correct_answer": "lactic acid",
       "wrong_answer_taxonomy": {
         "option_a": {
-          "misconception": "waste_management",
-          "explanation": "Student thinks burning is environmentally friendly (releases toxins)"
+          "misconception": "anaerobic_respiration_products",
+          "explanation": "Student applied the yeast pathway (ethanol) to human muscle cells"
         },
         "option_b": {
           "misconception": "correct",
-          "explanation": "Correct: Recycling is the most environmentally friendly for plastic"
+          "explanation": "Correct: Human muscle cells produce lactic acid when oxygen is short"
         },
         "option_c": {
-          "misconception": "waste_management",
-          "explanation": "Student thinks landfill is environmentally friendly (plastic doesn't decompose)"
+          "misconception": "anaerobic_respiration_products",
+          "explanation": "Student gave a product of aerobic respiration instead"
         },
         "option_d": {
-          "misconception": "waste_management",
-          "explanation": "Student thinks composting is best for plastic (plastic doesn't compost)"
+          "misconception": "anaerobic_respiration_products",
+          "explanation": "Student gave a product of aerobic respiration instead"
+        }
+      }
+    },
+    {
+      "concept": "life_processes",
+      "concept_description": "Transportation: structure of the human heart",
+      "btl_level": "Understand",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "The heart chamber that pumps oxygenated blood to the entire body is the:",
+      "options": [
+        "right atrium",
+        "right ventricle",
+        "left atrium",
+        "left ventricle"
+      ],
+      "correct_answer": "left ventricle",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "heart_chambers",
+          "explanation": "Student confused a receiving chamber for deoxygenated blood with the pumping chamber"
+        },
+        "option_b": {
+          "misconception": "heart_chambers",
+          "explanation": "Student picked the chamber that pumps blood to the lungs, not the body"
+        },
+        "option_c": {
+          "misconception": "heart_chambers",
+          "explanation": "Student picked the chamber that receives oxygenated blood rather than pumping it out"
+        },
+        "option_d": {
+          "misconception": "correct",
+          "explanation": "Correct: The left ventricle pumps oxygenated blood to the whole body"
         }
       }
     }

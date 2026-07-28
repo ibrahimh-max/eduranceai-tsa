@@ -6,167 +6,134 @@
   "tier_name": "Foundation",
   "questions": [
     {
-      "concept": "resources",
-      "concept_description": "Types of resources",
+      "concept": "indian_geography",
+      "concept_description": "Drainage systems of India",
       "btl_level": "Remember",
       "grade_band": "10",
       "tier_level": 1,
-      "question": "What is a non-renewable resource?",
+      "question": "Which of the following is a Peninsular river?",
       "options": [
-        "Solar energy",
-        "Wind energy",
-        "Petroleum",
-        "Water"
+        "Ganga",
+        "Brahmaputra",
+        "Godavari",
+        "Indus"
       ],
-      "correct_answer": "Petroleum",
+      "correct_answer": "Godavari",
       "wrong_answer_taxonomy": {
         "option_a": {
-          "misconception": "nonrenewable_resources",
-          "explanation": "Student thinks solar is non-renewable (it's renewable)"
+          "misconception": "himalayan_vs_peninsular_rivers",
+          "explanation": "Student named a Himalayan river fed by snowmelt"
         },
         "option_b": {
-          "misconception": "nonrenewable_resources",
-          "explanation": "Student thinks wind is non-renewable (it's renewable)"
+          "misconception": "himalayan_vs_peninsular_rivers",
+          "explanation": "Student named a Himalayan river of the north-east"
         },
         "option_c": {
           "misconception": "correct",
-          "explanation": "Correct: Petroleum is non-renewable"
+          "explanation": "Correct: The Godavari rises in the Western Ghats and is a Peninsular river"
         },
         "option_d": {
-          "misconception": "nonrenewable_resources",
-          "explanation": "Student thinks water is non-renewable (it's renewable with cycle)"
+          "misconception": "himalayan_vs_peninsular_rivers",
+          "explanation": "Student named a Himalayan river of the north-west"
         }
       }
     },
     {
       "concept": "nationalism",
-      "concept_description": "Indian nationalism",
+      "concept_description": "The national movement in India",
       "btl_level": "Remember",
       "grade_band": "10",
       "tier_level": 1,
-      "question": "Who was the first Prime Minister of independent India?",
+      "question": "The Quit India Movement was launched in:",
       "options": [
-        "Mahatma Gandhi",
-        "Jawaharlal Nehru",
-        "Dr. Rajendra Prasad",
-        "Sardar Patel"
+        "1939",
+        "1942",
+        "1945",
+        "1947"
       ],
-      "correct_answer": "Jawaharlal Nehru",
+      "correct_answer": "1942",
       "wrong_answer_taxonomy": {
         "option_a": {
-          "misconception": "indian_leaders",
-          "explanation": "Student thinks Gandhi was first PM (he wasn't)"
+          "misconception": "freedom_movement_chronology",
+          "explanation": "Student confused the outbreak of the Second World War with the movement"
         },
         "option_b": {
           "misconception": "correct",
-          "explanation": "Correct: Jawaharlal Nehru was first PM"
+          "explanation": "Correct: The Quit India Movement was launched in August 1942"
         },
         "option_c": {
-          "misconception": "indian_leaders",
-          "explanation": "Student thinks Rajendra Prasad was first PM (he was President)"
+          "misconception": "freedom_movement_chronology",
+          "explanation": "Student confused the end of the Second World War with the movement"
         },
         "option_d": {
-          "misconception": "indian_leaders",
-          "explanation": "Student thinks Patel was first PM (Deputy PM)"
+          "misconception": "freedom_movement_chronology",
+          "explanation": "Student confused Independence with the launch of the movement"
         }
       }
     },
     {
-      "concept": "political_parties",
-      "concept_description": "Political parties in India",
+      "concept": "constitution",
+      "concept_description": "Making of the Indian Constitution",
       "btl_level": "Remember",
       "grade_band": "10",
       "tier_level": 1,
-      "question": "Which is the largest political party in India by membership?",
+      "question": "The Indian Constitution came into effect on:",
       "options": [
-        "Congress",
-        "BJP",
-        "CPI",
-        "BSP"
+        "15 August 1947",
+        "26 November 1949",
+        "26 January 1950",
+        "2 October 1950"
       ],
-      "correct_answer": "BJP",
+      "correct_answer": "26 January 1950",
       "wrong_answer_taxonomy": {
         "option_a": {
-          "misconception": "political_parties",
-          "explanation": "Student thinks Congress has largest membership (BJP has largest)"
+          "misconception": "constitution_key_dates",
+          "explanation": "Student confused Independence Day with the day the Constitution took effect"
         },
         "option_b": {
-          "misconception": "correct",
-          "explanation": "Correct: BJP is the largest by membership"
+          "misconception": "constitution_key_dates",
+          "explanation": "Student named the date the Constitution was adopted, not the date it came into force"
         },
         "option_c": {
-          "misconception": "political_parties",
-          "explanation": "Student thinks CPI has largest membership"
+          "misconception": "correct",
+          "explanation": "Correct: The Constitution came into effect on 26 January 1950"
         },
         "option_d": {
-          "misconception": "political_parties",
-          "explanation": "Student thinks BSP has largest membership"
+          "misconception": "constitution_key_dates",
+          "explanation": "Student confused Gandhi Jayanti with the commencement of the Constitution"
         }
       }
     },
     {
-      "concept": "economic_development",
-      "concept_description": "Basics of economic development",
-      "btl_level": "Understand",
-      "grade_band": "10",
-      "tier_level": 1,
-      "question": "Per capita income is calculated by:",
-      "options": [
-        "Total income ÷ Total population",
-        "Total population ÷ Total income",
-        "Total income × Total population",
-        "Total income + Total population"
-      ],
-      "correct_answer": "Total income ÷ Total population",
-      "wrong_answer_taxonomy": {
-        "option_a": {
-          "misconception": "correct",
-          "explanation": "Correct: Per capita income = Total income / Total population"
-        },
-        "option_b": {
-          "misconception": "per_capita",
-          "explanation": "Student inverted the formula"
-        },
-        "option_c": {
-          "misconception": "per_capita",
-          "explanation": "Student multiplied instead of dividing"
-        },
-        "option_d": {
-          "misconception": "per_capita",
-          "explanation": "Student added instead of dividing"
-        }
-      }
-    },
-    {
-      "concept": "resources",
-      "concept_description": "Natural resources",
+      "concept": "modern_history",
+      "concept_description": "Formation of Telangana state",
       "btl_level": "Remember",
       "grade_band": "10",
       "tier_level": 1,
-      "question": "Which is the largest producer of cotton in India?",
+      "question": "Telangana became a separate state, carved out of Andhra Pradesh, in:",
       "options": [
-        "Gujarat",
-        "Maharashtra",
-        "Punjab",
-        "Rajasthan"
+        "2010",
+        "2012",
+        "2014",
+        "2016"
       ],
-      "correct_answer": "Gujarat",
+      "correct_answer": "2014",
       "wrong_answer_taxonomy": {
         "option_a": {
-          "misconception": "correct",
-          "explanation": "Correct: Gujarat is the largest cotton producer"
+          "misconception": "state_formation_dates",
+          "explanation": "Student dated the statehood movement rather than its formation"
         },
         "option_b": {
-          "misconception": "cotton_production",
-          "explanation": "Student thinks Maharashtra is largest (Gujarat is largest)"
+          "misconception": "state_formation_dates",
+          "explanation": "Student guessed a year during the agitation period"
         },
         "option_c": {
-          "misconception": "cotton_production",
-          "explanation": "Student thinks Punjab is largest"
+          "misconception": "correct",
+          "explanation": "Correct: Telangana was formed on 2 June 2014"
         },
         "option_d": {
-          "misconception": "cotton_production",
-          "explanation": "Student thinks Rajasthan is largest"
+          "misconception": "state_formation_dates",
+          "explanation": "Student dated the event later than it happened"
         }
       }
     }
