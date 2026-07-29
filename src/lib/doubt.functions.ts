@@ -4,6 +4,18 @@
 
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { moderateTextDetailed } from "@/modules/shared/moderation";
+import { recordModerationEvent } from "@/modules/shared/moderationLog";
+
+// Shown when the student's own question is blocked before reaching the
+// model (e.g. self-harm language) — points to a human, never attempts a
+// degraded answer of its own.
+const CONCERNING_INPUT_MESSAGE =
+  "That sounds like something worth talking to a real person about — a parent, teacher, or school counsellor. I'm not the right place for this one, but please do reach out to them.";
+
+// Shown when the model's own answer fails moderation.
+const UNSAFE_OUTPUT_MESSAGE =
+  "I'm not able to answer that one right now. Try rephrasing your question, or ask your teacher — they'll be able to help.";
 
 const MessageSchema = z.object({
   role: z.enum(["user", "assistant"]),
@@ -24,6 +36,23 @@ export type DoubtAnswer = { answer: string };
 export const askDoubt = createServerFn({ method: "POST" })
   .validator((data: unknown) => InputSchema.parse(data))
   .handler(async ({ data }): Promise<DoubtAnswer> => {
+    // Input-side gate — the student's own words never reach the model if
+    // they raise a flag. Self-harm language in particular needs a human,
+    // not a chatbot, so this runs before anything else, including the API
+    // key check: rejecting concerning input can't depend on whether the
+    // LLM is even configured.
+    const inputCheck = moderateTextDetailed(data.question, { maxLength: 800 });
+    if (!inputCheck.safe) {
+      await recordModerationEvent({
+        source: "doubt_input",
+        reason: inputCheck.reason ?? "empty",
+        priority: "high",
+        conceptId: data.concept,
+        studentInput: data.question,
+      });
+      return { answer: CONCERNING_INPUT_MESSAGE };
+    }
+
     const key = process.env.LOVABLE_API_KEY;
     if (!key) throw new Error("Missing LOVABLE_API_KEY");
 
@@ -75,5 +104,24 @@ export const askDoubt = createServerFn({ method: "POST" })
       choices?: Array<{ message?: { content?: string } }>;
     };
     const answer = json.choices?.[0]?.message?.content?.trim() ?? "";
-    return { answer: answer || "I couldn't generate an answer. Try rephrasing your question." };
+    if (!answer) {
+      return { answer: "I couldn't generate an answer. Try rephrasing your question." };
+    }
+
+    // Output-side gate — the model's own words, checked before returning.
+    // On failure, never return the rejected text; swap the whole answer.
+    const outputCheck = moderateTextDetailed(answer, { maxLength: 1500 });
+    if (!outputCheck.safe) {
+      await recordModerationEvent({
+        source: "doubt_output",
+        reason: outputCheck.reason ?? "empty",
+        priority: "normal",
+        conceptId: data.concept,
+        studentInput: data.question,
+        rawOutput: answer,
+      });
+      return { answer: UNSAFE_OUTPUT_MESSAGE };
+    }
+
+    return { answer };
   });

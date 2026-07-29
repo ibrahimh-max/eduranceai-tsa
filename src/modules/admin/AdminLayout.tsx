@@ -15,6 +15,8 @@ import {
   FileBarChart2,
   Clock3,
   Shield,
+  ShieldAlert,
+  MessageSquareWarning,
   ArrowLeft,
 } from "lucide-react";
 
@@ -39,6 +41,8 @@ export const adminNav: readonly NavItem[] = [
   { to: "/admin/students", label: "Students", icon: Users },
   { to: "/admin/reports", label: "Reports", icon: FileBarChart2 },
   { to: "/admin/waitlist", label: "Content Waitlist", icon: Clock3 },
+  { to: "/admin/flagged-attempts", label: "Flagged Attempts", icon: ShieldAlert },
+  { to: "/admin/moderation-log", label: "Moderation Log", icon: MessageSquareWarning },
 ];
 
 

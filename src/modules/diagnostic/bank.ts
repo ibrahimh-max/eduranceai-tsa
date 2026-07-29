@@ -19,6 +19,17 @@ export type BloomLevel = "remember" | "understand" | "apply" | "analyze" | "eval
 
 export type Difficulty = "easy" | "medium" | "hard";
 
+/** One option's entry in a question's distractor taxonomy. `misconception`
+ *  is a stable tag (e.g. "sphere_volume_formula") authored by a subject
+ *  teacher; `"correct"` marks the entry for the right answer itself. */
+export interface WrongAnswerTaxonomyEntry {
+  misconception: string;
+  explanation?: string;
+}
+
+/** Keyed "option_a".."option_d", positionally matching `options[0..3]`. */
+export type WrongAnswerTaxonomy = Record<string, WrongAnswerTaxonomyEntry>;
+
 export interface DiagnosticQuestion {
   question_id: string;
   board: DiagnosticBoard;
@@ -34,7 +45,10 @@ export interface DiagnosticQuestion {
   /** MCQ only. */
   options?: string[];
   correct_answer: string;
-  misconception_taxonomy?: string;
+  /** Per-option distractor taxonomy, keyed positionally to `options`.
+   *  Resolved to a single misconception tag per answer in `evaluation.ts`
+   *  once the student's selected option is known. */
+  wrong_answer_taxonomy?: WrongAnswerTaxonomy;
 
   // ---------------------------------------------------------------------
   // Taxonomy metadata (Evaluation Engine v2) — ALL OPTIONAL.
@@ -78,7 +92,7 @@ export interface DiagnosticQuestion {
    */
   bloomLevel?: BloomLevel;
 
-  /** Stable misconception id. Falls back to `misconception_taxonomy`. */
+  /** Stable misconception id. Falls back to the resolved `wrong_answer_taxonomy` tag. */
   misconceptionId?: string;
 }
 

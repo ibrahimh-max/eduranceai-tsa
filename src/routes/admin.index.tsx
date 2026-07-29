@@ -11,6 +11,8 @@ import {
   seedStudents,
   seedReports,
   seedWaitlist,
+  seedFlaggedAttempts,
+  seedModerationLog,
 } from "@/modules/admin/data";
 import { ArrowRight } from "lucide-react";
 
@@ -29,6 +31,8 @@ const stats = [
   { label: "Students", count: seedStudents.length, to: "/admin/students" },
   { label: "Reports", count: seedReports.length, to: "/admin/reports" },
   { label: "Waitlist", count: seedWaitlist.length, to: "/admin/waitlist" },
+  { label: "Flagged Attempts", count: seedFlaggedAttempts.length, to: "/admin/flagged-attempts" },
+  { label: "Moderation Log", count: seedModerationLog.length, to: "/admin/moderation-log" },
 ] as const;
 
 function AdminOverview() {

@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -6,6 +7,7 @@ import {
   BookOpen,
   Check,
   Clock,
+  HeartHandshake,
   Loader2,
   Sparkles,
   Timer,
@@ -37,6 +39,8 @@ import {
 import { evaluateDiagnostic } from "@/modules/diagnostic/evaluation";
 import { generateLearningMRI } from "@/modules/diagnostic/mri";
 import { saveMRI } from "@/modules/diagnostic/mriStorage";
+import { recordDiagnosticAttempt } from "@/modules/diagnostic/attemptService";
+import { validateDiagnosticAttempt } from "@/lib/diagnostic-validation.functions";
 import type {
   DiagnosticAnswerRecord,
   DiagnosticSession,
@@ -60,7 +64,7 @@ export const Route = createFileRoute("/diagnostic")({
   ),
 });
 
-type Phase = "instructions" | "quiz" | "done";
+type Phase = "instructions" | "quiz" | "done" | "rejected";
 
 function DiagnosticPage() {
   const navigate = useNavigate();
@@ -68,6 +72,7 @@ function DiagnosticPage() {
   const [ready, setReady] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
+  const validateAttempt = useServerFn(validateDiagnosticAttempt);
   const [engineState, setEngineState] = useState<DiagnosticEngineState>(() =>
     initialState(),
   );
@@ -137,6 +142,49 @@ const query = useMemo(
       setEngineState(finalState);
 
       const now = Date.now();
+      const board = s.onboarding.board ?? "";
+      const gradeLevel = s.onboarding.grade ?? 0;
+
+      // Server-side gate: computes active engagement time from per-question
+      // answer timestamps (never raw wall-clock) and per-question suspect
+      // flags. Runs before any scoring or report generation — a client
+      // that skips this call simply never gets a `valid: true` verdict.
+      const validation = await validateAttempt({
+        data: {
+          startedAt: engineState.startedAt,
+          totalQuestions: order.length,
+          answers: order
+            .map((q) => ({
+              questionId: q.question_id,
+              answeredAt: engineState.answeredAt[q.question_id],
+            }))
+            .filter(
+              (a): a is { questionId: string; answeredAt: number } =>
+                typeof a.answeredAt === "number",
+            ),
+        },
+      });
+
+      // Recoverable for admin review regardless of outcome — fire-and-forget,
+      // never blocks the student-facing flow.
+      void recordDiagnosticAttempt({
+        board,
+        grade: gradeLevel,
+        status: validation.status,
+        startedAt: engineState.startedAt,
+        completedAt: now,
+        activeSec: Math.round(validation.activeMs / 1000),
+        suspectCount: validation.suspectCount,
+      });
+
+      if (!validation.valid) {
+        clearState();
+        submittingRef.current = false;
+        setSubmitting(false);
+        setPhase("rejected");
+        return;
+      }
+
       const answersRecord: Record<string, DiagnosticAnswerRecord> = {};
       let answered = 0;
       for (const q of order) {
@@ -149,14 +197,14 @@ const query = useMemo(
           tier: q.tier,
           question_type: q.question_type,
           response: raw,
-          answered_at: now,
+          answered_at: engineState.answeredAt[q.question_id] ?? now,
         };
       }
       const synthSession: DiagnosticSession = {
         session_id: `sess_${engineState.startedAt.toString(36)}`,
         student_id: s.user?.email ?? null,
-        board: s.onboarding.board ?? "",
-        grade: s.onboarding.grade ?? 0,
+        board,
+        grade: gradeLevel,
         current_subject: null,
         current_tier: null,
         current_question_index: 0,
@@ -230,6 +278,20 @@ const query = useMemo(
             if (!next.submitted) saveState(next);
           }}
           onSubmit={submit}
+        />
+      </AppLayout>
+    );
+  }
+
+  if (phase === "rejected") {
+    return (
+      <AppLayout>
+        <RejectedScreen
+          onRetake={() => {
+            const fresh = initialState();
+            setEngineState(fresh);
+            setPhase("instructions");
+          }}
         />
       </AppLayout>
     );
@@ -671,6 +733,39 @@ function CompleteScreen({
           className="inline-flex items-center gap-2 rounded-2xl bg-white/85 px-6 py-3 text-sm font-bold shadow-md transition-all hover:-translate-y-0.5"
         >
           Restart
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ---------------- Rejected (too fast — non-punitive retry) ----------------
+function RejectedScreen({ onRetake }: { onRetake: () => void }) {
+  return (
+    <div className="animate-fade-in glass floating rounded-[32px] p-6 text-center sm:p-10">
+      <div
+        className="mx-auto grid h-14 w-14 place-items-center rounded-2xl text-primary-foreground shadow"
+        style={{ background: "var(--gradient-button)" }}
+      >
+        <HeartHandshake className="h-6 w-6" />
+      </div>
+      <h1 className="mt-4 font-display text-2xl font-extrabold sm:text-3xl">
+        Let&apos;s try that again
+      </h1>
+      <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+        It looks like this one went by quite fast. This test only helps if it
+        reflects what you actually know — so take your time and give each
+        question a real attempt. There&apos;s no penalty for getting things
+        wrong, and no time pressure.
+      </p>
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+        <button
+          onClick={onRetake}
+          className="inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
+          style={{ background: "var(--gradient-button)" }}
+        >
+          Retake the test
+          <ArrowRight className="h-4 w-4" />
         </button>
       </div>
     </div>

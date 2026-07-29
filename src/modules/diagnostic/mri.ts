@@ -109,6 +109,9 @@ export interface ConceptAnalysisEntry {
   difficulty: Difficulty | null;
   bloom_level: BloomLevel | null;
   tier: DiagnosticTier | null;
+  /** Most frequent resolved misconception tag among this concept's wrong
+   *  answers, or null when none was tagged. */
+  topMisconception: string | null;
 }
 
 export interface PriorityConcept {
@@ -120,6 +123,7 @@ export interface PriorityConcept {
   tier: DiagnosticTier | null;
   priorityScore: number;
   rank: number;
+  topMisconception: string | null;
 }
 
 export interface StrengthsBreakdown {
@@ -219,6 +223,7 @@ function conceptEntry(
     difficulty: null,
     bloom_level: null,
     tier: tierMap.get(`${c.subject}::${c.concept}`) ?? null,
+    topMisconception: c.topMisconception,
   };
 }
 
@@ -365,6 +370,7 @@ export function generateLearningMRI(input: GenerateMRIInput): LearningMRI {
       tier: entry.concept.tier,
       priorityScore: entry.priorityScore,
       rank: idx + 1,
+      topMisconception: entry.concept.topMisconception,
     }));
 
   // ---- strengths ----

@@ -6,10 +6,13 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 // Publishable (anon) credentials — safe to ship in browser code.
 // Env vars take precedence when provided; otherwise fall back to the project's public config.
-const SUPABASE_URL =
+// Exported so server-only callers (e.g. moderationLog.ts, run from within a
+// createServerFn handler) can build their own minimal client rather than
+// reusing this browser-oriented singleton and its session storage config.
+export const SUPABASE_URL =
   (import.meta.env.VITE_SUPABASE_URL as string | undefined) ??
   "https://puxscqufuccztrwmibsk.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY =
+export const SUPABASE_PUBLISHABLE_KEY =
   (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) ??
   "sb_publishable_ENAcahp03eKKUwTWDcrXZA_W1NrO8R7";
 

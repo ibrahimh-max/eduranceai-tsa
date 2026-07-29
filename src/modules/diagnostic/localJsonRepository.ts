@@ -38,6 +38,8 @@ import type {
 
   QuestionBank,
 
+  WrongAnswerTaxonomy,
+
 } from "./bank";
 
 
@@ -74,7 +76,7 @@ type RawQuestion = {
 
   correct_answer?: string;
 
-  wrong_answer_taxonomy?: unknown;
+  wrong_answer_taxonomy?: WrongAnswerTaxonomy;
 
 };
 
@@ -254,11 +256,7 @@ function parseFile(path: string, raw: unknown): ParsedFile | null {
 
           correct_answer: q.correct_answer,
 
-          misconception_taxonomy: q.wrong_answer_taxonomy
-
-            ? JSON.stringify(q.wrong_answer_taxonomy)
-
-            : undefined,
+          wrong_answer_taxonomy: q.wrong_answer_taxonomy,
 
         });
 

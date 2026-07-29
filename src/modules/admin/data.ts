@@ -103,3 +103,29 @@ export const seedWaitlist: Row[] = [
   { id: "w4", item: "ICSE Grade 10 — Trigonometry Boost", requestedBy: "Ms. Anita", priority: "High", eta: "Mar 25", status: "In Progress" },
   { id: "w5", item: "Voice Lecture — Photosynthesis", requestedBy: "Product", priority: "Medium", eta: "Apr 02", status: "Review" },
 ];
+
+// Attempts flagged by the server-side speed-run / suspect-question
+// validation (src/lib/diagnostic-validation.functions.ts). This is seed
+// data only, same as every other admin screen — the real attempts are
+// written to Supabase `diagnostic_attempts` by
+// src/modules/diagnostic/attemptService.ts; wiring this screen to that
+// table is a follow-up (see docs/phase-4-speed-run-validation.md).
+export const seedFlaggedAttempts: Row[] = [
+  { id: "fa1", student: "Kabir Singh", submittedAt: "Mar 09, 2026 4:12 PM", activeTime: "0m 41s", suspectCount: 38, totalQuestions: 40, status: "Invalid — Speed Run" },
+  { id: "fa2", student: "Meera Iyer", submittedAt: "Mar 08, 2026 6:03 PM", activeTime: "9m 20s", suspectCount: 24, totalQuestions: 40, status: "Suspect — Needs Review" },
+  { id: "fa3", student: "Ryan Mathew", submittedAt: "Mar 06, 2026 11:47 AM", activeTime: "2m 05s", suspectCount: 40, totalQuestions: 40, status: "Invalid — Speed Run" },
+  { id: "fa4", student: "Diya Patel", submittedAt: "Mar 04, 2026 5:29 PM", activeTime: "10m 55s", suspectCount: 22, totalQuestions: 40, status: "Suspect — Needs Review" },
+];
+
+// Moderation rejections from the two AI teaching server functions
+// (src/lib/lesson.functions.ts, src/lib/doubt.functions.ts). Seed data only,
+// same as every other admin screen — the real events are written to
+// Supabase `moderation_log` by src/modules/shared/moderationLog.ts and
+// always console-logged regardless; wiring this screen to that table is a
+// follow-up (see docs/phase-5-moderation-log.md).
+export const seedModerationLog: Row[] = [
+  { id: "ml1", timestamp: "Mar 09, 2026 2:14 PM", source: "doubt_input", reason: "self_harm", priority: "High", concept: "Linear Equations", detail: "Student input blocked before reaching the model" },
+  { id: "ml2", timestamp: "Mar 08, 2026 5:47 PM", source: "doubt_output", reason: "contact_info", priority: "Normal", concept: "Photosynthesis", detail: "Model answer solicited contact info — swapped for fallback" },
+  { id: "ml3", timestamp: "Mar 06, 2026 10:03 AM", source: "lesson", reason: "profanity", priority: "Normal", concept: "Force & Laws", detail: "Generated lesson text rejected — served catalog notes instead" },
+  { id: "ml4", timestamp: "Mar 02, 2026 8:31 PM", source: "doubt_output", reason: "hallucinated_concept", priority: "Normal", concept: "Democracy & Civics", detail: "Model referenced a concept outside the taught curriculum" },
+];

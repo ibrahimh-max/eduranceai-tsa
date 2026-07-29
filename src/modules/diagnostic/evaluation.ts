@@ -108,6 +108,9 @@ export interface ConceptEvaluation {
   correct: number;
   incorrect: number;
   accuracy: number;
+  /** Most frequent resolved misconception tag among this concept's wrong
+   *  answers, or null when there were none (or none carried a taxonomy). */
+  topMisconception: string | null;
 }
 
 export interface MisconceptionCount {
@@ -174,6 +177,33 @@ function isCorrect(
   const expected = question.correct_answer;
   if (expected == null) return false;
   return normalize(response, config) === normalize(expected, config);
+}
+
+/** `wrong_answer_taxonomy` keys are "option_a".."option_d", matching
+ *  `options[0..3]` positionally. */
+const OPTION_KEYS = ["option_a", "option_b", "option_c", "option_d"] as const;
+
+/** Resolve the student's selected option to the specific misconception tag
+ *  a subject teacher assigned to it — never the whole taxonomy blob. Only
+ *  meaningful for an incorrect response; returns null for anything the
+ *  taxonomy doesn't cover (correct answers, unmatched text, missing data). */
+function resolveMisconception(
+  question: DiagnosticQuestion,
+  response: string | null,
+  config: EvaluationConfig,
+): string | null {
+  if (response == null) return null;
+  const taxonomy = question.wrong_answer_taxonomy;
+  const options = question.options;
+  if (!taxonomy || !options || options.length === 0) return null;
+
+  const normalizedResponse = normalize(response, config);
+  const index = options.findIndex((opt) => normalize(opt, config) === normalizedResponse);
+  if (index < 0 || index >= OPTION_KEYS.length) return null;
+
+  const entry = taxonomy[OPTION_KEYS[index]];
+  if (!entry || entry.misconception === "correct") return null;
+  return entry.misconception;
 }
 
 // ---------- evaluation ----------
@@ -248,7 +278,9 @@ export function evaluateDiagnostic(input: EvaluateInput): DiagnosticEvaluation {
       question_type: q.question_type ?? null,
       difficulty: q.difficulty ?? null,
       bloom_level: q.bloom_level ?? null,
-      misconception: q.misconception_taxonomy ?? null,
+      // Only wrong answers carry a misconception — resolved to the specific
+      // option the student picked, never the whole taxonomy blob.
+      misconception: !skipped && !correct ? resolveMisconception(q, response, config) : null,
       response,
       expected: q.correct_answer ?? null,
       status: skipped ? "skipped" : correct ? "correct" : "incorrect",
@@ -397,6 +429,10 @@ function aggregateSubjects(
 
 function aggregateConcepts(answers: AnswerEvaluation[]): ConceptEvaluation[] {
   const map = new Map<string, ConceptEvaluation>();
+  // Per-concept misconception tally, so we can surface the single most
+  // frequent one without a second pass over `answers`.
+  const misconceptionTally = new Map<string, Map<string, number>>();
+
   for (const a of answers) {
     if (!a.concept) continue;
     if (a.status === "unknown") continue;
@@ -410,6 +446,7 @@ function aggregateConcepts(answers: AnswerEvaluation[]): ConceptEvaluation[] {
         correct: 0,
         incorrect: 0,
         accuracy: 0,
+        topMisconception: null,
       } satisfies ConceptEvaluation);
     if (a.status === "correct") {
       existing.correct += 1;
@@ -417,12 +454,31 @@ function aggregateConcepts(answers: AnswerEvaluation[]): ConceptEvaluation[] {
     } else if (a.status === "incorrect") {
       existing.incorrect += 1;
       existing.attempted += 1;
+      if (a.misconception) {
+        const tally = misconceptionTally.get(key) ?? new Map<string, number>();
+        tally.set(a.misconception, (tally.get(a.misconception) ?? 0) + 1);
+        misconceptionTally.set(key, tally);
+      }
     }
     // skipped concepts are not counted as attempted, per spec.
     map.set(key, existing);
   }
   const out = Array.from(map.values());
-  for (const c of out) c.accuracy = pct(c.correct, c.attempted);
+  for (const c of out) {
+    c.accuracy = pct(c.correct, c.attempted);
+    const tally = misconceptionTally.get(`${c.subject}::${c.concept}`);
+    if (tally && tally.size > 0) {
+      let bestTag: string | null = null;
+      let bestCount = -1;
+      for (const [tag, count] of tally) {
+        if (count > bestCount) {
+          bestTag = tag;
+          bestCount = count;
+        }
+      }
+      c.topMisconception = bestTag;
+    }
+  }
   return out;
 }
 

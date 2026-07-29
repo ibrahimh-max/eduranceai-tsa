@@ -950,6 +950,18 @@ const PARENT_TIER_LABEL: Record<DiagnosticTier, string> = {
   3: "This Year's Learning",
 };
 
+// Misconception tags are internal slugs authored by subject teachers
+// (e.g. "sphere_volume_formula") — never shown raw. No dictionary exists
+// for these yet, so fall back to the same title-case-and-despace rule the
+// spec uses for undocumented concept slugs.
+function humanizeMisconception(tag: string): string {
+  return tag
+    .split("_")
+    .filter(Boolean)
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
 function DetailedAnalysis({
   mri,
   previousMri,
@@ -1032,6 +1044,7 @@ function DetailedAnalysis({
                   <th className="px-4 py-3">Subject</th>
                   <th className="px-4 py-3">Band</th>
                   <th className="px-4 py-3">Accuracy</th>
+                  <th className="px-4 py-3">Common mistake</th>
                   <th className="px-4 py-3">Focus level</th>
                 </tr>
               </thead>
@@ -1061,6 +1074,9 @@ function DetailedAnalysis({
                       </td>
                       <td className="px-4 py-3 tabular-nums">
                         {hasTrajectory ? `${prevAccuracy}% → ${p.accuracy}%` : `${p.accuracy}%`}
+                      </td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {p.topMisconception ? humanizeMisconception(p.topMisconception) : "—"}
                       </td>
                       <td className="px-4 py-3">
                         <span

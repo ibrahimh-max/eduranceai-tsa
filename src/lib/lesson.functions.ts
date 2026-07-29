@@ -5,6 +5,10 @@
 
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { moderateTextDetailed } from "@/modules/shared/moderation";
+import { recordModerationEvent } from "@/modules/shared/moderationLog";
+import { lookupLesson } from "@/modules/learning-plan/lesson-catalog";
+import type { DiagnosticSubject } from "@/data/diagnostics";
 
 const InputSchema = z.object({
   grade: z.string(),
@@ -51,6 +55,44 @@ const FALLBACK = (data: z.infer<typeof InputSchema>): GeneratedLesson => ({
   ],
   takeaway: `You now have a first understanding of ${data.concept}. Ask the AI Doubt Box anything that's still unclear.`,
 });
+
+// Maps the free-text `subject` string this function receives back to the
+// catalog's subject key. Best-effort — the catalog itself always returns
+// usable content for "science"/"social", and an empty-notes stub for
+// "maths" (matching the rest of the app, where interactive maths teaching
+// is not built yet).
+function toDiagnosticSubject(subject: string): DiagnosticSubject {
+  const s = subject.toLowerCase();
+  if (s.includes("math")) return "maths";
+  if (s.includes("science")) return "science";
+  return "social";
+}
+
+/**
+ * Moderation-failure fallback. Never returns the rejected LLM text —
+ * swaps in the concept's human-authored catalog notes when they exist,
+ * or a neutral "try again later" message when they don't.
+ */
+function authoredFallback(data: z.infer<typeof InputSchema>): GeneratedLesson {
+  const subjectId = toDiagnosticSubject(data.subject);
+  const catalog = lookupLesson(subjectId, data.concept);
+  if (catalog.notes.length > 0) {
+    return {
+      title: data.lessonTitle,
+      intro: `Let's go through ${data.concept} together, step by step.`,
+      sections: [{ heading: "Key ideas", paragraphs: catalog.notes }],
+      takeaway:
+        catalog.reflectionPrompt ||
+        `Take a moment to review ${data.concept} in your own words.`,
+    };
+  }
+  return {
+    title: data.lessonTitle,
+    intro: "This lesson is being prepared. Let's try another concept for now.",
+    sections: [],
+    takeaway: "",
+  };
+}
 
 export const generateLesson = createServerFn({ method: "POST" })
   .validator((d: unknown) => InputSchema.parse(d))
@@ -136,7 +178,7 @@ export const generateLesson = createServerFn({ method: "POST" })
 
       if (sections.length === 0) return FALLBACK(data);
 
-      return {
+      const generated: GeneratedLesson = {
         title: (parsed.title as string) || data.lessonTitle,
         intro:
           (parsed.intro as string) ||
@@ -146,6 +188,29 @@ export const generateLesson = createServerFn({ method: "POST" })
           (parsed.takeaway as string) ||
           `Great job! You've completed the lesson on ${data.concept}.`,
       };
+
+      // Moderation gate — every word the model produced, checked before any
+      // of it can reach the student. On failure, swap the WHOLE response
+      // for authored content; never return partial or filtered LLM text.
+      const fullText = [
+        generated.title,
+        generated.intro,
+        ...generated.sections.flatMap((s) => [s.heading, ...s.paragraphs]),
+        generated.takeaway,
+      ].join(" ");
+      const check = moderateTextDetailed(fullText, { maxLength: 6000 });
+      if (!check.safe) {
+        await recordModerationEvent({
+          source: "lesson",
+          reason: check.reason ?? "empty",
+          priority: "normal",
+          conceptId: data.concept,
+          rawOutput: fullText,
+        });
+        return authoredFallback(data);
+      }
+
+      return generated;
     } catch (err) {
       // On any failure, degrade gracefully so the UI still works.
       if (err instanceof Error && /credits|Rate limit/.test(err.message)) throw err;

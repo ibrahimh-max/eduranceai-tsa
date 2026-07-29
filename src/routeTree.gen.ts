@@ -35,8 +35,10 @@ import { Route as AdminSubjectsRouteImport } from './routes/admin.subjects'
 import { Route as AdminStudentsRouteImport } from './routes/admin.students'
 import { Route as AdminReportsRouteImport } from './routes/admin.reports'
 import { Route as AdminQuestionsRouteImport } from './routes/admin.questions'
+import { Route as AdminModerationLogRouteImport } from './routes/admin.moderation-log'
 import { Route as AdminLecturesRouteImport } from './routes/admin.lectures'
 import { Route as AdminGradesRouteImport } from './routes/admin.grades'
+import { Route as AdminFlaggedAttemptsRouteImport } from './routes/admin.flagged-attempts'
 import { Route as AdminConceptsRouteImport } from './routes/admin.concepts'
 import { Route as AdminChaptersRouteImport } from './routes/admin.chapters'
 import { Route as AdminBoardsRouteImport } from './routes/admin.boards'
@@ -172,6 +174,11 @@ const AdminQuestionsRoute = AdminQuestionsRouteImport.update({
   path: '/questions',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminModerationLogRoute = AdminModerationLogRouteImport.update({
+  id: '/moderation-log',
+  path: '/moderation-log',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminLecturesRoute = AdminLecturesRouteImport.update({
   id: '/lectures',
   path: '/lectures',
@@ -180,6 +187,11 @@ const AdminLecturesRoute = AdminLecturesRouteImport.update({
 const AdminGradesRoute = AdminGradesRouteImport.update({
   id: '/grades',
   path: '/grades',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminFlaggedAttemptsRoute = AdminFlaggedAttemptsRouteImport.update({
+  id: '/flagged-attempts',
+  path: '/flagged-attempts',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminConceptsRoute = AdminConceptsRouteImport.update({
@@ -222,8 +234,10 @@ export interface FileRoutesByFullPath {
   '/admin/boards': typeof AdminBoardsRoute
   '/admin/chapters': typeof AdminChaptersRoute
   '/admin/concepts': typeof AdminConceptsRoute
+  '/admin/flagged-attempts': typeof AdminFlaggedAttemptsRoute
   '/admin/grades': typeof AdminGradesRoute
   '/admin/lectures': typeof AdminLecturesRoute
+  '/admin/moderation-log': typeof AdminModerationLogRoute
   '/admin/questions': typeof AdminQuestionsRoute
   '/admin/reports': typeof AdminReportsRoute
   '/admin/students': typeof AdminStudentsRoute
@@ -255,8 +269,10 @@ export interface FileRoutesByTo {
   '/admin/boards': typeof AdminBoardsRoute
   '/admin/chapters': typeof AdminChaptersRoute
   '/admin/concepts': typeof AdminConceptsRoute
+  '/admin/flagged-attempts': typeof AdminFlaggedAttemptsRoute
   '/admin/grades': typeof AdminGradesRoute
   '/admin/lectures': typeof AdminLecturesRoute
+  '/admin/moderation-log': typeof AdminModerationLogRoute
   '/admin/questions': typeof AdminQuestionsRoute
   '/admin/reports': typeof AdminReportsRoute
   '/admin/students': typeof AdminStudentsRoute
@@ -290,8 +306,10 @@ export interface FileRoutesById {
   '/admin/boards': typeof AdminBoardsRoute
   '/admin/chapters': typeof AdminChaptersRoute
   '/admin/concepts': typeof AdminConceptsRoute
+  '/admin/flagged-attempts': typeof AdminFlaggedAttemptsRoute
   '/admin/grades': typeof AdminGradesRoute
   '/admin/lectures': typeof AdminLecturesRoute
+  '/admin/moderation-log': typeof AdminModerationLogRoute
   '/admin/questions': typeof AdminQuestionsRoute
   '/admin/reports': typeof AdminReportsRoute
   '/admin/students': typeof AdminStudentsRoute
@@ -326,8 +344,10 @@ export interface FileRouteTypes {
     | '/admin/boards'
     | '/admin/chapters'
     | '/admin/concepts'
+    | '/admin/flagged-attempts'
     | '/admin/grades'
     | '/admin/lectures'
+    | '/admin/moderation-log'
     | '/admin/questions'
     | '/admin/reports'
     | '/admin/students'
@@ -359,8 +379,10 @@ export interface FileRouteTypes {
     | '/admin/boards'
     | '/admin/chapters'
     | '/admin/concepts'
+    | '/admin/flagged-attempts'
     | '/admin/grades'
     | '/admin/lectures'
+    | '/admin/moderation-log'
     | '/admin/questions'
     | '/admin/reports'
     | '/admin/students'
@@ -393,8 +415,10 @@ export interface FileRouteTypes {
     | '/admin/boards'
     | '/admin/chapters'
     | '/admin/concepts'
+    | '/admin/flagged-attempts'
     | '/admin/grades'
     | '/admin/lectures'
+    | '/admin/moderation-log'
     | '/admin/questions'
     | '/admin/reports'
     | '/admin/students'
@@ -613,6 +637,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminQuestionsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/moderation-log': {
+      id: '/admin/moderation-log'
+      path: '/moderation-log'
+      fullPath: '/admin/moderation-log'
+      preLoaderRoute: typeof AdminModerationLogRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/lectures': {
       id: '/admin/lectures'
       path: '/lectures'
@@ -625,6 +656,13 @@ declare module '@tanstack/react-router' {
       path: '/grades'
       fullPath: '/admin/grades'
       preLoaderRoute: typeof AdminGradesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/flagged-attempts': {
+      id: '/admin/flagged-attempts'
+      path: '/flagged-attempts'
+      fullPath: '/admin/flagged-attempts'
+      preLoaderRoute: typeof AdminFlaggedAttemptsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/concepts': {
@@ -663,8 +701,10 @@ interface AdminRouteChildren {
   AdminBoardsRoute: typeof AdminBoardsRoute
   AdminChaptersRoute: typeof AdminChaptersRoute
   AdminConceptsRoute: typeof AdminConceptsRoute
+  AdminFlaggedAttemptsRoute: typeof AdminFlaggedAttemptsRoute
   AdminGradesRoute: typeof AdminGradesRoute
   AdminLecturesRoute: typeof AdminLecturesRoute
+  AdminModerationLogRoute: typeof AdminModerationLogRoute
   AdminQuestionsRoute: typeof AdminQuestionsRoute
   AdminReportsRoute: typeof AdminReportsRoute
   AdminStudentsRoute: typeof AdminStudentsRoute
@@ -679,8 +719,10 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminBoardsRoute: AdminBoardsRoute,
   AdminChaptersRoute: AdminChaptersRoute,
   AdminConceptsRoute: AdminConceptsRoute,
+  AdminFlaggedAttemptsRoute: AdminFlaggedAttemptsRoute,
   AdminGradesRoute: AdminGradesRoute,
   AdminLecturesRoute: AdminLecturesRoute,
+  AdminModerationLogRoute: AdminModerationLogRoute,
   AdminQuestionsRoute: AdminQuestionsRoute,
   AdminReportsRoute: AdminReportsRoute,
   AdminStudentsRoute: AdminStudentsRoute,

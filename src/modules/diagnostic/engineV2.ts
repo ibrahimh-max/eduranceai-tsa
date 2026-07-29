@@ -28,6 +28,10 @@ export interface DiagnosticEngineState {
   currentQuestionIndex: number;
   /** questionId → answer. */
   answers: Record<string, AnswerValue>;
+  /** questionId → wall-clock ms when that answer was (last) recorded.
+   *  Feeds the server-side speed-run / suspect-question validation on
+   *  submit — never used for scoring. */
+  answeredAt: Record<string, number>;
   submitted: boolean;
 }
 
@@ -84,6 +88,7 @@ export function initialState(now = Date.now()): DiagnosticEngineState {
     currentTier: null,
     currentQuestionIndex: 0,
     answers: {},
+    answeredAt: {},
     submitted: false,
   };
 }
@@ -99,6 +104,8 @@ export function loadState(): DiagnosticEngineState | null {
     if (parsed.submitted) return null;
     if (typeof parsed.expiresAt !== "number") return null;
     if (parsed.expiresAt <= Date.now()) return null;
+    // Backward-compat: state persisted before `answeredAt` existed.
+    if (!parsed.answeredAt) parsed.answeredAt = {};
     return parsed;
   } catch {
     return null;
@@ -211,8 +218,15 @@ export function setAnswer(
   s: DiagnosticEngineState,
   questionId: string,
   value: AnswerValue,
+  now = Date.now(),
 ): DiagnosticEngineState {
-  return { ...s, answers: { ...s.answers, [questionId]: value } };
+  return {
+    ...s,
+    answers: { ...s.answers, [questionId]: value },
+    // Overwritten if the student changes their mind — the last time an
+    // answer was locked in is what matters for the timing check.
+    answeredAt: { ...s.answeredAt, [questionId]: now },
+  };
 }
 
 /**
