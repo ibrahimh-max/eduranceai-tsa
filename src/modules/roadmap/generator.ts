@@ -6,9 +6,9 @@
 // weekly progress, parent reports, AI recommendations) can attach to
 // this object without changing the shape.
 
-import { concepts, getConcept } from "@/modules/content";
 import { moderateText } from "@/modules/shared";
 import type { DiagnosticSubjectId, DiagnosticTier } from "@/modules/diagnostic/bank";
+import { getDownstreamInfo, getPrerequisites } from "@/modules/diagnostic/prerequisiteMap";
 import type {
   LearningMRI,
   SubjectReadiness,
@@ -197,40 +197,6 @@ function aggregateStatus(mri: LearningMRI): RoadmapStatus {
   return readinesses.length ? "ready" : "ready";
 }
 
-let _cachedDependents: Map<string, Set<string>> | null = null;
-function getDependencyGraph() {
-  if (_cachedDependents) return _cachedDependents;
-  const directDependents = new Map<string, string[]>();
-  for (const c of concepts) {
-    if (!directDependents.has(c.id)) directDependents.set(c.id, []);
-    for (const pre of c.prerequisiteConceptIds) {
-      if (!directDependents.has(pre)) directDependents.set(pre, []);
-      directDependents.get(pre)!.push(c.id);
-    }
-  }
-
-  const allDependents = new Map<string, Set<string>>();
-  
-  function getDependents(id: string): Set<string> {
-    if (allDependents.has(id)) return allDependents.get(id)!;
-    const deps = new Set<string>();
-    // Need to avoid infinite loops if cycle exists
-    allDependents.set(id, deps);
-    for (const child of directDependents.get(id) || []) {
-      deps.add(child);
-      const childDeps = getDependents(child);
-      for (const cd of childDeps) deps.add(cd);
-    }
-    return deps;
-  }
-  
-  for (const c of concepts) {
-    getDependents(c.id);
-  }
-  _cachedDependents = allDependents;
-  return allDependents;
-}
-
 // ---------- engine ----------
 export interface GenerateRoadmapInput {
   mri: LearningMRI;
@@ -243,6 +209,7 @@ export function generatePersonalizedRoadmap(
 ): PersonalizedRoadmap {
   const cfg: RoadmapConfig = { ...DEFAULT_ROADMAP_CONFIG, ...(input.config ?? {}) };
   const { mri, subjectNames } = input;
+  const board = mri.student_summary.board;
 
   // Build a deduplicated concept pool from priority + weaknesses.
   // Priority list takes precedence (has rank + score).
@@ -318,28 +285,29 @@ export function generatePersonalizedRoadmap(
     });
   }
 
-  const depGraph = getDependencyGraph();
+  // Downstream unlock count — direct dependents only, from the real
+  // prerequisite map (src/data/prerequisites/*.json). Concepts outside a
+  // mapped board/subject (Science, Social Studies today) get `count: 0`
+  // and simply never qualify for an unlock message below — no special
+  // casing needed, no "unlocks 0 topics" ever shown.
   for (const entry of pool.values()) {
-    const deps = depGraph.get(entry.concept) || new Set<string>();
-    entry.downstreamCount = deps.size;
-    if (deps.size >= 2) {
-      const names = Array.from(deps)
-        .map((id) => getConcept(id)?.name)
-        .filter((n): n is string => Boolean(n));
-      const displayNames = names.slice(0, 3);
+    const downstream = getDownstreamInfo(board, entry.subject, entry.concept);
+    entry.downstreamCount = downstream.count;
+    if (downstream.count >= 2) {
+      const displayNames = downstream.conceptNames.slice(0, 3);
       let namesString = "";
       if (displayNames.length === 1) namesString = displayNames[0];
       else if (displayNames.length === 2) namesString = `${displayNames[0]} and ${displayNames[1]}`;
       else namesString = `${displayNames.slice(0, -1).join(", ")} and ${displayNames[displayNames.length - 1]}`;
-      
-      const rawMessage = `Mastering this unlocks ${deps.size} future concept${deps.size > 1 ? "s" : ""} including ${namesString}.`;
-      
+
+      const rawMessage = `Mastering this unlocks ${downstream.count} other topic${downstream.count > 1 ? "s" : ""}, including ${namesString}.`;
+
       // Moderate the generated text
       const isSafe = moderateText(rawMessage, {
         expectedPercentages: [], // no percentages expected in this message
       });
-      
-      entry.unlockMessage = isSafe ? rawMessage : "Mastering this unlocks multiple future concepts.";
+
+      entry.unlockMessage = isSafe ? rawMessage : "Mastering this unlocks multiple other topics.";
     }
   }
 
@@ -353,39 +321,41 @@ export function generatePersonalizedRoadmap(
   }
   
   for (const e of poolEntries) {
-    const conceptObj = getConcept(e.concept);
-    if (conceptObj) {
-      for (const pre of conceptObj.prerequisiteConceptIds) {
-        if (conceptToEntry.has(pre)) {
-          inDegree.set(e.concept, inDegree.get(e.concept)! + 1);
-        }
+    const prereqs = getPrerequisites(board, e.subject, e.concept);
+    for (const pre of prereqs) {
+      if (conceptToEntry.has(pre)) {
+        inDegree.set(e.concept, inDegree.get(e.concept)! + 1);
       }
     }
   }
-  
+
   const sortedGlobal: PoolEntry[] = [];
   const available = poolEntries.filter((e) => inDegree.get(e.concept) === 0);
-  
+
   while (available.length > 0) {
     available.sort((a, b) => {
+      // Primary: downstream unlock count — a concept that unblocks many
+      // others surfaces before one that unblocks none, even at similar
+      // accuracy (only a real, non-zero difference matters; two 0s or
+      // two equal counts fall through to priority/tier/original order).
       const diff = (b.downstreamCount || 0) - (a.downstreamCount || 0);
-      if (Math.abs(diff) > 1) return diff;
-      
+      if (diff !== 0) return diff;
+
       const ar = a.priorityRank ?? Number.POSITIVE_INFINITY;
       const br = b.priorityRank ?? Number.POSITIVE_INFINITY;
       if (ar !== br) return ar - br;
-      
+
       if (a.tier !== b.tier) return a.tier - b.tier;
-      
+
       return a.orderKey - b.orderKey;
     });
-    
+
     const best = available.shift()!;
     sortedGlobal.push(best);
-    
+
     for (const e of poolEntries) {
-      const eObj = getConcept(e.concept);
-      if (eObj && eObj.prerequisiteConceptIds.includes(best.concept)) {
+      const ePrereqs = getPrerequisites(board, e.subject, e.concept);
+      if (ePrereqs.includes(best.concept)) {
         const current = inDegree.get(e.concept)! - 1;
         inDegree.set(e.concept, current);
         if (current === 0) {

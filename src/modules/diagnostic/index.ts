@@ -92,9 +92,18 @@ export type {
   TierReadinessAnalysis,
   ConceptAnalysisEntry,
   PriorityConcept,
+  InferredGap,
   StrengthsBreakdown,
   WeaknessesBreakdown,
   SubjectReadinessEntry,
   SubjectReadiness,
   GenerateMRIInput,
 } from "./mri";
+export {
+  getPrerequisiteMap,
+  getPrerequisiteNode,
+  getPrerequisites,
+  getDownstreamInfo,
+  hasPrerequisiteMap,
+} from "./prerequisiteMap";
+export type { PrerequisiteNode, PrerequisiteMapFile, DownstreamInfo } from "./prerequisiteMap";

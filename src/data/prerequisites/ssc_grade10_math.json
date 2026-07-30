@@ -1,0 +1,115 @@
+{
+  "board": "SSC",
+  "subject": "mathematics",
+  "_meta": {
+    "description": "Prerequisite dependency map for SSC Grade 10 Mathematics. Every key is a real concept slug already used in src/data/question-bank/**/Mathematics/*.json — none were invented. See docs/phase-6-prerequisite-map.md for the full substitution log against the originally requested chains.",
+    "coverage": "Minimum required chains only (6 chains, 15 concepts). Expanding to the full ~40-slug SSC Math concept set is future work best done by a subject teacher, per EDURANCE.md Section 5."
+  },
+  "concepts": {
+    "number_sense": {
+      "displayName": "Understanding Numbers",
+      "subject": "Mathematics",
+      "gradeBand": 6,
+      "skillCategory": "number_sense",
+      "prerequisites": []
+    },
+    "fractions_basic": {
+      "displayName": "Introduction to Fractions",
+      "subject": "Mathematics",
+      "gradeBand": 6,
+      "skillCategory": "number_sense",
+      "prerequisites": []
+    },
+    "fractions_operations": {
+      "displayName": "Adding & Subtracting Fractions",
+      "subject": "Mathematics",
+      "gradeBand": 7,
+      "skillCategory": "number_sense",
+      "prerequisites": ["fractions_basic"]
+    },
+    "percentage": {
+      "displayName": "Percentages",
+      "subject": "Mathematics",
+      "gradeBand": 6,
+      "skillCategory": "number_sense",
+      "prerequisites": ["fractions_operations"]
+    },
+    "integers": {
+      "displayName": "Positive & Negative Numbers",
+      "subject": "Mathematics",
+      "gradeBand": 7,
+      "skillCategory": "number_sense",
+      "prerequisites": []
+    },
+    "simple_equations": {
+      "displayName": "Simple Equations",
+      "subject": "Mathematics",
+      "gradeBand": 7,
+      "skillCategory": "algebraic_thinking",
+      "prerequisites": ["integers"]
+    },
+    "linear_equations": {
+      "displayName": "Linear Equations",
+      "subject": "Mathematics",
+      "gradeBand": 8,
+      "skillCategory": "algebraic_thinking",
+      "prerequisites": ["simple_equations"]
+    },
+    "lcm_hcf": {
+      "displayName": "LCM & HCF",
+      "subject": "Mathematics",
+      "gradeBand": 10,
+      "skillCategory": "number_sense",
+      "prerequisites": ["number_sense"]
+    },
+    "algebraic_expressions": {
+      "displayName": "Algebraic Expressions",
+      "subject": "Mathematics",
+      "gradeBand": 7,
+      "skillCategory": "algebraic_thinking",
+      "prerequisites": []
+    },
+    "algebra_basics": {
+      "displayName": "Algebra Basics",
+      "subject": "Mathematics",
+      "gradeBand": 9,
+      "skillCategory": "algebraic_thinking",
+      "prerequisites": ["algebraic_expressions"]
+    },
+    "polynomials": {
+      "displayName": "Polynomials",
+      "subject": "Mathematics",
+      "gradeBand": 9,
+      "skillCategory": "algebraic_thinking",
+      "prerequisites": ["algebra_basics"]
+    },
+    "quadratic_equations": {
+      "displayName": "Quadratic Equations",
+      "subject": "Mathematics",
+      "gradeBand": 10,
+      "skillCategory": "algebraic_thinking",
+      "prerequisites": ["polynomials"]
+    },
+    "geometry_basic": {
+      "displayName": "Basic Geometry",
+      "subject": "Mathematics",
+      "gradeBand": 6,
+      "skillCategory": "spatial_and_geometry",
+      "prerequisites": []
+    },
+    "coordinate_geometry": {
+      "displayName": "Coordinate Geometry",
+      "subject": "Mathematics",
+      "gradeBand": 9,
+      "skillCategory": "spatial_and_geometry",
+      "prerequisites": ["geometry_basic"]
+    },
+    "triangles": {
+      "displayName": "Triangles",
+      "subject": "Mathematics",
+      "gradeBand": 7,
+      "skillCategory": "spatial_and_geometry",
+      "prerequisites": ["geometry_basic"]
+    }
+  }
+}

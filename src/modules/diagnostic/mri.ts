@@ -14,9 +14,10 @@ import type {
   EvaluationConfig,
   MisconceptionCount,
   PerformanceLevel,
-  
+
   TierEvaluation,
 } from "./evaluation";
+import { getDownstreamInfo, getPrerequisites, hasPrerequisiteMap } from "./prerequisiteMap";
 
 // ---------- version ----------
 export const LEARNING_MRI_VERSION = "1.0.0";
@@ -124,6 +125,28 @@ export interface PriorityConcept {
   priorityScore: number;
   rank: number;
   topMisconception: string | null;
+  /** How many other mapped concepts list this one as a direct
+   *  prerequisite. `null` when no prerequisite map exists for this
+   *  concept's subject (e.g. Science, Social Studies today) — distinct
+   *  from a real, mapped concept that simply unlocks nothing. */
+  downstreamUnlockCount: number | null;
+}
+
+/**
+ * A prerequisite the student was never actually tested on, but which the
+ * dependency map implies is weak because a concept built on top of it
+ * failed. EDURANCE.md Section 4.5 Step 3 — "Infer weak with 60%
+ * confidence." Only computed for subjects with a real prerequisite map;
+ * this is what lets the report say a Grade 10 algebra problem actually
+ * starts at fractions even though fractions wasn't on the test.
+ */
+export interface InferredGap {
+  concept: string;
+  subject: DiagnosticSubjectId;
+  /** Bayesian-prior confidence, not a measured accuracy — always 0.6 today. */
+  confidence: number;
+  /** The tested weak concept(s) whose prerequisite chain implied this gap. */
+  impliedBy: string[];
 }
 
 export interface StrengthsBreakdown {
@@ -170,6 +193,7 @@ export interface LearningMRI {
   weaknesses: WeaknessesBreakdown;
   readiness: SubjectReadinessEntry[];
   misconceptions: MisconceptionCount[];
+  inferred_gaps: InferredGap[];
   metadata: MRIMetadata;
 }
 
@@ -207,6 +231,44 @@ function buildConceptTierMap(
     out.set(key, best);
   });
   return out;
+}
+
+/**
+ * EDURANCE.md Section 4.5 Step 3 — for every weak concept, walk its
+ * prerequisites (when a map exists for that subject) and flag any
+ * prerequisite the diagnostic never actually tested as an inferred gap,
+ * at a fixed 60% confidence. A prerequisite that WAS tested is a measured
+ * signal already (in `concept_analysis`), not an inference, so it's
+ * excluded here regardless of how it scored.
+ */
+function computeInferredGaps(
+  weakConcepts: ConceptAnalysisEntry[],
+  testedConcepts: ConceptAnalysisEntry[],
+  board: string | undefined,
+): InferredGap[] {
+  const testedKeys = new Set(testedConcepts.map((c) => `${c.subject}::${c.concept}`));
+  const gapsByKey = new Map<string, InferredGap>();
+
+  for (const weak of weakConcepts) {
+    if (!hasPrerequisiteMap(board, weak.subject)) continue;
+    const prereqs = getPrerequisites(board, weak.subject, weak.concept);
+    for (const pre of prereqs) {
+      const key = `${weak.subject}::${pre}`;
+      if (testedKeys.has(key)) continue;
+      const existing = gapsByKey.get(key);
+      if (existing) {
+        if (!existing.impliedBy.includes(weak.concept)) existing.impliedBy.push(weak.concept);
+      } else {
+        gapsByKey.set(key, {
+          concept: pre,
+          subject: weak.subject,
+          confidence: 0.6,
+          impliedBy: [weak.concept],
+        });
+      }
+    }
+  }
+  return Array.from(gapsByKey.values());
 }
 
 function conceptEntry(
@@ -348,11 +410,27 @@ export function generateLearningMRI(input: GenerateMRIInput): LearningMRI {
   );
   const scored = priorityPool.map((c) => {
     const tierWeight = c.tier ? cfg.tierPriorityWeight[c.tier] : 1;
-    // Lower accuracy = higher priority. Higher tier weight = higher priority.
-    // More incorrect = higher priority.
-    const priorityScore =
-      (100 - c.accuracy) * 10 + tierWeight * 100 + c.incorrect;
-    return { concept: c, priorityScore };
+    const mapped = hasPrerequisiteMap(ev.student.board, c.subject);
+    const downstreamUnlockCount = mapped
+      ? getDownstreamInfo(ev.student.board, c.subject, c.concept).count
+      : null;
+
+    let priorityScore: number;
+    if (mapped) {
+      // EDURANCE.md Section 4.5: priorityScore = (100 - accuracy) ×
+      // tierWeight × downstreamUnlockCount. A leaf concept (0 direct
+      // dependents) still needs a real score rather than the whole
+      // formula zeroing out, so an empty unlock count acts as a neutral
+      // ×1 instead of annihilating accuracy/tier signal entirely.
+      priorityScore = (100 - c.accuracy) * tierWeight * Math.max(1, downstreamUnlockCount ?? 1);
+    } else {
+      // No prerequisite map for this subject yet (Science, Social
+      // Studies, or any Math concept outside the current map) — fall
+      // back to the pre-existing proxy so unmapped subjects behave
+      // exactly as before, not broken and not zeroed out.
+      priorityScore = (100 - c.accuracy) * 10 + tierWeight * 100 + c.incorrect;
+    }
+    return { concept: c, priorityScore, downstreamUnlockCount };
   });
   scored.sort((a, b) => {
     if (b.priorityScore !== a.priorityScore) return b.priorityScore - a.priorityScore;
@@ -371,6 +449,7 @@ export function generateLearningMRI(input: GenerateMRIInput): LearningMRI {
       priorityScore: entry.priorityScore,
       rank: idx + 1,
       topMisconception: entry.concept.topMisconception,
+      downstreamUnlockCount: entry.downstreamUnlockCount,
     }));
 
   // ---- strengths ----
@@ -418,6 +497,9 @@ export function generateLearningMRI(input: GenerateMRIInput): LearningMRI {
     foundationalGaps,
   };
 
+  // ---- inferred gaps ----
+  const inferred_gaps = computeInferredGaps(weakConcepts, concept_analysis, ev.student.board);
+
   // ---- readiness ----
   const readiness: SubjectReadinessEntry[] = subject_analysis.map((s) => ({
     subject: s.subject,
@@ -452,6 +534,7 @@ export function generateLearningMRI(input: GenerateMRIInput): LearningMRI {
     weaknesses,
     readiness,
     misconceptions: ev.misconceptions,
+    inferred_gaps,
     metadata,
   };
 }
@@ -492,6 +575,7 @@ export function emptyLearningMRI(config: MRIConfig = DEFAULT_MRI_CONFIG): Learni
     weaknesses: { concepts: [], subjects: [], foundationalGaps: [] },
     readiness: [],
     misconceptions: [],
+    inferred_gaps: [],
     metadata: {
       generatedAt: Date.now(),
       diagnosticVersion: DIAGNOSTIC_VERSION,
