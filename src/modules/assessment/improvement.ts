@@ -121,6 +121,10 @@ export function buildImprovementReport(args: {
     const afterPct = after ? pct(after.correct, after.total) : beforePct;
     return {
       conceptId: id,
+      // FIXME: mock catalog namespace mismatch — `id` comes from
+      // DiagnosticAnswer.conceptId, a real question-bank slug, but
+      // getConcept() resolves against @/modules/content's mock catalog, a
+      // disjoint ID space — this always falls back to the raw id (`?? id`).
       conceptName: getConcept(id)?.name ?? id,
       beforePct,
       afterPct,

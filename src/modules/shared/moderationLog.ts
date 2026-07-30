@@ -1,13 +1,17 @@
-// Moderation event logging — called from within the AI teaching server
-// functions (`lesson.functions.ts`, `doubt.functions.ts`) whenever
-// `moderateTextDetailed` rejects something, on either the input or output
-// side.
+// Moderation event logging — called wherever `moderateTextDetailed`/
+// `moderateText` rejects something: the AI teaching server functions
+// (`lesson.functions.ts`, `doubt.functions.ts`) on either the input or
+// output side, and client-side callers like `report.tsx` whenever a
+// templated sentence fails moderation and a generic fallback is substituted
+// (a silent fallback that looks like working output is exactly the failure
+// mode that let the hallucinated-concept bug go unnoticed — every fallback
+// now leaves a trace here).
 //
-// Runs server-side (inside a createServerFn handler), so it deliberately
-// does NOT reuse the browser-oriented `supabase` singleton from
+// Deliberately does NOT reuse the browser-oriented `supabase` singleton from
 // `integrations/supabase/client.ts` (that client is configured with a
 // sessionStorage-backed auth session, which doesn't exist in a server
-// context). This builds its own minimal, session-less client instead.
+// context) — this builds its own minimal, session-less client instead, so
+// it works identically whether called from a server function or a route.
 //
 // Always logs to the server console first (works in every environment, no
 // auth or schema required) — the Supabase write is a best-effort addition
@@ -19,7 +23,7 @@ import type { ModerationReason } from "./moderation";
 
 const TABLE = "moderation_log";
 
-export type ModerationSource = "lesson" | "doubt_output" | "doubt_input";
+export type ModerationSource = "lesson" | "doubt_output" | "doubt_input" | "report_sentence";
 export type ModerationPriority = "normal" | "high";
 
 export interface ModerationEvent {

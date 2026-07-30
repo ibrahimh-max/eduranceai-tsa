@@ -35,7 +35,8 @@ import {
   fetchPreviousMRI,
   type MRIEnvelope,
 } from "@/modules/diagnostic/mriStorage";
-import { moderateText } from "@/modules/shared";
+import { moderateText, moderateTextDetailed } from "@/modules/shared";
+import { recordModerationEvent } from "@/modules/shared/moderationLog";
 import { useSession } from "@/modules/auth/session";
 import type { LearningMRI, SubjectAnalysis, SubjectReadiness } from "@/modules/diagnostic/mri";
 import {
@@ -342,17 +343,40 @@ function sanitize(sentence: string): string | null {
 function weakConceptsForSubject(
   mri: LearningMRI,
   subjectId: string,
-): Array<{ name: string; tier: DiagnosticTier | null; accuracy: number }> {
+): Array<{ concept: string; name: string; tier: DiagnosticTier | null; accuracy: number }> {
   return mri.concept_analysis
     .filter((c) => c.subject === subjectId && c.attempted > 0)
     .sort((a, b) => a.accuracy - b.accuracy || b.incorrect - a.incorrect)
     .slice(0, 2)
     .filter((c) => c.accuracy < 80)
     .map((c) => ({
+      concept: c.concept,
       name: getConceptInfo(c.concept, subjectId).name,
       tier: c.tier,
       accuracy: c.accuracy,
     }));
+}
+
+/** Runs the sanitized sentence through moderation; on rejection, logs the
+ *  rejection (reason + concept slug) to the moderation log so a fallback is
+ *  never silent, then returns the fallback text. */
+function moderateOrFallback(
+  raw: string | null,
+  conceptName: string,
+  conceptSlug: string,
+  fallback: string,
+): string {
+  const s = raw ? sanitize(raw) : null;
+  const check = s ? moderateTextDetailed(s, { conceptName }) : { safe: false, reason: "empty" as const };
+  if (check.safe) return s!;
+  void recordModerationEvent({
+    source: "report_sentence",
+    reason: check.reason ?? "empty",
+    priority: "normal",
+    conceptId: conceptSlug,
+    rawOutput: raw ?? null,
+  });
+  return fallback;
 }
 
 function buildSubjectSummary(
@@ -370,10 +394,7 @@ function buildSubjectSummary(
     if (!strong) return fallback;
     const friendly = getConceptInfo(strong, subject.subject).name;
     const raw = `${firstName} is confident here — especially with ${friendly}. Keep the momentum going.`;
-    const s = sanitize(raw);
-    const isSafe = s ? moderateText(s, { conceptName: friendly }) : false;
-    console.log("[A2-MEASURE]" + JSON.stringify({ subject: subject.subject, status, conceptName: friendly, isSafe }));
-    return isSafe ? s! : fallback;
+    return moderateOrFallback(raw, friendly, strong, fallback);
   }
 
   const weak = weakConceptsForSubject(mri, subject.subject);
@@ -393,10 +414,7 @@ function buildSubjectSummary(
     : `.`;
 
   const raw = `${opener}${closer}`;
-  const s = sanitize(raw);
-  const isSafe = s ? moderateText(s, { conceptName: w1.name }) : false;
-  console.log("[A2-MEASURE]" + JSON.stringify({ subject: subject.subject, status, conceptName: w1.name, isSafe }));
-  return isSafe ? s! : fallback;
+  return moderateOrFallback(raw, w1.name, w1.concept, fallback);
 }
 
 function SubjectPerformance({

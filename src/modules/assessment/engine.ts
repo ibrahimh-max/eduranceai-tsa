@@ -51,6 +51,11 @@ export function pickAssessmentQuestions(
   conceptId: string | undefined,
   limit = 6,
 ): Question[] {
+  // FIXME: mock catalog namespace mismatch — conceptId here may be a real
+  // question-bank slug (e.g. "linear_equations"), but getConcept/concepts
+  // resolve against @/modules/content's mock catalog, a disjoint ID space.
+  // getConcept(realSlug) silently returns undefined; do not re-enable a
+  // caller of this function against real data without fixing the source.
   const primary = conceptId ? getQuestionsForConcept(conceptId) : [];
   const chapterId = conceptId ? getConcept(conceptId)?.chapterId : undefined;
   const chapterConceptIds = new Set(
@@ -131,6 +136,8 @@ export function gradeAssessment(
   const perConcept: ConceptPerformance[] = Array.from(conceptMap.entries()).map(
     ([conceptId, v]) => ({
       conceptId,
+      // FIXME: mock catalog namespace mismatch — see note above. For a real
+      // bank slug this always falls back to the raw id (`?? conceptId`).
       conceptName: getConcept(conceptId)?.name ?? conceptId,
       total: v.total,
       correct: v.correct,

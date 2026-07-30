@@ -137,6 +137,10 @@ function computeConceptStats(answers: DiagnosticAnswer[]): ConceptStat[] {
   }
   const stats: ConceptStat[] = [];
   byConcept.forEach((list, conceptId) => {
+    // FIXME: mock catalog namespace mismatch — conceptId comes from
+    // DiagnosticAnswer, a real question-bank slug, but getConcept()
+    // resolves against @/modules/content's mock catalog, a disjoint ID
+    // space — this always falls back to the raw id (`?? conceptId` below).
     const concept = getConcept(conceptId);
     const attempts = list.length;
     const correct = list.filter((a) => a.correct).length;
@@ -196,6 +200,9 @@ function computeBloomStats(answers: DiagnosticAnswer[]): BloomStat[] {
 function buildPrescription(weak: ConceptStat[], improving: ConceptStat[]): PrescriptionItem[] {
   const priorityPool = [...weak, ...improving].slice(0, 3);
   return priorityPool.map((stat, idx) => {
+    // FIXME: mock catalog namespace mismatch — same as computeConceptStats
+    // above; getConcept/getLecturesForConcept resolve against the mock
+    // catalog, not the real bank slugs in `stat.conceptId`.
     const concept = getConcept(stat.conceptId);
     const lecture: Lecture | undefined = getLecturesForConcept(stat.conceptId)[0];
     const est = lecture?.durationMin ?? concept?.estimatedTeachingTimeMin ?? 15;
@@ -221,6 +228,11 @@ function buildPrescription(weak: ConceptStat[], improving: ConceptStat[]): Presc
  */
 function buildRoadmap(stats: ConceptStat[]): RoadmapStep[] {
   const touched = new Map(stats.map((s) => [s.conceptId, s]));
+  // FIXME: mock catalog namespace mismatch — `touched` is keyed by real
+  // question-bank slugs; ALL_CONCEPTS is @/modules/content's mock catalog,
+  // a disjoint ID space, so this filter matches ~nothing against live data
+  // (this is the same class of bug that made downstreamCount always 0 in
+  // roadmap/generator.ts before it was fixed to use prerequisiteMap.ts).
   const concepts: Concept[] = ALL_CONCEPTS.filter((c) => touched.has(c.id));
 
   const visited = new Set<string>();

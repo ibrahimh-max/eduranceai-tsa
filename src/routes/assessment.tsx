@@ -68,6 +68,11 @@ function formatSec(sec: number) {
 function AssessmentPage() {
   const search = Route.useSearch();
   const conceptId = search.concept;
+  // FIXME: mock catalog namespace mismatch — conceptId, when passed in from
+  // /learn or /queue, is a real question-bank slug, but getConcept()
+  // resolves against @/modules/content's mock catalog, a disjoint ID space.
+  // This route is currently disabled (beforeLoad redirect); do not
+  // re-enable it without fixing this lookup first.
   const concept = conceptId ? getConcept(conceptId) : undefined;
   const conceptName = concept?.name ?? "This Lesson";
 
@@ -211,6 +216,7 @@ function AssessmentPage() {
 
 
   const q = questions[idx];
+  // FIXME: mock catalog namespace mismatch — see note above.
   const qConcept = getConcept(q.conceptId);
   const remaining = questions.length - idx - 1;
   const progressPct = Math.round(((idx) / questions.length) * 100);
