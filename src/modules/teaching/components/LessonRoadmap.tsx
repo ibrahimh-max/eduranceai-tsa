@@ -302,7 +302,7 @@ function RoadmapItem({ node, index }: { node: RoadmapNode; index: number }) {
       <li>
         <Link
           to="/teaching"
-          search={{ lecture: nextConceptId, subject: undefined }}
+          search={{ lecture: nextConceptId, subject: undefined, conceptId: undefined }}
           className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-2xl"
         >
           {body}

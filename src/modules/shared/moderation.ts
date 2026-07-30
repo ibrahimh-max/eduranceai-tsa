@@ -1,4 +1,4 @@
-import { concepts } from "@/modules/content";
+import { isKnownConceptName } from "@/modules/diagnostic/conceptDictionaryData";
 
 // ---------------------------------------------------------------------------
 // Category patterns. Each uses `\b(?:...)\b` around the WHOLE alternation so
@@ -105,12 +105,15 @@ export function moderateTextDetailed(
   }
   if (UNSAFE_MARKUP_PATTERN.test(s)) return { safe: false, reason: "unsafe_markup" };
 
-  // 2. Hallucinated concept check
+  // 2. Hallucinated concept check — validated against conceptDictionaryData.ts,
+  // the real concept namespace derived from the live question bank. (This
+  // used to check against @/modules/content's mock catalog, whose ~20
+  // concept names barely overlapped the ~150 real ones — see
+  // docs/phase-8-hallucinated-concept-fix.md for the measured impact.)
   if (context?.conceptName) {
-    const exists = concepts.some(
-      (c) => c.name.toLowerCase() === context.conceptName!.toLowerCase(),
-    );
-    if (!exists) return { safe: false, reason: "hallucinated_concept" };
+    if (!isKnownConceptName(context.conceptName)) {
+      return { safe: false, reason: "hallucinated_concept" };
+    }
   }
 
   // 3. Fabricated performance explanations check

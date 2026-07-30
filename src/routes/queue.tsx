@@ -27,6 +27,7 @@ import {
   type RoadmapConcept,
 } from "@/modules/roadmap";
 import { getConceptInfo } from "@/modules/diagnostic/conceptDictionary";
+import { roadmapProgress } from "@/modules/roadmap/progress";
 
 export const Route = createFileRoute("/queue")({
   head: () => ({
@@ -136,7 +137,7 @@ function RoadmapView({ roadmap }: { roadmap: PersonalizedRoadmap }) {
       {phasesWithContent.length === 0 ? (
         <EmptyRoadmap />
       ) : (
-        <PhaseTimeline phases={phasesWithContent} />
+        <PhaseTimeline phases={phasesWithContent} board={roadmap.student.board} />
       )}
       <Footer />
     </div>
@@ -322,11 +323,16 @@ function SummaryTile({
 
 // ---------- Timeline ----------
 
-function PhaseTimeline({ phases }: { phases: RoadmapPhase[] }) {
+function PhaseTimeline({ phases, board }: { phases: RoadmapPhase[]; board?: string }) {
   return (
     <section className="flex flex-col gap-4">
       {phases.map((phase, idx) => (
-        <PhaseCard key={phase.id} phase={phase} isLast={idx === phases.length - 1} />
+        <PhaseCard
+          key={phase.id}
+          phase={phase}
+          isLast={idx === phases.length - 1}
+          board={board}
+        />
       ))}
     </section>
   );
@@ -361,7 +367,15 @@ const PHASE_TITLE: Record<
   },
 };
 
-function PhaseCard({ phase, isLast }: { phase: RoadmapPhase; isLast: boolean }) {
+function PhaseCard({
+  phase,
+  isLast,
+  board,
+}: {
+  phase: RoadmapPhase;
+  isLast: boolean;
+  board?: string;
+}) {
   const meta = PHASE_TITLE[phase.id];
   return (
     <div className="relative">
@@ -414,7 +428,7 @@ function PhaseCard({ phase, isLast }: { phase: RoadmapPhase; isLast: boolean }) 
 
         <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {phase.subjects.map((group) => (
-            <SubjectGroupCard key={`${phase.id}-${group.subject}`} group={group} />
+            <SubjectGroupCard key={`${phase.id}-${group.subject}`} group={group} board={board} />
           ))}
         </div>
       </article>
@@ -422,7 +436,7 @@ function PhaseCard({ phase, isLast }: { phase: RoadmapPhase; isLast: boolean }) 
   );
 }
 
-function SubjectGroupCard({ group }: { group: RoadmapSubjectGroup }) {
+function SubjectGroupCard({ group, board }: { group: RoadmapSubjectGroup; board?: string }) {
   return (
     <div className="rounded-3xl border border-white/60 bg-white/70 p-4 shadow-sm">
       <div className="flex items-center justify-between">
@@ -440,7 +454,7 @@ function SubjectGroupCard({ group }: { group: RoadmapSubjectGroup }) {
       </div>
       <ol className="mt-3 flex flex-col gap-2">
         {group.concepts.map((c, i) => (
-          <ConceptRow key={`${c.subject}::${c.concept}`} concept={c} order={i + 1} />
+          <ConceptRow key={`${c.subject}::${c.concept}`} concept={c} order={i + 1} board={board} />
         ))}
       </ol>
     </div>
@@ -461,17 +475,31 @@ const PRIORITY_STYLE: Record<Priority, { chip: string; icon: string }> = {
   "Keep Practising": { chip: "bg-emerald-100 text-emerald-700", icon: "🟢" },
 };
 
-function ConceptRow({ concept, order }: { concept: RoadmapConcept; order: number }) {
+function ConceptRow({
+  concept,
+  order,
+  board,
+}: {
+  concept: RoadmapConcept;
+  order: number;
+  board?: string;
+}) {
   const info = getConceptInfo(concept.concept, concept.subject);
   const priority = priorityForAccuracy(concept);
   const pStyle = PRIORITY_STYLE[priority];
-  return (
-    <li className="flex items-start gap-3 rounded-2xl bg-white/85 px-3 py-2.5 shadow-sm">
+  const tappable = Boolean(concept.teachingModuleId);
+  const understood =
+    tappable && roadmapProgress.isUnderstood(board, concept.subject, concept.concept);
+
+  const body = (
+    <>
       <span
-        className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-extrabold text-primary-foreground shadow"
-        style={{ background: "var(--gradient-button)" }}
+        className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-extrabold shadow ${
+          understood ? "bg-emerald-500 text-white" : "text-primary-foreground"
+        }`}
+        style={understood ? undefined : { background: "var(--gradient-button)" }}
       >
-        {order}
+        {understood ? <CheckCircle2 className="h-3.5 w-3.5" /> : order}
       </span>
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-semibold text-foreground">
@@ -497,6 +525,26 @@ function ConceptRow({ concept, order }: { concept: RoadmapConcept; order: number
           </span>
         </div>
       </div>
+    </>
+  );
+
+  if (!tappable) {
+    return (
+      <li className="flex items-start gap-3 rounded-2xl bg-white/85 px-3 py-2.5 shadow-sm">
+        {body}
+      </li>
+    );
+  }
+
+  return (
+    <li>
+      <Link
+        to="/teaching"
+        search={{ conceptId: concept.concept, lecture: undefined, subject: undefined }}
+        className="flex items-start gap-3 rounded-2xl bg-white/85 px-3 py-2.5 shadow-sm ring-1 ring-transparent transition-all hover:-translate-y-0.5 hover:shadow-md hover:ring-primary/30"
+      >
+        {body}
+      </Link>
     </li>
   );
 }

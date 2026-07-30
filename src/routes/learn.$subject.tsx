@@ -164,7 +164,7 @@ function RoadmapView({
           {current && !current.comingSoon && (
             <Link
               to="/teaching"
-              search={{ subject, lecture: current.id }}
+              search={{ subject, lecture: current.id, conceptId: undefined }}
               className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
               style={{ background: "var(--gradient-button)" }}
             >
@@ -239,7 +239,7 @@ function RoadmapRow({
       </div>
       <Link
         to="/teaching"
-        search={{ subject, lecture: item.id }}
+        search={{ subject, lecture: item.id, conceptId: undefined }}
         className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-2xl px-4 py-2 text-xs font-bold shadow transition-transform hover:scale-[1.02] ${
           state === "done"
             ? "bg-white text-foreground"

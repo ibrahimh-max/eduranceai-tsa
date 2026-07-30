@@ -90,7 +90,7 @@
       "skillCategory": "algebraic_thinking",
       "prerequisites": ["polynomials"]
     },
-    "geometry_basic": {
+    "geometry_basics": {
       "displayName": "Basic Geometry",
       "subject": "Mathematics",
       "gradeBand": 6,
@@ -102,14 +102,14 @@
       "subject": "Mathematics",
       "gradeBand": 9,
       "skillCategory": "spatial_and_geometry",
-      "prerequisites": ["geometry_basic"]
+      "prerequisites": ["geometry_basics"]
     },
     "triangles": {
       "displayName": "Triangles",
       "subject": "Mathematics",
       "gradeBand": 7,
       "skillCategory": "spatial_and_geometry",
-      "prerequisites": ["geometry_basic"]
+      "prerequisites": ["geometry_basics"]
     }
   }
 }

@@ -246,7 +246,7 @@ function SubjectCard({ plan }: { plan: SubjectPlan }) {
 
       <Link
         to="/teaching"
-        search={{ subject: plan.subjectId, lecture: plan.currentItem?.id }}
+        search={{ subject: plan.subjectId, lecture: plan.currentItem?.id, conceptId: undefined }}
         className="mt-auto inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-bold text-primary-foreground shadow transition-transform hover:scale-[1.02]"
         style={{ background: "var(--gradient-button)" }}
       >

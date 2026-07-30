@@ -150,7 +150,7 @@ export function DiagnosticReport({
         </Link>
         <Link
           to="/teaching"
-          search={{ lecture: undefined, subject: undefined }}
+          search={{ lecture: undefined, subject: undefined, conceptId: undefined }}
           className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
           style={{ background: "var(--gradient-button)" }}
         >

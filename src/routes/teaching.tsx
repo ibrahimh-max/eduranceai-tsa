@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -9,12 +9,18 @@ import {
   Clock,
   GraduationCap,
   Loader2,
+  MessageCircleQuestion,
   Sparkles,
   Trophy,
 } from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
 import { DoubtBox } from "@/modules/teaching/components/DoubtBox";
 import { LessonPlayer } from "@/modules/teaching/components/LessonPlayer";
+import { MathScratchpad } from "@/modules/teaching/components/MathScratchpad";
+import { getMathPracticeProblems } from "@/modules/teaching/math/practiceProblems";
+import { getConceptInfo } from "@/modules/diagnostic/conceptDictionary";
+import { loadMRI, loadLatestMRI, type MRIEnvelope } from "@/modules/diagnostic/mriStorage";
+import { roadmapProgress } from "@/modules/roadmap/progress";
 import {
   loadDiagnosticAnalysis,
   type DiagnosticAnalysis,
@@ -34,13 +40,16 @@ import type { DiagnosticSubject } from "@/data/diagnostics";
 const VALID: DiagnosticSubject[] = ["science", "social", "maths"];
 
 export const Route = createFileRoute("/teaching")({
-  beforeLoad: () => { throw redirect({ to: "/dashboard" }); },
   validateSearch: (search: Record<string, unknown>) => ({
     lecture: typeof search.lecture === "string" ? search.lecture : undefined,
     subject:
       typeof search.subject === "string" && VALID.includes(search.subject as DiagnosticSubject)
         ? (search.subject as DiagnosticSubject)
         : undefined,
+    // Real-bank-slug entry point (SSC Grade 10 Math roadmap) — separate
+    // namespace from `lecture`, which belongs to the older mock
+    // learning-plan system. See MathTeachingView below.
+    conceptId: typeof search.conceptId === "string" ? search.conceptId : undefined,
   }),
   head: () => ({
     meta: [
@@ -60,6 +69,19 @@ export const Route = createFileRoute("/teaching")({
 });
 
 function TeachingPage() {
+  const search = Route.useSearch();
+
+  // Real-bank-slug entry point — Math roadmap concepts link here directly
+  // (queue.tsx), bypassing the older lecture/subject learning-plan system
+  // entirely. Only Math has content today (see practiceProblems.ts).
+  if (search.conceptId) {
+    return <MathTeachingView conceptId={search.conceptId} />;
+  }
+
+  return <LegacyTeachingPage />;
+}
+
+function LegacyTeachingPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
   const [analysis, setAnalysis] = useState<DiagnosticAnalysis | null>(null);
@@ -126,7 +148,7 @@ function TeachingPage() {
     if (search.lecture !== resolved.item.id || search.subject !== resolved.subject) {
       navigate({
         to: "/teaching",
-        search: { lecture: resolved.item.id, subject: resolved.subject },
+        search: { lecture: resolved.item.id, subject: resolved.subject, conceptId: undefined },
         replace: true,
       });
     }
@@ -174,6 +196,249 @@ function TeachingPage() {
       plan={resolved.plan}
       item={resolved.item}
     />
+  );
+}
+
+// ---------- Math Teaching View (real bank slugs, EDURANCE.md Section 3.7) ----------
+
+function MathTeachingView({ conceptId }: { conceptId: string }) {
+  const navigate = useNavigate();
+  const generate = useServerFn(generateLesson);
+  const [envelope, setEnvelope] = useState<MRIEnvelope | null>(null);
+  const [ready, setReady] = useState(false);
+  const [lesson, setLesson] = useState<GeneratedLesson | null>(null);
+  const [lessonError, setLessonError] = useState<string | null>(null);
+  const [understood, setUnderstood] = useState(false);
+  const [confusedTaps, setConfusedTaps] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    const cached = loadMRI();
+    if (cached && !cancelled) setEnvelope(cached);
+    loadLatestMRI({
+      onRemote: (remote) => {
+        if (remote && !cancelled) setEnvelope(remote);
+      },
+    }).then((initial) => {
+      if (cancelled) return;
+      if (!cached && !initial) {
+        navigate({ to: "/diagnostic" });
+        return;
+      }
+      if (!cached && initial) setEnvelope(initial);
+      setReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [navigate]);
+
+  const problems = useMemo(() => getMathPracticeProblems(conceptId), [conceptId]);
+  const info = useMemo(() => getConceptInfo(conceptId, "mathematics"), [conceptId]);
+  const board = envelope?.mri.student_summary.board;
+
+  useEffect(() => {
+    if (!ready || !envelope) return;
+    setUnderstood(roadmapProgress.isUnderstood(board, "mathematics", conceptId));
+  }, [ready, envelope, board, conceptId]);
+
+  useEffect(() => {
+    if (!ready || !envelope) return;
+    let cancelled = false;
+    setLesson(null);
+    setLessonError(null);
+    (async () => {
+      try {
+        const result = await generate({
+          data: {
+            grade: String(envelope.mri.student_summary.grade ?? 10),
+            board: board ?? "SSC",
+            subject: "Mathematics",
+            concept: conceptId,
+            lessonTitle: info.name,
+            weakConcepts: [],
+            strongConcepts: [],
+            overallLevel: envelope.mri.overall_performance.level,
+            overallPercentage: envelope.mri.overall_performance.accuracy,
+            recommendedMinutes: 20,
+          },
+        });
+        if (!cancelled) setLesson(result);
+      } catch (e) {
+        if (!cancelled) setLessonError(e instanceof Error ? e.message : "Failed to generate lesson.");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, envelope, generate, conceptId]);
+
+  if (!ready || !envelope) {
+    return (
+      <AppLayout>
+        <div className="grid min-h-[60vh] place-items-center">
+          <div className="glass flex flex-col items-center gap-3 rounded-3xl p-8">
+            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            <div className="text-sm font-semibold">Loading your lesson…</div>
+          </div>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  if (!problems) {
+    // Guards the case a stale link points at a concept with no authored
+    // content — queue.tsx already gates this, but a direct URL shouldn't
+    // 500 or show a broken scratchpad.
+    return (
+      <AppLayout>
+        <div className="grid min-h-[60vh] place-items-center">
+          <div className="glass flex max-w-md flex-col items-center gap-3 rounded-3xl p-8 text-center">
+            <Sparkles className="h-8 w-8 text-primary" />
+            <div className="font-display text-xl font-extrabold">Not ready yet</div>
+            <p className="text-sm text-muted-foreground">
+              This concept doesn't have interactive teaching content yet.
+            </p>
+            <Link
+              to="/queue"
+              className="mt-2 rounded-xl bg-foreground px-4 py-2 text-sm font-bold text-white"
+            >
+              Back to Roadmap
+            </Link>
+          </div>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  const markUnderstood = () => {
+    roadmapProgress.markUnderstood(board, "mathematics", conceptId);
+    setUnderstood(true);
+  };
+
+  const confusedMessage =
+    confusedTaps === 1
+      ? "Let's slow down. The key rule is: whatever you do to one side of the equation, you must do to the other. Look at the number being added or subtracted next to the term with x — that's usually the first thing to move."
+      : confusedTaps >= 2
+        ? "Think of the equation like a balance scale. If a number is added to the x term, subtract that same number from both sides. If it's subtracted, add it to both sides. What's left will have just the x term — divide both sides by the number in front of x to find x."
+        : null;
+
+  return (
+    <AppLayout>
+      <div className="animate-fade-in flex flex-col gap-6">
+        <header className="glass flex flex-col gap-3 rounded-3xl p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div className="min-w-0">
+            <Link
+              to="/queue"
+              className="mb-2 inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Back to Roadmap
+            </Link>
+            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-primary">
+              <GraduationCap className="h-3 w-3" />
+              Mathematics · {conceptId}
+            </div>
+            <h1 className="mt-1 font-display text-2xl font-extrabold sm:text-3xl">
+              {info.name}
+            </h1>
+          </div>
+          {understood && (
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl bg-emerald-100 px-4 py-2 text-xs font-bold text-emerald-700">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              Understood
+            </span>
+          )}
+        </header>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
+          {/* LEFT: AI Tutor + Doubt Box (identical structure across subjects) */}
+          <div className="flex flex-col gap-6">
+            <section className="glass flex min-h-[360px] flex-col overflow-hidden rounded-3xl">
+              {lessonError ? (
+                <div className="grid flex-1 place-items-center p-8 text-center">
+                  <div className="max-w-md">
+                    <div className="mb-2 font-display text-lg font-bold">
+                      Couldn't generate the lesson
+                    </div>
+                    <p className="mb-4 text-sm text-muted-foreground">{lessonError}</p>
+                    <button
+                      onClick={() => window.location.reload()}
+                      className="rounded-xl bg-foreground px-4 py-2 text-sm font-bold text-white"
+                    >
+                      Retry
+                    </button>
+                  </div>
+                </div>
+              ) : !lesson ? (
+                <div className="grid flex-1 place-items-center p-8">
+                  <div className="flex flex-col items-center gap-3 text-center">
+                    <div
+                      className="grid h-14 w-14 place-items-center rounded-2xl text-primary-foreground shadow"
+                      style={{ background: "var(--gradient-button)" }}
+                    >
+                      <Sparkles className="h-6 w-6" />
+                    </div>
+                    <div className="font-display text-lg font-extrabold">
+                      Preparing your personalised lesson…
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <LessonPlayer
+                  lesson={lesson}
+                  concept={info.name}
+                  subject="Mathematics"
+                  onComplete={() => {}}
+                />
+              )}
+            </section>
+
+            <aside className="glass min-h-[380px] overflow-hidden rounded-3xl">
+              <DoubtBox
+                lessonTitle={info.name}
+                subject="Mathematics"
+                concept={info.name}
+                notes={[info.description]}
+              />
+            </aside>
+          </div>
+
+          {/* RIGHT: Math scratchpad */}
+          <section className="glass overflow-hidden rounded-3xl lg:sticky lg:top-24 lg:self-start">
+            <MathScratchpad problems={problems} />
+          </section>
+        </div>
+
+        {/* BOTTOM BAR */}
+        <div className="glass flex flex-col gap-3 rounded-3xl p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2">
+            <button
+              onClick={() => setConfusedTaps((t) => Math.min(2, t + 1))}
+              className="inline-flex w-fit items-center gap-1.5 rounded-2xl bg-white/70 px-4 py-2 text-xs font-bold text-foreground shadow hover:bg-white"
+            >
+              <MessageCircleQuestion className="h-3.5 w-3.5" />
+              I'm Still Confused
+            </button>
+            {confusedMessage && (
+              <div className="max-w-xl rounded-2xl bg-sky-50 px-4 py-3 text-xs leading-relaxed text-sky-900">
+                {confusedMessage}
+              </div>
+            )}
+          </div>
+          <button
+            onClick={markUnderstood}
+            disabled={understood}
+            className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02] disabled:opacity-60"
+            style={{ background: "var(--gradient-button)" }}
+          >
+            <CheckCircle2 className="h-4 w-4" />
+            {understood ? "Marked as Understood" : "Mark as Understood"}
+          </button>
+        </div>
+      </div>
+    </AppLayout>
   );
 }
 
@@ -244,7 +509,7 @@ function LessonView({
     if (fresh.currentItem && fresh.currentItem.id !== item.id) {
       navigate({
         to: "/teaching",
-        search: { subject, lecture: fresh.currentItem.id },
+        search: { subject, lecture: fresh.currentItem.id, conceptId: undefined },
         replace: true,
       });
     } else {
@@ -463,7 +728,7 @@ function RoadmapPanel({
             <li key={it.id}>
               <Link
                 to="/teaching"
-                search={{ subject, lecture: it.id }}
+                search={{ subject, lecture: it.id, conceptId: undefined }}
                 className={`flex items-center gap-3 rounded-2xl border px-3 py-2 text-sm transition-colors ${it.completed
                     ? "border-emerald-200 bg-emerald-50/60 text-emerald-900"
                     : isActive

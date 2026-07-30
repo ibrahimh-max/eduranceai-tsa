@@ -372,6 +372,7 @@ function buildSubjectSummary(
     const raw = `${firstName} is confident here — especially with ${friendly}. Keep the momentum going.`;
     const s = sanitize(raw);
     const isSafe = s ? moderateText(s, { conceptName: friendly }) : false;
+    console.log("[A2-MEASURE]" + JSON.stringify({ subject: subject.subject, status, conceptName: friendly, isSafe }));
     return isSafe ? s! : fallback;
   }
 
@@ -394,6 +395,7 @@ function buildSubjectSummary(
   const raw = `${opener}${closer}`;
   const s = sanitize(raw);
   const isSafe = s ? moderateText(s, { conceptName: w1.name }) : false;
+  console.log("[A2-MEASURE]" + JSON.stringify({ subject: subject.subject, status, conceptName: w1.name, isSafe }));
   return isSafe ? s! : fallback;
 }
 
