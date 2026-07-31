@@ -9,7 +9,7 @@
 import { moderateText } from "@/modules/shared";
 import type { DiagnosticSubjectId, DiagnosticTier } from "@/modules/diagnostic/bank";
 import { getDownstreamInfo, getPrerequisites } from "@/modules/diagnostic/prerequisiteMap";
-import { hasMathTeachingContent } from "@/modules/teaching/math/practiceProblems";
+import { hasTeachingContent } from "@/modules/teaching/registry";
 import type {
   LearningMRI,
   SubjectReadiness,
@@ -293,10 +293,11 @@ export function generatePersonalizedRoadmap(
   // message below — no special casing needed, no "unlocks 0 topics" ever
   // shown.
   for (const entry of pool.values()) {
-    // Only Math has interactive teaching content today (practiceProblems.ts).
-    // Every other concept keeps `teachingModuleId: undefined`, so cards for
-    // them render non-interactive rather than linking to an empty screen.
-    entry.teachingModuleId = hasMathTeachingContent(entry.subject, entry.concept)
+    // Only a handful of concepts have interactive teaching content today
+    // (see modules/teaching/registry.ts). Every other concept keeps
+    // `teachingModuleId: undefined`, so cards for them render
+    // non-interactive rather than linking to an empty screen.
+    entry.teachingModuleId = hasTeachingContent(entry.subject, entry.concept)
       ? entry.concept
       : null;
 

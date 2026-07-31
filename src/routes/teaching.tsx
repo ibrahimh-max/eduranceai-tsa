@@ -17,7 +17,11 @@ import { AppLayout } from "@/components/AppLayout";
 import { DoubtBox } from "@/modules/teaching/components/DoubtBox";
 import { LessonPlayer } from "@/modules/teaching/components/LessonPlayer";
 import { MathScratchpad } from "@/modules/teaching/components/MathScratchpad";
-import { getMathPracticeProblems } from "@/modules/teaching/math/practiceProblems";
+import { getMathPracticeProblems, type MathPracticeProblem } from "@/modules/teaching/math/practiceProblems";
+import { ScienceTeachingView } from "@/modules/teaching/components/ScienceTeachingView";
+import { getScienceContent, type ScienceConceptContent } from "@/modules/teaching/science/scienceContent";
+import { SocialTeachingView } from "@/modules/teaching/components/SocialTeachingView";
+import { getSocialContent, type SocialConceptContent } from "@/modules/teaching/social/socialContent";
 import { getConceptInfo } from "@/modules/diagnostic/conceptDictionary";
 import { loadMRI, loadLatestMRI, type MRIEnvelope } from "@/modules/diagnostic/mriStorage";
 import { roadmapProgress } from "@/modules/roadmap/progress";
@@ -71,11 +75,12 @@ export const Route = createFileRoute("/teaching")({
 function TeachingPage() {
   const search = Route.useSearch();
 
-  // Real-bank-slug entry point — Math roadmap concepts link here directly
-  // (queue.tsx), bypassing the older lecture/subject learning-plan system
-  // entirely. Only Math has content today (see practiceProblems.ts).
+  // Real-bank-slug entry point — Math/Science/Social roadmap concepts link
+  // here directly (queue.tsx), bypassing the older lecture/subject
+  // learning-plan system entirely. See modules/teaching/registry.ts for
+  // which concepts have authored content.
   if (search.conceptId) {
-    return <MathTeachingView conceptId={search.conceptId} />;
+    return <TeachingView conceptId={search.conceptId} />;
   }
 
   return <LegacyTeachingPage />;
@@ -201,7 +206,64 @@ function LegacyTeachingPage() {
 
 // ---------- Math Teaching View (real bank slugs, EDURANCE.md Section 3.7) ----------
 
-function MathTeachingView({ conceptId }: { conceptId: string }) {
+// Resolved teaching content for a concept slug, dispatched across the
+// three subject-specific registries (modules/teaching/registry.ts checks
+// existence; this resolves the actual content object so TeachingView can
+// pick a right-panel component and a subject label without re-deriving
+// subject from the concept id).
+type ResolvedContent =
+  | { kind: "math"; subject: "mathematics"; subjectLabel: string; problems: MathPracticeProblem[] }
+  | {
+      kind: "science";
+      subject: "physical_science" | "biological_science";
+      subjectLabel: string;
+      content: ScienceConceptContent;
+    }
+  | { kind: "social"; subject: "social_studies"; subjectLabel: string; content: SocialConceptContent };
+
+function resolveTeachingContent(conceptId: string): ResolvedContent | null {
+  const mathProblems = getMathPracticeProblems(conceptId);
+  if (mathProblems) {
+    return { kind: "math", subject: "mathematics", subjectLabel: "Mathematics", problems: mathProblems };
+  }
+  const science = getScienceContent(conceptId);
+  if (science) {
+    return {
+      kind: "science",
+      subject: science.subject,
+      subjectLabel: science.subject === "physical_science" ? "Physical Science" : "Biological Science",
+      content: science,
+    };
+  }
+  const social = getSocialContent(conceptId);
+  if (social) {
+    return { kind: "social", subject: "social_studies", subjectLabel: "Social Studies", content: social };
+  }
+  return null;
+}
+
+/** Two progressively-simpler restatements for "I'm Still Confused",
+ *  derived from each content type's own fields rather than a new schema
+ *  field — never the answer, per the same rule as the Math scratchpad. */
+function confusedMessagesFor(resolved: ResolvedContent): [string, string] {
+  if (resolved.kind === "math") {
+    return [
+      "Let's slow down. The key rule is: whatever you do to one side of the equation, you must do to the other. Look at the number being added or subtracted next to the term with x — that's usually the first thing to move.",
+      "Think of the equation like a balance scale. If a number is added to the x term, subtract that same number from both sides. If it's subtracted, add it to both sides. What's left will have just the x term — divide both sides by the number in front of x to find x.",
+    ];
+  }
+  if (resolved.kind === "science") {
+    const c = resolved.content;
+    return [
+      `Let's slow down. ${c.statements[0]}`,
+      `Focus on the visual: ${c.visual.title}. ${c.statements[c.statements.length - 1]}`,
+    ];
+  }
+  const c = resolved.content;
+  return [`Let's slow down. ${c.contextAnchor}`, `Focus on the chain: ${c.mapNodes.join(" → ")}.`];
+}
+
+function TeachingView({ conceptId }: { conceptId: string }) {
   const navigate = useNavigate();
   const generate = useServerFn(generateLesson);
   const [envelope, setEnvelope] = useState<MRIEnvelope | null>(null);
@@ -233,17 +295,20 @@ function MathTeachingView({ conceptId }: { conceptId: string }) {
     };
   }, [navigate]);
 
-  const problems = useMemo(() => getMathPracticeProblems(conceptId), [conceptId]);
-  const info = useMemo(() => getConceptInfo(conceptId, "mathematics"), [conceptId]);
+  const resolved = useMemo(() => resolveTeachingContent(conceptId), [conceptId]);
+  const info = useMemo(
+    () => getConceptInfo(conceptId, resolved?.subject ?? "mathematics"),
+    [conceptId, resolved],
+  );
   const board = envelope?.mri.student_summary.board;
 
   useEffect(() => {
-    if (!ready || !envelope) return;
-    setUnderstood(roadmapProgress.isUnderstood(board, "mathematics", conceptId));
-  }, [ready, envelope, board, conceptId]);
+    if (!ready || !envelope || !resolved) return;
+    setUnderstood(roadmapProgress.isUnderstood(board, resolved.subject, conceptId));
+  }, [ready, envelope, board, conceptId, resolved]);
 
   useEffect(() => {
-    if (!ready || !envelope) return;
+    if (!ready || !envelope || !resolved) return;
     let cancelled = false;
     setLesson(null);
     setLessonError(null);
@@ -253,7 +318,7 @@ function MathTeachingView({ conceptId }: { conceptId: string }) {
           data: {
             grade: String(envelope.mri.student_summary.grade ?? 10),
             board: board ?? "SSC",
-            subject: "Mathematics",
+            subject: resolved.subjectLabel,
             concept: conceptId,
             lessonTitle: info.name,
             weakConcepts: [],
@@ -272,7 +337,7 @@ function MathTeachingView({ conceptId }: { conceptId: string }) {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, envelope, generate, conceptId]);
+  }, [ready, envelope, generate, conceptId, resolved]);
 
   if (!ready || !envelope) {
     return (
@@ -287,10 +352,10 @@ function MathTeachingView({ conceptId }: { conceptId: string }) {
     );
   }
 
-  if (!problems) {
+  if (!resolved) {
     // Guards the case a stale link points at a concept with no authored
     // content — queue.tsx already gates this, but a direct URL shouldn't
-    // 500 or show a broken scratchpad.
+    // 500 or show a broken panel.
     return (
       <AppLayout>
         <div className="grid min-h-[60vh] place-items-center">
@@ -313,16 +378,12 @@ function MathTeachingView({ conceptId }: { conceptId: string }) {
   }
 
   const markUnderstood = () => {
-    roadmapProgress.markUnderstood(board, "mathematics", conceptId);
+    roadmapProgress.markUnderstood(board, resolved.subject, conceptId);
     setUnderstood(true);
   };
 
-  const confusedMessage =
-    confusedTaps === 1
-      ? "Let's slow down. The key rule is: whatever you do to one side of the equation, you must do to the other. Look at the number being added or subtracted next to the term with x — that's usually the first thing to move."
-      : confusedTaps >= 2
-        ? "Think of the equation like a balance scale. If a number is added to the x term, subtract that same number from both sides. If it's subtracted, add it to both sides. What's left will have just the x term — divide both sides by the number in front of x to find x."
-        : null;
+  const [confusedMsg1, confusedMsg2] = confusedMessagesFor(resolved);
+  const confusedMessage = confusedTaps === 1 ? confusedMsg1 : confusedTaps >= 2 ? confusedMsg2 : null;
 
   return (
     <AppLayout>
@@ -338,7 +399,7 @@ function MathTeachingView({ conceptId }: { conceptId: string }) {
             </Link>
             <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-primary">
               <GraduationCap className="h-3 w-3" />
-              Mathematics · {conceptId}
+              {resolved.subjectLabel} · {conceptId}
             </div>
             <h1 className="mt-1 font-display text-2xl font-extrabold sm:text-3xl">
               {info.name}
@@ -389,7 +450,7 @@ function MathTeachingView({ conceptId }: { conceptId: string }) {
                 <LessonPlayer
                   lesson={lesson}
                   concept={info.name}
-                  subject="Mathematics"
+                  subject={resolved.subjectLabel}
                   onComplete={() => {}}
                 />
               )}
@@ -398,20 +459,22 @@ function MathTeachingView({ conceptId }: { conceptId: string }) {
             <aside className="glass min-h-[380px] overflow-hidden rounded-3xl">
               <DoubtBox
                 lessonTitle={info.name}
-                subject="Mathematics"
+                subject={resolved.subjectLabel}
                 concept={info.name}
                 notes={[info.description]}
               />
             </aside>
           </div>
 
-          {/* RIGHT: Math scratchpad */}
+          {/* RIGHT: subject-specific teaching panel */}
           <section className="glass overflow-hidden rounded-3xl lg:sticky lg:top-24 lg:self-start">
-            <MathScratchpad problems={problems} />
+            {resolved.kind === "math" && <MathScratchpad problems={resolved.problems} />}
+            {resolved.kind === "science" && <ScienceTeachingView content={resolved.content} />}
+            {resolved.kind === "social" && <SocialTeachingView content={resolved.content} />}
           </section>
         </div>
 
-        {/* BOTTOM BAR */}
+        {/* BOTTOM BAR — consistent across all subjects (EDURANCE.md 3.7) */}
         <div className="glass flex flex-col gap-3 rounded-3xl p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-2">
             <button
