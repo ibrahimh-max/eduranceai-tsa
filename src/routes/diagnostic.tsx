@@ -235,7 +235,11 @@ const query = useMemo(
       // Weekly Pulse Check bookkeeping: remember which questions this
       // diagnostic served (so a retest picks different ones) and start the
       // 7-day pulse clock (EDURANCE.md Section 4.9).
-      servedQuestions.markServed(order.map((q) => q.question_id), "diagnostic");
+      servedQuestions.markServed(
+        order.map((q) => q.question_id),
+        "diagnostic",
+        synthSession.session_id,
+      );
       scheduleNextPulse("diagnostic");
 
       clearState();

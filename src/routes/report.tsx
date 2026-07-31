@@ -38,6 +38,7 @@ import {
 } from "@/modules/diagnostic/mriStorage";
 import { moderateText } from "@/modules/shared";
 import { moderateOrFallback } from "@/modules/shared/moderateOrFallback";
+import { firstNameOf } from "@/modules/shared/studentName";
 import { useSession } from "@/modules/auth/session";
 import type {
   LearningMRI,
@@ -156,7 +157,7 @@ function ParentReport({
   subjectNames: Record<string, string>;
 }) {
   const session = useSession();
-  const studentName = (session.onboarding.profile?.name?.split(" ")[0] ?? "Your child").trim();
+  const studentName = firstNameOf(session.onboarding.profile?.name);
   const nameOfSubject = (id: string) => subjectNames[id] ?? id;
   const [showDetailed, setShowDetailed] = useState(false);
 

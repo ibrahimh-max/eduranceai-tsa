@@ -9,7 +9,7 @@
 // concepts were completed in the last 7 days vs ~14 days ago to pick its
 // question set, so "when" is load-bearing, not just "whether".
 
-import { recordConceptUnderstood } from "./progressService";
+import { recordConceptUnderstood, recordConceptRegressed } from "./progressService";
 
 const KEY = "edurance.roadmap.completed.v1";
 
@@ -80,6 +80,19 @@ export const roadmapProgress = {
     map[conceptKey(board, subject, concept)] = now;
     write(map);
     void recordConceptUnderstood({ board: board ?? "", subject, concept, status: "complete" });
+  },
+  /** Inverse of markUnderstood — a Weekly Pulse retest showing a concept
+   *  has regressed below mastery must clear this, or the concept shows a
+   *  green "Understood" badge and a "Fix First" priority at the same
+   *  time. No-op if the concept wasn't marked understood in the first
+   *  place. */
+  unmarkUnderstood(board: string | undefined, subject: string, concept: string): void {
+    const map = read();
+    const key = conceptKey(board, subject, concept);
+    if (!(key in map)) return;
+    delete map[key];
+    write(map);
+    void recordConceptRegressed({ board: board ?? "", subject, concept });
   },
   /** Every completed concept, newest first — the pool the Weekly Pulse
    *  Check draws its "worked on recently" / "spaced repetition" slots from. */

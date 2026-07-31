@@ -20,10 +20,11 @@ import type { DiagnosticAnswerRecord, DiagnosticSession } from "@/modules/diagno
 import { validateDiagnosticAttempt } from "@/lib/diagnostic-validation.functions";
 import { recordDiagnosticAttempt } from "@/modules/diagnostic/attemptService";
 import { generatePulseSet, type PulseSet } from "@/modules/pulse/generate";
-import { mergePulseIntoMRI } from "@/modules/pulse/merge";
+import { mergePulseIntoMRI, PULSE_MASTERY_THRESHOLD } from "@/modules/pulse/merge";
 import { servedQuestions } from "@/modules/pulse/servedQuestions";
 import { scheduleNextPulse } from "@/modules/pulse/scheduling";
 import { roadmapProgress } from "@/modules/roadmap/progress";
+import { firstNameOf } from "@/modules/shared/studentName";
 
 export const Route = createFileRoute("/pulse")({
   head: () => ({
@@ -184,7 +185,7 @@ function PulsePage() {
         student: { student_id: synthSession.student_id, board, grade: gradeLevel },
       });
 
-      const studentName = s.onboarding.profile?.name ?? "Your child";
+      const studentName = firstNameOf(s.onboarding.profile?.name);
       const { mri, pulseInfo } = mergePulseIntoMRI(
         envelope.mri,
         pulseEvaluation,
@@ -201,13 +202,25 @@ function PulsePage() {
 
       // Roadmap update — concepts crossing the mastery threshold on this
       // retest are marked complete and drop out of the active roadmap.
+      // The inverse must also hold: a concept that was already marked
+      // understood but regresses below threshold on retest has to be
+      // un-marked, or it shows a green "Understood" badge and a "Fix
+      // First" priority chip at the same time (see queue.tsx's ConceptRow).
       for (const c of pulseInfo.concepts) {
-        if (c.crossedMastery) roadmapProgress.markUnderstood(board, c.subject, c.concept, now);
+        if (c.crossedMastery) {
+          roadmapProgress.markUnderstood(board, c.subject, c.concept, now);
+        } else if (
+          c.after < PULSE_MASTERY_THRESHOLD &&
+          roadmapProgress.isUnderstood(board, c.subject, c.concept)
+        ) {
+          roadmapProgress.unmarkUnderstood(board, c.subject, c.concept);
+        }
       }
 
       servedQuestions.markServed(
         pulseSet.slots.map((slot) => slot.question.question_id),
         "pulse",
+        synthSession.session_id,
       );
       scheduleNextPulse("pulse", now);
 

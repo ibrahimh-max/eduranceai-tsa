@@ -43,3 +43,30 @@ export async function recordConceptUnderstood(
     if (import.meta.env.DEV) console.warn("[roadmap-progress] remote save error", err);
   }
 }
+
+/** Inverse of recordConceptUnderstood — fires when a Weekly Pulse retest
+ *  shows a previously-mastered concept has regressed below the mastery
+ *  threshold. Deletes the row rather than upserting a "not complete"
+ *  status so isUnderstood()-style reads elsewhere stay a simple presence
+ *  check. */
+export async function recordConceptRegressed(
+  record: Omit<ConceptUnderstoodRecord, "status">,
+): Promise<void> {
+  try {
+    const { data: userData, error: userErr } = await supabase.auth.getUser();
+    const uid = userData?.user?.id;
+    if (userErr || !uid) return;
+
+    const { error } = await supabase
+      .from(TABLE)
+      .delete()
+      .eq("user_id", uid)
+      .eq("subject", record.subject)
+      .eq("concept", record.concept);
+    if (error && import.meta.env.DEV) {
+      console.warn("[roadmap-progress] remote clear failed", error.message);
+    }
+  } catch (err) {
+    if (import.meta.env.DEV) console.warn("[roadmap-progress] remote clear error", err);
+  }
+}

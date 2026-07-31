@@ -34,12 +34,16 @@ export const servedQuestions = {
   getAll(): Set<string> {
     return read();
   },
-  /** Optimistic local write + best-effort remote mirror. Never throws. */
-  markServed(questionIds: string[], attemptType: "diagnostic" | "pulse"): void {
+  /** Optimistic local write + best-effort remote mirror. Never throws.
+   *  `attemptId` distinguishes this serving from any other time the same
+   *  question was served (see servedQuestionsService.ts) — pass the
+   *  session/attempt id already generated for the diagnostic or pulse
+   *  submission (e.g. `synthSession.session_id`). */
+  markServed(questionIds: string[], attemptType: "diagnostic" | "pulse", attemptId: string): void {
     if (questionIds.length === 0) return;
     const set = read();
     for (const id of questionIds) set.add(id);
     write(set);
-    void recordServedQuestions(questionIds, attemptType);
+    void recordServedQuestions(questionIds, attemptType, attemptId);
   },
 };
