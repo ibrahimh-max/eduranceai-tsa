@@ -26,6 +26,10 @@ export interface DiagnosticAttemptRecord {
    *  wall-clock (completedAt - startedAt). */
   activeSec: number;
   suspectCount: number;
+  /** Distinguishes the initial 40-question diagnostic from a 10-question
+   *  Weekly Pulse Check retest (EDURANCE.md Section 4.9). Defaults to
+   *  "diagnostic" so every existing caller is unaffected. */
+  type?: "diagnostic" | "pulse";
 }
 
 export async function recordDiagnosticAttempt(
@@ -45,6 +49,7 @@ export async function recordDiagnosticAttempt(
       completed_at: new Date(record.completedAt).toISOString(),
       duration_sec: record.activeSec,
       suspect_count: record.suspectCount,
+      type: record.type ?? "diagnostic",
     };
 
     const { error } = await supabase.from(TABLE).insert(payload);

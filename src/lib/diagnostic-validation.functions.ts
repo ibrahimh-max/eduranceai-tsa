@@ -21,9 +21,15 @@ const InputSchema = z.object({
   startedAt: z.number(),
   totalQuestions: z.number().int().nonnegative(),
   answers: z.array(AnswerTimingSchema),
+  /** "pulse" scales the minimum active-time gate down (2 min for a
+   *  10-question set vs the full diagnostic's 8 min) — same gate, same
+   *  formula, just a different attempt size. Defaults to "diagnostic" so
+   *  every existing caller is unaffected. */
+  attemptType: z.enum(["diagnostic", "pulse"]).default("diagnostic"),
 });
 
 export type DiagnosticAttemptStatus = "completed" | "suspect" | "invalid_speed_run";
+export type ValidationAttemptType = "diagnostic" | "pulse";
 
 export interface DiagnosticValidationResult {
   valid: boolean;
@@ -38,8 +44,15 @@ export interface DiagnosticValidationResult {
   totalQuestions: number;
 }
 
-// A real attempt needs at least this much active engagement.
-const MIN_ACTIVE_MS = 8 * 60 * 1000; // 8 minutes
+// A real attempt needs at least this much active engagement. Scaled by
+// attempt size — a 10-question pulse can't reasonably demand the full
+// diagnostic's 8 minutes, but the principle (genuine engagement, not a
+// click-through) is identical, so the pulse gate is scaled by the same
+// ~48s/question rate as the diagnostic's 8min/40q, rounded to a clean 2min.
+const MIN_ACTIVE_MS: Record<ValidationAttemptType, number> = {
+  diagnostic: 8 * 60 * 1000, // 8 minutes / 40 questions
+  pulse: 2 * 60 * 1000, // 2 minutes / 10 questions
+};
 
 // A single question answered faster than this is flagged suspect —
 // logged, never rejected on its own (a student can legitimately know a
@@ -76,7 +89,7 @@ export const validateDiagnosticAttempt = createServerFn({ method: "POST" })
 
     const answeredCount = answered.length;
 
-    if (activeMs < MIN_ACTIVE_MS) {
+    if (activeMs < MIN_ACTIVE_MS[data.attemptType]) {
       return {
         valid: false,
         status: "invalid_speed_run",

@@ -183,6 +183,41 @@ export interface MRIMetadata {
   evaluationConfig: EvaluationConfig;
 }
 
+/** One concept's before/after from a Weekly Pulse Check retest (EDURANCE.md
+ *  Section 4.9). `before` comes from the prior MRI snapshot covering this
+ *  concept; `after` is this pulse's fresh accuracy for it. */
+export interface PulseConceptResult {
+  concept: string;
+  subject: DiagnosticSubjectId;
+  before: number;
+  after: number;
+  delta: number;
+  /** True once `after` crosses the mastery threshold — the roadmap marks
+   *  this concept complete when this is true (see modules/pulse/merge.ts). */
+  crossedMastery: boolean;
+  /** True when the bank had no unserved alternative question for this
+   *  concept, so the retest reused the same question the diagnostic did. */
+  reusedQuestion: boolean;
+}
+
+/** Attached to a LearningMRI only when it was produced by merging a
+ *  Weekly Pulse Check retest into a prior snapshot — `null` for an MRI
+ *  generated straight from a diagnostic. Report.tsx renders "This week's
+ *  progress" from this field alone; it does not recompute before/after. */
+export interface PulseInfo {
+  attemptedAt: number;
+  concepts: PulseConceptResult[];
+  /** Concept slug with the single largest positive delta, or null if none
+   *  improved — only one concept ever gets the "strongest improvement"
+   *  label, never a tie. */
+  strongestImprovementConcept: string | null;
+  strongestImprovementSubject: DiagnosticSubjectId | null;
+  filledFromWeak: boolean;
+  /** Plain-English weekly summary, already run through moderateOrFallback —
+   *  report.tsx renders it as-is, no further moderation. */
+  summarySentence: string;
+}
+
 export interface LearningMRI {
   student_summary: StudentSummary;
   overall_performance: OverallPerformance;
@@ -196,6 +231,7 @@ export interface LearningMRI {
   misconceptions: MisconceptionCount[];
   inferred_gaps: InferredGap[];
   metadata: MRIMetadata;
+  pulseInfo: PulseInfo | null;
 }
 
 // ---------- helpers ----------
@@ -270,6 +306,137 @@ function computeInferredGaps(
     }
   }
   return Array.from(gapsByKey.values());
+}
+
+export interface DerivedFromConceptAnalysis {
+  priority_concepts: PriorityConcept[];
+  strengths: StrengthsBreakdown;
+  weaknesses: WeaknessesBreakdown;
+  inferred_gaps: InferredGap[];
+  readiness: SubjectReadinessEntry[];
+}
+
+/**
+ * Priority concepts, strengths, weaknesses, inferred gaps, and readiness —
+ * everything in a LearningMRI derived purely from concept/subject/tier
+ * analysis, with no dependency on the raw per-answer evaluation. Exported
+ * so a partial retest (Weekly Pulse Check — see pulseMerge.ts) can
+ * re-derive these fields after patching just the retested concepts,
+ * instead of a parallel scorer.
+ */
+export function deriveFromConceptAnalysis(
+  concept_analysis: ConceptAnalysisEntry[],
+  subject_analysis: SubjectAnalysis[],
+  tier_analysis: SubjectTierAnalysis[],
+  board: string | undefined,
+  cfg: MRIConfig,
+): DerivedFromConceptAnalysis {
+  // ---- priority concepts ----
+  const priorityPool = concept_analysis.filter(
+    (c) => c.attempted >= cfg.minAttemptsForConceptSignal && c.accuracy < cfg.strongConceptThreshold,
+  );
+  const scored = priorityPool.map((c) => {
+    const tierWeight = c.tier ? cfg.tierPriorityWeight[c.tier] : 1;
+    const mapped = hasPrerequisiteMap(board, c.subject);
+    const downstreamUnlockCount = mapped
+      ? getDownstreamInfo(board, c.subject, c.concept).count
+      : null;
+
+    let priorityScore: number;
+    if (mapped) {
+      // EDURANCE.md Section 4.5: priorityScore = (100 - accuracy) ×
+      // tierWeight × downstreamUnlockCount. A leaf concept (0 direct
+      // dependents) still needs a real score rather than the whole
+      // formula zeroing out, so an empty unlock count acts as a neutral
+      // ×1 instead of annihilating accuracy/tier signal entirely.
+      priorityScore = (100 - c.accuracy) * tierWeight * Math.max(1, downstreamUnlockCount ?? 1);
+    } else {
+      // No prerequisite map for this subject yet (Physical Science,
+      // Biological Science, Social Studies, or any Math concept outside
+      // the current map) — fall back to the pre-existing proxy so
+      // unmapped subjects behave exactly as before, not broken and not
+      // zeroed out.
+      priorityScore = (100 - c.accuracy) * 10 + tierWeight * 100 + c.incorrect;
+    }
+    return { concept: c, priorityScore, downstreamUnlockCount };
+  });
+  scored.sort((a, b) => {
+    if (b.priorityScore !== a.priorityScore) return b.priorityScore - a.priorityScore;
+    if (a.concept.accuracy !== b.concept.accuracy) return a.concept.accuracy - b.concept.accuracy;
+    return b.concept.incorrect - a.concept.incorrect;
+  });
+  const priority_concepts: PriorityConcept[] = scored
+    .slice(0, cfg.maxPriorityConcepts)
+    .map((entry, idx) => ({
+      concept: entry.concept.concept,
+      subject: entry.concept.subject,
+      accuracy: entry.concept.accuracy,
+      incorrect: entry.concept.incorrect,
+      attempted: entry.concept.attempted,
+      tier: entry.concept.tier,
+      priorityScore: entry.priorityScore,
+      rank: idx + 1,
+      topMisconception: entry.concept.topMisconception,
+      downstreamUnlockCount: entry.downstreamUnlockCount,
+    }));
+
+  // ---- strengths ----
+  const strongConcepts = concept_analysis.filter(
+    (c) =>
+      c.attempted >= cfg.minAttemptsForConceptSignal &&
+      c.accuracy >= cfg.strongConceptThreshold,
+  );
+  const strongSubjects = subject_analysis
+    .filter((s) => s.percentage >= cfg.strongConceptThreshold && s.attempted > 0)
+    .map((s) => s.subject);
+  const strongTiers: StrengthsBreakdown["tiers"] = [];
+  for (const s of tier_analysis) {
+    for (const t of s.tiers) {
+      if (t.attempted > 0 && t.percentage >= cfg.strongConceptThreshold) {
+        strongTiers.push({ subject: s.subject, tier: t.tier, percentage: t.percentage });
+      }
+    }
+  }
+  const strengths: StrengthsBreakdown = {
+    concepts: strongConcepts,
+    subjects: strongSubjects,
+    tiers: strongTiers,
+  };
+
+  // ---- weaknesses ----
+  const weakConcepts = concept_analysis.filter(
+    (c) =>
+      c.attempted >= cfg.minAttemptsForConceptSignal &&
+      c.accuracy < cfg.weakConceptThreshold,
+  );
+  const weakSubjects = subject_analysis
+    .filter((s) => s.attempted > 0 && s.percentage < cfg.weakConceptThreshold)
+    .map((s) => s.subject);
+  const foundationalGaps: WeaknessesBreakdown["foundationalGaps"] = [];
+  for (const s of tier_analysis) {
+    const t1 = s.tiers.find((t) => t.tier === 1);
+    if (t1 && t1.attempted > 0 && t1.percentage < cfg.foundationalGapTierOnePct) {
+      foundationalGaps.push({ subject: s.subject, tier: 1, percentage: t1.percentage });
+    }
+  }
+  const weaknesses: WeaknessesBreakdown = {
+    concepts: weakConcepts,
+    subjects: weakSubjects,
+    foundationalGaps,
+  };
+
+  // ---- inferred gaps ----
+  const inferred_gaps = computeInferredGaps(weakConcepts, concept_analysis, board);
+
+  // ---- readiness ----
+  const readiness: SubjectReadinessEntry[] = subject_analysis.map((s) => ({
+    subject: s.subject,
+    percentage: s.percentage,
+    level: s.level,
+    readiness: classifyReadiness(s.percentage, cfg),
+  }));
+
+  return { priority_concepts, strengths, weaknesses, inferred_gaps, readiness };
 }
 
 function conceptEntry(
@@ -405,110 +572,13 @@ export function generateLearningMRI(input: GenerateMRIInput): LearningMRI {
     return { subject: s.subject, tiers };
   });
 
-  // ---- priority concepts ----
-  const priorityPool = concept_analysis.filter(
-    (c) => c.attempted >= cfg.minAttemptsForConceptSignal && c.accuracy < cfg.strongConceptThreshold,
-  );
-  const scored = priorityPool.map((c) => {
-    const tierWeight = c.tier ? cfg.tierPriorityWeight[c.tier] : 1;
-    const mapped = hasPrerequisiteMap(ev.student.board, c.subject);
-    const downstreamUnlockCount = mapped
-      ? getDownstreamInfo(ev.student.board, c.subject, c.concept).count
-      : null;
-
-    let priorityScore: number;
-    if (mapped) {
-      // EDURANCE.md Section 4.5: priorityScore = (100 - accuracy) ×
-      // tierWeight × downstreamUnlockCount. A leaf concept (0 direct
-      // dependents) still needs a real score rather than the whole
-      // formula zeroing out, so an empty unlock count acts as a neutral
-      // ×1 instead of annihilating accuracy/tier signal entirely.
-      priorityScore = (100 - c.accuracy) * tierWeight * Math.max(1, downstreamUnlockCount ?? 1);
-    } else {
-      // No prerequisite map for this subject yet (Physical Science,
-      // Biological Science, Social Studies, or any Math concept outside
-      // the current map) — fall back to the pre-existing proxy so
-      // unmapped subjects behave exactly as before, not broken and not
-      // zeroed out.
-      priorityScore = (100 - c.accuracy) * 10 + tierWeight * 100 + c.incorrect;
-    }
-    return { concept: c, priorityScore, downstreamUnlockCount };
-  });
-  scored.sort((a, b) => {
-    if (b.priorityScore !== a.priorityScore) return b.priorityScore - a.priorityScore;
-    if (a.concept.accuracy !== b.concept.accuracy) return a.concept.accuracy - b.concept.accuracy;
-    return b.concept.incorrect - a.concept.incorrect;
-  });
-  const priority_concepts: PriorityConcept[] = scored
-    .slice(0, cfg.maxPriorityConcepts)
-    .map((entry, idx) => ({
-      concept: entry.concept.concept,
-      subject: entry.concept.subject,
-      accuracy: entry.concept.accuracy,
-      incorrect: entry.concept.incorrect,
-      attempted: entry.concept.attempted,
-      tier: entry.concept.tier,
-      priorityScore: entry.priorityScore,
-      rank: idx + 1,
-      topMisconception: entry.concept.topMisconception,
-      downstreamUnlockCount: entry.downstreamUnlockCount,
-    }));
-
-  // ---- strengths ----
-  const strongConcepts = concept_analysis.filter(
-    (c) =>
-      c.attempted >= cfg.minAttemptsForConceptSignal &&
-      c.accuracy >= cfg.strongConceptThreshold,
-  );
-  const strongSubjects = subject_analysis
-    .filter((s) => s.percentage >= cfg.strongConceptThreshold && s.attempted > 0)
-    .map((s) => s.subject);
-  const strongTiers: StrengthsBreakdown["tiers"] = [];
-  for (const s of tier_analysis) {
-    for (const t of s.tiers) {
-      if (t.attempted > 0 && t.percentage >= cfg.strongConceptThreshold) {
-        strongTiers.push({ subject: s.subject, tier: t.tier, percentage: t.percentage });
-      }
-    }
-  }
-  const strengths: StrengthsBreakdown = {
-    concepts: strongConcepts,
-    subjects: strongSubjects,
-    tiers: strongTiers,
-  };
-
-  // ---- weaknesses ----
-  const weakConcepts = concept_analysis.filter(
-    (c) =>
-      c.attempted >= cfg.minAttemptsForConceptSignal &&
-      c.accuracy < cfg.weakConceptThreshold,
-  );
-  const weakSubjects = subject_analysis
-    .filter((s) => s.attempted > 0 && s.percentage < cfg.weakConceptThreshold)
-    .map((s) => s.subject);
-  const foundationalGaps: WeaknessesBreakdown["foundationalGaps"] = [];
-  for (const s of tier_analysis) {
-    const t1 = s.tiers.find((t) => t.tier === 1);
-    if (t1 && t1.attempted > 0 && t1.percentage < cfg.foundationalGapTierOnePct) {
-      foundationalGaps.push({ subject: s.subject, tier: 1, percentage: t1.percentage });
-    }
-  }
-  const weaknesses: WeaknessesBreakdown = {
-    concepts: weakConcepts,
-    subjects: weakSubjects,
-    foundationalGaps,
-  };
-
-  // ---- inferred gaps ----
-  const inferred_gaps = computeInferredGaps(weakConcepts, concept_analysis, ev.student.board);
-
-  // ---- readiness ----
-  const readiness: SubjectReadinessEntry[] = subject_analysis.map((s) => ({
-    subject: s.subject,
-    percentage: s.percentage,
-    level: s.level,
-    readiness: classifyReadiness(s.percentage, cfg),
-  }));
+  // ---- priority concepts, strengths, weaknesses, inferred gaps, readiness ----
+  // Everything below is derived purely from concept_analysis/subject_analysis/
+  // tier_analysis — factored out so a partial retest (Weekly Pulse Check)
+  // can re-derive the same fields after patching just the retested
+  // concepts, without a parallel scorer. See pulseMerge.ts.
+  const { priority_concepts, strengths, weaknesses, inferred_gaps, readiness } =
+    deriveFromConceptAnalysis(concept_analysis, subject_analysis, tier_analysis, ev.student.board, cfg);
 
   // ---- metadata ----
   const metadata: MRIMetadata = {
@@ -538,6 +608,7 @@ export function generateLearningMRI(input: GenerateMRIInput): LearningMRI {
     misconceptions: ev.misconceptions,
     inferred_gaps,
     metadata,
+    pulseInfo: null,
   };
 }
 
@@ -578,6 +649,7 @@ export function emptyLearningMRI(config: MRIConfig = DEFAULT_MRI_CONFIG): Learni
     readiness: [],
     misconceptions: [],
     inferred_gaps: [],
+    pulseInfo: null,
     metadata: {
       generatedAt: Date.now(),
       diagnosticVersion: DIAGNOSTIC_VERSION,

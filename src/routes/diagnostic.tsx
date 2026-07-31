@@ -17,10 +17,10 @@ import { AppLayout } from "@/components/AppLayout";
 import { useSession } from "@/modules/auth/session";
 import {
   type DiagnosticQuestion,
-  type DiagnosticQuestionType,
   type DiagnosticSubject,
 } from "@/modules/diagnostic/bank";
 import { useQuestionBank } from "@/modules/diagnostic/useQuestionBank";
+import { DiagnosticAnswerRenderer } from "@/modules/diagnostic/components/DiagnosticAnswerRenderer";
 import {
   advance,
   buildOrder,
@@ -41,6 +41,8 @@ import { generateLearningMRI } from "@/modules/diagnostic/mri";
 import { saveMRI } from "@/modules/diagnostic/mriStorage";
 import { recordDiagnosticAttempt } from "@/modules/diagnostic/attemptService";
 import { validateDiagnosticAttempt } from "@/lib/diagnostic-validation.functions";
+import { servedQuestions } from "@/modules/pulse/servedQuestions";
+import { scheduleNextPulse } from "@/modules/pulse/scheduling";
 import type {
   DiagnosticAnswerRecord,
   DiagnosticSession,
@@ -229,6 +231,12 @@ const query = useMemo(
       });
       const mri = generateLearningMRI({ evaluation });
       await saveMRI(mri, bank.subjects);
+
+      // Weekly Pulse Check bookkeeping: remember which questions this
+      // diagnostic served (so a retest picks different ones) and start the
+      // 7-day pulse clock (EDURANCE.md Section 4.9).
+      servedQuestions.markServed(order.map((q) => q.question_id), "diagnostic");
+      scheduleNextPulse("diagnostic");
 
       clearState();
       if (import.meta.env.DEV) {
@@ -559,7 +567,7 @@ function QuizFlow({
             {cursor.question.question}
           </h3>
           <div className="mt-5">
-            <AnswerRenderer
+            <DiagnosticAnswerRenderer
               question={cursor.question}
               value={value}
               onChange={handleAnswer}
@@ -630,70 +638,6 @@ function EmptyBankCard() {
         will appear here once the question bank is connected.
       </p>
     </div>
-  );
-}
-
-// ---------------- Answer Renderer ----------------
-function AnswerRenderer({
-  question,
-  value,
-  onChange,
-}: {
-  question: DiagnosticQuestion;
-  value: string;
-  onChange: (v: string) => void;
-}) {
-  const type: DiagnosticQuestionType = question.question_type;
-  if (type === "mcq") {
-    return (
-      <div className="grid gap-2 sm:grid-cols-2">
-        {(question.options ?? []).map((opt) => {
-          const selected = value === opt;
-          return (
-            <button
-              key={opt}
-              type="button"
-              onClick={() => onChange(opt)}
-              className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-left text-sm font-semibold shadow-md transition-all ${selected
-                  ? "text-primary-foreground ring-2 ring-primary"
-                  : "bg-white/85 hover:-translate-y-0.5"
-                }`}
-              style={selected ? { background: "var(--gradient-button)" } : undefined}
-            >
-              <span
-                className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${selected ? "border-white bg-white/20" : "border-foreground/20"
-                  }`}
-              >
-                {selected ? <Check className="h-3.5 w-3.5" /> : null}
-              </span>
-              <span>{opt}</span>
-            </button>
-          );
-        })}
-      </div>
-    );
-  }
-  if (type === "fill_blank") {
-    return (
-      <input
-        type="text"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder="Type your answer…"
-        className="w-full rounded-2xl bg-white/90 px-4 py-3 text-sm font-semibold shadow-md outline-none ring-primary/40 transition-all focus:ring-2"
-      />
-    );
-  }
-  // one_word
-  return (
-    <input
-      type="text"
-      value={value}
-      onChange={(e) => onChange(e.target.value.replace(/\s+/g, " "))}
-      placeholder="One word answer…"
-      className="w-full rounded-2xl bg-white/90 px-4 py-3 text-sm font-semibold shadow-md outline-none ring-primary/40 transition-all focus:ring-2"
-      maxLength={40}
-    />
   );
 }
 

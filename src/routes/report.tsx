@@ -27,6 +27,7 @@ import {
   Sparkles,
   Sprout,
   Target,
+  TrendingUp,
 } from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
 import {
@@ -35,10 +36,16 @@ import {
   fetchPreviousMRI,
   type MRIEnvelope,
 } from "@/modules/diagnostic/mriStorage";
-import { moderateText, moderateTextDetailed } from "@/modules/shared";
-import { recordModerationEvent } from "@/modules/shared/moderationLog";
+import { moderateText } from "@/modules/shared";
+import { moderateOrFallback } from "@/modules/shared/moderateOrFallback";
 import { useSession } from "@/modules/auth/session";
-import type { LearningMRI, SubjectAnalysis, SubjectReadiness } from "@/modules/diagnostic/mri";
+import type {
+  LearningMRI,
+  SubjectAnalysis,
+  SubjectReadiness,
+  PulseInfo,
+  PulseConceptResult,
+} from "@/modules/diagnostic/mri";
 import {
   getConceptInfo,
   getSkillCategoryName,
@@ -166,6 +173,7 @@ function ParentReport({
           underlying dataset is not available yet. */}
       <EvaluationSections report={evaluationReport} />
       <SubjectPerformance mri={mri} nameOfSubject={nameOfSubject} />
+      {mri.pulseInfo && <WeeklyProgress pulseInfo={mri.pulseInfo} />}
       <NextSteps
         mri={mri}
         previousMri={previousMri}
@@ -330,17 +338,6 @@ const TIER_PHRASE: Record<DiagnosticTier, string> = {
   3: "current-grade",
 };
 
-// Very small moderation gate. Concept names come from the internal dictionary,
-// but we still guard against accidental unsafe strings before rendering. If a
-// sentence fails, callers use the safe template fallback.
-const BLOCKED = /(?:\bfuck|shit|bitch|damn|<script|https?:\/\/)/i;
-function sanitize(sentence: string): string | null {
-  const s = sentence.replace(/\s+/g, " ").trim();
-  if (!s || s.length > 240) return null;
-  if (BLOCKED.test(s)) return null;
-  return s;
-}
-
 function weakConceptsForSubject(
   mri: LearningMRI,
   subjectId: string,
@@ -356,28 +353,6 @@ function weakConceptsForSubject(
       tier: c.tier,
       accuracy: c.accuracy,
     }));
-}
-
-/** Runs the sanitized sentence through moderation; on rejection, logs the
- *  rejection (reason + concept slug) to the moderation log so a fallback is
- *  never silent, then returns the fallback text. */
-function moderateOrFallback(
-  raw: string | null,
-  conceptName: string,
-  conceptSlug: string,
-  fallback: string,
-): string {
-  const s = raw ? sanitize(raw) : null;
-  const check = s ? moderateTextDetailed(s, { conceptName }) : { safe: false, reason: "empty" as const };
-  if (check.safe) return s!;
-  void recordModerationEvent({
-    source: "report_sentence",
-    reason: check.reason ?? "empty",
-    priority: "normal",
-    conceptId: conceptSlug,
-    rawOutput: raw ?? null,
-  });
-  return fallback;
 }
 
 function buildSubjectSummary(
@@ -702,6 +677,81 @@ function estLearningMinutes(accuracy: number): number {
   if (accuracy < 30) return 45;
   if (accuracy < 60) return 30;
   return 20;
+}
+
+// A meaningful gain gets ✅ even short of mastery (e.g. 25% → 60%); a
+// small gain that's still weak gets ⚠️, matching EDURANCE.md Section 3.8's
+// own example ("⚠️ Exponents: 30% → 35% — still needs work"). A regression
+// is shown honestly, never hidden.
+const MEANINGFUL_DELTA = 15;
+
+type PulseRowStatus = "improved" | "marginal" | "regressed";
+
+function pulseRowStatus(r: PulseConceptResult): PulseRowStatus {
+  if (r.delta < 0) return "regressed";
+  if (r.delta > 0 && (r.crossedMastery || r.delta >= MEANINGFUL_DELTA)) return "improved";
+  return "marginal";
+}
+
+function WeeklyProgress({ pulseInfo }: { pulseInfo: PulseInfo }) {
+  if (pulseInfo.concepts.length === 0) return null;
+
+  return (
+    <section>
+      <SectionHeader
+        icon={<TrendingUp className="h-5 w-5" />}
+        title="This week's progress"
+        subtitle="Before vs. after this week's pulse check."
+      />
+      <div className="glass flex flex-col gap-3 rounded-3xl p-5 sm:p-6">
+        <p className="text-sm leading-relaxed text-foreground/85">{pulseInfo.summarySentence}</p>
+        <ul className="flex flex-col gap-2">
+          {pulseInfo.concepts.map((r) => {
+            const status = pulseRowStatus(r);
+            const info = getConceptInfo(r.concept, r.subject);
+            const isStrongest =
+              pulseInfo.strongestImprovementConcept === r.concept &&
+              pulseInfo.strongestImprovementSubject === r.subject;
+            const icon = status === "improved" ? "✅" : status === "regressed" ? "🔻" : "⚠️";
+            return (
+              <li
+                key={`${r.subject}::${r.concept}`}
+                className={`flex flex-wrap items-center gap-2 rounded-2xl px-3 py-2 text-sm font-semibold ${
+                  status === "improved"
+                    ? "bg-emerald-50 text-emerald-900"
+                    : status === "regressed"
+                      ? "bg-rose-50 text-rose-900"
+                      : "bg-amber-50 text-amber-900"
+                }`}
+              >
+                <span>{icon}</span>
+                <span className="min-w-0 flex-1">
+                  {info.name}: {r.before}% → {r.after}%
+                  {status !== "improved" && (
+                    <span className="font-normal opacity-90">
+                      {" "}
+                      — {status === "regressed" ? "went down this week" : "still needs work"}
+                    </span>
+                  )}
+                </span>
+                {isStrongest && (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
+                    ✨ Strongest Improvement
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        {pulseInfo.filledFromWeak && (
+          <p className="text-xs font-medium text-muted-foreground">
+            Fewer than 8 concepts were touched this week, so this pulse also checked in on
+            other priority concepts.
+          </p>
+        )}
+      </div>
+    </section>
+  );
 }
 
 function NextSteps({

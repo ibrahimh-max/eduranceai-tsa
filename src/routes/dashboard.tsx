@@ -9,9 +9,11 @@ import {
   Target,
   Play,
   ArrowRight,
+  TrendingUp,
 } from "lucide-react";
 import { useSession } from "@/modules/auth/session";
 import { loadLatestMRI, type MRIEnvelope } from "@/modules/diagnostic/mriStorage";
+import { loadPulseSchedule, computePulseDueStatus } from "@/modules/pulse/scheduling";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
@@ -32,6 +34,7 @@ function Dashboard() {
   const s = useSession();
   const [mri, setMri] = useState<MRIEnvelope | null>(null);
   const [mriLoaded, setMriLoaded] = useState(false);
+  const [pulseDue, setPulseDue] = useState(false);
 
   useEffect(() => {
     if (!s.user) {
@@ -55,6 +58,18 @@ function Dashboard() {
       setMri(env);
       setMriLoaded(true);
     });
+    return () => {
+      alive = false;
+    };
+  }, [s.user, s.hydrating, s.onboardingComplete]);
+
+  useEffect(() => {
+    let alive = true;
+    if (!s.user || s.hydrating || !s.onboardingComplete) return;
+    const check = (schedule: Awaited<ReturnType<typeof loadPulseSchedule>>) => {
+      if (alive) setPulseDue(computePulseDueStatus(schedule).due);
+    };
+    loadPulseSchedule({ onRemote: check }).then(check);
     return () => {
       alive = false;
     };
@@ -157,6 +172,37 @@ function Dashboard() {
           </div>
         </section>
 
+        {/* Weekly Pulse Check nudge — only once due (7 days, or 5 concepts
+            completed early), per EDURANCE.md Section 4.9. */}
+        {hasDiagnostic && pulseDue && (
+          <section className="glass floating flex flex-col items-start gap-3 rounded-[28px] p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+            <div className="flex items-start gap-3">
+              <span
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-primary-foreground shadow"
+                style={{ background: "var(--gradient-button)" }}
+              >
+                <TrendingUp className="h-5 w-5" />
+              </span>
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary">
+                  Weekly Pulse Check
+                </div>
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  A quick 10-question check-in to see this week's progress.
+                </p>
+              </div>
+            </div>
+            <Link
+              to="/pulse"
+              className="inline-flex shrink-0 items-center gap-2 rounded-2xl px-5 py-2.5 font-display text-sm font-bold text-primary-foreground shadow-lg transition-all hover:-translate-y-0.5"
+              style={{ background: "var(--gradient-button)" }}
+            >
+              Start Pulse Check
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </section>
+        )}
+
         {/* PROGRESS — only when a diagnostic exists */}
         {hasDiagnostic && mri && (
           <section className="glass floating rounded-[28px] p-6 sm:p-8">
@@ -215,6 +261,14 @@ function Dashboard() {
                 icon={Target}
                 title="Learning Roadmap"
                 desc="See your full journey"
+              />
+            )}
+            {hasDiagnostic && (
+              <QuickCard
+                to="/pulse"
+                icon={TrendingUp}
+                title="Weekly Pulse Check"
+                desc="See this week's progress"
               />
             )}
           </div>
@@ -301,7 +355,7 @@ function QuickCard({
   title,
   desc,
 }: {
-  to: "/queue" | "/diagnostic";
+  to: "/queue" | "/diagnostic" | "/pulse";
   icon: typeof Target;
   title: string;
   desc: string;

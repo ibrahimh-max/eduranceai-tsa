@@ -77,6 +77,7 @@ export type {
 export {
   generateLearningMRI,
   emptyLearningMRI,
+  deriveFromConceptAnalysis,
   DEFAULT_MRI_CONFIG,
   LEARNING_MRI_VERSION,
   DIAGNOSTIC_VERSION,
@@ -98,6 +99,9 @@ export type {
   SubjectReadinessEntry,
   SubjectReadiness,
   GenerateMRIInput,
+  DerivedFromConceptAnalysis,
+  PulseInfo,
+  PulseConceptResult,
 } from "./mri";
 export {
   getPrerequisiteMap,
