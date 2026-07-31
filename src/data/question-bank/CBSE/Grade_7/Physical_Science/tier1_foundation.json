@@ -1,0 +1,108 @@
+{
+  "board": "CBSE",
+  "grade": 7,
+  "subject": "Physical Science",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "matter_basics",
+      "concept_description": "States of matter",
+      "btl_level": "Understand",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "Which state of matter has fixed volume but no fixed shape?",
+      "options": [
+        "Solid",
+        "Liquid",
+        "Gas",
+        "Plasma"
+      ],
+      "correct_answer": "Liquid",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "matter_states",
+          "explanation": "Student thinks solids have no fixed shape (they do)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Liquids have fixed volume but take shape of container"
+        },
+        "option_c": {
+          "misconception": "matter_states",
+          "explanation": "Student thinks gases have fixed volume (they don't)"
+        },
+        "option_d": {
+          "misconception": "matter_states",
+          "explanation": "Student thinks plasma has fixed volume (it doesn't)"
+        }
+      }
+    },
+    {
+      "concept": "force_basics",
+      "concept_description": "Understanding force",
+      "btl_level": "Understand",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "What happens when you apply force to an object?",
+      "options": [
+        "It always moves",
+        "It changes shape or motion",
+        "It stops moving",
+        "Nothing happens"
+      ],
+      "correct_answer": "It changes shape or motion",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "force_effect",
+          "explanation": "Student thinks force always causes motion (not true - could be balanced)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Force can change motion or shape"
+        },
+        "option_c": {
+          "misconception": "force_effect",
+          "explanation": "Student thinks force only stops motion (incomplete understanding)"
+        },
+        "option_d": {
+          "misconception": "force_effect",
+          "explanation": "Student thinks force has no effect"
+        }
+      }
+    },
+    {
+      "concept": "light_basics",
+      "concept_description": "Properties of light",
+      "btl_level": "Remember",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "Light travels in:",
+      "options": [
+        "Curved lines",
+        "Straight lines",
+        "Zigzag lines",
+        "Circular lines"
+      ],
+      "correct_answer": "Straight lines",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "light_properties",
+          "explanation": "Student thinks light travels in curves (common misconception)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Light travels in straight lines"
+        },
+        "option_c": {
+          "misconception": "light_properties",
+          "explanation": "Student thinks light travels in zigzag patterns"
+        },
+        "option_d": {
+          "misconception": "light_properties",
+          "explanation": "Student thinks light travels in circles"
+        }
+      }
+    }
+  ]
+}

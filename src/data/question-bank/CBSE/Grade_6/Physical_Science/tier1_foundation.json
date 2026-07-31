@@ -1,0 +1,75 @@
+{
+  "board": "CBSE",
+  "grade": 6,
+  "subject": "Physical Science",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "states_of_matter",
+      "concept_description": "Three states of matter",
+      "btl_level": "Remember",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "Which of these is NOT a state of matter?",
+      "options": [
+        "Solid",
+        "Liquid",
+        "Gas",
+        "Energy"
+      ],
+      "correct_answer": "Energy",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "matter_definition",
+          "explanation": "Student does not understand that energy is not matter"
+        },
+        "option_b": {
+          "misconception": "matter_definition",
+          "explanation": "Student does not understand that energy is not matter"
+        },
+        "option_c": {
+          "misconception": "matter_definition",
+          "explanation": "Student does not understand that energy is not matter"
+        },
+        "option_d": {
+          "misconception": "correct",
+          "explanation": "Correct: Energy is not a state of matter"
+        }
+      }
+    },
+    {
+      "concept": "simple_machines",
+      "concept_description": "Understanding basic simple machines",
+      "btl_level": "Understand",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "Which simple machine is used to lift heavy objects with less force?",
+      "options": [
+        "Lever",
+        "Screw",
+        "Wedge",
+        "Pulley"
+      ],
+      "correct_answer": "Lever",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: A lever helps lift heavy objects with less force"
+        },
+        "option_b": {
+          "misconception": "machine_confusion",
+          "explanation": "Student confused screw's function (holding things together) with lifting"
+        },
+        "option_c": {
+          "misconception": "machine_confusion",
+          "explanation": "Student confused wedge's function (cutting/splitting) with lifting"
+        },
+        "option_d": {
+          "misconception": "machine_confusion",
+          "explanation": "Student confused pulley's function with lever, though pulleys also lift"
+        }
+      }
+    }
+  ]
+}

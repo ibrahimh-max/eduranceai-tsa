@@ -1,0 +1,42 @@
+{
+  "board": "SSC",
+  "grade": 6,
+  "subject": "Physical Science",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "magnets",
+      "concept_description": "Properties of magnets",
+      "btl_level": "Apply",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "What happens when you bring two north poles of magnets together?",
+      "options": [
+        "They attract",
+        "They repel",
+        "They stick",
+        "Nothing happens"
+      ],
+      "correct_answer": "They repel",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "magnet_pole_error",
+          "explanation": "Student thinks like poles attract (they repel)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Like poles repel each other"
+        },
+        "option_c": {
+          "misconception": "magnet_pole_error",
+          "explanation": "Student confused attraction with repulsion"
+        },
+        "option_d": {
+          "misconception": "magnet_pole_error",
+          "explanation": "Student thinks magnets don't interact (they do)"
+        }
+      }
+    }
+  ]
+}

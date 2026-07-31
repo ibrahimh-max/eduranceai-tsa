@@ -1,0 +1,108 @@
+{
+  "board": "SSC",
+  "grade": 8,
+  "subject": "Biological Science",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "crop_production",
+      "concept_description": "Modern farming methods",
+      "btl_level": "Evaluate",
+      "grade_band": "8",
+      "tier_level": 3,
+      "question": "What is a major disadvantage of using pesticides?",
+      "options": [
+        "Easy to use",
+        "Increases yield",
+        "Kills beneficial insects",
+        "Less expensive"
+      ],
+      "correct_answer": "Kills beneficial insects",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "pesticide_effects",
+          "explanation": "Student lists advantage as disadvantage"
+        },
+        "option_b": {
+          "misconception": "pesticide_effects",
+          "explanation": "Student lists advantage as disadvantage"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Pesticides kill beneficial insects too"
+        },
+        "option_d": {
+          "misconception": "pesticide_effects",
+          "explanation": "Student lists advantage as disadvantage (pesticides are expensive)"
+        }
+      }
+    },
+    {
+      "concept": "microorganisms",
+      "concept_description": "Disease-causing microorganisms",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 3,
+      "question": "Which disease is caused by bacteria?",
+      "options": [
+        "Polio",
+        "Malaria",
+        "Typhoid",
+        "Dengue"
+      ],
+      "correct_answer": "Typhoid",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "disease_causes",
+          "explanation": "Student thinks polio is bacterial (caused by virus)"
+        },
+        "option_b": {
+          "misconception": "disease_causes",
+          "explanation": "Student thinks malaria is bacterial (caused by protozoa)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Typhoid is caused by bacteria"
+        },
+        "option_d": {
+          "misconception": "disease_causes",
+          "explanation": "Student thinks dengue is bacterial (caused by virus)"
+        }
+      }
+    },
+    {
+      "concept": "pollution",
+      "concept_description": "Air pollution and its effects",
+      "btl_level": "Evaluate",
+      "grade_band": "8",
+      "tier_level": 3,
+      "question": "What is the main cause of acid rain?",
+      "options": [
+        "Ozone layer depletion",
+        "Sulphur dioxide and nitrogen dioxide",
+        "Greenhouse effect",
+        "Deforestation"
+      ],
+      "correct_answer": "Sulphur dioxide and nitrogen dioxide",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "acid_rain_causes",
+          "explanation": "Student confused acid rain with ozone depletion"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: SO₂ and NO₂ cause acid rain"
+        },
+        "option_c": {
+          "misconception": "acid_rain_causes",
+          "explanation": "Student confused acid rain with greenhouse effect"
+        },
+        "option_d": {
+          "misconception": "acid_rain_causes",
+          "explanation": "Student confused acid rain with deforestation"
+        }
+      }
+    }
+  ]
+}

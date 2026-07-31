@@ -1,0 +1,75 @@
+{
+  "board": "CBSE",
+  "grade": 9,
+  "subject": "Biological Science",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "cell_biology",
+      "concept_description": "Cell structure basics",
+      "btl_level": "Remember",
+      "grade_band": "9",
+      "tier_level": 1,
+      "question": "What is the basic unit of life?",
+      "options": [
+        "Atom",
+        "Molecule",
+        "Cell",
+        "Tissue"
+      ],
+      "correct_answer": "Cell",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "cell_theory",
+          "explanation": "Student thinks atom is basic unit of life (it's unit of matter)"
+        },
+        "option_b": {
+          "misconception": "cell_theory",
+          "explanation": "Student thinks molecule is basic unit (it's chemical)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Cell is the basic unit of life"
+        },
+        "option_d": {
+          "misconception": "cell_theory",
+          "explanation": "Student thinks tissue is basic unit (tissue is made of cells)"
+        }
+      }
+    },
+    {
+      "concept": "natural_resources",
+      "concept_description": "Natural resources basics",
+      "btl_level": "Remember",
+      "grade_band": "9",
+      "tier_level": 1,
+      "question": "Which is a renewable natural resource?",
+      "options": [
+        "Coal",
+        "Petroleum",
+        "Sunlight",
+        "Natural gas"
+      ],
+      "correct_answer": "Sunlight",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "renewable_resources",
+          "explanation": "Student thinks coal is renewable (it's non-renewable)"
+        },
+        "option_b": {
+          "misconception": "renewable_resources",
+          "explanation": "Student thinks petroleum is renewable (it's non-renewable)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Sunlight is renewable"
+        },
+        "option_d": {
+          "misconception": "renewable_resources",
+          "explanation": "Student thinks natural gas is renewable (it's non-renewable)"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "board": "CBSE",
+  "grade": 8,
+  "subject": "Biological Science",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "crop_production",
+      "concept_description": "Basics of crop production",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "The first step of crop production is:",
+      "options": [
+        "Irrigation",
+        "Ploughing",
+        "Sowing",
+        "Harvesting"
+      ],
+      "correct_answer": "Ploughing",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "crop_production_steps",
+          "explanation": "Student thinks irrigation is first step (ploughing comes first)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Ploughing is the first step"
+        },
+        "option_c": {
+          "misconception": "crop_production_steps",
+          "explanation": "Student thinks sowing is first step (ploughing comes first)"
+        },
+        "option_d": {
+          "misconception": "crop_production_steps",
+          "explanation": "Student thinks harvesting is first step (comes last)"
+        }
+      }
+    },
+    {
+      "concept": "microorganisms",
+      "concept_description": "Types of microorganisms",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "Which of these is NOT a microorganism?",
+      "options": [
+        "Bacteria",
+        "Fungi",
+        "Virus",
+        "Earthworm"
+      ],
+      "correct_answer": "Earthworm",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "microorganism_identification",
+          "explanation": "Student thinks bacteria is not a microorganism (it is)"
+        },
+        "option_b": {
+          "misconception": "microorganism_identification",
+          "explanation": "Student thinks fungi is not a microorganism (it is)"
+        },
+        "option_c": {
+          "misconception": "microorganism_identification",
+          "explanation": "Student thinks virus is not a microorganism (it is)"
+        },
+        "option_d": {
+          "misconception": "correct",
+          "explanation": "Correct: Earthworm is not a microorganism (visible to naked eye)"
+        }
+      }
+    },
+    {
+      "concept": "pollution",
+      "concept_description": "Types of pollution",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "Which of these is NOT a type of pollution?",
+      "options": [
+        "Air pollution",
+        "Water pollution",
+        "Sound pollution",
+        "Sun pollution"
+      ],
+      "correct_answer": "Sun pollution",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "pollution_types",
+          "explanation": "Student thinks air pollution is not a type (it is)"
+        },
+        "option_b": {
+          "misconception": "pollution_types",
+          "explanation": "Student thinks water pollution is not a type (it is)"
+        },
+        "option_c": {
+          "misconception": "pollution_types",
+          "explanation": "Student thinks sound pollution is not a type (it is, same as noise pollution)"
+        },
+        "option_d": {
+          "misconception": "correct",
+          "explanation": "Correct: Sun pollution is not a valid type of pollution"
+        }
+      }
+    }
+  ]
+}

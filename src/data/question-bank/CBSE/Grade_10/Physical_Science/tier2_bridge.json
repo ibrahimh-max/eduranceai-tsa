@@ -1,0 +1,108 @@
+{
+  "board": "CBSE",
+  "grade": 10,
+  "subject": "Physical Science",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "chemical_reactions",
+      "concept_description": "Balancing chemical equations",
+      "btl_level": "Apply",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "Balance: H₂ + O₂ → H₂O. What is the coefficient of H₂O?",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_answer": "2",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "balancing_equations",
+          "explanation": "Student thinks coefficient is 1 (unbalanced equation)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: 2H₂ + O₂ → 2H₂O, coefficient of H₂O is 2"
+        },
+        "option_c": {
+          "misconception": "balancing_equations",
+          "explanation": "Student misbalanced: coefficient 3"
+        },
+        "option_d": {
+          "misconception": "balancing_equations",
+          "explanation": "Student misbalanced: coefficient 4"
+        }
+      }
+    },
+    {
+      "concept": "light_reflection",
+      "concept_description": "Image formation by concave mirror",
+      "btl_level": "Apply",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "When an object is placed at the centre of curvature of a concave mirror, the image is:",
+      "options": [
+        "Real and inverted",
+        "Virtual and erect",
+        "Real and erect",
+        "Virtual and inverted"
+      ],
+      "correct_answer": "Real and inverted",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Image is real and inverted at centre of curvature"
+        },
+        "option_b": {
+          "misconception": "mirror_images",
+          "explanation": "Student thinks image is virtual (it's real at C)"
+        },
+        "option_c": {
+          "misconception": "mirror_images",
+          "explanation": "Student thinks image is erect (it's inverted)"
+        },
+        "option_d": {
+          "misconception": "mirror_images",
+          "explanation": "Student got both characteristics wrong"
+        }
+      }
+    },
+    {
+      "concept": "electricity",
+      "concept_description": "Ohm's law",
+      "btl_level": "Apply",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "A 10 Ω resistor has a current of 2 A. What is the voltage?",
+      "options": [
+        "5 V",
+        "10 V",
+        "20 V",
+        "30 V"
+      ],
+      "correct_answer": "20 V",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "ohms_law",
+          "explanation": "Student divided instead of multiplying: V = R/I = 10/2 = 5V"
+        },
+        "option_b": {
+          "misconception": "ohms_law",
+          "explanation": "Student used wrong formula: V = I²/R = 4/10 = 10V"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: V = IR = 2 × 10 = 20V"
+        },
+        "option_d": {
+          "misconception": "ohms_law",
+          "explanation": "Student added: V = I + R = 2 + 10 = 30V"
+        }
+      }
+    }
+  ]
+}

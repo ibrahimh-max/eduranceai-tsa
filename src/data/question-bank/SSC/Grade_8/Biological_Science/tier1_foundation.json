@@ -1,0 +1,108 @@
+{
+  "board": "SSC",
+  "grade": 8,
+  "subject": "Biological Science",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "crop_production",
+      "concept_description": "Basics of crop production",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "The process of separating grains from the plant is called:",
+      "options": [
+        "Ploughing",
+        "Sowing",
+        "Harvesting",
+        "Threshing"
+      ],
+      "correct_answer": "Threshing",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "crop_production_steps",
+          "explanation": "Student confused threshing with ploughing (soil preparation)"
+        },
+        "option_b": {
+          "misconception": "crop_production_steps",
+          "explanation": "Student confused threshing with sowing (planting seeds)"
+        },
+        "option_c": {
+          "misconception": "crop_production_steps",
+          "explanation": "Student confused threshing with harvesting (cutting crop)"
+        },
+        "option_d": {
+          "misconception": "correct",
+          "explanation": "Correct: Threshing separates grains from plant"
+        }
+      }
+    },
+    {
+      "concept": "microorganisms",
+      "concept_description": "Types of microorganisms",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "Which microorganism causes malaria?",
+      "options": [
+        "Virus",
+        "Bacteria",
+        "Fungus",
+        "Protozoa"
+      ],
+      "correct_answer": "Protozoa",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "microorganism_diseases",
+          "explanation": "Student thinks virus causes malaria (it's protozoa)"
+        },
+        "option_b": {
+          "misconception": "microorganism_diseases",
+          "explanation": "Student thinks bacteria causes malaria (it's protozoa)"
+        },
+        "option_c": {
+          "misconception": "microorganism_diseases",
+          "explanation": "Student thinks fungus causes malaria (it's protozoa)"
+        },
+        "option_d": {
+          "misconception": "correct",
+          "explanation": "Correct: Malaria is caused by protozoa"
+        }
+      }
+    },
+    {
+      "concept": "pollution",
+      "concept_description": "Types of pollution",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "The contamination of water bodies is called:",
+      "options": [
+        "Air pollution",
+        "Water pollution",
+        "Noise pollution",
+        "Land pollution"
+      ],
+      "correct_answer": "Water pollution",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "pollution_types",
+          "explanation": "Student confused water pollution with air pollution"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Water bodies contamination = water pollution"
+        },
+        "option_c": {
+          "misconception": "pollution_types",
+          "explanation": "Student confused water pollution with noise pollution"
+        },
+        "option_d": {
+          "misconception": "pollution_types",
+          "explanation": "Student confused water pollution with land pollution"
+        }
+      }
+    }
+  ]
+}

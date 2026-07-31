@@ -1,0 +1,108 @@
+{
+  "board": "CBSE",
+  "grade": 8,
+  "subject": "Biological Science",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "crop_production",
+      "concept_description": "Agricultural practices",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "What is the purpose of adding manure to the soil?",
+      "options": [
+        "To kill pests",
+        "To add nutrients",
+        "To remove weeds",
+        "To increase water"
+      ],
+      "correct_answer": "To add nutrients",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "manure_purpose",
+          "explanation": "Student confused manure with pesticides"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Manure adds nutrients to the soil"
+        },
+        "option_c": {
+          "misconception": "manure_purpose",
+          "explanation": "Student confused manure with weedicide"
+        },
+        "option_d": {
+          "misconception": "manure_purpose",
+          "explanation": "Student confused manure with irrigation"
+        }
+      }
+    },
+    {
+      "concept": "microorganisms",
+      "concept_description": "Useful microorganisms",
+      "btl_level": "Apply",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "Which microorganism is used to make curd from milk?",
+      "options": [
+        "Yeast",
+        "Lactobacillus",
+        "Rhizobium",
+        "Bacteria"
+      ],
+      "correct_answer": "Lactobacillus",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "microorganism_uses",
+          "explanation": "Student confused Lactobacillus with yeast (used for bread)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Lactobacillus converts milk to curd"
+        },
+        "option_c": {
+          "misconception": "microorganism_uses",
+          "explanation": "Student confused Lactobacillus with Rhizobium (nitrogen fixation)"
+        },
+        "option_d": {
+          "misconception": "microorganism_uses",
+          "explanation": "Student used general term instead of specific organism"
+        }
+      }
+    },
+    {
+      "concept": "conservation",
+      "concept_description": "Conservation of resources",
+      "btl_level": "Evaluate",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "Why should we conserve forests?",
+      "options": [
+        "For timber",
+        "For paper",
+        "For biodiversity",
+        "For furniture"
+      ],
+      "correct_answer": "For biodiversity",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "forest_conservation",
+          "explanation": "Student focuses on resource extraction (timber) instead of conservation"
+        },
+        "option_b": {
+          "misconception": "forest_conservation",
+          "explanation": "Student focuses on resource extraction (paper) instead of conservation"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Forests conserve biodiversity"
+        },
+        "option_d": {
+          "misconception": "forest_conservation",
+          "explanation": "Student focuses on resource extraction (furniture) instead of conservation"
+        }
+      }
+    }
+  ]
+}

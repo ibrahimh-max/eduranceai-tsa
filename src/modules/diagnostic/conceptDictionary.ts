@@ -61,7 +61,8 @@ function titleCaseFallback(slug: string): string {
 function subjectFromId(subjectId?: string): ConceptSubject {
   const s = (subjectId ?? "").toLowerCase();
   if (s.includes("math")) return "Mathematics";
-  if (s.includes("science")) return "Science";
+  if (s.includes("physical")) return "Physical Science";
+  if (s.includes("bio")) return "Biological Science";
   if (s.includes("social")) return "Social Studies";
   return "General";
 }
@@ -69,7 +70,8 @@ function subjectFromId(subjectId?: string): ConceptSubject {
 function defaultSkillCategory(subjectId?: string): string {
   const s = (subjectId ?? "").toLowerCase();
   if (s.includes("math")) return "number_sense";
-  if (s.includes("science")) return "mechanics";
+  if (s.includes("physical")) return "mechanics";
+  if (s.includes("bio")) return "life_sciences";
   if (s.includes("social")) return "systems_and_processes";
   return "general_concepts";
 }

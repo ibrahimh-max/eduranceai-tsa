@@ -1,0 +1,75 @@
+{
+  "board": "CBSE",
+  "grade": 8,
+  "subject": "Physical Science",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "synthetic_materials",
+      "concept_description": "Types of synthetic materials",
+      "btl_level": "Remember",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "Which is a synthetic fibre?",
+      "options": [
+        "Cotton",
+        "Jute",
+        "Nylon",
+        "Silk"
+      ],
+      "correct_answer": "Nylon",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "synthetic_vs_natural",
+          "explanation": "Student thinks cotton is synthetic (it's natural)"
+        },
+        "option_b": {
+          "misconception": "synthetic_vs_natural",
+          "explanation": "Student thinks jute is synthetic (it's natural)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Nylon is a synthetic fibre"
+        },
+        "option_d": {
+          "misconception": "synthetic_vs_natural",
+          "explanation": "Student thinks silk is synthetic (it's natural)"
+        }
+      }
+    },
+    {
+      "concept": "metals_nonmetals",
+      "concept_description": "Properties of metals",
+      "btl_level": "Understand",
+      "grade_band": "8",
+      "tier_level": 1,
+      "question": "Which of these is a good conductor of electricity?",
+      "options": [
+        "Copper",
+        "Wood",
+        "Plastic",
+        "Rubber"
+      ],
+      "correct_answer": "Copper",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "conductors_insulators",
+          "explanation": "Correct: Copper is a good conductor"
+        },
+        "option_b": {
+          "misconception": "conductors_insulators",
+          "explanation": "Student thinks wood is conductor (it's insulator)"
+        },
+        "option_c": {
+          "misconception": "conductors_insulators",
+          "explanation": "Student thinks plastic is conductor (it's insulator)"
+        },
+        "option_d": {
+          "misconception": "conductors_insulators",
+          "explanation": "Student thinks rubber is conductor (it's insulator)"
+        }
+      }
+    }
+  ]
+}

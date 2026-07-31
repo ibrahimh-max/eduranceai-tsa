@@ -46,7 +46,7 @@ import type {
 
 // Eager-load every JSON in the question bank so we get one bundled map.
 
-// Path shape: /src/data/question-bank/CBSE/Grade_7/Science/tier1_foundation.json
+// Path shape: /src/data/question-bank/CBSE/Grade_7/Physical_Science/tier1_foundation.json
 
 const RAW_FILES = import.meta.glob<Record<string, unknown>>(
 
@@ -106,9 +106,11 @@ const SUBJECT_META: Record<string, { id: DiagnosticSubjectId; name: string; orde
 
   Mathematics: { id: "mathematics", name: "Mathematics", order: 1 },
 
-  Science: { id: "science", name: "Science", order: 2 },
+  Physical_Science: { id: "physical_science", name: "Physical Science", order: 2 },
 
-  Social_Studies: { id: "social_studies", name: "Social Studies", order: 3 },
+  Biological_Science: { id: "biological_science", name: "Biological Science", order: 3 },
+
+  Social_Studies: { id: "social_studies", name: "Social Studies", order: 4 },
 
 };
 
@@ -178,7 +180,7 @@ function parseFile(path: string, raw: unknown): ParsedFile | null {
 
   try {
 
-    // path: /src/data/question-bank/CBSE/Grade_7/Science/tier1_foundation.json
+    // path: /src/data/question-bank/CBSE/Grade_7/Physical_Science/tier1_foundation.json
 
     const parts = path.split("/");
 

@@ -1,0 +1,75 @@
+{
+  "board": "CBSE",
+  "grade": 7,
+  "subject": "Biological Science",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "plant_basics",
+      "concept_description": "Photosynthesis basics",
+      "btl_level": "Remember",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "What gas do plants take in during photosynthesis?",
+      "options": [
+        "Oxygen",
+        "Carbon dioxide",
+        "Nitrogen",
+        "Hydrogen"
+      ],
+      "correct_answer": "Carbon dioxide",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "photosynthesis_gases",
+          "explanation": "Student confused gas taken in (CO₂) with gas given out (O₂)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Plants take in carbon dioxide during photosynthesis"
+        },
+        "option_c": {
+          "misconception": "photosynthesis_gases",
+          "explanation": "Student thinks plants take in nitrogen (not true)"
+        },
+        "option_d": {
+          "misconception": "photosynthesis_gases",
+          "explanation": "Student thinks plants take in hydrogen (not true)"
+        }
+      }
+    },
+    {
+      "concept": "animal_basics",
+      "concept_description": "Animal classification",
+      "btl_level": "Remember",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "Which animal is a herbivore?",
+      "options": [
+        "Lion",
+        "Cow",
+        "Dog",
+        "Bear"
+      ],
+      "correct_answer": "Cow",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "animal_diet",
+          "explanation": "Student thinks lion is herbivore (lion is carnivore)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Cow is a herbivore"
+        },
+        "option_c": {
+          "misconception": "animal_diet",
+          "explanation": "Student thinks dog is herbivore (dog is omnivore)"
+        },
+        "option_d": {
+          "misconception": "animal_diet",
+          "explanation": "Student thinks bear is herbivore (bear is omnivore)"
+        }
+      }
+    }
+  ]
+}

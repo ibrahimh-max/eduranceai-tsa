@@ -1,0 +1,108 @@
+{
+  "board": "CBSE",
+  "grade": 6,
+  "subject": "Biological Science",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "plants_basic",
+      "concept_description": "Basic structure of plants",
+      "btl_level": "Remember",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "Which part of the plant absorbs water and minerals from the soil?",
+      "options": [
+        "Stem",
+        "Leaves",
+        "Roots",
+        "Flower"
+      ],
+      "correct_answer": "Roots",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "function_confusion",
+          "explanation": "Student confused stem's transport function with root's absorption function"
+        },
+        "option_b": {
+          "misconception": "function_confusion",
+          "explanation": "Student associated leaves only with photosynthesis, not absorption"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Roots absorb water and minerals from soil"
+        },
+        "option_d": {
+          "misconception": "function_confusion",
+          "explanation": "Student associated flower with reproduction only"
+        }
+      }
+    },
+    {
+      "concept": "food_components",
+      "concept_description": "Basic nutrients in food",
+      "btl_level": "Remember",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "Which nutrient gives us the most energy?",
+      "options": [
+        "Proteins",
+        "Vitamins",
+        "Carbohydrates",
+        "Minerals"
+      ],
+      "correct_answer": "Carbohydrates",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "nutrient_function_confusion",
+          "explanation": "Student confused protein's function (growth/repair) with energy"
+        },
+        "option_b": {
+          "misconception": "nutrient_function_confusion",
+          "explanation": "Student confused vitamin's function (protection) with energy"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Carbohydrates are the main energy-giving nutrients"
+        },
+        "option_d": {
+          "misconception": "nutrient_function_confusion",
+          "explanation": "Student confused mineral's function (body regulation) with energy"
+        }
+      }
+    },
+    {
+      "concept": "safety_basics",
+      "concept_description": "Basic safety rules and first aid",
+      "btl_level": "Understand",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "What should you do immediately if someone gets a minor burn?",
+      "options": [
+        "Apply ice directly",
+        "Apply butter",
+        "Run cold water over it",
+        "Apply antiseptic cream"
+      ],
+      "correct_answer": "Run cold water over it",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "first_aid_error",
+          "explanation": "Student thinks applying ice directly is correct, but it can damage tissue"
+        },
+        "option_b": {
+          "misconception": "first_aid_myth",
+          "explanation": "Student believes in folk remedy of applying butter (traps heat)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Run cold water over burn for 10-15 minutes"
+        },
+        "option_d": {
+          "misconception": "first_aid_error",
+          "explanation": "Student applies cream immediately before cooling the burn"
+        }
+      }
+    }
+  ]
+}

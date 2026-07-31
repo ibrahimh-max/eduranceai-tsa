@@ -1,0 +1,75 @@
+{
+  "board": "SSC",
+  "grade": 7,
+  "subject": "Biological Science",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "plant_basics",
+      "concept_description": "Photosynthesis basics",
+      "btl_level": "Remember",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "What gas do plants give out during photosynthesis?",
+      "options": [
+        "Carbon dioxide",
+        "Oxygen",
+        "Nitrogen",
+        "Hydrogen"
+      ],
+      "correct_answer": "Oxygen",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "photosynthesis_gases",
+          "explanation": "Student confused gas given out (O₂) with gas taken in (CO₂)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Plants give out oxygen during photosynthesis"
+        },
+        "option_c": {
+          "misconception": "photosynthesis_gases",
+          "explanation": "Student thinks plants give out nitrogen (not true)"
+        },
+        "option_d": {
+          "misconception": "photosynthesis_gases",
+          "explanation": "Student thinks plants give out hydrogen (not true)"
+        }
+      }
+    },
+    {
+      "concept": "animal_basics",
+      "concept_description": "Animal classification",
+      "btl_level": "Remember",
+      "grade_band": "7",
+      "tier_level": 1,
+      "question": "Which animal is a carnivore?",
+      "options": [
+        "Cow",
+        "Lion",
+        "Goat",
+        "Rabbit"
+      ],
+      "correct_answer": "Lion",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "animal_diet",
+          "explanation": "Student thinks cow is carnivore (cow is herbivore)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Lion is a carnivore"
+        },
+        "option_c": {
+          "misconception": "animal_diet",
+          "explanation": "Student thinks goat is carnivore (goat is herbivore)"
+        },
+        "option_d": {
+          "misconception": "animal_diet",
+          "explanation": "Student thinks rabbit is carnivore (rabbit is herbivore)"
+        }
+      }
+    }
+  ]
+}

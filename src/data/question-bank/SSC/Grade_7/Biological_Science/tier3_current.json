@@ -1,0 +1,42 @@
+{
+  "board": "SSC",
+  "grade": 7,
+  "subject": "Biological Science",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "nutrition",
+      "concept_description": "Nutritional deficiency diseases",
+      "btl_level": "Evaluate",
+      "grade_band": "7",
+      "tier_level": 3,
+      "question": "Lack of Vitamin C causes which disease?",
+      "options": [
+        "Scurvy",
+        "Rickets",
+        "Beri-beri",
+        "Anemia"
+      ],
+      "correct_answer": "Scurvy",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Scurvy is caused by Vitamin C deficiency"
+        },
+        "option_b": {
+          "misconception": "deficiency_diseases",
+          "explanation": "Student confused scurvy with rickets (Vitamin D deficiency)"
+        },
+        "option_c": {
+          "misconception": "deficiency_diseases",
+          "explanation": "Student confused scurvy with beri-beri (Vitamin B deficiency)"
+        },
+        "option_d": {
+          "misconception": "deficiency_diseases",
+          "explanation": "Student confused scurvy with anemia (iron deficiency)"
+        }
+      }
+    }
+  ]
+}

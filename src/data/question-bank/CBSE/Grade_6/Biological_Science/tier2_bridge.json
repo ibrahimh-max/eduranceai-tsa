@@ -1,0 +1,75 @@
+{
+  "board": "CBSE",
+  "grade": 6,
+  "subject": "Biological Science",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "plant_life",
+      "concept_description": "Photosynthesis and plant processes",
+      "btl_level": "Understand",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "What is the main product of photosynthesis?",
+      "options": [
+        "Oxygen only",
+        "Glucose and Oxygen",
+        "Carbon dioxide and Water",
+        "Starch only"
+      ],
+      "correct_answer": "Glucose and Oxygen",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "product_byproduct_confusion",
+          "explanation": "Student identified only byproduct (oxygen) and missed main product"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Glucose (food) and Oxygen are products of photosynthesis"
+        },
+        "option_c": {
+          "misconception": "reactants_product_confusion",
+          "explanation": "Student listed reactants (carbon dioxide and water) as products"
+        },
+        "option_d": {
+          "misconception": "product_confusion",
+          "explanation": "Student listed stored form (starch) as direct product of photosynthesis"
+        }
+      }
+    },
+    {
+      "concept": "animal_life",
+      "concept_description": "Animal habitats and adaptations",
+      "btl_level": "Analyze",
+      "grade_band": "6",
+      "tier_level": 2,
+      "question": "Why do fish have streamlined bodies?",
+      "options": [
+        "To see better",
+        "To swim faster",
+        "To breathe easily",
+        "To catch prey"
+      ],
+      "correct_answer": "To swim faster",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "adaptation_confusion",
+          "explanation": "Student confused shape adaptation with eye adaptation"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Streamlined bodies reduce water resistance and help swim faster"
+        },
+        "option_c": {
+          "misconception": "adaptation_confusion",
+          "explanation": "Student confused shape adaptation with respiratory adaptation"
+        },
+        "option_d": {
+          "misconception": "adaptation_confusion",
+          "explanation": "Student confused shape adaptation with hunting adaptation"
+        }
+      }
+    }
+  ]
+}

@@ -127,8 +127,9 @@ export interface PriorityConcept {
   topMisconception: string | null;
   /** How many other mapped concepts list this one as a direct
    *  prerequisite. `null` when no prerequisite map exists for this
-   *  concept's subject (e.g. Science, Social Studies today) — distinct
-   *  from a real, mapped concept that simply unlocks nothing. */
+   *  concept's subject (e.g. Physical Science, Biological Science, Social
+   *  Studies today) — distinct from a real, mapped concept that simply
+   *  unlocks nothing. */
   downstreamUnlockCount: number | null;
 }
 
@@ -424,10 +425,11 @@ export function generateLearningMRI(input: GenerateMRIInput): LearningMRI {
       // ×1 instead of annihilating accuracy/tier signal entirely.
       priorityScore = (100 - c.accuracy) * tierWeight * Math.max(1, downstreamUnlockCount ?? 1);
     } else {
-      // No prerequisite map for this subject yet (Science, Social
-      // Studies, or any Math concept outside the current map) — fall
-      // back to the pre-existing proxy so unmapped subjects behave
-      // exactly as before, not broken and not zeroed out.
+      // No prerequisite map for this subject yet (Physical Science,
+      // Biological Science, Social Studies, or any Math concept outside
+      // the current map) — fall back to the pre-existing proxy so
+      // unmapped subjects behave exactly as before, not broken and not
+      // zeroed out.
       priorityScore = (100 - c.accuracy) * 10 + tierWeight * 100 + c.incorrect;
     }
     return { concept: c, priorityScore, downstreamUnlockCount };

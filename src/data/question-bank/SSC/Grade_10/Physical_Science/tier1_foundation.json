@@ -1,0 +1,141 @@
+{
+  "board": "SSC",
+  "grade": 10,
+  "subject": "Physical Science",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "light_reflection",
+      "concept_description": "Spherical mirrors: focal length and radius of curvature",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "For a spherical mirror, the focal length (f) and radius of curvature (R) are related as:",
+      "options": [
+        "f = R",
+        "f = 2R",
+        "f = R/2",
+        "f = R²"
+      ],
+      "correct_answer": "f = R/2",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "mirror_focal_length_relation",
+          "explanation": "Student thinks the focus lies on the centre of curvature"
+        },
+        "option_b": {
+          "misconception": "mirror_focal_length_relation",
+          "explanation": "Student inverted the relation, doubling R instead of halving it"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: f = R/2 for a spherical mirror"
+        },
+        "option_d": {
+          "misconception": "mirror_focal_length_relation",
+          "explanation": "Student treated the relation as a square rather than a ratio"
+        }
+      }
+    },
+    {
+      "concept": "human_eye",
+      "concept_description": "Defects of vision and their correction",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "The defect of vision in which a person cannot see distant objects clearly is called:",
+      "options": [
+        "hypermetropia",
+        "myopia",
+        "presbyopia",
+        "astigmatism"
+      ],
+      "correct_answer": "myopia",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "vision_defects",
+          "explanation": "Student confused far-sightedness (hypermetropia) with near-sightedness"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Myopia is short-sightedness — distant objects appear blurred"
+        },
+        "option_c": {
+          "misconception": "vision_defects",
+          "explanation": "Student confused age-related loss of accommodation with myopia"
+        },
+        "option_d": {
+          "misconception": "vision_defects",
+          "explanation": "Student confused an uneven curvature defect with myopia"
+        }
+      }
+    },
+    {
+      "concept": "periodic_classification",
+      "concept_description": "Modern Periodic Table and periodic law",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "In the Modern Periodic Table, elements are arranged in order of increasing:",
+      "options": [
+        "atomic mass",
+        "atomic number",
+        "number of neutrons",
+        "melting point"
+      ],
+      "correct_answer": "atomic number",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "periodic_law",
+          "explanation": "Student recalled Mendeleev’s older arrangement by atomic mass"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: The modern periodic law arranges elements by increasing atomic number"
+        },
+        "option_c": {
+          "misconception": "periodic_law",
+          "explanation": "Student thinks neutron count decides the position of an element"
+        },
+        "option_d": {
+          "misconception": "periodic_law",
+          "explanation": "Student thinks a physical property such as melting point orders the table"
+        }
+      }
+    },
+    {
+      "concept": "electricity",
+      "concept_description": "Magnetic effects of current: motors and generators",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "The device that converts mechanical energy into electrical energy is called a:",
+      "options": [
+        "motor",
+        "generator",
+        "transformer",
+        "battery"
+      ],
+      "correct_answer": "generator",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "generator_vs_motor",
+          "explanation": "Student reversed the conversion — a motor turns electrical energy into mechanical energy"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: A generator converts mechanical energy into electrical energy"
+        },
+        "option_c": {
+          "misconception": "generator_vs_motor",
+          "explanation": "Student thinks a transformer generates energy rather than changing voltage"
+        },
+        "option_d": {
+          "misconception": "generator_vs_motor",
+          "explanation": "Student confused chemical-to-electrical conversion with mechanical-to-electrical"
+        }
+      }
+    }
+  ]
+}

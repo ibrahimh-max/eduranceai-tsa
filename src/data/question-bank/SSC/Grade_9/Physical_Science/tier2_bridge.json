@@ -1,0 +1,108 @@
+{
+  "board": "SSC",
+  "grade": 9,
+  "subject": "Physical Science",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "atoms_molecules",
+      "concept_description": "Chemical formulas",
+      "btl_level": "Apply",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "What is the valency of sodium in NaCl?",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_answer": "1",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Sodium has valency 1"
+        },
+        "option_b": {
+          "misconception": "valency_concept",
+          "explanation": "Student misidentifies valency as 2"
+        },
+        "option_c": {
+          "misconception": "valency_concept",
+          "explanation": "Student misidentifies valency as 3"
+        },
+        "option_d": {
+          "misconception": "valency_concept",
+          "explanation": "Student misidentifies valency as 4"
+        }
+      }
+    },
+    {
+      "concept": "motion",
+      "concept_description": "Equations of motion",
+      "btl_level": "Apply",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "A car accelerates from 10 m/s to 30 m/s in 4 seconds. What is its acceleration?",
+      "options": [
+        "2.5 m/s²",
+        "5 m/s²",
+        "10 m/s²",
+        "20 m/s²"
+      ],
+      "correct_answer": "5 m/s²",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "acceleration_calculation",
+          "explanation": "Student calculated: (30-10)/4=20/4=2.5 (wrong division)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: a = (30-10)/4 = 20/4 = 5 m/s²"
+        },
+        "option_c": {
+          "misconception": "acceleration_calculation",
+          "explanation": "Student used wrong formula: 10/4=10"
+        },
+        "option_d": {
+          "misconception": "acceleration_calculation",
+          "explanation": "Student used final velocity: 30/4=20"
+        }
+      }
+    },
+    {
+      "concept": "sound",
+      "concept_description": "Characteristics of sound",
+      "btl_level": "Analyze",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "The loudness of a sound depends on its:",
+      "options": [
+        "Frequency",
+        "Amplitude",
+        "Speed",
+        "Wavelength"
+      ],
+      "correct_answer": "Amplitude",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "sound_characteristics",
+          "explanation": "Student confused loudness with pitch (frequency)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Loudness depends on amplitude"
+        },
+        "option_c": {
+          "misconception": "sound_characteristics",
+          "explanation": "Student thinks speed affects loudness"
+        },
+        "option_d": {
+          "misconception": "sound_characteristics",
+          "explanation": "Student thinks wavelength affects loudness"
+        }
+      }
+    }
+  ]
+}

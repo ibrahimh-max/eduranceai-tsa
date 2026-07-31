@@ -1,0 +1,75 @@
+{
+  "board": "SSC",
+  "grade": 6,
+  "subject": "Biological Science",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "living_nonliving",
+      "concept_description": "Differentiating between living and non-living things",
+      "btl_level": "Remember",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "Which of these is a living thing?",
+      "options": [
+        "Rock",
+        "Tree",
+        "Water",
+        "Air"
+      ],
+      "correct_answer": "Tree",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "living_characteristics",
+          "explanation": "Student thinks rocks are alive (confuses with minerals)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Trees are living organisms"
+        },
+        "option_c": {
+          "misconception": "living_characteristics",
+          "explanation": "Student thinks water is alive (it's a non-living substance)"
+        },
+        "option_d": {
+          "misconception": "living_characteristics",
+          "explanation": "Student thinks air is alive (it's a non-living mixture)"
+        }
+      }
+    },
+    {
+      "concept": "plant_parts",
+      "concept_description": "Parts of a flowering plant",
+      "btl_level": "Remember",
+      "grade_band": "6",
+      "tier_level": 1,
+      "question": "Which part of the plant makes food?",
+      "options": [
+        "Roots",
+        "Stem",
+        "Leaves",
+        "Flowers"
+      ],
+      "correct_answer": "Leaves",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "plant_function_confusion",
+          "explanation": "Student confused roots (absorption) with food-making"
+        },
+        "option_b": {
+          "misconception": "plant_function_confusion",
+          "explanation": "Student confused stem (transport) with food-making"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Leaves perform photosynthesis to make food"
+        },
+        "option_d": {
+          "misconception": "plant_function_confusion",
+          "explanation": "Student confused flowers (reproduction) with food-making"
+        }
+      }
+    }
+  ]
+}

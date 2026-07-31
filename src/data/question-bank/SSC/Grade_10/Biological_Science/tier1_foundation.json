@@ -1,0 +1,75 @@
+{
+  "board": "SSC",
+  "grade": 10,
+  "subject": "Biological Science",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "human_body",
+      "concept_description": "Control and coordination: the nervous system",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "The basic functional unit of the nervous system is the:",
+      "options": [
+        "neuron",
+        "nephron",
+        "axon",
+        "synapse"
+      ],
+      "correct_answer": "neuron",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: The neuron is the structural and functional unit of the nervous system"
+        },
+        "option_b": {
+          "misconception": "nervous_system_unit",
+          "explanation": "Student confused the kidney unit (nephron) with the nerve cell"
+        },
+        "option_c": {
+          "misconception": "nervous_system_unit",
+          "explanation": "Student named a part of the neuron rather than the whole cell"
+        },
+        "option_d": {
+          "misconception": "nervous_system_unit",
+          "explanation": "Student named the junction between neurons rather than the unit itself"
+        }
+      }
+    },
+    {
+      "concept": "evolution",
+      "concept_description": "Heredity and evolution: natural selection",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "The theory of evolution by natural selection was proposed by:",
+      "options": [
+        "Gregor Mendel",
+        "Charles Darwin",
+        "Charles Lyell",
+        "Louis Pasteur"
+      ],
+      "correct_answer": "Charles Darwin",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "evolution_scientists",
+          "explanation": "Student credited the founder of genetics with the theory of evolution"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Charles Darwin proposed evolution by natural selection"
+        },
+        "option_c": {
+          "misconception": "evolution_scientists",
+          "explanation": "Student credited the geologist whose work influenced Darwin"
+        },
+        "option_d": {
+          "misconception": "evolution_scientists",
+          "explanation": "Student credited the scientist known for germ theory"
+        }
+      }
+    }
+  ]
+}

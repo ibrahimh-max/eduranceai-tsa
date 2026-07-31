@@ -1,0 +1,75 @@
+{
+  "board": "CBSE",
+  "grade": 8,
+  "subject": "Physical Science",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "metals_nonmetals",
+      "concept_description": "Physical properties of metals",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "Which property of metals is used to make metal wires?",
+      "options": [
+        "Malleability",
+        "Ductility",
+        "Sonority",
+        "Conductivity"
+      ],
+      "correct_answer": "Ductility",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "metal_properties",
+          "explanation": "Student confused ductility with malleability (beating into sheets)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Ductility is the property of being drawn into wires"
+        },
+        "option_c": {
+          "misconception": "metal_properties",
+          "explanation": "Student confused ductility with sonority (sound property)"
+        },
+        "option_d": {
+          "misconception": "metal_properties",
+          "explanation": "Student confused ductility with conductivity (heat/electricity)"
+        }
+      }
+    },
+    {
+      "concept": "combustion",
+      "concept_description": "Types of combustion",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "The minimum temperature at which a substance catches fire is called:",
+      "options": [
+        "Boiling point",
+        "Melting point",
+        "Ignition temperature",
+        "Freezing point"
+      ],
+      "correct_answer": "Ignition temperature",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "combustion_terms",
+          "explanation": "Student confused ignition temperature with boiling point"
+        },
+        "option_b": {
+          "misconception": "combustion_terms",
+          "explanation": "Student confused ignition temperature with melting point"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Ignition temperature is the minimum temperature for burning"
+        },
+        "option_d": {
+          "misconception": "combustion_terms",
+          "explanation": "Student confused ignition temperature with freezing point"
+        }
+      }
+    }
+  ]
+}

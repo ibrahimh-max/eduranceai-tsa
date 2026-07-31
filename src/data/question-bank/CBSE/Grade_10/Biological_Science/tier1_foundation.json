@@ -1,0 +1,75 @@
+{
+  "board": "CBSE",
+  "grade": 10,
+  "subject": "Biological Science",
+  "tier": 1,
+  "tier_name": "Foundation",
+  "questions": [
+    {
+      "concept": "life_processes",
+      "concept_description": "Nutrition in humans",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "The process by which the body obtains and uses food is called:",
+      "options": [
+        "Respiration",
+        "Nutrition",
+        "Digestion",
+        "Excretion"
+      ],
+      "correct_answer": "Nutrition",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "life_processes",
+          "explanation": "Student confused nutrition with respiration (energy release)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Nutrition is the process of obtaining food"
+        },
+        "option_c": {
+          "misconception": "life_processes",
+          "explanation": "Student confused nutrition with digestion (breaking down food)"
+        },
+        "option_d": {
+          "misconception": "life_processes",
+          "explanation": "Student confused nutrition with excretion (removing waste)"
+        }
+      }
+    },
+    {
+      "concept": "environment",
+      "concept_description": "Ecosystem basics",
+      "btl_level": "Remember",
+      "grade_band": "10",
+      "tier_level": 1,
+      "question": "A community of organisms interacting with their environment is called:",
+      "options": [
+        "Population",
+        "Ecosystem",
+        "Biome",
+        "Habitat"
+      ],
+      "correct_answer": "Ecosystem",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "ecological_terms",
+          "explanation": "Student confused ecosystem with population (same species)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Ecosystem includes living and non-living components"
+        },
+        "option_c": {
+          "misconception": "ecological_terms",
+          "explanation": "Student confused ecosystem with biome (larger region)"
+        },
+        "option_d": {
+          "misconception": "ecological_terms",
+          "explanation": "Student confused ecosystem with habitat (place where organism lives)"
+        }
+      }
+    }
+  ]
+}

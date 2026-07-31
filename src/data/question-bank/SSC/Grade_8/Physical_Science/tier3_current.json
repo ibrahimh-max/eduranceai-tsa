@@ -1,0 +1,75 @@
+{
+  "board": "SSC",
+  "grade": 8,
+  "subject": "Physical Science",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "combustion",
+      "concept_description": "Fire extinguishing methods",
+      "btl_level": "Apply",
+      "grade_band": "8",
+      "tier_level": 3,
+      "question": "Which substance is used in fire extinguishers?",
+      "options": [
+        "Water",
+        "Sand",
+        "Carbon dioxide",
+        "Oxygen"
+      ],
+      "correct_answer": "Carbon dioxide",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "fire_extinguisher",
+          "explanation": "Student thinks water is used (not for all types)"
+        },
+        "option_b": {
+          "misconception": "fire_extinguisher",
+          "explanation": "Student thinks sand is used (not in extinguishers)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: CO₂ is used in fire extinguishers"
+        },
+        "option_d": {
+          "misconception": "fire_extinguisher",
+          "explanation": "Student thinks oxygen is used (oxygen supports burning)"
+        }
+      }
+    },
+    {
+      "concept": "synthetic_materials",
+      "concept_description": "Types of plastics and their uses",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 3,
+      "question": "The main drawback of using plastic is that it is:",
+      "options": [
+        "Cheap",
+        "Strong",
+        "Non-biodegradable",
+        "Lightweight"
+      ],
+      "correct_answer": "Non-biodegradable",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "plastic_drawbacks",
+          "explanation": "Student lists advantage (cheap) as drawback"
+        },
+        "option_b": {
+          "misconception": "plastic_drawbacks",
+          "explanation": "Student lists advantage (strong) as drawback"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Plastic is non-biodegradable"
+        },
+        "option_d": {
+          "misconception": "plastic_drawbacks",
+          "explanation": "Student lists advantage (lightweight) as drawback"
+        }
+      }
+    }
+  ]
+}

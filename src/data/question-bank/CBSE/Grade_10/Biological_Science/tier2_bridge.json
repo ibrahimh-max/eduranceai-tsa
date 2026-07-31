@@ -1,0 +1,75 @@
+{
+  "board": "CBSE",
+  "grade": 10,
+  "subject": "Biological Science",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "life_processes",
+      "concept_description": "Transportation in plants",
+      "btl_level": "Analyze",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "Which tissue transports water in plants?",
+      "options": [
+        "Phloem",
+        "Xylem",
+        "Epidermis",
+        "Cortex"
+      ],
+      "correct_answer": "Xylem",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "plant_transport",
+          "explanation": "Student confused xylem with phloem (transports food)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Xylem transports water and minerals"
+        },
+        "option_c": {
+          "misconception": "plant_transport",
+          "explanation": "Student thinks epidermis transports water (protective layer)"
+        },
+        "option_d": {
+          "misconception": "plant_transport",
+          "explanation": "Student thinks cortex transports water (inner layer of stem)"
+        }
+      }
+    },
+    {
+      "concept": "environment",
+      "concept_description": "Environmental issues",
+      "btl_level": "Analyze",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "What is the main cause of global warming?",
+      "options": [
+        "Ozone layer depletion",
+        "Greenhouse effect",
+        "Acid rain",
+        "Deforestation"
+      ],
+      "correct_answer": "Greenhouse effect",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "environmental_issues",
+          "explanation": "Student confused global warming with ozone depletion"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Greenhouse effect causes global warming"
+        },
+        "option_c": {
+          "misconception": "environmental_issues",
+          "explanation": "Student confused global warming with acid rain"
+        },
+        "option_d": {
+          "misconception": "environmental_issues",
+          "explanation": "Student thinks deforestation is main cause (contributes but not main)"
+        }
+      }
+    }
+  ]
+}

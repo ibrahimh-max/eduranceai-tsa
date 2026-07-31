@@ -1,0 +1,108 @@
+{
+  "board": "CBSE",
+  "grade": 7,
+  "subject": "Physical Science",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "heat",
+      "concept_description": "Heat transfer",
+      "btl_level": "Apply",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "Which is the best conductor of heat?",
+      "options": [
+        "Wood",
+        "Plastic",
+        "Metal",
+        "Glass"
+      ],
+      "correct_answer": "Metal",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "heat_conduction",
+          "explanation": "Student thinks wood conducts heat well (actually insulator)"
+        },
+        "option_b": {
+          "misconception": "heat_conduction",
+          "explanation": "Student thinks plastic conducts heat well (actually insulator)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Metals are good conductors of heat"
+        },
+        "option_d": {
+          "misconception": "heat_conduction",
+          "explanation": "Student thinks glass conducts heat well (poor conductor)"
+        }
+      }
+    },
+    {
+      "concept": "motion",
+      "concept_description": "Types of motion",
+      "btl_level": "Analyze",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "A car moving on a straight road shows what type of motion?",
+      "options": [
+        "Circular",
+        "Rectilinear",
+        "Periodic",
+        "Random"
+      ],
+      "correct_answer": "Rectilinear",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "motion_types",
+          "explanation": "Student confuses straight motion with circular motion"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Straight-line motion is rectilinear"
+        },
+        "option_c": {
+          "misconception": "motion_types",
+          "explanation": "Student confuses straight motion with periodic (repetitive) motion"
+        },
+        "option_d": {
+          "misconception": "motion_types",
+          "explanation": "Student confuses straight motion with random motion"
+        }
+      }
+    },
+    {
+      "concept": "acids_bases",
+      "concept_description": "Acids and bases",
+      "btl_level": "Analyze",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "What color does litmus paper turn in an acid?",
+      "options": [
+        "Blue",
+        "Red",
+        "Green",
+        "Yellow"
+      ],
+      "correct_answer": "Red",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "acid_base_indicator",
+          "explanation": "Student thinks litmus turns blue in acid (turns red in acid)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Blue litmus turns red in acid"
+        },
+        "option_c": {
+          "misconception": "acid_base_indicator",
+          "explanation": "Student thinks litmus turns green in acid (not true)"
+        },
+        "option_d": {
+          "misconception": "acid_base_indicator",
+          "explanation": "Student thinks litmus turns yellow in acid (not true)"
+        }
+      }
+    }
+  ]
+}

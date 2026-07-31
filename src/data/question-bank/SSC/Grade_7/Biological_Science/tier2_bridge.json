@@ -1,0 +1,75 @@
+{
+  "board": "SSC",
+  "grade": 7,
+  "subject": "Biological Science",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "nutrition_plants",
+      "concept_description": "Nutrition in plants",
+      "btl_level": "Understand",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "What is the pigment that gives plants their green color and helps in photosynthesis?",
+      "options": [
+        "Chlorophyll",
+        "Carotene",
+        "Xanthophyll",
+        "Anthocyanin"
+      ],
+      "correct_answer": "Chlorophyll",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Chlorophyll is the green pigment"
+        },
+        "option_b": {
+          "misconception": "plant_pigments",
+          "explanation": "Student confused chlorophyll with carotene (orange pigment)"
+        },
+        "option_c": {
+          "misconception": "plant_pigments",
+          "explanation": "Student confused chlorophyll with xanthophyll (yellow pigment)"
+        },
+        "option_d": {
+          "misconception": "plant_pigments",
+          "explanation": "Student confused chlorophyll with anthocyanin (red/purple pigment)"
+        }
+      }
+    },
+    {
+      "concept": "nutrition_animals",
+      "concept_description": "Nutrition in animals",
+      "btl_level": "Analyze",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "Which organ absorbs nutrients from digested food in humans?",
+      "options": [
+        "Stomach",
+        "Small intestine",
+        "Large intestine",
+        "Liver"
+      ],
+      "correct_answer": "Small intestine",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "human_organ_functions",
+          "explanation": "Student confused small intestine with stomach (digests food, doesn't absorb)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Small intestine absorbs nutrients"
+        },
+        "option_c": {
+          "misconception": "human_organ_functions",
+          "explanation": "Student confused small intestine with large intestine (absorbs water)"
+        },
+        "option_d": {
+          "misconception": "human_organ_functions",
+          "explanation": "Student confused small intestine with liver (processes nutrients)"
+        }
+      }
+    }
+  ]
+}

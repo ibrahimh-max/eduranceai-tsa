@@ -1,0 +1,108 @@
+{
+  "board": "CBSE",
+  "grade": 6,
+  "subject": "Physical Science",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "sorting_materials",
+      "concept_description": "Classification of materials",
+      "btl_level": "Analyze",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "Which of these will sink in water?",
+      "options": [
+        "Plastic",
+        "Wood",
+        "Iron",
+        "Cork"
+      ],
+      "correct_answer": "Iron",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "density_confusion",
+          "explanation": "Student thinks all plastics sink (most plastics float)"
+        },
+        "option_b": {
+          "misconception": "density_confusion",
+          "explanation": "Student thinks wood sinks (wood floats due to low density)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Iron has high density and sinks in water"
+        },
+        "option_d": {
+          "misconception": "density_confusion",
+          "explanation": "Student thinks cork sinks (cork floats due to trapped air)"
+        }
+      }
+    },
+    {
+      "concept": "separation",
+      "concept_description": "Methods of separating mixtures",
+      "btl_level": "Apply",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "How can you separate salt from salt water?",
+      "options": [
+        "Filtration",
+        "Evaporation",
+        "Decantation",
+        "Sublimation"
+      ],
+      "correct_answer": "Evaporation",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "separation_method_confusion",
+          "explanation": "Student confused filtration (for insoluble solids) with evaporation"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Evaporation removes water, leaving salt behind"
+        },
+        "option_c": {
+          "misconception": "separation_method_confusion",
+          "explanation": "Student confused decantation (pouring liquid) with evaporation"
+        },
+        "option_d": {
+          "misconception": "separation_method_confusion",
+          "explanation": "Student confused sublimation (solid to gas) with evaporation"
+        }
+      }
+    },
+    {
+      "concept": "motion",
+      "concept_description": "Types of motion",
+      "btl_level": "Evaluate",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "A child on a swing demonstrates which type of motion?",
+      "options": [
+        "Circular motion",
+        "Rectilinear motion",
+        "Periodic motion",
+        "Rotational motion"
+      ],
+      "correct_answer": "Periodic motion",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "motion_type_confusion",
+          "explanation": "Student confused periodic motion with circular motion"
+        },
+        "option_b": {
+          "misconception": "motion_type_confusion",
+          "explanation": "Student confused periodic motion with straight-line motion"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Swinging motion repeats at regular intervals = periodic motion"
+        },
+        "option_d": {
+          "misconception": "motion_type_confusion",
+          "explanation": "Student confused periodic motion with spinning motion"
+        }
+      }
+    }
+  ]
+}

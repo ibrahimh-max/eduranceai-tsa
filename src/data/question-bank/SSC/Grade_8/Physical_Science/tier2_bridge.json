@@ -1,0 +1,75 @@
+{
+  "board": "SSC",
+  "grade": 8,
+  "subject": "Physical Science",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "metals_nonmetals",
+      "concept_description": "Chemical properties of metals",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "Which metal reacts vigorously with water to produce hydrogen?",
+      "options": [
+        "Iron",
+        "Copper",
+        "Sodium",
+        "Gold"
+      ],
+      "correct_answer": "Sodium",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "metal_reactions",
+          "explanation": "Student thinks iron reacts vigorously with water (reacts slowly)"
+        },
+        "option_b": {
+          "misconception": "metal_reactions",
+          "explanation": "Student thinks copper reacts with water (doesn't react)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Sodium reacts vigorously with water"
+        },
+        "option_d": {
+          "misconception": "metal_reactions",
+          "explanation": "Student thinks gold reacts with water (doesn't react)"
+        }
+      }
+    },
+    {
+      "concept": "combustion",
+      "concept_description": "Types of combustion",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 2,
+      "question": "The process of burning a substance in the presence of oxygen is called:",
+      "options": [
+        "Oxidation",
+        "Combustion",
+        "Reduction",
+        "Rusting"
+      ],
+      "correct_answer": "Combustion",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "combustion_terms",
+          "explanation": "Student confused combustion with oxidation (broader term)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Combustion is burning with oxygen"
+        },
+        "option_c": {
+          "misconception": "combustion_terms",
+          "explanation": "Student confused combustion with reduction (opposite of oxidation)"
+        },
+        "option_d": {
+          "misconception": "combustion_terms",
+          "explanation": "Student confused combustion with rusting (slow oxidation)"
+        }
+      }
+    }
+  ]
+}

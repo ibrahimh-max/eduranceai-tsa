@@ -1,0 +1,75 @@
+{
+  "board": "CBSE",
+  "grade": 9,
+  "subject": "Biological Science",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "cell_biology",
+      "concept_description": "Organelle functions",
+      "btl_level": "Understand",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "Which organelle is known as the powerhouse of the cell?",
+      "options": [
+        "Nucleus",
+        "Mitochondria",
+        "Ribosome",
+        "Golgi body"
+      ],
+      "correct_answer": "Mitochondria",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "organelle_functions",
+          "explanation": "Student confused mitochondria with nucleus (controls cell)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Mitochondria is the powerhouse"
+        },
+        "option_c": {
+          "misconception": "organelle_functions",
+          "explanation": "Student confused mitochondria with ribosome (protein synthesis)"
+        },
+        "option_d": {
+          "misconception": "organelle_functions",
+          "explanation": "Student confused mitochondria with Golgi body (packaging)"
+        }
+      }
+    },
+    {
+      "concept": "natural_resources",
+      "concept_description": "Conservation of resources",
+      "btl_level": "Analyze",
+      "grade_band": "9",
+      "tier_level": 2,
+      "question": "Why is it important to conserve forests?",
+      "options": [
+        "For timber",
+        "For maintaining biodiversity",
+        "For paper",
+        "For medicine"
+      ],
+      "correct_answer": "For maintaining biodiversity",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "forest_conservation",
+          "explanation": "Student focuses on extraction (timber) instead of conservation"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Forests maintain biodiversity"
+        },
+        "option_c": {
+          "misconception": "forest_conservation",
+          "explanation": "Student focuses on extraction (paper) instead of conservation"
+        },
+        "option_d": {
+          "misconception": "forest_conservation",
+          "explanation": "Student focuses on extraction (medicine) instead of conservation"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "board": "CBSE",
+  "grade": 7,
+  "subject": "Biological Science",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "nutrition_plants",
+      "concept_description": "Nutrition in plants",
+      "btl_level": "Understand",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "What is the process by which plants make their own food called?",
+      "options": [
+        "Respiration",
+        "Photosynthesis",
+        "Transpiration",
+        "Nutrition"
+      ],
+      "correct_answer": "Photosynthesis",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "plant_processes",
+          "explanation": "Student confused photosynthesis with respiration (energy release)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Photosynthesis is food-making process"
+        },
+        "option_c": {
+          "misconception": "plant_processes",
+          "explanation": "Student confused photosynthesis with transpiration (water loss)"
+        },
+        "option_d": {
+          "misconception": "plant_processes",
+          "explanation": "Student used general term 'nutrition' instead of specific process"
+        }
+      }
+    },
+    {
+      "concept": "nutrition_animals",
+      "concept_description": "Nutrition in animals",
+      "btl_level": "Analyze",
+      "grade_band": "7",
+      "tier_level": 2,
+      "question": "Which organ helps in digestion of food in humans?",
+      "options": [
+        "Heart",
+        "Liver",
+        "Stomach",
+        "Lungs"
+      ],
+      "correct_answer": "Stomach",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "human_organ_functions",
+          "explanation": "Student confused stomach with heart (circulatory organ)"
+        },
+        "option_b": {
+          "misconception": "human_organ_functions",
+          "explanation": "Student confused stomach with liver (stores and processes nutrients)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Stomach is the main digestive organ"
+        },
+        "option_d": {
+          "misconception": "human_organ_functions",
+          "explanation": "Student confused stomach with lungs (respiratory organ)"
+        }
+      }
+    }
+  ]
+}

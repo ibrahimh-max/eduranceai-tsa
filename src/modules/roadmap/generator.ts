@@ -288,9 +288,10 @@ export function generatePersonalizedRoadmap(
 
   // Downstream unlock count — direct dependents only, from the real
   // prerequisite map (src/data/prerequisites/*.json). Concepts outside a
-  // mapped board/subject (Science, Social Studies today) get `count: 0`
-  // and simply never qualify for an unlock message below — no special
-  // casing needed, no "unlocks 0 topics" ever shown.
+  // mapped board/subject (Physical Science, Biological Science, Social
+  // Studies today) get `count: 0` and simply never qualify for an unlock
+  // message below — no special casing needed, no "unlocks 0 topics" ever
+  // shown.
   for (const entry of pool.values()) {
     // Only Math has interactive teaching content today (practiceProblems.ts).
     // Every other concept keeps `teachingModuleId: undefined`, so cards for

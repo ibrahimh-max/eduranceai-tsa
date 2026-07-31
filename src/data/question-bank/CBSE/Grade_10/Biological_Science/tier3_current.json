@@ -1,0 +1,75 @@
+{
+  "board": "CBSE",
+  "grade": 10,
+  "subject": "Biological Science",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "life_processes",
+      "concept_description": "Photosynthesis",
+      "btl_level": "Evaluate",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "What is the main factor limiting photosynthesis on a cloudy day?",
+      "options": [
+        "Water",
+        "Carbon dioxide",
+        "Light",
+        "Temperature"
+      ],
+      "correct_answer": "Light",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "photosynthesis_factors",
+          "explanation": "Student thinks water is limiting (sunlight is the limiting factor)"
+        },
+        "option_b": {
+          "misconception": "photosynthesis_factors",
+          "explanation": "Student thinks CO₂ is limiting (light is the factor)"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Cloudy days reduce light availability"
+        },
+        "option_d": {
+          "misconception": "photosynthesis_factors",
+          "explanation": "Student thinks temperature is limiting (less important than light)"
+        }
+      }
+    },
+    {
+      "concept": "environment",
+      "concept_description": "Waste management",
+      "btl_level": "Evaluate",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "What is the most environmentally friendly way to dispose of organic waste?",
+      "options": [
+        "Burning",
+        "Composting",
+        "Landfill",
+        "Recycling"
+      ],
+      "correct_answer": "Composting",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "waste_management",
+          "explanation": "Student thinks burning is environmentally friendly (releases pollutants)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Composting recycles organic waste naturally"
+        },
+        "option_c": {
+          "misconception": "waste_management",
+          "explanation": "Student thinks landfill is environmentally friendly (not for organic waste)"
+        },
+        "option_d": {
+          "misconception": "waste_management",
+          "explanation": "Student thinks recycling is best (for non-organic waste, not organic)"
+        }
+      }
+    }
+  ]
+}

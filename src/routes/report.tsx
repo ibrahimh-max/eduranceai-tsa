@@ -318,7 +318,8 @@ const STATUS_STYLE: Record<
 
 const SUBJECT_ICON: Record<string, React.ReactNode> = {
   mathematics: <Sigma className="h-5 w-5" />,
-  science: <FlaskConical className="h-5 w-5" />,
+  physical_science: <FlaskConical className="h-5 w-5" />,
+  biological_science: <Sprout className="h-5 w-5" />,
   social_studies: <Landmark className="h-5 w-5" />,
 };
 

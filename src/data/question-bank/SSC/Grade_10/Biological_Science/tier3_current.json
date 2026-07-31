@@ -1,0 +1,75 @@
+{
+  "board": "SSC",
+  "grade": 10,
+  "subject": "Biological Science",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "life_processes",
+      "concept_description": "Respiration: aerobic and anaerobic pathways",
+      "btl_level": "Apply",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "Anaerobic respiration in human muscle cells produces:",
+      "options": [
+        "ethanol",
+        "lactic acid",
+        "carbon dioxide only",
+        "water"
+      ],
+      "correct_answer": "lactic acid",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "anaerobic_respiration_products",
+          "explanation": "Student applied the yeast pathway (ethanol) to human muscle cells"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Human muscle cells produce lactic acid when oxygen is short"
+        },
+        "option_c": {
+          "misconception": "anaerobic_respiration_products",
+          "explanation": "Student gave a product of aerobic respiration instead"
+        },
+        "option_d": {
+          "misconception": "anaerobic_respiration_products",
+          "explanation": "Student gave a product of aerobic respiration instead"
+        }
+      }
+    },
+    {
+      "concept": "life_processes",
+      "concept_description": "Transportation: structure of the human heart",
+      "btl_level": "Understand",
+      "grade_band": "10",
+      "tier_level": 3,
+      "question": "The heart chamber that pumps oxygenated blood to the entire body is the:",
+      "options": [
+        "right atrium",
+        "right ventricle",
+        "left atrium",
+        "left ventricle"
+      ],
+      "correct_answer": "left ventricle",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "heart_chambers",
+          "explanation": "Student confused a receiving chamber for deoxygenated blood with the pumping chamber"
+        },
+        "option_b": {
+          "misconception": "heart_chambers",
+          "explanation": "Student picked the chamber that pumps blood to the lungs, not the body"
+        },
+        "option_c": {
+          "misconception": "heart_chambers",
+          "explanation": "Student picked the chamber that receives oxygenated blood rather than pumping it out"
+        },
+        "option_d": {
+          "misconception": "correct",
+          "explanation": "Correct: The left ventricle pumps oxygenated blood to the whole body"
+        }
+      }
+    }
+  ]
+}

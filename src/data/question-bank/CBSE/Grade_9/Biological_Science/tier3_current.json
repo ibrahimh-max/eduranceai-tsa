@@ -1,0 +1,75 @@
+{
+  "board": "CBSE",
+  "grade": 9,
+  "subject": "Biological Science",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "cell_biology",
+      "concept_description": "Cell division",
+      "btl_level": "Analyze",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "The process by which a cell divides into two identical cells is called:",
+      "options": [
+        "Meiosis",
+        "Mitosis",
+        "Fertilization",
+        "Mutation"
+      ],
+      "correct_answer": "Mitosis",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "cell_division",
+          "explanation": "Student confused mitosis with meiosis (reduction division)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Mitosis produces identical cells"
+        },
+        "option_c": {
+          "misconception": "cell_division",
+          "explanation": "Student confused mitosis with fertilization (fusion of gametes)"
+        },
+        "option_d": {
+          "misconception": "cell_division",
+          "explanation": "Student confused mitosis with mutation (genetic change)"
+        }
+      }
+    },
+    {
+      "concept": "natural_resources",
+      "concept_description": "Sustainable development",
+      "btl_level": "Evaluate",
+      "grade_band": "9",
+      "tier_level": 3,
+      "question": "What is the most sustainable way to meet our energy needs?",
+      "options": [
+        "Burning more coal",
+        "Using renewable energy",
+        "Deforestation for fuel",
+        "Using more petroleum"
+      ],
+      "correct_answer": "Using renewable energy",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "sustainable_energy",
+          "explanation": "Student thinks coal is sustainable (it's non-renewable)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Renewable energy is sustainable"
+        },
+        "option_c": {
+          "misconception": "sustainable_energy",
+          "explanation": "Student thinks deforestation is sustainable (it's not)"
+        },
+        "option_d": {
+          "misconception": "sustainable_energy",
+          "explanation": "Student thinks petroleum is sustainable (it's non-renewable)"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "board": "SSC",
+  "grade": 6,
+  "subject": "Physical Science",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "acid_bases",
+      "concept_description": "Basic introduction to acids and bases",
+      "btl_level": "Evaluate",
+      "grade_band": "6",
+      "tier_level": 3,
+      "question": "Which substance is acidic in nature?",
+      "options": [
+        "Baking soda",
+        "Lemon juice",
+        "Soap",
+        "Sugar"
+      ],
+      "correct_answer": "Lemon juice",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "acid_base_confusion",
+          "explanation": "Student thinks baking soda is acidic (it's basic)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Lemon juice contains citric acid"
+        },
+        "option_c": {
+          "misconception": "acid_base_confusion",
+          "explanation": "Student thinks soap is acidic (it's basic)"
+        },
+        "option_d": {
+          "misconception": "acid_base_confusion",
+          "explanation": "Student thinks sugar is acidic (it's neutral)"
+        }
+      }
+    }
+  ]
+}

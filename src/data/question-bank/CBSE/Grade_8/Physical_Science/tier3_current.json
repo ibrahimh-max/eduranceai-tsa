@@ -1,0 +1,75 @@
+{
+  "board": "CBSE",
+  "grade": 8,
+  "subject": "Physical Science",
+  "tier": 3,
+  "tier_name": "Current",
+  "questions": [
+    {
+      "concept": "combustion",
+      "concept_description": "Fire extinguishing methods",
+      "btl_level": "Apply",
+      "grade_band": "8",
+      "tier_level": 3,
+      "question": "Which should NOT be used to put out an electrical fire?",
+      "options": [
+        "Water",
+        "Fire extinguisher",
+        "Sand",
+        "Blanket"
+      ],
+      "correct_answer": "Water",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Water conducts electricity and is dangerous for electrical fires"
+        },
+        "option_b": {
+          "misconception": "fire_extinguisher",
+          "explanation": "Student thinks fire extinguisher shouldn't be used (it should)"
+        },
+        "option_c": {
+          "misconception": "fire_extinguisher",
+          "explanation": "Student thinks sand shouldn't be used (it can be used)"
+        },
+        "option_d": {
+          "misconception": "fire_extinguisher",
+          "explanation": "Student thinks blanket shouldn't be used (it can smother fire)"
+        }
+      }
+    },
+    {
+      "concept": "synthetic_materials",
+      "concept_description": "Types of plastics and their uses",
+      "btl_level": "Analyze",
+      "grade_band": "8",
+      "tier_level": 3,
+      "question": "Plastic is a polymer, meaning it is made of:",
+      "options": [
+        "Single molecules",
+        "Long chains of molecules",
+        "Small crystals",
+        "Metal atoms"
+      ],
+      "correct_answer": "Long chains of molecules",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "polymer_structure",
+          "explanation": "Student thinks polymer = single molecules (it's chains)"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Polymers are long chains of molecules"
+        },
+        "option_c": {
+          "misconception": "polymer_structure",
+          "explanation": "Student thinks polymer = crystals (it's not)"
+        },
+        "option_d": {
+          "misconception": "polymer_structure",
+          "explanation": "Student thinks polymer = metal (it's not)"
+        }
+      }
+    }
+  ]
+}

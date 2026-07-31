@@ -1,0 +1,141 @@
+{
+  "board": "SSC",
+  "grade": 10,
+  "subject": "Biological Science",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "life_processes",
+      "concept_description": "Nutrition: digestive enzymes",
+      "btl_level": "Understand",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "Which enzyme in saliva breaks down starch?",
+      "options": [
+        "pepsin",
+        "amylase (ptyalin)",
+        "lipase",
+        "trypsin"
+      ],
+      "correct_answer": "amylase (ptyalin)",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "digestive_enzymes",
+          "explanation": "Student named the stomach protein-digesting enzyme"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: Salivary amylase (ptyalin) breaks starch into sugars"
+        },
+        "option_c": {
+          "misconception": "digestive_enzymes",
+          "explanation": "Student named the fat-digesting enzyme"
+        },
+        "option_d": {
+          "misconception": "digestive_enzymes",
+          "explanation": "Student named a pancreatic protein-digesting enzyme"
+        }
+      }
+    },
+    {
+      "concept": "life_processes",
+      "concept_description": "Excretion: structure of the kidney",
+      "btl_level": "Understand",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "The functional unit of the human kidney is called the:",
+      "options": [
+        "neuron",
+        "nephron",
+        "alveolus",
+        "nucleus"
+      ],
+      "correct_answer": "nephron",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "excretory_system_unit",
+          "explanation": "Student confused the nerve cell with the kidney unit"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: The nephron is the functional unit of the kidney"
+        },
+        "option_c": {
+          "misconception": "excretory_system_unit",
+          "explanation": "Student named the gas-exchange unit of the lungs"
+        },
+        "option_d": {
+          "misconception": "excretory_system_unit",
+          "explanation": "Student named a cell organelle instead of the kidney unit"
+        }
+      }
+    },
+    {
+      "concept": "reproduction",
+      "concept_description": "Sexual reproduction and fertilization",
+      "btl_level": "Understand",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "The fusion of male and female gametes is called:",
+      "options": [
+        "fertilization",
+        "pollination",
+        "germination",
+        "mitosis"
+      ],
+      "correct_answer": "fertilization",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "correct",
+          "explanation": "Correct: Fertilization is the fusion of male and female gametes"
+        },
+        "option_b": {
+          "misconception": "fertilization_concept",
+          "explanation": "Student confused the transfer of pollen with the fusion of gametes"
+        },
+        "option_c": {
+          "misconception": "fertilization_concept",
+          "explanation": "Student confused a seed sprouting with gamete fusion"
+        },
+        "option_d": {
+          "misconception": "fertilization_concept",
+          "explanation": "Student confused ordinary cell division with fusion of gametes"
+        }
+      }
+    },
+    {
+      "concept": "natural_resources",
+      "concept_description": "Renewable and non-renewable resources",
+      "btl_level": "Understand",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "Which of the following is a non-renewable natural resource?",
+      "options": [
+        "solar energy",
+        "wind energy",
+        "fossil fuels",
+        "water"
+      ],
+      "correct_answer": "fossil fuels",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "renewable_vs_nonrenewable",
+          "explanation": "Student thinks sunlight can be exhausted like a fuel"
+        },
+        "option_b": {
+          "misconception": "renewable_vs_nonrenewable",
+          "explanation": "Student thinks wind is a limited stock rather than a flow resource"
+        },
+        "option_c": {
+          "misconception": "correct",
+          "explanation": "Correct: Fossil fuels take millions of years to form, so they are non-renewable"
+        },
+        "option_d": {
+          "misconception": "renewable_vs_nonrenewable",
+          "explanation": "Student classified water, which is renewed by the water cycle, as non-renewable"
+        }
+      }
+    }
+  ]
+}

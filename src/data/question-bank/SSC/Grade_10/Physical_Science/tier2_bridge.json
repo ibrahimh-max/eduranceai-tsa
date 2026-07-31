@@ -1,0 +1,75 @@
+{
+  "board": "SSC",
+  "grade": 10,
+  "subject": "Physical Science",
+  "tier": 2,
+  "tier_name": "Bridge",
+  "questions": [
+    {
+      "concept": "chemical_bonding",
+      "concept_description": "Ionic and covalent bonding",
+      "btl_level": "Understand",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "The bond formed by the complete transfer of electrons between atoms is called:",
+      "options": [
+        "covalent bond",
+        "ionic bond",
+        "metallic bond",
+        "hydrogen bond"
+      ],
+      "correct_answer": "ionic bond",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "bond_types",
+          "explanation": "Student confused sharing of electrons with complete transfer"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: An ionic bond forms when electrons are completely transferred"
+        },
+        "option_c": {
+          "misconception": "bond_types",
+          "explanation": "Student confused a sea of delocalised electrons in metals with transfer"
+        },
+        "option_d": {
+          "misconception": "bond_types",
+          "explanation": "Student confused a weak intermolecular attraction with electron transfer"
+        }
+      }
+    },
+    {
+      "concept": "carbon_compounds",
+      "concept_description": "Allotropes of carbon",
+      "btl_level": "Understand",
+      "grade_band": "10",
+      "tier_level": 2,
+      "question": "Diamond and graphite are:",
+      "options": [
+        "isotopes of carbon",
+        "allotropes of carbon",
+        "isomers of carbon",
+        "different elements"
+      ],
+      "correct_answer": "allotropes of carbon",
+      "wrong_answer_taxonomy": {
+        "option_a": {
+          "misconception": "allotropes_vs_isotopes",
+          "explanation": "Student confused different forms of the same element with different neutron counts"
+        },
+        "option_b": {
+          "misconception": "correct",
+          "explanation": "Correct: They are allotropes — different structural forms of the same element"
+        },
+        "option_c": {
+          "misconception": "allotropes_vs_isotopes",
+          "explanation": "Student confused structural forms of an element with isomers of a compound"
+        },
+        "option_d": {
+          "misconception": "allotropes_vs_isotopes",
+          "explanation": "Student thinks diamond and graphite are made of different elements"
+        }
+      }
+    }
+  ]
+}
