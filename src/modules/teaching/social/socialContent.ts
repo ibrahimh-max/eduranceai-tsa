@@ -2,10 +2,13 @@
 // "RIGHT PANEL — SOCIAL STUDIES" build step — content authored as data,
 // not hardcoded in components, same reasoning as practiceProblems.ts).
 //
-// Only `modern_history` has authored content today — a real SSC Grade 10
-// slug whose actual bank question is literally about the Great
-// Depression, which is also EDURANCE.md's own worked example for this
-// zone. Every other Social Studies concept has no entry, so
+// `modern_history` (SSC Grade 10) and `resources` (CBSE Grade 10) have
+// authored content today. `modern_history`'s bank question is literally
+// about the Great Depression, which is also EDURANCE.md's own worked
+// example for this zone. `resources` was picked for CBSE Grade 10
+// because it's the only CBSE Social Studies concept with more than 3
+// bank questions (6) — CBSE Grade 10 doesn't use the `modern_history`
+// slug at all. Every other Social Studies concept has no entry, so
 // `hasSocialTeachingContent` returns false and callers fall back to a
 // non-interactive roadmap card, same pattern as Math/Science.
 
@@ -66,8 +69,54 @@ const MODERN_HISTORY: SocialConceptContent = {
   },
 };
 
+const RESOURCES: SocialConceptContent = {
+  concept: "resources",
+  subject: "social_studies",
+  title: "Resources & Conservation",
+  contextAnchor:
+    "India's coal, water and forests aren't unlimited — here's the chain that connects how we use them today to what's left for future generations.",
+  mapNodes: [
+    "Resources get used — renewable (solar, water) and non-renewable (coal, petroleum)",
+    "Over-extraction — using a resource faster than it can replenish",
+    "Depletion & scarcity — even a renewable resource runs short",
+    "Conservation — deliberately using less so it lasts",
+    "Sustainable development — meeting today's needs without ruining tomorrow's",
+  ],
+  inference: {
+    prompt:
+      "Groundwater is technically renewable, but over-extraction has caused water scarcity in many parts of India. What does this show?",
+    options: [
+      {
+        text: "Even a renewable resource becomes scarce if it's used faster than it can replenish",
+        correct: true,
+      },
+      {
+        text: "Renewable resources can never run out",
+        correct: false,
+        feedback:
+          "That's the opposite of what happened here — \"renewable\" means it can replenish, not that it can't be over-used faster than it does.",
+      },
+      {
+        text: "Water scarcity has nothing to do with conservation",
+        correct: false,
+        feedback:
+          "Conservation is exactly the response to this problem — using less so the resource has time to replenish.",
+      },
+      {
+        text: "Sustainable development only applies to non-renewable resources like coal",
+        correct: false,
+        feedback:
+          "This example is about water, a renewable resource — sustainable development applies to both kinds.",
+      },
+    ],
+    correctFeedback:
+      "Right — \"renewable\" describes whether a resource can replenish, not that it's unlimited. Over-extraction can deplete it anyway.",
+  },
+};
+
 const REGISTRY: Record<string, SocialConceptContent> = {
   modern_history: MODERN_HISTORY,
+  resources: RESOURCES,
 };
 
 export function hasSocialTeachingContent(subject: string, concept: string): boolean {
