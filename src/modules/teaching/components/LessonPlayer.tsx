@@ -50,6 +50,20 @@ export function LessonPlayer({ lesson, concept, subject, onComplete }: LessonPla
   const cancelRef = useRef(false);
   const mutedRef = useRef(false);
   const playingRef = useRef(true);
+  // `index` is the ONE shared segment pointer for both narration and the
+  // text panel — the effect below is the only place either is advanced,
+  // and `advance()` is the only way `index` moves, whether triggered
+  // automatically (typing finished) or manually (forward button). That
+  // makes "voice on segment N, text still on N−1" structurally impossible:
+  // there is no second, independent path that can move one without the
+  // other.
+  const advanceGuardRef = useRef(false);
+  // Escape hatch for `toggleMute`: muting mid-segment cancels the in-flight
+  // utterance, which means it will never fire `onend` — without this, the
+  // segment would wait on narration forever. Set by the effect below on
+  // every segment change; muting calls it to unblock the current segment.
+  const narrationDoneRef = useRef(true);
+  const maybeAdvanceRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     mutedRef.current = muted;
@@ -69,64 +83,104 @@ export function LessonPlayer({ lesson, concept, subject, onComplete }: LessonPla
     };
   }, []);
 
-  // Play current segment (typewriter + narration).
+  const advance = () => {
+    if (advanceGuardRef.current) return;
+    advanceGuardRef.current = true;
+    if (index < segments.length) {
+      setRendered((r) => [...r, segments[index]]);
+    }
+    setTyped("");
+    setIndex((i) => i + 1);
+  };
+
+  // Play current segment (typewriter + narration), both driven by `index`.
   useEffect(() => {
     if (index >= segments.length) {
       setDone(true);
       onComplete();
       return;
     }
+    advanceGuardRef.current = false;
     const seg = segments[index];
     let charIndex = 0;
+    let typingDone = false;
+    // Nothing to wait for when muted/SSR — narration "completes" instantly.
+    narrationDoneRef.current = mutedRef.current || typeof window === "undefined";
+    let cancelled = false;
     setTyped("");
-    let raf = 0;
-    let lastTick = performance.now();
 
-    // Kick off narration in parallel.
-    const speak = () => {
-      if (mutedRef.current || typeof window === "undefined") return;
+    const maybeAdvance = () => {
+      if (!typingDone || !narrationDoneRef.current || cancelled) return;
+      const wait = seg.text.length < 40 ? PAUSE_MS_BETWEEN / 2 : PAUSE_MS_BETWEEN;
+      window.setTimeout(() => {
+        if (!cancelRef.current && !cancelled) advance();
+      }, wait);
+    };
+    maybeAdvanceRef.current = maybeAdvance;
+
+    // Narration for THIS exact segment — advance only happens once this
+    // utterance (not just the typewriter) has actually finished, so audio
+    // can never fall behind or race ahead of the text it's reading.
+    let utterance: SpeechSynthesisUtterance | null = null;
+    if (!narrationDoneRef.current) {
       try {
         window.speechSynthesis?.cancel();
-        const u = new SpeechSynthesisUtterance(seg.text);
-        u.rate = 0.95;
-        u.pitch = 1;
-        u.lang = "en-IN";
-        window.speechSynthesis?.speak(u);
+        // Chromium can silently drop a speak() called in the same tick as
+        // a cancel() — deferring by a tick avoids that race.
+        window.setTimeout(() => {
+          if (cancelled || typeof window === "undefined") return;
+          const u = new SpeechSynthesisUtterance(seg.text);
+          u.rate = 0.95;
+          u.pitch = 1;
+          u.lang = "en-IN";
+          u.onend = () => {
+            narrationDoneRef.current = true;
+            maybeAdvance();
+          };
+          u.onerror = () => {
+            narrationDoneRef.current = true;
+            maybeAdvance();
+          };
+          utterance = u;
+          window.speechSynthesis?.speak(u);
+        }, 0);
       } catch {
-        /* no-op */
+        narrationDoneRef.current = true;
       }
-    };
-    speak();
+    }
 
+    let raf = 0;
+    let lastTick = performance.now();
     const tick = (now: number) => {
-      if (cancelRef.current) return;
+      if (cancelRef.current || cancelled) return;
       if (!playingRef.current) {
         lastTick = now;
         raf = requestAnimationFrame(tick);
         return;
       }
       const delta = now - lastTick;
-      const advance = Math.max(1, Math.floor(delta / TYPE_MS_PER_CHAR));
+      const step = Math.max(1, Math.floor(delta / TYPE_MS_PER_CHAR));
       if (delta >= TYPE_MS_PER_CHAR) {
-        charIndex = Math.min(seg.text.length, charIndex + advance);
+        charIndex = Math.min(seg.text.length, charIndex + step);
         setTyped(seg.text.slice(0, charIndex));
         lastTick = now;
       }
       if (charIndex < seg.text.length) {
         raf = requestAnimationFrame(tick);
       } else {
-        // Segment fully typed — commit and pause before next.
-        setRendered((r) => [...r, seg]);
-        setTyped("");
-        const wait = seg.text.length < 40 ? PAUSE_MS_BETWEEN / 2 : PAUSE_MS_BETWEEN;
-        window.setTimeout(() => {
-          if (!cancelRef.current) setIndex((i) => i + 1);
-        }, wait);
+        typingDone = true;
+        maybeAdvance();
       }
     };
     raf = requestAnimationFrame(tick);
+
     return () => {
+      cancelled = true;
       cancelAnimationFrame(raf);
+      if (utterance) {
+        utterance.onend = null;
+        utterance.onerror = null;
+      }
       try {
         if (typeof window !== "undefined") window.speechSynthesis?.cancel();
       } catch {
@@ -140,6 +194,10 @@ export function LessonPlayer({ lesson, concept, subject, onComplete }: LessonPla
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [rendered, typed]);
 
+  // Forward button — the ONLY other caller of `advance()`. Since it moves
+  // the same shared `index` the effect above reads, narration for the new
+  // segment starts (and the old one is cancelled) in the same render pass
+  // that the text panel switches segments.
   const skip = () => {
     if (index >= segments.length) return;
     try {
@@ -147,10 +205,7 @@ export function LessonPlayer({ lesson, concept, subject, onComplete }: LessonPla
     } catch {
       /* no-op */
     }
-    const seg = segments[index];
-    setRendered((r) => [...r, seg]);
-    setTyped("");
-    setIndex((i) => i + 1);
+    advance();
   };
 
   const togglePlay = () => {
@@ -172,7 +227,14 @@ export function LessonPlayer({ lesson, concept, subject, onComplete }: LessonPla
     setMuted((m) => {
       const next = !m;
       try {
-        if (next && typeof window !== "undefined") window.speechSynthesis?.cancel();
+        if (next && typeof window !== "undefined") {
+          window.speechSynthesis?.cancel();
+          // Cancelling mid-utterance means it will never fire `onend` —
+          // without this, the current segment would wait on narration
+          // that's never coming and the lesson would stall.
+          narrationDoneRef.current = true;
+          maybeAdvanceRef.current();
+        }
       } catch {
         /* no-op */
       }

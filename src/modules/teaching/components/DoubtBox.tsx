@@ -8,8 +8,12 @@ import { ArrowUp, BookOpen, Bot, Mic, MicOff, Sparkles, User } from "lucide-reac
 import { askDoubt } from "@/lib/doubt.functions";
 
 // Minimal typing for the Web Speech API — supported in Chromium browsers.
+interface SpeechRecognitionResultLike extends ArrayLike<{ transcript: string }> {
+  isFinal: boolean;
+}
 interface SpeechRecognitionEventLike {
-  results: ArrayLike<ArrayLike<{ transcript: string }>>;
+  resultIndex: number;
+  results: ArrayLike<SpeechRecognitionResultLike>;
 }
 interface SpeechRecognitionLike {
   lang: string;
@@ -59,6 +63,12 @@ export function DoubtBox({ lessonTitle, subject, concept, notes }: DoubtBoxProps
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  // Tracks whether the user explicitly asked recognition to stop. Without
+  // this, we can't tell an intentional stop apart from the engine ending
+  // the session on its own (long silence, network hiccup) — the latter
+  // should restart transparently, per `continuous` actually meaning
+  // "keep listening until I say stop," not "stop after a few seconds."
+  const manualStopRef = useRef(false);
   const [listening, setListening] = useState(false);
   const [voiceSupported, setVoiceSupported] = useState(false);
 
@@ -70,23 +80,62 @@ export function DoubtBox({ lessonTitle, subject, concept, notes }: DoubtBoxProps
     scrollRef.current?.scrollTo({ top: 99999, behavior: "smooth" });
   }, [messages, busy]);
 
+  // Stop listening for good on unmount — otherwise the onend-restart loop
+  // below would keep the mic open after the panel is gone.
+  useEffect(() => {
+    return () => {
+      manualStopRef.current = true;
+      recognitionRef.current?.stop();
+    };
+  }, []);
+
   const toggleVoice = () => {
     const Ctor = getSpeechRecognition();
     if (!Ctor) return;
     if (listening) {
+      manualStopRef.current = true;
       recognitionRef.current?.stop();
       return;
     }
+    manualStopRef.current = false;
     const rec = new Ctor();
     rec.lang = "en-IN";
-    rec.interimResults = false;
-    rec.continuous = false;
+    // continuous + interim keeps the mic open across natural pauses in
+    // speech instead of the engine cutting off after a couple of seconds
+    // of silence, which is what continuous=false/interimResults=false did.
+    rec.interimResults = true;
+    rec.continuous = true;
     rec.onresult = (e) => {
-      const transcript = e.results?.[0]?.[0]?.transcript ?? "";
-      if (transcript) setText((t) => (t ? `${t} ${transcript}` : transcript));
+      // Only commit FINAL results — interim ones repeat/grow across
+      // callbacks and would duplicate text if appended directly.
+      let finalText = "";
+      const start = e.resultIndex ?? 0;
+      for (let i = start; i < e.results.length; i++) {
+        const result = e.results[i];
+        if (result?.isFinal) finalText += result[0]?.transcript ?? "";
+      }
+      if (finalText) {
+        setText((t) => (t ? `${t} ${finalText}` : finalText).trim());
+      }
     };
-    rec.onerror = () => setListening(false);
-    rec.onend = () => setListening(false);
+    rec.onerror = () => {
+      // A persistent error (e.g. permission denied) shouldn't loop forever.
+      manualStopRef.current = true;
+      setListening(false);
+    };
+    rec.onend = () => {
+      if (manualStopRef.current) {
+        setListening(false);
+        return;
+      }
+      // Engine ended the session on its own — restart transparently so
+      // "continuous" actually holds until the user stops it themselves.
+      try {
+        rec.start();
+      } catch {
+        setListening(false);
+      }
+    };
     recognitionRef.current = rec;
     setListening(true);
     try {

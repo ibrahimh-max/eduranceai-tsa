@@ -1,5 +1,8 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { AuthGuard } from "@/modules/auth/AuthGuard";
+import { AdminGuard } from "@/modules/auth/AdminGuard";
+import { isAdminEmail } from "@/modules/auth/adminAccess";
+import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -9,7 +12,6 @@ import {
   Clock,
   GraduationCap,
   Loader2,
-  MessageCircleQuestion,
   Sparkles,
   Trophy,
 } from "lucide-react";
@@ -44,6 +46,20 @@ import type { DiagnosticSubject } from "@/data/diagnostics";
 const VALID: DiagnosticSubject[] = ["science", "social", "maths"];
 
 export const Route = createFileRoute("/teaching")({
+  // Admin-only for now — not ready for real users. This catches same-app
+  // client-side navigations (e.g. a roadmap card Link) before the route
+  // ever renders. It CANNOT catch a direct hit or hard refresh — SSR has
+  // no access to the browser-only session (client.ts scopes auth to
+  // sessionStorage) — so `<AdminGuard>` below is the real backstop for
+  // that path, same reasoning as `<AuthGuard>` already handling auth the
+  // same way everywhere else in this app.
+  beforeLoad: async () => {
+    if (typeof window === "undefined") return;
+    const { data } = await supabase.auth.getSession();
+    if (!isAdminEmail(data.session?.user?.email)) {
+      throw redirect({ to: "/dashboard" });
+    }
+  },
   validateSearch: (search: Record<string, unknown>) => ({
     lecture: typeof search.lecture === "string" ? search.lecture : undefined,
     subject:
@@ -67,7 +83,9 @@ export const Route = createFileRoute("/teaching")({
   }),
   component: () => (
     <AuthGuard>
-      <TeachingPage />
+      <AdminGuard>
+        <TeachingPage />
+      </AdminGuard>
     </AuthGuard>
   ),
 });
@@ -242,27 +260,6 @@ function resolveTeachingContent(conceptId: string): ResolvedContent | null {
   return null;
 }
 
-/** Two progressively-simpler restatements for "I'm Still Confused",
- *  derived from each content type's own fields rather than a new schema
- *  field — never the answer, per the same rule as the Math scratchpad. */
-function confusedMessagesFor(resolved: ResolvedContent): [string, string] {
-  if (resolved.kind === "math") {
-    return [
-      "Let's slow down. The key rule is: whatever you do to one side of the equation, you must do to the other. Look at the number being added or subtracted next to the term with x — that's usually the first thing to move.",
-      "Think of the equation like a balance scale. If a number is added to the x term, subtract that same number from both sides. If it's subtracted, add it to both sides. What's left will have just the x term — divide both sides by the number in front of x to find x.",
-    ];
-  }
-  if (resolved.kind === "science") {
-    const c = resolved.content;
-    return [
-      `Let's slow down. ${c.statements[0]}`,
-      `Focus on the visual: ${c.visual.title}. ${c.statements[c.statements.length - 1]}`,
-    ];
-  }
-  const c = resolved.content;
-  return [`Let's slow down. ${c.contextAnchor}`, `Focus on the chain: ${c.mapNodes.join(" → ")}.`];
-}
-
 function TeachingView({ conceptId }: { conceptId: string }) {
   const navigate = useNavigate();
   const generate = useServerFn(generateLesson);
@@ -271,7 +268,6 @@ function TeachingView({ conceptId }: { conceptId: string }) {
   const [lesson, setLesson] = useState<GeneratedLesson | null>(null);
   const [lessonError, setLessonError] = useState<string | null>(null);
   const [understood, setUnderstood] = useState(false);
-  const [confusedTaps, setConfusedTaps] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -382,9 +378,6 @@ function TeachingView({ conceptId }: { conceptId: string }) {
     setUnderstood(true);
   };
 
-  const [confusedMsg1, confusedMsg2] = confusedMessagesFor(resolved);
-  const confusedMessage = confusedTaps === 1 ? confusedMsg1 : confusedTaps >= 2 ? confusedMsg2 : null;
-
   return (
     <AppLayout>
       <div className="animate-fade-in flex flex-col gap-6">
@@ -475,21 +468,7 @@ function TeachingView({ conceptId }: { conceptId: string }) {
         </div>
 
         {/* BOTTOM BAR — consistent across all subjects (EDURANCE.md 3.7) */}
-        <div className="glass flex flex-col gap-3 rounded-3xl p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-2">
-            <button
-              onClick={() => setConfusedTaps((t) => Math.min(2, t + 1))}
-              className="inline-flex w-fit items-center gap-1.5 rounded-2xl bg-white/70 px-4 py-2 text-xs font-bold text-foreground shadow hover:bg-white"
-            >
-              <MessageCircleQuestion className="h-3.5 w-3.5" />
-              I'm Still Confused
-            </button>
-            {confusedMessage && (
-              <div className="max-w-xl rounded-2xl bg-sky-50 px-4 py-3 text-xs leading-relaxed text-sky-900">
-                {confusedMessage}
-              </div>
-            )}
-          </div>
+        <div className="glass flex items-center justify-end rounded-3xl p-5">
           <button
             onClick={markUnderstood}
             disabled={understood}

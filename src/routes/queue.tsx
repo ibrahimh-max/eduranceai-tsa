@@ -28,6 +28,8 @@ import {
 } from "@/modules/roadmap";
 import { getConceptInfo } from "@/modules/diagnostic/conceptDictionary";
 import { roadmapProgress } from "@/modules/roadmap/progress";
+import { useSession } from "@/modules/auth/session";
+import { isAdminEmail } from "@/modules/auth/adminAccess";
 
 export const Route = createFileRoute("/queue")({
   head: () => ({
@@ -484,12 +486,20 @@ function ConceptRow({
   order: number;
   board?: string;
 }) {
+  const session = useSession();
+  const isAdmin = isAdminEmail(session.user?.email);
   const info = getConceptInfo(concept.concept, concept.subject);
   const priority = priorityForAccuracy(concept);
   const pStyle = PRIORITY_STYLE[priority];
-  const tappable = Boolean(concept.teachingModuleId);
+  const hasContent = Boolean(concept.teachingModuleId);
+  // Teaching screen is admin-only for now (not ready for real users) — a
+  // non-admin sees the exact same row a concept with no content would show:
+  // no link, no "coming soon" label, per the same pattern as `/teaching`'s
+  // own beforeLoad gate. `understood` stays keyed on content alone so a
+  // genuinely earned badge is never hidden by the admin gate.
+  const tappable = isAdmin && hasContent;
   const understood =
-    tappable && roadmapProgress.isUnderstood(board, concept.subject, concept.concept);
+    hasContent && roadmapProgress.isUnderstood(board, concept.subject, concept.concept);
 
   const body = (
     <>
