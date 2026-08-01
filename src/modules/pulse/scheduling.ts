@@ -2,7 +2,7 @@
 //
 //   After diagnostic: schedule first pulse for +7 days
 //   After each pulse: schedule next for +7 days
-//   After 5 concepts marked complete: trigger early pulse (override schedule)
+//   After 3 concepts marked complete: trigger early pulse (override schedule)
 //
 // localStorage is the instant, always-available source of truth for "is a
 // pulse due right now" (needed for e.g. a dashboard banner with no network
@@ -15,7 +15,13 @@ import { recordPulseSchedule, fetchPulseSchedule } from "./schedulingService";
 
 const KEY = "edurance.pulse.schedule.v1";
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-const EARLY_TRIGGER_CONCEPT_COUNT = 5;
+// Lowered from 5 to 3 (2026-08-01): with content this sparse on some
+// board/grade combinations (e.g. CBSE Grade 10 has only 3 authored
+// teaching concepts today), waiting for 5 completions meant most
+// students could never reach the early trigger at all — 3 keeps the
+// mechanism reachable without requiring every board/grade to have deep
+// content coverage first.
+const EARLY_TRIGGER_CONCEPT_COUNT = 3;
 
 interface LocalSchedule {
   nextPulseDue: number;
@@ -88,7 +94,7 @@ export interface PulseDueStatus {
 }
 
 /** Pure decision function — given a (possibly null) schedule, is a pulse
- *  due right now? Early mastery trigger (5 concepts completed) always
+ *  due right now? Early mastery trigger (3 concepts completed) always
  *  overrides the 7-day clock, per spec ("whichever comes first"). */
 export function computePulseDueStatus(
   schedule: LocalSchedule | null,

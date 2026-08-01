@@ -683,14 +683,18 @@ function estLearningMinutes(accuracy: number): number {
 // A meaningful gain gets ✅ even short of mastery (e.g. 25% → 60%); a
 // small gain that's still weak gets ⚠️, matching EDURANCE.md Section 3.8's
 // own example ("⚠️ Exponents: 30% → 35% — still needs work"). A regression
-// is shown honestly, never hidden.
+// is shown honestly, never hidden. A concept retested at an unchanged
+// score is only "still needs work" if it's actually still weak — holding
+// steady at or above mastery is a good outcome, not a stall, so it gets
+// its own ✅ "held steady" case rather than falling into ⚠️.
 const MEANINGFUL_DELTA = 15;
 
-type PulseRowStatus = "improved" | "marginal" | "regressed";
+type PulseRowStatus = "improved" | "held" | "marginal" | "regressed";
 
 function pulseRowStatus(r: PulseConceptResult): PulseRowStatus {
   if (r.delta < 0) return "regressed";
   if (r.delta > 0 && (r.crossedMastery || r.delta >= MEANINGFUL_DELTA)) return "improved";
+  if (r.delta === 0 && r.crossedMastery) return "held";
   return "marginal";
 }
 
@@ -713,16 +717,16 @@ function WeeklyProgress({ pulseInfo }: { pulseInfo: PulseInfo }) {
             const isStrongest =
               pulseInfo.strongestImprovementConcept === r.concept &&
               pulseInfo.strongestImprovementSubject === r.subject;
-            const icon = status === "improved" ? "✅" : status === "regressed" ? "🔻" : "⚠️";
+            const icon = status === "regressed" ? "🔻" : status === "marginal" ? "⚠️" : "✅";
             return (
               <li
                 key={`${r.subject}::${r.concept}`}
                 className={`flex flex-wrap items-center gap-2 rounded-2xl px-3 py-2 text-sm font-semibold ${
-                  status === "improved"
-                    ? "bg-emerald-50 text-emerald-900"
-                    : status === "regressed"
-                      ? "bg-rose-50 text-rose-900"
-                      : "bg-amber-50 text-amber-900"
+                  status === "regressed"
+                    ? "bg-rose-50 text-rose-900"
+                    : status === "marginal"
+                      ? "bg-amber-50 text-amber-900"
+                      : "bg-emerald-50 text-emerald-900"
                 }`}
               >
                 <span>{icon}</span>
@@ -731,7 +735,12 @@ function WeeklyProgress({ pulseInfo }: { pulseInfo: PulseInfo }) {
                   {status !== "improved" && (
                     <span className="font-normal opacity-90">
                       {" "}
-                      — {status === "regressed" ? "went down this week" : "still needs work"}
+                      —{" "}
+                      {status === "regressed"
+                        ? "went down this week"
+                        : status === "held"
+                          ? "held steady"
+                          : "still needs work"}
                     </span>
                   )}
                 </span>
