@@ -8,6 +8,7 @@
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import chapterRoster from "../../src/data/chapters/ssc_grade10_chapters.json";
 
 export const BANK_ROOT = join(process.cwd(), "src", "data", "question-bank");
 
@@ -131,77 +132,21 @@ export function listBankFiles(): BankFileRef[] {
 // here; ingest-questions.ts only validates the `chapter` column against
 // this when a key exists, and accepts any value (including blank) for
 // every other board/grade until its list is added here.
+//
+// Sourced from src/data/chapters/ssc_grade10_chapters.json — the same
+// file src/modules/diagnostic/chapterRoster.ts reads at app runtime, so
+// the CLI-side (ingestion validation) and app-side (coverage disclaimer,
+// prerequisite reasoning) chapter lists can never drift apart. That file
+// keys by subject id (e.g. "physical_science"); every SUBJECT_FOLDER name
+// here lowercases to exactly its subject id, so no separate mapping table
+// is needed.
 // ---------------------------------------------------------------------
+const rosterSubjects = (chapterRoster as { subjects: Record<string, string[]> }).subjects;
+
 export const CHAPTER_LISTS: Record<string, Partial<Record<SubjectFolder, string[]>>> = {
-  "SSC:10": {
-    Mathematics: [
-      "Real Numbers",
-      "Sets",
-      "Polynomials",
-      "Pair of Linear Equations in Two Variables",
-      "Quadratic Equations",
-      "Progressions",
-      "Trigonometry – Introduction, Applications",
-      "Coordinate Geometry",
-      "Similar Triangles",
-      "Tangents & Secants to a Circle",
-      "Mensuration",
-      "Statistics, Probability",
-      "Mathematical Modelling",
-    ],
-    Physical_Science: [
-      "Reflection of Light at Curved Surfaces",
-      "Chemical Equations",
-      "Acids, Bases and Salts",
-      "Refraction of Light at Curved Surfaces",
-      "Human Eye and Colourful World",
-      "Structure of the Atom",
-      "Classification of Elements – Periodic Table",
-      "Chemical Bonding",
-      "Electric Current",
-      "Electromagnetism",
-      "Principles of Metallurgy",
-      "Carbon and its Compounds",
-    ],
-    Biological_Science: [
-      "Nutrition",
-      "Respiration",
-      "Transportation",
-      "Excretion",
-      "Coordination",
-      "Reproduction",
-      "Coordination in Life Processes",
-      "Heredity and Evolution",
-      "Our Environment",
-      "Natural Resources",
-    ],
-    // Social Studies spans two combined chapter lists (Geography &
-    // Economics, and History & Civics) — both live under one subject
-    // folder/subject id, same as the bank's own Social_Studies folder.
-    Social_Studies: [
-      "India: Relief Features",
-      "Ideas of Development",
-      "Production and Employment",
-      "Climate of India",
-      "Indian Rivers & Water Resources",
-      "The Population",
-      "Settlements–Migrations",
-      "Rampur: A Village Economy",
-      "Globalisation",
-      "Food Security",
-      "Sustainable Development with Equity",
-      "The World Between World Wars (1914–1945)",
-      "National Liberation Movements in the Colonies",
-      "National Movement in India–Partition & Independence (1939–1947)",
-      "Making of Independent India's Constitution",
-      "The Election Process in India",
-      "Independent India (1947–1977)",
-      "Emerging Political Trends (1977–2000)",
-      "Post-War World and India",
-      "Social Movements in Our Times",
-      "The Movement for the Formation of Telangana State",
-    ],
-  },
+  "SSC:10": Object.fromEntries(
+    SUBJECT_FOLDERS.map((folder) => [folder, rosterSubjects[folder.toLowerCase()] ?? []]),
+  ) as Record<SubjectFolder, string[]>,
 };
 
 /** Known chapter names for a board/grade/subject, or null when no list has

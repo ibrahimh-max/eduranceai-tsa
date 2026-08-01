@@ -1,0 +1,70 @@
+{
+  "board": "SSC",
+  "grade": 10,
+  "subjects": {
+    "mathematics": [
+      "Real Numbers",
+      "Sets",
+      "Polynomials",
+      "Pair of Linear Equations in Two Variables",
+      "Quadratic Equations",
+      "Progressions",
+      "Trigonometry – Introduction, Applications",
+      "Coordinate Geometry",
+      "Similar Triangles",
+      "Tangents & Secants to a Circle",
+      "Mensuration",
+      "Statistics, Probability",
+      "Mathematical Modelling"
+    ],
+    "physical_science": [
+      "Reflection of Light at Curved Surfaces",
+      "Chemical Equations",
+      "Acids, Bases and Salts",
+      "Refraction of Light at Curved Surfaces",
+      "Human Eye and Colourful World",
+      "Structure of the Atom",
+      "Classification of Elements – Periodic Table",
+      "Chemical Bonding",
+      "Electric Current",
+      "Electromagnetism",
+      "Principles of Metallurgy",
+      "Carbon and its Compounds"
+    ],
+    "biological_science": [
+      "Nutrition",
+      "Respiration",
+      "Transportation",
+      "Excretion",
+      "Coordination",
+      "Reproduction",
+      "Coordination in Life Processes",
+      "Heredity and Evolution",
+      "Our Environment",
+      "Natural Resources"
+    ],
+    "social_studies": [
+      "India: Relief Features",
+      "Ideas of Development",
+      "Production and Employment",
+      "Climate of India",
+      "Indian Rivers & Water Resources",
+      "The Population",
+      "Settlements–Migrations",
+      "Rampur: A Village Economy",
+      "Globalisation",
+      "Food Security",
+      "Sustainable Development with Equity",
+      "The World Between World Wars (1914–1945)",
+      "National Liberation Movements in the Colonies",
+      "National Movement in India–Partition & Independence (1939–1947)",
+      "Making of Independent India's Constitution",
+      "The Election Process in India",
+      "Independent India (1947–1977)",
+      "Emerging Political Trends (1977–2000)",
+      "Post-War World and India",
+      "Social Movements in Our Times",
+      "The Movement for the Formation of Telangana State"
+    ]
+  }
+}

@@ -18,6 +18,8 @@ import type {
   TierEvaluation,
 } from "./evaluation";
 import { getDownstreamInfo, getPrerequisites, hasPrerequisiteMap } from "./prerequisiteMap";
+import { getChapterPrerequisites, hasChapterPrerequisiteMap } from "./chapterPrerequisiteMap";
+import { getChapterRoster } from "./chapterRoster";
 
 // ---------- version ----------
 export const LEARNING_MRI_VERSION = "1.0.0";
@@ -133,6 +135,59 @@ export interface ChapterAnalysisEntry {
   accuracy: number;
 }
 
+/**
+ * Layer 3 — "Root cause": a weak chapter whose chapter-level prerequisite
+ * is itself weak (or, when the prerequisite was never tested at all —
+ * possible since 16 of the 56 SSC Grade 10 chapters have zero authored
+ * questions — an inferred 0.6-confidence gap). `confirmed: false` is the
+ * "likely" case report.tsx must label as such rather than stating it
+ * outright, exactly mirroring the `InferredGap` 0.6-confidence contract
+ * below, just one level up (chapter instead of concept).
+ */
+export interface ChapterRootCause {
+  chapter: string;
+  subject: DiagnosticSubjectId;
+  chapterAccuracy: number;
+  rootCauseChapter: string;
+  /** The prerequisite's measured accuracy, or null when it was never
+   *  tested (the inferred/"likely" case — `rootCauseAccuracy` has nothing
+   *  to report because there is no measurement, only the 0.6-confidence
+   *  inference). */
+  rootCauseAccuracy: number | null;
+  /** true = prerequisite was tested and also confirmed weak (a measured
+   *  signal); false = prerequisite was never tested at all, so this is an
+   *  inference at fixed 0.6 confidence — report.tsx must render this as
+   *  "likely", never as a flat statement of fact. */
+  confirmed: boolean;
+}
+
+/**
+ * Layer 6 — "Predicted risk": reads the same chapter prerequisite map
+ * forwards. For a chapter the student hasn't been tested on yet, if a
+ * chapter it depends on is *already confirmed weak* (measured, not
+ * inferred — you can't predict forward from a guess), it's worth
+ * revising before the class reaches it. `sequencePosition` is this
+ * chapter's index in the subject's canonical syllabus order (lower =
+ * sooner), used to rank and cap the list at 3.
+ */
+export interface ChapterPredictedRisk {
+  chapter: string;
+  subject: DiagnosticSubjectId;
+  weakPrerequisiteChapter: string;
+  weakPrerequisiteAccuracy: number;
+  sequencePosition: number;
+}
+
+/** Layer 6's companion disclaimer — "This test covered N of M chapters."
+ *  Only populated for board/grades with a known chapter roster (TS SSC
+ *  Grade 10 today); [] otherwise so report.tsx can omit the line rather
+ *  than show a misleading "0 of 0". */
+export interface ChapterCoverageEntry {
+  subject: DiagnosticSubjectId;
+  tested: number;
+  total: number;
+}
+
 export interface PriorityConcept {
   concept: string;
   subject: DiagnosticSubjectId;
@@ -245,6 +300,15 @@ export interface LearningMRI {
   /** Display-layer chapter rollup — see ChapterAnalysisEntry. Empty when
    *  this board/grade has no chapter data. */
   chapter_analysis: ChapterAnalysisEntry[];
+  /** Layer 3 — see ChapterRootCause. Empty when there's no chapter data,
+   *  no chapter prerequisite map for this board/grade, or nothing weak
+   *  enough (or inferable) to report. */
+  chapter_root_causes: ChapterRootCause[];
+  /** Layer 6 — see ChapterPredictedRisk. Capped at 3, ranked by syllabus
+   *  position. Empty under the same conditions as chapter_root_causes. */
+  chapter_predicted_risks: ChapterPredictedRisk[];
+  /** "This test covered N of M chapters" — see ChapterCoverageEntry. */
+  chapter_coverage: ChapterCoverageEntry[];
   priority_concepts: PriorityConcept[];
   strengths: StrengthsBreakdown;
   weaknesses: WeaknessesBreakdown;
@@ -327,6 +391,148 @@ function computeInferredGaps(
     }
   }
   return Array.from(gapsByKey.values());
+}
+
+/**
+ * Layer 3 — root cause. For each weak chapter (attempted &gt; 0, accuracy
+ * below `weakConceptThreshold` — the same 60% bar used for a weak
+ * concept), walk its chapter-level prerequisites and surface the first
+ * one that either:
+ *   - was also tested and is itself weak (a measured, "confirmed" signal), or
+ *   - was never tested at all (an inferred 0.6-confidence gap — possible
+ *     by construction, since 16 of 56 SSC Grade 10 chapters carry zero
+ *     authored questions and can therefore never appear in
+ *     `chapter_analysis` no matter what the student answers).
+ * A prerequisite that WAS tested and scored fine is not a root cause — it
+ * doesn't explain the weakness, so it's skipped just like
+ * `computeInferredGaps` skips a tested-and-fine concept prerequisite.
+ * Confirmed candidates are preferred over inferred ones, and among
+ * confirmed candidates the lowest (worst) accuracy wins — both because a
+ * measured weak prerequisite is a stronger claim than an inference, and
+ * because report.tsx only shows a single root cause per weak chapter.
+ */
+function computeChapterRootCauses(
+  chapter_analysis: ChapterAnalysisEntry[],
+  board: string | undefined,
+  grade: number | undefined,
+  cfg: MRIConfig,
+): ChapterRootCause[] {
+  const testedByKey = new Map<string, ChapterAnalysisEntry>();
+  for (const c of chapter_analysis) testedByKey.set(`${c.subject}::${c.chapter}`, c);
+
+  const root_causes: ChapterRootCause[] = [];
+  for (const c of chapter_analysis) {
+    if (c.attempted === 0 || c.accuracy >= cfg.weakConceptThreshold) continue;
+    if (!hasChapterPrerequisiteMap(board, grade, c.subject)) continue;
+    const prereqs = getChapterPrerequisites(board, grade, c.subject, c.chapter);
+    if (prereqs.length === 0) continue;
+
+    let best: ChapterRootCause | null = null;
+    for (const pre of prereqs) {
+      const tested = testedByKey.get(`${c.subject}::${pre}`);
+      if (tested) {
+        if (tested.attempted === 0 || tested.accuracy >= cfg.weakConceptThreshold) continue;
+        if (!best || !best.confirmed || tested.accuracy < (best.rootCauseAccuracy ?? 101)) {
+          best = {
+            chapter: c.chapter,
+            subject: c.subject,
+            chapterAccuracy: c.accuracy,
+            rootCauseChapter: pre,
+            rootCauseAccuracy: tested.accuracy,
+            confirmed: true,
+          };
+        }
+      } else if (!best) {
+        best = {
+          chapter: c.chapter,
+          subject: c.subject,
+          chapterAccuracy: c.accuracy,
+          rootCauseChapter: pre,
+          rootCauseAccuracy: null,
+          confirmed: false,
+        };
+      }
+    }
+    if (best) root_causes.push(best);
+  }
+  return root_causes;
+}
+
+/**
+ * Layer 6 — predicted risk. Reads the chapter prerequisite map forwards:
+ * for every chapter in the subject's canonical roster that this
+ * diagnostic never tested (no authored questions for it, or simply not
+ * yet reached), check whether it depends on a chapter that IS confirmed
+ * weak (tested and below threshold — deliberately NOT an inferred gap;
+ * predicting forward from an unmeasured guess would be inference stacked
+ * on inference). Ranked by `sequencePosition` — the chapter's index in
+ * the syllabus roster — so the soonest-upcoming risk leads, then capped
+ * at 3.
+ */
+function computeChapterPredictedRisks(
+  chapter_analysis: ChapterAnalysisEntry[],
+  board: string | undefined,
+  grade: number | undefined,
+  cfg: MRIConfig,
+): ChapterPredictedRisk[] {
+  const testedByKey = new Map<string, ChapterAnalysisEntry>();
+  const testedSubjects = new Set<DiagnosticSubjectId>();
+  for (const c of chapter_analysis) {
+    testedByKey.set(`${c.subject}::${c.chapter}`, c);
+    testedSubjects.add(c.subject);
+  }
+
+  const risks: ChapterPredictedRisk[] = [];
+  for (const subject of testedSubjects) {
+    const roster = getChapterRoster(board, grade, subject);
+    if (!roster) continue;
+    if (!hasChapterPrerequisiteMap(board, grade, subject)) continue;
+
+    roster.forEach((chapterName, index) => {
+      const key = `${subject}::${chapterName}`;
+      if (testedByKey.has(key)) return; // already tested — not "coming up"
+      const prereqs = getChapterPrerequisites(board, grade, subject, chapterName);
+      for (const pre of prereqs) {
+        const preTested = testedByKey.get(`${subject}::${pre}`);
+        if (preTested && preTested.attempted > 0 && preTested.accuracy < cfg.weakConceptThreshold) {
+          risks.push({
+            chapter: chapterName,
+            subject,
+            weakPrerequisiteChapter: pre,
+            weakPrerequisiteAccuracy: preTested.accuracy,
+            sequencePosition: index,
+          });
+          break; // one risk entry is enough per upcoming chapter
+        }
+      }
+    });
+  }
+  risks.sort((a, b) => a.sequencePosition - b.sequencePosition);
+  return risks.slice(0, 3);
+}
+
+/** "This test covered N of M chapters" per subject — only for subjects
+ *  with a known roster (TS SSC Grade 10 today). A subject the diagnostic
+ *  never touched at all isn't included — there's nothing to disclaim. */
+function computeChapterCoverage(
+  chapter_analysis: ChapterAnalysisEntry[],
+  board: string | undefined,
+  grade: number | undefined,
+): ChapterCoverageEntry[] {
+  const testedBySubject = new Map<DiagnosticSubjectId, Set<string>>();
+  for (const c of chapter_analysis) {
+    const set = testedBySubject.get(c.subject) ?? new Set<string>();
+    set.add(c.chapter);
+    testedBySubject.set(c.subject, set);
+  }
+
+  const coverage: ChapterCoverageEntry[] = [];
+  for (const [subject, tested] of testedBySubject) {
+    const roster = getChapterRoster(board, grade, subject);
+    if (!roster) continue;
+    coverage.push({ subject, tested: tested.size, total: roster.length });
+  }
+  return coverage;
 }
 
 export interface DerivedFromConceptAnalysis {
@@ -541,6 +747,16 @@ export function generateLearningMRI(input: GenerateMRIInput): LearningMRI {
     }))
     .sort((a, b) => a.accuracy - b.accuracy || a.chapter.localeCompare(b.chapter));
 
+  // ---- chapter root cause (Layer 3) / predicted risk (Layer 6) / coverage ----
+  const chapter_root_causes = computeChapterRootCauses(chapter_analysis, ev.student.board, ev.student.grade, cfg);
+  const chapter_predicted_risks = computeChapterPredictedRisks(
+    chapter_analysis,
+    ev.student.board,
+    ev.student.grade,
+    cfg,
+  );
+  const chapter_coverage = computeChapterCoverage(chapter_analysis, ev.student.board, ev.student.grade);
+
   // Group concepts by subject for strong / weak partitioning.
   const conceptsBySubject = new Map<DiagnosticSubjectId, ConceptAnalysisEntry[]>();
   for (const c of concept_analysis) {
@@ -635,6 +851,9 @@ export function generateLearningMRI(input: GenerateMRIInput): LearningMRI {
     tier_analysis,
     concept_analysis,
     chapter_analysis,
+    chapter_root_causes,
+    chapter_predicted_risks,
+    chapter_coverage,
     priority_concepts,
     strengths,
     weaknesses,
@@ -678,6 +897,9 @@ export function emptyLearningMRI(config: MRIConfig = DEFAULT_MRI_CONFIG): Learni
     tier_analysis: [],
     concept_analysis: [],
     chapter_analysis: [],
+    chapter_root_causes: [],
+    chapter_predicted_risks: [],
+    chapter_coverage: [],
     priority_concepts: [],
     strengths: { concepts: [], subjects: [], tiers: [] },
     weaknesses: { concepts: [], subjects: [], foundationalGaps: [] },

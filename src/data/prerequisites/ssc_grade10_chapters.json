@@ -1,0 +1,64 @@
+{
+  "board": "SSC",
+  "grade": 10,
+  "_meta": {
+    "description": "Chapter-level prerequisite dependencies for TS SSC Grade 10, built on top of the 56 chapter names in src/data/chapters/ssc_grade10_chapters.json. Only unambiguous skill-building dependencies are included — a later chapter is listed as depending on an earlier one only when understanding the earlier chapter's specific skill or concept is genuinely necessary to make sense of the later one, never merely because it happens to be taught earlier in the year.",
+    "not_mapped": "Social Studies (all 21 Geography/Economics/History/Civics chapters) is intentionally absent from this map — those chapters are largely independent content units, and chronological or syllabus ordering between them is not the same thing as a genuine skill prerequisite the way it is in Mathematics and Physical Science; forcing a dependency there would overstate the connection. Most Biological Science chapters (each its own organ-system unit) are independent for the same reason — only Natural Resources <- Our Environment was confident enough to include there."
+  },
+  "subjects": {
+    "mathematics": {
+      "Quadratic Equations": {
+        "prerequisites": ["Polynomials"],
+        "reason": "Finding and using zeroes of a quadratic relies on the same factoring and zero-of-a-polynomial skills taught in Polynomials."
+      },
+      "Mensuration": {
+        "prerequisites": ["Similar Triangles"],
+        "reason": "Surface-area/volume derivations for solids like cones and frustums use similar-triangle ratios."
+      },
+      "Tangents & Secants to a Circle": {
+        "prerequisites": ["Similar Triangles"],
+        "reason": "Tangent-secant length and angle theorems are proved via AA similarity between the triangles they form."
+      },
+      "Trigonometry – Introduction, Applications": {
+        "prerequisites": ["Similar Triangles"],
+        "reason": "Trigonometric ratios of an angle are themselves defined from the side ratios of similar right triangles."
+      }
+    },
+    "physical_science": {
+      "Human Eye and Colourful World": {
+        "prerequisites": ["Refraction of Light at Curved Surfaces"],
+        "reason": "Eye defects and their correction are explained directly through converging/diverging lens refraction."
+      },
+      "Electromagnetism": {
+        "prerequisites": ["Electric Current"],
+        "reason": "The motor and generator effects only make sense once current itself (what it is, how it flows) is understood."
+      },
+      "Classification of Elements – Periodic Table": {
+        "prerequisites": ["Structure of the Atom"],
+        "reason": "Modern periodic law arranges elements by atomic number and electron configuration."
+      },
+      "Chemical Bonding": {
+        "prerequisites": ["Structure of the Atom"],
+        "reason": "Ionic and covalent bonding are explained by electron transfer/sharing between atomic shells."
+      },
+      "Carbon and its Compounds": {
+        "prerequisites": ["Chemical Bonding"],
+        "reason": "Carbon's tetravalency and catenation — the basis of the whole chapter — are covalent-bonding concepts."
+      },
+      "Principles of Metallurgy": {
+        "prerequisites": ["Chemical Equations"],
+        "reason": "Roasting, calcination and reduction are extraction reactions written and balanced as chemical equations."
+      },
+      "Acids, Bases and Salts": {
+        "prerequisites": ["Chemical Equations"],
+        "reason": "Neutralization and salt-formation reactions are expressed as chemical equations."
+      }
+    },
+    "biological_science": {
+      "Natural Resources": {
+        "prerequisites": ["Our Environment"],
+        "reason": "Understanding sustainable resource use depends on the ecosystem and food-chain concepts from Our Environment."
+      }
+    }
+  }
+}

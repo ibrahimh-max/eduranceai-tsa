@@ -184,6 +184,14 @@ function ParentReport({
       <ReadinessRow mri={mri} nameOfSubject={nameOfSubject} />
       <WeeklyCard weekly={weekly} studentName={studentName} />
 
+      {/* Chapter breakdown, root cause and predicted risk are parent-facing
+          insights, not "advanced/engineering" data — unlike the
+          concept-level Detailed Analysis below, they're always visible,
+          not hidden behind a toggle. Wrapped together so "Share with My
+          Teacher" can print exactly this scope regardless of whether the
+          concept-level toggle has ever been opened. */}
+      <TeacherShareScope mri={mri} nameOfSubject={nameOfSubject} studentName={studentName} />
+
       <div className="flex justify-center pt-2">
         <button
           type="button"
@@ -205,10 +213,7 @@ function ParentReport({
       </div>
 
       {showDetailed && (
-        <>
-          <ChapterBreakdown mri={mri} nameOfSubject={nameOfSubject} />
-          <DetailedAnalysis mri={mri} previousMri={previousMri} nameOfSubject={nameOfSubject} />
-        </>
+        <DetailedAnalysis mri={mri} previousMri={previousMri} nameOfSubject={nameOfSubject} />
       )}
 
       {/* Primary CTA */}
@@ -219,6 +224,15 @@ function ParentReport({
         >
           Back to Dashboard
         </Link>
+        {(mri.chapter_analysis?.length ?? 0) > 0 && (
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="rounded-2xl bg-white/80 px-6 py-3 text-center text-sm font-bold text-foreground shadow-md"
+          >
+            Share with My Teacher
+          </button>
+        )}
         <Link
           to="/queue"
           className="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold text-primary-foreground shadow-lg transition-transform hover:scale-[1.02]"
@@ -1117,6 +1131,11 @@ function ChapterBreakdown({
     (a, b) => subjectOrder.indexOf(a) - subjectOrder.indexOf(b),
   );
 
+  // "This test covered N of M chapters" — only for subjects with a known
+  // roster (TS SSC Grade 10 today). A parent shouldn't assume silence on
+  // a chapter means it's fine; this makes the gap explicit.
+  const coverageBySubject = new Map((mri.chapter_coverage ?? []).map((c) => [c.subject, c]));
+
   return (
     <section className="glass rounded-3xl p-5 sm:p-6">
       <header className="mb-5 flex items-start gap-3">
@@ -1144,12 +1163,18 @@ function ChapterBreakdown({
           const subjectChapters = (bySubject.get(subjectId) ?? []).sort(
             (a, b) => a.accuracy - b.accuracy || a.chapter.localeCompare(b.chapter),
           );
+          const coverage = coverageBySubject.get(subjectId);
           return (
             <div key={subjectId} className="rounded-3xl bg-white/60 p-4 sm:p-5">
-              <h3 className="mb-3 flex items-center gap-2 font-display text-lg font-extrabold">
+              <h3 className={`flex items-center gap-2 font-display text-lg font-extrabold ${coverage ? "mb-1" : "mb-3"}`}>
                 <GraduationCap className="h-4 w-4 text-primary" />
                 {nameOfSubject(subjectId)}
               </h3>
+              {coverage && (
+                <p className="mb-3 text-xs text-muted-foreground">
+                  This test covered {coverage.tested} of {coverage.total} {nameOfSubject(subjectId)} chapters.
+                </p>
+              )}
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 {subjectChapters.map((c) => {
                   const status = chapterStatus(c.accuracy);
@@ -1179,6 +1204,173 @@ function ChapterBreakdown({
         })}
       </div>
     </section>
+  );
+}
+
+// ---------------- Root cause (Layer 3) ----------------
+// Purely presentational over mri.chapter_root_causes. A "confirmed" root
+// cause (prerequisite chapter was also tested and is itself weak) reads as
+// a plain statement; an inferred one (prerequisite has zero authored
+// questions, so it could never be tested) is explicitly labeled "likely"
+// so the report never overstates a 0.6-confidence guess as fact.
+
+function RootCauseSection({ mri }: { mri: LearningMRI }) {
+  const causes = mri.chapter_root_causes ?? [];
+  if (causes.length === 0) return null;
+
+  return (
+    <section className="glass rounded-3xl p-5 sm:p-6">
+      <header className="mb-5 flex items-start gap-3">
+        <span
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-primary-foreground shadow"
+          style={{ background: "var(--gradient-hero)" }}
+        >
+          <Compass className="h-5 w-5" />
+        </span>
+        <div>
+          <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
+            Root Cause
+          </div>
+          <h2 className="font-display text-xl font-extrabold sm:text-2xl">
+            Why a weak chapter is weak
+          </h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Some gaps trace back to an earlier chapter this one builds on.
+          </p>
+        </div>
+      </header>
+
+      <div className="flex flex-col gap-3">
+        {causes.map((c) => {
+          const key = `${c.subject}-${c.chapter}`;
+          const raw = c.confirmed
+            ? `${c.chapter} is weak — but the root cause is ${c.rootCauseChapter}, which ${c.chapter} builds on. Fix that first.`
+            : `${c.chapter} is weak — the likely root cause is ${c.rootCauseChapter}, which ${c.chapter} builds on. Fix that first.`;
+          const fallback = c.confirmed
+            ? `${c.chapter} needs work, and so does ${c.rootCauseChapter}, which it builds on.`
+            : `${c.chapter} needs work — ${c.rootCauseChapter} is a likely root cause worth checking.`;
+          // Empty conceptName deliberately skips moderateOrFallback's
+          // concept-dictionary hallucination check — that check validates
+          // against conceptDictionaryData.ts's ~150 CONCEPT names, a
+          // different, unrelated namespace from chapter names (which have
+          // no dictionary of their own). Chapter names here come straight
+          // from the same static, hand-authored roster chapter_analysis
+          // itself was built from, never from freeform/AI text, so there
+          // is nothing to check a chapter name against — every other
+          // safety check (profanity, self-harm, violence, length, etc.)
+          // still applies.
+          const text = moderateOrFallback(raw, "", key, fallback);
+          return (
+            <div key={key} className="flex items-start gap-3 rounded-2xl bg-white/60 p-4">
+              <span className="mt-0.5 shrink-0 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-700">
+                {c.confirmed ? "Confirmed" : "Likely"}
+              </span>
+              <p className="text-sm leading-relaxed text-foreground/85">{text}</p>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+// ---------------- Predicted risk (Layer 6) ----------------
+// Purely presentational over mri.chapter_predicted_risks. Framed as
+// "worth revising before the class reaches it" — never "will fail" or "at
+// risk of failing." Only ever built from a CONFIRMED weak prerequisite
+// (measured, not inferred) — predicting forward from an unmeasured guess
+// would be inference stacked on inference.
+
+function PredictedRiskSection({ mri, studentName }: { mri: LearningMRI; studentName: string }) {
+  const risks = mri.chapter_predicted_risks ?? [];
+  if (risks.length === 0) return null;
+
+  return (
+    <section className="glass rounded-3xl p-5 sm:p-6">
+      <header className="mb-5 flex items-start gap-3">
+        <span
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-primary-foreground shadow"
+          style={{ background: "var(--gradient-button)" }}
+        >
+          <TrendingUp className="h-5 w-5" />
+        </span>
+        <div>
+          <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
+            Predicted Risk
+          </div>
+          <h2 className="font-display text-xl font-extrabold sm:text-2xl">
+            Worth getting ahead of
+          </h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Chapters not yet reached that build on something still shaky today.
+          </p>
+        </div>
+      </header>
+
+      <div className="flex flex-col gap-3">
+        {risks.map((r) => {
+          const key = `${r.subject}-${r.chapter}`;
+          const raw = `Coming up: ${r.chapter}. ${studentName} currently has a gap in ${r.weakPrerequisiteChapter}, which ${r.chapter} builds on. Worth revising before the class reaches it.`;
+          const fallback = `Coming up: ${r.chapter}, which builds on ${r.weakPrerequisiteChapter} — worth revising before the class reaches it.`;
+          // Empty conceptName — see RootCauseSection's comment above;
+          // chapter names aren't in the concept-name dictionary this check
+          // validates against, so there's nothing for it to check here.
+          const text = moderateOrFallback(raw, "", key, fallback);
+          return (
+            <div key={key} className="flex items-start gap-3 rounded-2xl bg-white/60 p-4">
+              <span className="mt-0.5 shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-800">
+                Coming Up
+              </span>
+              <p className="text-sm leading-relaxed text-foreground/85">{text}</p>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+// ---------------- Teacher-share scope (chapter breakdown + root cause + predicted risk) ----------------
+// Wraps exactly the three sections "Share with My Teacher" should print.
+// Visible in normal browsing too (these are parent-facing insights, not
+// hidden/advanced data) — the id is only what the print stylesheet in
+// ParentReport's parent scope targets. Renders nothing at all when there's
+// no chapter data for this board/grade.
+
+function TeacherShareScope({
+  mri,
+  nameOfSubject,
+  studentName,
+}: {
+  mri: LearningMRI;
+  nameOfSubject: (id: string) => string;
+  studentName: string;
+}) {
+  if ((mri.chapter_analysis ?? []).length === 0) return null;
+
+  return (
+    <div id="teacher-share-report" className="flex flex-col gap-6">
+      <style>{`
+        @media print {
+          body * { visibility: hidden !important; }
+          #teacher-share-report, #teacher-share-report * { visibility: visible !important; }
+          #teacher-share-report { position: absolute; inset: 0; margin: 0; padding: 24px; }
+        }
+      `}</style>
+      <div className="text-xs text-muted-foreground">
+        <span className="font-bold text-foreground">{studentName}</span>
+        {" · "}
+        {mri.metadata.board ?? "—"} · Grade {mri.metadata.grade ?? "—"} ·{" "}
+        {new Date(mri.metadata.generatedAt).toLocaleDateString(undefined, {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        })}
+      </div>
+      <ChapterBreakdown mri={mri} nameOfSubject={nameOfSubject} />
+      <RootCauseSection mri={mri} />
+      <PredictedRiskSection mri={mri} studentName={studentName} />
+    </div>
   );
 }
 
