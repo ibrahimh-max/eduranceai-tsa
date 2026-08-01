@@ -34,14 +34,6 @@ export function resolveEvaluationConfig(
         ...config.conceptAnalysis,
         ...(layer.conceptAnalysis ?? {}),
       },
-      careerEngine: {
-        ...config.careerEngine,
-        ...(layer.careerEngine ?? {}),
-        weights: {
-          ...config.careerEngine.weights,
-          ...(layer.careerEngine?.weights ?? {}),
-        },
-      },
     };
   }
 

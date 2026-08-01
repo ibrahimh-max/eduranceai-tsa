@@ -11,8 +11,6 @@ import { buildDistribution } from "../math/statistics";
 import type {
   BoardBenchmarkProvider,
   BoardBenchmarkQuery,
-  CareerCatalog,
-  CareerMappingProvider,
   ClassCohortProvider,
   ClassCohortSnapshot,
   CohortScoreEntry,
@@ -87,17 +85,6 @@ export class StaticConceptGraphProvider implements ConceptGraphProvider {
       return unavailable("no_concept_mappings", "Concept graph is empty.");
     }
     return available(this.graph);
-  }
-}
-
-export class StaticCareerProvider implements CareerMappingProvider {
-  constructor(private readonly catalog: CareerCatalog) {}
-
-  async getCatalog(): Promise<Availability<CareerCatalog>> {
-    if (this.catalog.careers.size === 0) {
-      return unavailable("no_career_mappings", "Career catalog is empty.");
-    }
-    return available(this.catalog);
   }
 }
 

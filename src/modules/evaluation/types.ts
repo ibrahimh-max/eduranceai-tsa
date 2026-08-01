@@ -2,10 +2,10 @@
 //
 // The single most important type here is `Availability<T>`. Every analysis
 // dimension can legitimately have no data yet (no cohort uploaded, no board
-// benchmarks published, no career dataset). Rather than returning nulls,
-// throwing, or inventing numbers, every module returns an `Availability<T>`
-// so the caller is forced to handle the "not yet" case explicitly and the
-// report renderer can show a real placeholder.
+// benchmarks published). Rather than returning nulls, throwing, or inventing
+// numbers, every module returns an `Availability<T>` so the caller is forced
+// to handle the "not yet" case explicitly and the report renderer can show a
+// real placeholder.
 //
 // This module is UI-free, AI-free, network-free and fully deterministic.
 
@@ -18,7 +18,6 @@ export type UnavailableReason =
   | "no_benchmark_data"
   | "no_concept_data"
   | "no_concept_mappings"
-  | "no_career_mappings"
   | "insufficient_evidence"
   | "not_configured";
 
@@ -82,7 +81,6 @@ export type SubjectId = string;
 export type ChapterId = string;
 export type ConceptId = string;
 export type SkillId = string;
-export type CareerId = string;
 
 /**
  * Identifies the cohort a student was assessed within. All four fields are

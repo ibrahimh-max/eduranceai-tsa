@@ -14,12 +14,9 @@ them can break another.
 ┌───────────────┐   ┌──────────────────┐   ┌──────────────────┐
 │ Class         │   │ Board Competency │   │ Concept Analysis │
 │ Performance   │   │                  │   │                  │
-└───────────────┘   └──────────────────┘   └────────┬─────────┘
-                                                    ▼
-                                          ┌──────────────────┐
-                                          │ Career Engine    │
-                                          └──────────────────┘
-                              │
+└───────┬───────┘   └────────┬─────────┘   └────────┬─────────┘
+        └────────────────────┼────────────────────────┘
+                              ▼
                      ┌──────────────────┐
                      │ Report Aggregator│──▶ EvaluationReport
                      └──────────────────┘
@@ -77,24 +74,17 @@ a student's score to a pass *rate* is a category error.
 An unknown board returns `no_board_config` rather than grading against a
 default.
 
-### 3. Concept-Based Career Intelligence
+### 3. Concept Mastery Analysis
 
-Recommendations derive from **concept mastery, never marks**. The taxonomy is
-`Question → Subject → Chapter → Concept → Skill`, and concept↔career is
-many-to-many in both directions.
+Expresses what a student actually knows, per concept, rather than a single
+percentage. The taxonomy is `Question → Subject → Chapter → Concept → Skill`.
+A concept clears a mastery band once its accuracy crosses the band's floor;
+bands at or above the configured threshold count as a demonstrated
+**strength**, the rest as a **gap** — both lists are sufficient-evidence-only,
+so one lucky answer never counts as mastery.
 
-**The career dataset is intentionally absent.** The scoring pipeline is
-complete and tested; it returns `no_career_mappings` until a catalog is
-supplied through the port, then works with no code change. Intended shape:
-
-| Concept | Careers |
-|---|---|
-| Statistics | Data Analyst, Actuary |
-| Pattern Recognition | ML Engineer, AI Researcher |
-| Cartography | GIS Specialist |
-| Historical Analysis | Archaeologist |
-| Civics | Policy Analyst |
-| Environmental Science | Climate Researcher |
+Degrades in layers: concept mastery works from score data alone; the chapter
+and skill projections light up once the taxonomy graph is published.
 
 ## Usage
 
@@ -153,7 +143,6 @@ rather than merging — a half-merged ladder is silently invalid.
 | Add a board | Register a `BoardConfig`. No code. |
 | Retune a label or band | Edit config. No code. |
 | Publish benchmarks | Implement `BoardBenchmarkProvider`. |
-| Ship career data | Implement `CareerMappingProvider`. |
 | Add the concept taxonomy | Implement `ConceptGraphProvider`. |
 | Support a new assessment type | Write an adapter beside `adapters/diagnostic.ts`. |
 | Add a dimension | New module + one line in the aggregator. |

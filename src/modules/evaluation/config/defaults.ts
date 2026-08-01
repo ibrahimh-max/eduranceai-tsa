@@ -9,7 +9,6 @@ import type {
   ClassAnalysisConfig,
   BoardAnalysisConfig,
   ConceptAnalysisConfig,
-  CareerEngineConfig,
   EvaluationEngineConfig,
 } from "./types";
 import { DEFAULT_BOARDS } from "./boards";
@@ -106,40 +105,28 @@ export const DEFAULT_CONCEPT_ANALYSIS_CONFIG: ConceptAnalysisConfig = {
       id: "mastered",
       label: "Mastered",
       minAccuracy: 85,
-      qualifiesForCareerSignal: true,
+      isStrengthBand: true,
     },
     {
       id: "proficient",
       label: "Proficient",
       minAccuracy: 70,
-      qualifiesForCareerSignal: true,
+      isStrengthBand: true,
     },
     {
       id: "developing",
       label: "Developing",
       minAccuracy: 50,
-      qualifiesForCareerSignal: false,
+      isStrengthBand: false,
     },
     {
       id: "emerging",
       label: "Emerging",
       minAccuracy: 0,
-      qualifiesForCareerSignal: false,
+      isStrengthBand: false,
     },
   ],
   minAttemptsForSignal: 2,
-  decimals: 2,
-};
-
-export const DEFAULT_CAREER_ENGINE_CONFIG: CareerEngineConfig = {
-  minSupportingConcepts: 2,
-  minAffinityScore: 50,
-  maxRecommendations: 8,
-  weights: {
-    mastery: 0.6,
-    mappingRelevance: 0.25,
-    conceptCoverage: 0.15,
-  },
   decimals: 2,
 };
 
@@ -147,5 +134,4 @@ export const DEFAULT_EVALUATION_ENGINE_CONFIG: EvaluationEngineConfig = {
   classAnalysis: DEFAULT_CLASS_ANALYSIS_CONFIG,
   boardAnalysis: DEFAULT_BOARD_ANALYSIS_CONFIG,
   conceptAnalysis: DEFAULT_CONCEPT_ANALYSIS_CONFIG,
-  careerEngine: DEFAULT_CAREER_ENGINE_CONFIG,
 };

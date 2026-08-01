@@ -12,15 +12,9 @@
 // unavailable dimension renders a placeholder rather than being hidden, so
 // parents see a stable report layout that fills in over time.
 
-import { Award, Compass, GraduationCap, Users } from "lucide-react";
+import { Award, GraduationCap } from "lucide-react";
 import { isAvailable, type EvaluationReport, type Percentage } from "@/modules/evaluation";
 import { SectionHeader } from "./SectionHeader";
-
-// The exact copy specified for each not-yet-available dimension.
-const CLASS_PLACEHOLDER =
-  "Class comparison will become available once multiple students from your class complete the assessment";
-const TALENT_PLACEHOLDER =
-  "Talent Intelligence will become available once concept-level mastery data is collected";
 
 // ---------------------------------------------------------------- primitives
 
@@ -64,21 +58,6 @@ function signed(value: number): string {
 
 function AcademicPerformance({ report }: { report: EvaluationReport }) {
   const { score } = report;
-  const board = report.boardCompetency;
-
-  // Grade and its summary wording come from the board configuration, so the
-  // UI never decides what 62% "means".
-  const grade = isAvailable(board) ? board.data.grade.label : AWAITING;
-  const summary = isAvailable(board)
-    ? [
-        board.data.grade.description,
-        board.data.isPassing
-          ? `Above the ${board.data.boardName} passing benchmark of ${board.data.passingPercentage}%`
-          : `Below the ${board.data.boardName} passing benchmark of ${board.data.passingPercentage}%`,
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : "A performance summary will appear once the board grading scale is configured for this student.";
 
   return (
     <section>
@@ -88,76 +67,13 @@ function AcademicPerformance({ report }: { report: EvaluationReport }) {
         subtitle="Overall result from the diagnostic."
       />
       <Card>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="max-w-xs">
           <Stat
             label="Student Score"
             value={pct(score.overallPercentage)}
             hint={`${score.correctAnswers} of ${score.totalQuestions} correct`}
           />
-          <Stat
-            label="Accuracy"
-            value={pct(score.accuracy)}
-            hint={`Across ${score.answeredQuestions} attempted`}
-          />
-          <Stat label="Grade" value={grade} />
         </div>
-        <div className="mt-4 rounded-2xl bg-white/60 p-4">
-          <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            Performance Summary
-          </p>
-          <p className="mt-1 text-sm text-foreground">{summary}</p>
-        </div>
-      </Card>
-    </section>
-  );
-}
-
-// ---------------------------------------------------------- class performance
-
-function ClassPerformance({ report }: { report: EvaluationReport }) {
-  const dimension = report.classPerformance;
-
-  return (
-    <section>
-      <SectionHeader
-        icon={<Users className="h-5 w-5" />}
-        title="Class Performance"
-        subtitle="How this result compares within the class."
-      />
-      <Card>
-        {isAvailable(dimension) ? (
-          <>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <Stat
-                label="Rank"
-                value={dimension.data.rank === null ? AWAITING : `${dimension.data.rank}`}
-                hint={`of ${dimension.data.classSize}`}
-              />
-              <Stat label="Percentile" value={pct(dimension.data.percentile)} />
-              <Stat label="Class Average" value={pct(dimension.data.averageScore)} />
-              <Stat label="Highest Score" value={pct(dimension.data.highestScore)} />
-              <Stat label="Lowest Score" value={pct(dimension.data.lowestScore)} />
-              <Stat
-                label="Difference from Average"
-                value={signed(dimension.data.differenceFromAverage)}
-                hint={`${signed(dimension.data.differenceFromHighest)} vs highest`}
-              />
-            </div>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {/* Labels and their thresholds are engine configuration. */}
-              {dimension.data.labels.map((label) => (
-                <span
-                  key={label.id}
-                  className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary"
-                >
-                  {label.label}
-                </span>
-              ))}
-            </div>
-          </>
-        ) : (
-          <Placeholder message={CLASS_PLACEHOLDER} />
-        )}
       </Card>
     </section>
   );
@@ -177,73 +93,15 @@ function BoardAnalysis({ report }: { report: EvaluationReport }) {
       />
       <Card>
         {isAvailable(dimension) ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <Stat
-              label="Board Grade"
-              value={dimension.data.grade.label}
-              hint={dimension.data.boardName}
-            />
+          <div className="max-w-xs">
             <Stat
               label="Passing Benchmark"
               value={pct(dimension.data.passingPercentage)}
-              hint={`${signed(dimension.data.marginFromPassing)} from passing`}
+              hint={`${dimension.data.boardName} · ${signed(dimension.data.marginFromPassing)} from passing`}
             />
-            {/* Benchmark rows are emitted by the engine, including while
-                unpublished, so the layout is stable as data lands. */}
-            {dimension.data.benchmarks.map((benchmark) => (
-              <Stat
-                key={benchmark.id}
-                label={benchmark.label}
-                value={pct(benchmark.value)}
-                hint={
-                  benchmark.difference === null
-                    ? undefined
-                    : `${signed(benchmark.difference)} vs this student`
-                }
-              />
-            ))}
           </div>
         ) : (
           <Placeholder message="Board analysis will become available once a grading scale is configured for this student's board." />
-        )}
-      </Card>
-    </section>
-  );
-}
-
-// -------------------------------------------------------- talent intelligence
-
-function TalentIntelligence({ report }: { report: EvaluationReport }) {
-  const dimension = report.careerIntelligence;
-
-  // Recommendations render only if the engine actually produced them from a
-  // published mapping dataset. Nothing is ever invented to fill this space.
-  const hasRecommendations = isAvailable(dimension) && dimension.data.recommendations.length > 0;
-
-  return (
-    <section>
-      <SectionHeader
-        icon={<Compass className="h-5 w-5" />}
-        title="Talent Intelligence"
-        subtitle="Directions suggested by demonstrated concept mastery."
-      />
-      <Card>
-        {hasRecommendations ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {dimension.data.recommendations.map((rec) => (
-              <div key={rec.careerId} className="rounded-2xl bg-white/60 p-4">
-                <div className="flex items-baseline justify-between gap-2">
-                  <p className="font-display text-lg font-extrabold">{rec.title}</p>
-                  <span className="text-xs font-bold text-primary">{rec.affinityScore}%</span>
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Based on {rec.supportingConcepts.map((c) => c.conceptName).join(", ")}
-                </p>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <Placeholder message={TALENT_PLACEHOLDER} />
         )}
       </Card>
     </section>
@@ -265,9 +123,7 @@ export function EvaluationSections({ report }: { report: EvaluationReport | null
   return (
     <>
       <AcademicPerformance report={report} />
-      <ClassPerformance report={report} />
       <BoardAnalysis report={report} />
-      <TalentIntelligence report={report} />
     </>
   );
 }

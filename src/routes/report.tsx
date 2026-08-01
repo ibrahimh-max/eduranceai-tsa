@@ -356,21 +356,36 @@ function weakConceptsForSubject(
     }));
 }
 
+// Tier 1/2 read as "old ground still shaky"; tier 3 reads as "this year's
+// material specifically" — a materially different message for a parent,
+// not just different wording, so it's one of the axes the summary varies on.
+function weakGapKind(tier: DiagnosticTier | null): "foundational" | "current" {
+  return tier === 3 ? "current" : "foundational";
+}
+
+/**
+ * Five sentence structures, not one template with the concept swapped in.
+ * Selected (first match wins) on three signals: how many concepts are weak
+ * (one vs several), whether the weakest gap is foundational or this year's
+ * material, and whether the subject shows real strength elsewhere despite
+ * the weak spot. Only the Strong-status branch above is exempt — it already
+ * has its own dedicated phrasing.
+ */
 function buildSubjectSummary(
   mri: LearningMRI,
   subject: SubjectAnalysis,
   name: string,
   status: SubjectStatus,
 ): string {
-  const firstName = name.split(" ")[0];
-  const fallback = STATUS_STYLE[status].fallback(firstName);
+  const subjectShort = name.split(" ")[0];
+  const fallback = STATUS_STYLE[status].fallback(subjectShort);
 
   // Strong subjects: highlight a top strength if one exists; else fallback.
   if (status === "Strong") {
     const strong = subject.strongConcepts[0];
     if (!strong) return fallback;
     const friendly = getConceptInfo(strong, subject.subject).name;
-    const raw = `${firstName} is confident here — especially with ${friendly}. Keep the momentum going.`;
+    const raw = `${subjectShort} is confident here — especially with ${friendly}. Keep the momentum going.`;
     return moderateOrFallback(raw, friendly, strong, fallback);
   }
 
@@ -379,18 +394,28 @@ function buildSubjectSummary(
 
   const [w1, w2] = weak;
   const t1 = w1.tier ? TIER_PHRASE[w1.tier] : "practice with";
-  const opener =
-    status === "Needs Support"
-      ? `${firstName} needs gentle rebuilding around ${t1} ${w1.name}`
-      : status === "Needs Practice"
-        ? `${firstName} is close, but ${t1} ${w1.name} needs focused practice`
-        : `${firstName} is on track — a small nudge on ${t1} ${w1.name} will lift mastery`;
+  const gapKind = weakGapKind(w1.tier);
+  const hasOtherStrength = subject.strongConcepts.length > 0;
 
-  const closer = w2
-    ? `, and ${w2.tier ? TIER_PHRASE[w2.tier] : "work on"} ${w2.name} is the next best step.`
-    : `.`;
+  let raw: string;
+  if (weak.length === 1 && hasOtherStrength) {
+    // Pattern 1 — confidence contrast: solid everywhere else, one thing left.
+    raw = `${subjectShort} is strong overall — just ${t1} ${w1.name} left to polish.`;
+  } else if (weak.length === 1 && gapKind === "current") {
+    // Pattern 2 — single gap, but it's this year's material, not old ground.
+    raw = `${subjectShort} is close — ${w1.name} is this year's sticking point, not an old gap.`;
+  } else if (weak.length === 1 || !w2) {
+    // Pattern 3 — single foundational blocker.
+    raw = `${subjectShort}'s progress is held back by one thing: ${t1} ${w1.name}. Clearing that opens up the rest.`;
+  } else if (gapKind !== "current") {
+    // Pattern 4 — several foundational gaps, name the top two.
+    const t2 = w2.tier ? TIER_PHRASE[w2.tier] : "work on";
+    raw = `${subjectShort} needs some foundational catching up — ${t1} ${w1.name} and ${t2} ${w2.name} are the two to start with.`;
+  } else {
+    // Pattern 5 — several gaps, at least one at this year's level.
+    raw = `${subjectShort} is still settling into this year's material — ${w1.name} and ${w2.name} need the most attention right now.`;
+  }
 
-  const raw = `${opener}${closer}`;
   return moderateOrFallback(raw, w1.name, w1.concept, fallback);
 }
 
@@ -409,7 +434,7 @@ function SubjectPerformance({
         title="How your child did in each subject"
         subtitle="A simple view of strengths and where extra practice will help."
       />
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {mri.subject_analysis.map((s) => (
           <FriendlySubjectCard
             key={s.subject}
@@ -451,7 +476,7 @@ function FriendlySubjectCard({
             <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
               Subject
             </div>
-            <h3 className="truncate font-display text-lg font-extrabold">{name}</h3>
+            <h3 className="font-display text-lg font-extrabold leading-snug">{name}</h3>
           </div>
         </div>
         <span

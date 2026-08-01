@@ -18,8 +18,6 @@ import { analyzeBoardCompetency } from "./modules/board-analysis";
 import type { BoardCompetencyAnalysis } from "./modules/board-analysis";
 import { analyzeConcepts } from "./modules/concept-analysis";
 import type { ConceptAnalysis } from "./modules/concept-analysis";
-import { recommendCareers } from "./modules/career-engine";
-import type { CareerRecommendations } from "./modules/career-engine";
 import type { EvaluationContext } from "./context";
 import { loadEvaluationContext } from "./context";
 import type { EvaluationContextQuery } from "./context";
@@ -28,8 +26,7 @@ import type { EvaluationConfigProvider } from "./config/registry";
 
 export const EVALUATION_ENGINE_VERSION = "2.0.0";
 
-export type DimensionId =
-  "score" | "class_performance" | "board_competency" | "concept_mastery" | "career_intelligence";
+export type DimensionId = "score" | "class_performance" | "board_competency" | "concept_mastery";
 
 /** Flat status list, so a renderer can drive placeholders without unwrapping. */
 export interface DimensionStatus {
@@ -49,7 +46,6 @@ export interface EvaluationReport {
   readonly classPerformance: Availability<ClassPerformanceAnalysis>;
   readonly boardCompetency: Availability<BoardCompetencyAnalysis>;
   readonly conceptMastery: Availability<ConceptAnalysis>;
-  readonly careerIntelligence: Availability<CareerRecommendations>;
 
   readonly dimensions: readonly DimensionStatus[];
 }
@@ -100,16 +96,6 @@ export function buildEvaluationReport(input: BuildReportInput): EvaluationReport
     config: config.conceptAnalysis,
   });
 
-  // Careers depend on concept mastery, so an unavailable concept dimension
-  // propagates rather than being silently treated as "no concepts".
-  const careerIntelligence: Availability<CareerRecommendations> = isAvailable(conceptMastery)
-    ? recommendCareers({
-        concepts: conceptMastery.data.concepts,
-        catalog: isAvailable(context.catalog) ? context.catalog.data : null,
-        config: config.careerEngine,
-      })
-    : conceptMastery;
-
   return {
     engineVersion: EVALUATION_ENGINE_VERSION,
     generatedAt: input.now ?? Date.now(),
@@ -117,13 +103,11 @@ export function buildEvaluationReport(input: BuildReportInput): EvaluationReport
     classPerformance,
     boardCompetency,
     conceptMastery,
-    careerIntelligence,
     dimensions: [
       { id: "score", available: true },
       statusOf("class_performance", classPerformance),
       statusOf("board_competency", boardCompetency),
       statusOf("concept_mastery", conceptMastery),
-      statusOf("career_intelligence", careerIntelligence),
     ],
   };
 }

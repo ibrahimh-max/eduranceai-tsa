@@ -38,7 +38,6 @@ import type { LearningMRI } from "@/modules/diagnostic/mri";
  *   cohort      → Supabase aggregate over classmates' scores  (Class Performance)
  *   benchmarks  → published board/state/national averages     (Board Analysis)
  *   conceptGraph→ tagged question taxonomy                    (Concept mastery)
- *   careers     → concept → career mapping dataset            (Talent Intelligence)
  */
 const REPORT_PROVIDERS: EvaluationProviders = {};
 

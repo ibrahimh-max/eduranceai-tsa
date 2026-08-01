@@ -10,7 +10,6 @@ export type {
   BoardAnalysisConfig,
   ConceptMasteryBand,
   ConceptAnalysisConfig,
-  CareerEngineConfig,
   EvaluationEngineConfig,
   EvaluationEngineConfigOverrides,
 } from "./types";
@@ -30,7 +29,6 @@ export {
   DEFAULT_CLASS_ANALYSIS_CONFIG,
   DEFAULT_BOARD_ANALYSIS_CONFIG,
   DEFAULT_CONCEPT_ANALYSIS_CONFIG,
-  DEFAULT_CAREER_ENGINE_CONFIG,
   DEFAULT_EVALUATION_ENGINE_CONFIG,
 } from "./defaults";
 

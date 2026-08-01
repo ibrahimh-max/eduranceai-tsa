@@ -116,7 +116,7 @@ export interface BoardAnalysisConfig {
 }
 
 // ---------------------------------------------------------------------------
-// 3. Concept-Based Career Intelligence
+// 3. Concept Mastery Analysis
 // ---------------------------------------------------------------------------
 
 export interface ConceptMasteryBand {
@@ -124,8 +124,9 @@ export interface ConceptMasteryBand {
   readonly label: string;
   /** Inclusive lower bound on concept accuracy, 0–100. */
   readonly minAccuracy: Percentage;
-  /** Whether concepts in this band may feed the career engine. */
-  readonly qualifiesForCareerSignal: boolean;
+  /** Whether concepts in this band count as a demonstrated strength
+   *  (vs. a gap) when the analysis splits concepts into strengths/gaps. */
+  readonly isStrengthBand: boolean;
 }
 
 export interface ConceptAnalysisConfig {
@@ -133,30 +134,6 @@ export interface ConceptAnalysisConfig {
   readonly masteryBands: readonly ConceptMasteryBand[];
   /** Attempts required before a concept produces any signal at all. */
   readonly minAttemptsForSignal: number;
-  readonly decimals: number;
-}
-
-export interface CareerEngineConfig {
-  /**
-   * How many distinct qualifying concepts must map to a career before it
-   * can be recommended. Guards against one lucky answer implying a career.
-   */
-  readonly minSupportingConcepts: number;
-  /** Affinity below this is discarded. 0–100. */
-  readonly minAffinityScore: number;
-  readonly maxRecommendations: number;
-  /**
-   * Relative influence of each factor on the affinity score. Values are
-   * normalised at use, so they express ratios rather than absolutes.
-   */
-  readonly weights: {
-    /** How strongly the student's mastery of a concept counts. */
-    readonly mastery: number;
-    /** How strongly the mapping's own relevance weight counts. */
-    readonly mappingRelevance: number;
-    /** How strongly breadth of supporting concepts counts. */
-    readonly conceptCoverage: number;
-  };
   readonly decimals: number;
 }
 
@@ -168,7 +145,6 @@ export interface EvaluationEngineConfig {
   readonly classAnalysis: ClassAnalysisConfig;
   readonly boardAnalysis: BoardAnalysisConfig;
   readonly conceptAnalysis: ConceptAnalysisConfig;
-  readonly careerEngine: CareerEngineConfig;
 }
 
 /** Deep-partial override shape used when layering configuration. */
@@ -176,10 +152,6 @@ export type EvaluationEngineConfigOverrides = {
   readonly classAnalysis?: Partial<ClassAnalysisConfig>;
   readonly boardAnalysis?: Partial<BoardAnalysisConfig>;
   readonly conceptAnalysis?: Partial<ConceptAnalysisConfig>;
-  readonly careerEngine?: Partial<CareerEngineConfig> & {
-    readonly weights?: Partial<CareerEngineConfig["weights"]>;
-  };
 };
 
-/** Concept identifiers a career mapping may reference. Re-exported for callers. */
 export type { ConceptId };

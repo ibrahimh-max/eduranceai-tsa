@@ -2,7 +2,7 @@
 //
 // The default wiring. Every port reports its dimension as unavailable with
 // a precise reason, which is exactly the correct behaviour before the
-// cohort, benchmark, taxonomy and career datasets exist.
+// cohort, benchmark and taxonomy datasets exist.
 //
 // This is what keeps the redesign non-breaking: with no providers supplied,
 // the engine produces a report whose new dimensions are honest placeholders
@@ -11,8 +11,6 @@
 import { unavailable } from "../types";
 import type {
   BoardBenchmarkProvider,
-  CareerCatalog,
-  CareerMappingProvider,
   ClassCohortProvider,
   ConceptGraph,
   ConceptGraphProvider,
@@ -23,12 +21,6 @@ export const EMPTY_CONCEPT_GRAPH: ConceptGraph = {
   concepts: new Map(),
   skills: new Map(),
   questionMappings: new Map(),
-};
-
-export const EMPTY_CAREER_CATALOG: CareerCatalog = {
-  careers: new Map(),
-  byConcept: new Map(),
-  bySkill: new Map(),
 };
 
 export const NULL_COHORT_PROVIDER: ClassCohortProvider = {
@@ -51,15 +43,9 @@ export const NULL_CONCEPT_GRAPH_PROVIDER: ConceptGraphProvider = {
     ),
 };
 
-export const NULL_CAREER_PROVIDER: CareerMappingProvider = {
-  getCatalog: async () =>
-    unavailable("no_career_mappings", "Career mapping dataset is not published yet."),
-};
-
 /** All ports null. Safe to pass anywhere a provider bundle is expected. */
 export const NULL_PROVIDERS: EvaluationProviders = {
   cohort: NULL_COHORT_PROVIDER,
   benchmarks: NULL_BENCHMARK_PROVIDER,
   conceptGraph: NULL_CONCEPT_GRAPH_PROVIDER,
-  careers: NULL_CAREER_PROVIDER,
 };

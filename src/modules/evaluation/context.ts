@@ -10,12 +10,7 @@
 
 import { unavailable } from "./types";
 import type { Availability, BoardId, CohortKey, GradeId } from "./types";
-import type {
-  CareerCatalog,
-  ClassCohortSnapshot,
-  ConceptGraph,
-  EvaluationProviders,
-} from "./ports";
+import type { ClassCohortSnapshot, ConceptGraph, EvaluationProviders } from "./ports";
 import type { BoardBenchmarks, EvaluationEngineConfig } from "./config/types";
 import { resolveEvaluationConfig } from "./config/registry";
 import type { EvaluationConfigProvider } from "./config/registry";
@@ -25,7 +20,6 @@ export interface EvaluationContext {
   readonly cohort: Availability<ClassCohortSnapshot>;
   readonly benchmarks: Availability<BoardBenchmarks>;
   readonly graph: Availability<ConceptGraph>;
-  readonly catalog: Availability<CareerCatalog>;
 }
 
 export interface EvaluationContextQuery {
@@ -80,13 +74,9 @@ export async function loadEvaluationContext(
     "no_concept_mappings",
     "No concept graph provider configured.",
   );
-  const noCatalog = unavailable<CareerCatalog>(
-    "no_career_mappings",
-    "No career mapping provider configured.",
-  );
 
-  // Parallel: the four ports are independent.
-  const [cohort, benchmarks, graph, catalog] = await Promise.all([
+  // Parallel: the three ports are independent.
+  const [cohort, benchmarks, graph] = await Promise.all([
     query.cohortKey && providers.cohort
       ? safely(() => providers.cohort!.getCohort(query.cohortKey!), noCohort)
       : Promise.resolve(noCohort),
@@ -113,18 +103,7 @@ export async function loadEvaluationContext(
           noGraph,
         )
       : Promise.resolve(noGraph),
-
-    query.board && query.grade !== null && providers.careers
-      ? safely(
-          () =>
-            providers.careers!.getCatalog({
-              board: query.board!,
-              grade: query.grade!,
-            }),
-          noCatalog,
-        )
-      : Promise.resolve(noCatalog),
   ]);
 
-  return { config, cohort, benchmarks, graph, catalog };
+  return { config, cohort, benchmarks, graph };
 }

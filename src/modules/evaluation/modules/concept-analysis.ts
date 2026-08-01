@@ -5,8 +5,7 @@
 //
 // This is the dimension that breaks the dependence on marks. A percentage
 // says a student got 62%; a concept profile says they can factorise but
-// cannot interpret a histogram. Only the second is actionable, and only the
-// second can responsibly inform a career signal.
+// cannot interpret a histogram. Only the second is actionable.
 //
 // Degrades in layers: concept mastery works from score data alone; the
 // chapter and skill projections light up when the taxonomy graph arrives.
@@ -20,7 +19,7 @@ import type { ConceptScore } from "./score-analysis";
 export interface MasteryBandRef {
   readonly id: string;
   readonly label: string;
-  readonly qualifiesForCareerSignal: boolean;
+  readonly isStrengthBand: boolean;
 }
 
 export interface ConceptMastery {
@@ -38,8 +37,8 @@ export interface ConceptMastery {
   readonly band: MasteryBandRef;
   /**
    * False when attempts fall below the configured minimum. Such concepts
-   * are reported for completeness but never feed strengths, gaps or the
-   * career engine — one lucky answer is not mastery.
+   * are reported for completeness but never feed strengths or gaps —
+   * one lucky answer is not mastery.
    */
   readonly hasSufficientEvidence: boolean;
   /** Empty until the concept → skill mapping is published. */
@@ -56,7 +55,7 @@ export interface SkillMastery {
 
 export interface ConceptAnalysis {
   readonly concepts: readonly ConceptMastery[];
-  /** Sufficient-evidence concepts in a career-qualifying band, best first. */
+  /** Sufficient-evidence concepts in a strength band, best first. */
   readonly strengths: readonly ConceptMastery[];
   /** Sufficient-evidence concepts below the qualifying bands, weakest first. */
   readonly gaps: readonly ConceptMastery[];
@@ -89,7 +88,7 @@ export function resolveMasteryBand(
 const FALLBACK_BAND: MasteryBandRef = {
   id: "unclassified",
   label: "Unclassified",
-  qualifiesForCareerSignal: false,
+  isStrengthBand: false,
 };
 
 export function analyzeConcepts(input: ConceptAnalysisInput): Availability<ConceptAnalysis> {
@@ -118,7 +117,7 @@ export function analyzeConcepts(input: ConceptAnalysisInput): Availability<Conce
         ? {
             id: band.id,
             label: band.label,
-            qualifiesForCareerSignal: band.qualifiesForCareerSignal,
+            isStrengthBand: band.isStrengthBand,
           }
         : FALLBACK_BAND,
       hasSufficientEvidence: score.attempted >= config.minAttemptsForSignal,
@@ -129,11 +128,11 @@ export function analyzeConcepts(input: ConceptAnalysisInput): Availability<Conce
   const evidenced = concepts.filter((c) => c.hasSufficientEvidence);
 
   const strengths = evidenced
-    .filter((c) => c.band.qualifiesForCareerSignal)
+    .filter((c) => c.band.isStrengthBand)
     .sort((a, b) => b.accuracy - a.accuracy);
 
   const gaps = evidenced
-    .filter((c) => !c.band.qualifiesForCareerSignal)
+    .filter((c) => !c.band.isStrengthBand)
     .sort((a, b) => a.accuracy - b.accuracy);
 
   return available({

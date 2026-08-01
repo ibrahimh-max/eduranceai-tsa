@@ -25,7 +25,6 @@ export type {
   ChapterId,
   ConceptId,
   SkillId,
-  CareerId,
   CohortKey,
   Percentage,
 } from "./types";
@@ -63,11 +62,6 @@ export type {
   ConceptNode,
   SkillNode,
   QuestionMapping,
-  CareerMappingProvider,
-  CareerCatalog,
-  CareerCatalogQuery,
-  CareerNode,
-  CareerLink,
   EvaluationProviders,
 } from "./ports";
 
@@ -77,16 +71,13 @@ export {
   NULL_COHORT_PROVIDER,
   NULL_BENCHMARK_PROVIDER,
   NULL_CONCEPT_GRAPH_PROVIDER,
-  NULL_CAREER_PROVIDER,
   EMPTY_CONCEPT_GRAPH,
-  EMPTY_CAREER_CATALOG,
 } from "./providers/null";
 export {
   buildCohortSnapshot,
   InMemoryCohortProvider,
   StaticBenchmarkProvider,
   StaticConceptGraphProvider,
-  StaticCareerProvider,
 } from "./providers/memory";
 
 // ---- analysis modules ----
@@ -125,14 +116,6 @@ export type {
   MasteryBandRef,
   SkillMastery,
 } from "./modules/concept-analysis";
-
-export { recommendCareers } from "./modules/career-engine";
-export type {
-  CareerEngineInput,
-  CareerRecommendation,
-  CareerRecommendations,
-  SupportingConcept,
-} from "./modules/career-engine";
 
 // ---- context + aggregation ----
 export { loadEvaluationContext } from "./context";

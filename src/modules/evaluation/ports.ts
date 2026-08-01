@@ -12,7 +12,6 @@
 import type {
   Availability,
   BoardId,
-  CareerId,
   ChapterId,
   CohortKey,
   ConceptId,
@@ -136,47 +135,6 @@ export interface ConceptGraphProvider {
 }
 
 // ---------------------------------------------------------------------------
-// 4. Career mappings
-// ---------------------------------------------------------------------------
-
-export interface CareerNode {
-  readonly careerId: CareerId;
-  readonly title: string;
-  readonly description?: string;
-  /** e.g. "STEM", "Social Sciences". Free-form for future grouping. */
-  readonly clusters?: readonly string[];
-}
-
-/**
- * A weighted edge from a concept or a skill to a career.
- *
- * Both directions are many-to-many by construction: one concept links to
- * many careers (Statistics → Data Analyst, Actuary) and one career draws on
- * many concepts (Data Analyst ← Statistics, Pattern Recognition).
- */
-export interface CareerLink {
-  readonly careerId: CareerId;
-  /** Relevance of this source to the career, 0–1. */
-  readonly relevance: number;
-  readonly rationale?: string;
-}
-
-export interface CareerCatalog {
-  readonly careers: ReadonlyMap<CareerId, CareerNode>;
-  readonly byConcept: ReadonlyMap<ConceptId, readonly CareerLink[]>;
-  readonly bySkill: ReadonlyMap<SkillId, readonly CareerLink[]>;
-}
-
-export interface CareerCatalogQuery {
-  readonly board: BoardId;
-  readonly grade: GradeId;
-}
-
-export interface CareerMappingProvider {
-  getCatalog(query: CareerCatalogQuery): Promise<Availability<CareerCatalog>>;
-}
-
-// ---------------------------------------------------------------------------
 // Bundle
 // ---------------------------------------------------------------------------
 
@@ -189,5 +147,4 @@ export interface EvaluationProviders {
   readonly cohort?: ClassCohortProvider;
   readonly benchmarks?: BoardBenchmarkProvider;
   readonly conceptGraph?: ConceptGraphProvider;
-  readonly careers?: CareerMappingProvider;
 }
