@@ -16,6 +16,7 @@ import { DICTIONARY } from "../src/modules/diagnostic/conceptDictionaryData.ts";
 import {
   BANK_ROOT,
   bankFilePath,
+  knownChaptersFor,
   listBankFiles,
   loadOrCreateBankFile,
   normalizeSubjectFolder,
@@ -30,6 +31,7 @@ const REQUIRED_COLUMNS = [
   "subject",
   "tier",
   "concept_slug",
+  "chapter",
   "btl_level",
   "question_text",
   "option_a",
@@ -195,6 +197,7 @@ function main(): void {
     const subjectRaw = get("subject");
     const tierRaw = get("tier");
     const conceptSlug = get("concept_slug");
+    const chapterRaw = get("chapter");
     const btlRaw = get("btl_level");
     const questionText = get("question_text");
     const options = OPTION_LETTERS.map((l) => get(`option_${l}`));
@@ -219,6 +222,21 @@ function main(): void {
       conceptSlug.length > 0 && knownConcepts.has(conceptSlug),
       `concept_slug "${conceptSlug}" not found in the bank or conceptDictionaryData.ts`,
     );
+
+    // chapter is optional (blank is valid — most board/grade combos have no
+    // authoritative chapter list yet). When a value IS given for a
+    // board/grade we do have a list for, it must match one of that list's
+    // chapter names verbatim — this is what catches a typo before it
+    // creates a silent, orphaned chapter name in the bank.
+    if (chapterRaw.length > 0 && subjectFolder) {
+      const known = knownChaptersFor(board, grade, subjectFolder);
+      if (known) {
+        check(
+          known.includes(chapterRaw),
+          `chapter "${chapterRaw}" is not one of the authoritative chapters for ${board} Grade ${grade} ${subjectFolder}`,
+        );
+      }
+    }
 
     check(
       BTL_VALUES.has(btlRaw.toLowerCase()),
@@ -273,6 +291,7 @@ function main(): void {
       tier: tier as 1 | 2 | 3,
       question: {
         concept: conceptSlug,
+        chapter: chapterRaw,
         btl_level: titleCase(btlRaw),
         grade_band: String(grade),
         tier_level: tier,

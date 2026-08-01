@@ -115,6 +115,24 @@ export interface ConceptAnalysisEntry {
   topMisconception: string | null;
 }
 
+/** Chapter-level rollup for the report's chapter-wise breakdown section —
+ *  a pure display-layer aggregate. Computed straight from
+ *  `DiagnosticEvaluation.chapters` (itself grouped from the per-answer
+ *  chapter tag on each served question), never derived from
+ *  `concept_analysis` — a concept can span multiple chapters, so chapter
+ *  accuracy has to come from the raw per-answer log, not a concept rollup.
+ *  Empty whenever the served questions carry no chapter data yet (any
+ *  board/grade besides TS SSC Grade 10 today) — report.tsx omits the whole
+ *  section in that case instead of rendering it empty. */
+export interface ChapterAnalysisEntry {
+  chapter: string;
+  subject: DiagnosticSubjectId;
+  attempted: number;
+  correct: number;
+  incorrect: number;
+  accuracy: number;
+}
+
 export interface PriorityConcept {
   concept: string;
   subject: DiagnosticSubjectId;
@@ -224,6 +242,9 @@ export interface LearningMRI {
   subject_analysis: SubjectAnalysis[];
   tier_analysis: SubjectTierAnalysis[];
   concept_analysis: ConceptAnalysisEntry[];
+  /** Display-layer chapter rollup — see ChapterAnalysisEntry. Empty when
+   *  this board/grade has no chapter data. */
+  chapter_analysis: ChapterAnalysisEntry[];
   priority_concepts: PriorityConcept[];
   strengths: StrengthsBreakdown;
   weaknesses: WeaknessesBreakdown;
@@ -508,6 +529,18 @@ export function generateLearningMRI(input: GenerateMRIInput): LearningMRI {
       return a.concept.localeCompare(b.concept);
     });
 
+  // ---- chapter analysis (display layer only — see ChapterAnalysisEntry) ----
+  const chapter_analysis: ChapterAnalysisEntry[] = ev.chapters
+    .map((c) => ({
+      chapter: c.chapter,
+      subject: c.subject,
+      attempted: c.attempted,
+      correct: c.correct,
+      incorrect: c.incorrect,
+      accuracy: c.accuracy,
+    }))
+    .sort((a, b) => a.accuracy - b.accuracy || a.chapter.localeCompare(b.chapter));
+
   // Group concepts by subject for strong / weak partitioning.
   const conceptsBySubject = new Map<DiagnosticSubjectId, ConceptAnalysisEntry[]>();
   for (const c of concept_analysis) {
@@ -601,6 +634,7 @@ export function generateLearningMRI(input: GenerateMRIInput): LearningMRI {
     subject_analysis,
     tier_analysis,
     concept_analysis,
+    chapter_analysis,
     priority_concepts,
     strengths,
     weaknesses,
@@ -643,6 +677,7 @@ export function emptyLearningMRI(config: MRIConfig = DEFAULT_MRI_CONFIG): Learni
     subject_analysis: [],
     tier_analysis: [],
     concept_analysis: [],
+    chapter_analysis: [],
     priority_concepts: [],
     strengths: { concepts: [], subjects: [], tiers: [] },
     weaknesses: { concepts: [], subjects: [], foundationalGaps: [] },

@@ -7,6 +7,7 @@
   "questions": [
     {
       "concept": "light_reflection",
+      "chapter": "Reflection of Light at Curved Surfaces",
       "concept_description": "Spherical mirrors: focal length and radius of curvature",
       "btl_level": "Remember",
       "grade_band": "10",
@@ -40,6 +41,7 @@
     },
     {
       "concept": "human_eye",
+      "chapter": "Human Eye and Colourful World",
       "concept_description": "Defects of vision and their correction",
       "btl_level": "Remember",
       "grade_band": "10",
@@ -73,6 +75,7 @@
     },
     {
       "concept": "periodic_classification",
+      "chapter": "Classification of Elements – Periodic Table",
       "concept_description": "Modern Periodic Table and periodic law",
       "btl_level": "Remember",
       "grade_band": "10",
@@ -106,6 +109,7 @@
     },
     {
       "concept": "electricity",
+      "chapter": "Electromagnetism",
       "concept_description": "Magnetic effects of current: motors and generators",
       "btl_level": "Remember",
       "grade_band": "10",

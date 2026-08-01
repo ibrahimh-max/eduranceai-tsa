@@ -52,6 +52,12 @@ export interface RawTaxonomyEntry {
 
 export interface RawBankQuestion {
   concept: string;
+  /** Authoritative chapter name — required present on every ingested
+   *  question (may be an empty string) once the CSV carries the column,
+   *  so intake going forward always writes it explicitly rather than
+   *  silently omitting the key. See CHAPTER_LISTS for the boards/grades
+   *  with a known chapter list to validate against. */
+  chapter?: string;
   concept_description?: string;
   btl_level: string;
   grade_band: string;
@@ -117,6 +123,97 @@ export function listBankFiles(): BankFileRef[] {
     }
   }
   return out;
+}
+
+// ---------------------------------------------------------------------
+// Authoritative chapter lists — verbatim names, keyed by "BOARD:grade".
+// Only boards/grades the user has actually supplied a list for appear
+// here; ingest-questions.ts only validates the `chapter` column against
+// this when a key exists, and accepts any value (including blank) for
+// every other board/grade until its list is added here.
+// ---------------------------------------------------------------------
+export const CHAPTER_LISTS: Record<string, Partial<Record<SubjectFolder, string[]>>> = {
+  "SSC:10": {
+    Mathematics: [
+      "Real Numbers",
+      "Sets",
+      "Polynomials",
+      "Pair of Linear Equations in Two Variables",
+      "Quadratic Equations",
+      "Progressions",
+      "Trigonometry – Introduction, Applications",
+      "Coordinate Geometry",
+      "Similar Triangles",
+      "Tangents & Secants to a Circle",
+      "Mensuration",
+      "Statistics, Probability",
+      "Mathematical Modelling",
+    ],
+    Physical_Science: [
+      "Reflection of Light at Curved Surfaces",
+      "Chemical Equations",
+      "Acids, Bases and Salts",
+      "Refraction of Light at Curved Surfaces",
+      "Human Eye and Colourful World",
+      "Structure of the Atom",
+      "Classification of Elements – Periodic Table",
+      "Chemical Bonding",
+      "Electric Current",
+      "Electromagnetism",
+      "Principles of Metallurgy",
+      "Carbon and its Compounds",
+    ],
+    Biological_Science: [
+      "Nutrition",
+      "Respiration",
+      "Transportation",
+      "Excretion",
+      "Coordination",
+      "Reproduction",
+      "Coordination in Life Processes",
+      "Heredity and Evolution",
+      "Our Environment",
+      "Natural Resources",
+    ],
+    // Social Studies spans two combined chapter lists (Geography &
+    // Economics, and History & Civics) — both live under one subject
+    // folder/subject id, same as the bank's own Social_Studies folder.
+    Social_Studies: [
+      "India: Relief Features",
+      "Ideas of Development",
+      "Production and Employment",
+      "Climate of India",
+      "Indian Rivers & Water Resources",
+      "The Population",
+      "Settlements–Migrations",
+      "Rampur: A Village Economy",
+      "Globalisation",
+      "Food Security",
+      "Sustainable Development with Equity",
+      "The World Between World Wars (1914–1945)",
+      "National Liberation Movements in the Colonies",
+      "National Movement in India–Partition & Independence (1939–1947)",
+      "Making of Independent India's Constitution",
+      "The Election Process in India",
+      "Independent India (1947–1977)",
+      "Emerging Political Trends (1977–2000)",
+      "Post-War World and India",
+      "Social Movements in Our Times",
+      "The Movement for the Formation of Telangana State",
+    ],
+  },
+};
+
+/** Known chapter names for a board/grade/subject, or null when no list has
+ *  been supplied yet — the caller should skip verbatim validation in that
+ *  case rather than reject every row. */
+export function knownChaptersFor(
+  board: string,
+  grade: number,
+  subjectFolder: SubjectFolder,
+): string[] | null {
+  const key = `${board.trim().toUpperCase()}:${grade}`;
+  return CHAPTER_LISTS[key]?.[subjectFolder] ?? null;
 }
 
 export function bankFilePath(board: string, grade: number, subjectFolder: SubjectFolder, tier: 1 | 2 | 3): string {

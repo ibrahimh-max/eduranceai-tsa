@@ -7,6 +7,7 @@
   "questions": [
     {
       "concept": "life_processes",
+      "chapter": "Nutrition",
       "concept_description": "Nutrition: digestive enzymes",
       "btl_level": "Understand",
       "grade_band": "10",
@@ -40,6 +41,7 @@
     },
     {
       "concept": "life_processes",
+      "chapter": "Excretion",
       "concept_description": "Excretion: structure of the kidney",
       "btl_level": "Understand",
       "grade_band": "10",
@@ -73,6 +75,7 @@
     },
     {
       "concept": "reproduction",
+      "chapter": "Reproduction",
       "concept_description": "Sexual reproduction and fertilization",
       "btl_level": "Understand",
       "grade_band": "10",
@@ -106,6 +109,7 @@
     },
     {
       "concept": "natural_resources",
+      "chapter": "Natural Resources",
       "concept_description": "Renewable and non-renewable resources",
       "btl_level": "Understand",
       "grade_band": "10",

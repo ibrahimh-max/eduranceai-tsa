@@ -7,6 +7,7 @@
   "questions": [
     {
       "concept": "economic_development",
+      "chapter": "Sustainable Development with Equity",
       "concept_description": "Sustainable development",
       "btl_level": "Understand",
       "grade_band": "10",
@@ -40,6 +41,7 @@
     },
     {
       "concept": "economic_development",
+      "chapter": "Production and Employment",
       "concept_description": "Employment and underemployment",
       "btl_level": "Understand",
       "grade_band": "10",
@@ -73,6 +75,7 @@
     },
     {
       "concept": "agriculture",
+      "chapter": "Food Security",
       "concept_description": "Food security and buffer stocks",
       "btl_level": "Understand",
       "grade_band": "10",
@@ -106,6 +109,7 @@
     },
     {
       "concept": "economic_development",
+      "chapter": "Globalisation",
       "concept_description": "Liberalization and the Indian economy",
       "btl_level": "Understand",
       "grade_band": "10",

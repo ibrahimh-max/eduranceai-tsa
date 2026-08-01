@@ -7,6 +7,7 @@
   "questions": [
     {
       "concept": "indian_geography",
+      "chapter": "India: Relief Features",
       "concept_description": "Physical divisions of India",
       "btl_level": "Understand",
       "grade_band": "10",
@@ -40,6 +41,7 @@
     },
     {
       "concept": "human_settlements",
+      "chapter": "The Population",
       "concept_description": "Population density and distribution",
       "btl_level": "Understand",
       "grade_band": "10",
@@ -73,6 +75,7 @@
     },
     {
       "concept": "modern_history",
+      "chapter": "The World Between World Wars (1914–1945)",
       "concept_description": "The inter-war world economy",
       "btl_level": "Understand",
       "grade_band": "10",
@@ -106,6 +109,7 @@
     },
     {
       "concept": "government",
+      "chapter": "The Election Process in India",
       "concept_description": "Democratic institutions and elections",
       "btl_level": "Understand",
       "grade_band": "10",

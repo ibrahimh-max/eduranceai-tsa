@@ -7,6 +7,7 @@
   "questions": [
     {
       "concept": "indian_geography",
+      "chapter": "Indian Rivers & Water Resources",
       "concept_description": "Drainage systems of India",
       "btl_level": "Remember",
       "grade_band": "10",
@@ -40,6 +41,7 @@
     },
     {
       "concept": "nationalism",
+      "chapter": "National Movement in India–Partition & Independence (1939–1947)",
       "concept_description": "The national movement in India",
       "btl_level": "Remember",
       "grade_band": "10",
@@ -73,6 +75,7 @@
     },
     {
       "concept": "constitution",
+      "chapter": "Making of Independent India's Constitution",
       "concept_description": "Making of the Indian Constitution",
       "btl_level": "Remember",
       "grade_band": "10",
@@ -106,6 +109,7 @@
     },
     {
       "concept": "modern_history",
+      "chapter": "The Movement for the Formation of Telangana State",
       "concept_description": "Formation of Telangana state",
       "btl_level": "Remember",
       "grade_band": "10",

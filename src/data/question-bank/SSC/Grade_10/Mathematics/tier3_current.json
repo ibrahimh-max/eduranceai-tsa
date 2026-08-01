@@ -7,6 +7,7 @@
   "questions": [
     {
       "concept": "lcm_hcf",
+      "chapter": "Real Numbers",
       "concept_description": "Relationship between HCF, LCM and the product of two numbers",
       "btl_level": "Apply",
       "grade_band": "10",
@@ -40,6 +41,7 @@
     },
     {
       "concept": "quadratic_equations",
+      "chapter": "Quadratic Equations",
       "concept_description": "Discriminant and the nature of roots",
       "btl_level": "Analyze",
       "grade_band": "10",
@@ -73,6 +75,7 @@
     },
     {
       "concept": "trigonometry",
+      "chapter": "Trigonometry – Introduction, Applications",
       "concept_description": "Heights and distances using angles of elevation",
       "btl_level": "Apply",
       "grade_band": "10",

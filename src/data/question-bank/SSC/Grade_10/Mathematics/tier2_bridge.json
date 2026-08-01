@@ -7,6 +7,7 @@
   "questions": [
     {
       "concept": "coordinate_geometry",
+      "chapter": "Coordinate Geometry",
       "concept_description": "Distance formula in the coordinate plane",
       "btl_level": "Apply",
       "grade_band": "10",
@@ -40,6 +41,7 @@
     },
     {
       "concept": "arithmetic_progressions",
+      "chapter": "Progressions",
       "concept_description": "nth term of an arithmetic progression",
       "btl_level": "Apply",
       "grade_band": "10",
@@ -73,6 +75,7 @@
     },
     {
       "concept": "triangles",
+      "chapter": "Similar Triangles",
       "concept_description": "Areas of similar triangles",
       "btl_level": "Understand",
       "grade_band": "10",

@@ -62,6 +62,8 @@ type RawQuestion = {
 
   concept?: string;
 
+  chapter?: string;
+
   concept_description?: string;
 
   btl_level?: string;
@@ -243,6 +245,8 @@ function parseFile(path: string, raw: unknown): ParsedFile | null {
           tier,
 
           concept: q.concept ?? "unknown",
+
+          chapter: q.chapter ?? "",
 
           grade_band: q.grade_band ?? String(grade),
 

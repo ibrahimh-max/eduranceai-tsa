@@ -39,6 +39,7 @@ it," not "this is the wrong formula").
 | `subject` | `Mathematics`, `Physical_Science`, `Biological_Science`, or `Social_Studies`. |
 | `tier` | `1` (Foundation), `2` (Bridge), or `3` (Current grade level). |
 | `concept_slug` | The concept's internal slug (e.g. `mensuration`, `light_reflection`). Run `node scripts/question-coverage.ts` to see the exact slugs that need more questions — use one of those, don't invent a new one. |
+| `chapter` | The question's chapter, **verbatim** (e.g. `Mensuration`, `Indian Rivers & Water Resources`). Only TS SSC Grade 10 has an authoritative chapter list today (`CHAPTER_LISTS` in `scripts/lib/questionBank.ts`) — for that board/grade the value must exactly match one of that subject's chapters or the row is rejected. For every other board/grade, leave this blank until its chapter list is supplied. |
 | `btl_level` | Bloom's Taxonomy level: `Remember`, `Understand`, `Apply`, `Analyze`, `Evaluate`, or `Create`. |
 | `question_text` | The question itself. |
 | `option_a`–`option_d` | The four answer choices, in order. |

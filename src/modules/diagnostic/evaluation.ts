@@ -67,6 +67,9 @@ export interface AnswerEvaluation {
   subject: DiagnosticSubjectId;
   tier: DiagnosticTier;
   concept: string | null;
+  /** Chapter name for this question, or null when the bank has no chapter
+   *  data for this board/grade/subject yet (see bank.ts `chapter`). */
+  chapter: string | null;
   question_type: DiagnosticQuestionType | null;
   difficulty: Difficulty | null;
   bloom_level: BloomLevel | null;
@@ -113,6 +116,20 @@ export interface ConceptEvaluation {
   topMisconception: string | null;
 }
 
+/** Chapter-level rollup — purely a display-layer aggregate alongside
+ *  ConceptEvaluation. Computed independently from the same answer log so a
+ *  concept spanning multiple chapters (e.g. "life_processes" covering
+ *  Nutrition, Excretion, Respiration and Transportation) still attributes
+ *  each answer to the one chapter its specific question belonged to. */
+export interface ChapterEvaluation {
+  chapter: string;
+  subject: DiagnosticSubjectId;
+  attempted: number;
+  correct: number;
+  incorrect: number;
+  accuracy: number;
+}
+
 export interface MisconceptionCount {
   tag: string;
   count: number;
@@ -138,6 +155,7 @@ export interface DiagnosticEvaluation {
 
   subjects: SubjectEvaluation[];
   concepts: ConceptEvaluation[];
+  chapters: ChapterEvaluation[];
   misconceptions: MisconceptionCount[];
   answers: AnswerEvaluation[];
 
@@ -236,6 +254,7 @@ export function emptyEvaluation(
     completedAt: null,
     subjects: [],
     concepts: [],
+    chapters: [],
     misconceptions: [],
     answers: [],
     config,
@@ -275,6 +294,7 @@ export function evaluateDiagnostic(input: EvaluateInput): DiagnosticEvaluation {
       subject: q.subject,
       tier: q.tier,
       concept: q.concept ?? null,
+      chapter: q.chapter ? q.chapter : null,
       question_type: q.question_type ?? null,
       difficulty: q.difficulty ?? null,
       bloom_level: q.bloom_level ?? null,
@@ -298,6 +318,7 @@ export function evaluateDiagnostic(input: EvaluateInput): DiagnosticEvaluation {
         subject: rec.subject,
         tier: rec.tier,
         concept: null,
+        chapter: null,
         question_type: rec.question_type,
         difficulty: null,
         bloom_level: null,
@@ -314,6 +335,9 @@ export function evaluateDiagnostic(input: EvaluateInput): DiagnosticEvaluation {
 
   // ----- concept aggregation -----
   const concepts = aggregateConcepts(answers);
+
+  // ----- chapter aggregation (display layer only; concepts remain the engine) -----
+  const chapters = aggregateChapters(answers);
 
   // ----- misconception aggregation -----
   const misconceptions = aggregateMisconceptions(answers);
@@ -351,6 +375,7 @@ export function evaluateDiagnostic(input: EvaluateInput): DiagnosticEvaluation {
     completedAt,
     subjects,
     concepts,
+    chapters,
     misconceptions,
     answers,
     config,
@@ -479,6 +504,41 @@ function aggregateConcepts(answers: AnswerEvaluation[]): ConceptEvaluation[] {
       c.topMisconception = bestTag;
     }
   }
+  return out;
+}
+
+/** Mirrors `aggregateConcepts` but groups by chapter instead of concept, so
+ *  a concept spanning several chapters (see ChapterEvaluation doc) still
+ *  rolls up correctly per chapter. Answers with no chapter tag (any
+ *  board/grade without chapter data yet) are simply excluded — the report
+ *  falls back to concept-only view when this returns []. */
+function aggregateChapters(answers: AnswerEvaluation[]): ChapterEvaluation[] {
+  const map = new Map<string, ChapterEvaluation>();
+  for (const a of answers) {
+    if (!a.chapter) continue;
+    if (a.status === "unknown") continue;
+    const key = `${a.subject}::${a.chapter}`;
+    const existing =
+      map.get(key) ??
+      ({
+        chapter: a.chapter,
+        subject: a.subject,
+        attempted: 0,
+        correct: 0,
+        incorrect: 0,
+        accuracy: 0,
+      } satisfies ChapterEvaluation);
+    if (a.status === "correct") {
+      existing.correct += 1;
+      existing.attempted += 1;
+    } else if (a.status === "incorrect") {
+      existing.incorrect += 1;
+      existing.attempted += 1;
+    }
+    map.set(key, existing);
+  }
+  const out = Array.from(map.values());
+  for (const c of out) c.accuracy = pct(c.correct, c.attempted);
   return out;
 }
 

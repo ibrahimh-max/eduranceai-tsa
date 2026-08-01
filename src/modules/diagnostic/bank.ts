@@ -37,6 +37,13 @@ export interface DiagnosticQuestion {
   subject: DiagnosticSubjectId;
   tier: DiagnosticTier;
   concept: string;
+  /** Authoritative chapter name for this question's board/grade/subject —
+   *  populated for TS SSC Grade 10 only today; every other board/grade
+   *  keeps this field but leaves it `""` until that chapter list is
+   *  supplied. Always a string (never undefined) so callers can group on
+   *  it directly without an optional-chaining dance; an empty string is
+   *  the "no chapter data yet" signal downstream (report.tsx) checks for. */
+  chapter: string;
   grade_band: string;
   bloom_level: BloomLevel;
   difficulty: Difficulty;

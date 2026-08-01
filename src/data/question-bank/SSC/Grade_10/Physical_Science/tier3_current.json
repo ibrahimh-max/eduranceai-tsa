@@ -7,6 +7,7 @@
   "questions": [
     {
       "concept": "light",
+      "chapter": "Refraction of Light at Curved Surfaces",
       "concept_description": "Power of a lens",
       "btl_level": "Apply",
       "grade_band": "10",
@@ -40,6 +41,7 @@
     },
     {
       "concept": "chemical_reactions",
+      "chapter": "Chemical Equations",
       "concept_description": "Types of chemical reactions",
       "btl_level": "Analyze",
       "grade_band": "10",
@@ -73,6 +75,7 @@
     },
     {
       "concept": "acids_bases",
+      "chapter": "Acids, Bases and Salts",
       "concept_description": "Neutralization and common salts",
       "btl_level": "Apply",
       "grade_band": "10",
@@ -106,6 +109,7 @@
     },
     {
       "concept": "electricity",
+      "chapter": "Electric Current",
       "concept_description": "Ohm’s law",
       "btl_level": "Apply",
       "grade_band": "10",

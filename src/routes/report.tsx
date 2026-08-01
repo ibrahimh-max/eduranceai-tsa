@@ -205,7 +205,10 @@ function ParentReport({
       </div>
 
       {showDetailed && (
-        <DetailedAnalysis mri={mri} previousMri={previousMri} nameOfSubject={nameOfSubject} />
+        <>
+          <ChapterBreakdown mri={mri} nameOfSubject={nameOfSubject} />
+          <DetailedAnalysis mri={mri} previousMri={previousMri} nameOfSubject={nameOfSubject} />
+        </>
       )}
 
       {/* Primary CTA */}
@@ -1066,6 +1069,117 @@ function humanizeMisconception(tag: string): string {
     .filter(Boolean)
     .map((w) => w[0].toUpperCase() + w.slice(1))
     .join(" ");
+}
+
+// ---------------- Chapter-wise breakdown (display layer over chapter_analysis) ----------------
+// Purely presentational — reads mri.chapter_analysis, which is empty for any
+// board/grade without an authoritative chapter list yet (see mri.ts). This
+// section renders nothing at all in that case so the report falls back
+// cleanly to the concept-level view below it.
+
+type ChapterStatus = "Strong" | "Needs Practice" | "Needs Support";
+
+function chapterStatus(accuracy: number): ChapterStatus {
+  if (accuracy >= 80) return "Strong";
+  if (accuracy >= 60) return "Needs Practice";
+  return "Needs Support";
+}
+
+const CHAPTER_STATUS_STYLE: Record<ChapterStatus, { chip: string; icon: string }> = {
+  Strong: { chip: "bg-emerald-100 text-emerald-700", icon: "🟢" },
+  "Needs Practice": { chip: "bg-amber-100 text-amber-800", icon: "🟡" },
+  "Needs Support": { chip: "bg-rose-100 text-rose-700", icon: "🔴" },
+};
+
+function ChapterBreakdown({
+  mri,
+  nameOfSubject,
+}: {
+  mri: LearningMRI;
+  nameOfSubject: (id: string) => string;
+}) {
+  // Defensive default: older stored MRIs (saved before this field existed)
+  // are cast straight from Supabase JSON with no runtime validation, so
+  // they may genuinely lack this key even though the type says otherwise.
+  const chapters = mri.chapter_analysis ?? [];
+  if (chapters.length === 0) return null;
+
+  // Group by subject, preserving the same subject order as the rest of
+  // the report rather than whatever order chapters happen to appear in.
+  const bySubject = new Map<string, typeof chapters>();
+  for (const c of chapters) {
+    const list = bySubject.get(c.subject) ?? [];
+    list.push(c);
+    bySubject.set(c.subject, list);
+  }
+  const subjectOrder = mri.subject_analysis.map((s) => s.subject);
+  const orderedSubjects = [...bySubject.keys()].sort(
+    (a, b) => subjectOrder.indexOf(a) - subjectOrder.indexOf(b),
+  );
+
+  return (
+    <section className="glass rounded-3xl p-5 sm:p-6">
+      <header className="mb-5 flex items-start gap-3">
+        <span
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-primary-foreground shadow"
+          style={{ background: "var(--gradient-button)" }}
+        >
+          <BookOpen className="h-5 w-5" />
+        </span>
+        <div>
+          <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
+            Chapter-wise Breakdown
+          </div>
+          <h2 className="font-display text-xl font-extrabold sm:text-2xl">
+            How your child did, chapter by chapter
+          </h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Questions correct out of total, for each chapter tested this diagnostic.
+          </p>
+        </div>
+      </header>
+
+      <div className="flex flex-col gap-4">
+        {orderedSubjects.map((subjectId) => {
+          const subjectChapters = (bySubject.get(subjectId) ?? []).sort(
+            (a, b) => a.accuracy - b.accuracy || a.chapter.localeCompare(b.chapter),
+          );
+          return (
+            <div key={subjectId} className="rounded-3xl bg-white/60 p-4 sm:p-5">
+              <h3 className="mb-3 flex items-center gap-2 font-display text-lg font-extrabold">
+                <GraduationCap className="h-4 w-4 text-primary" />
+                {nameOfSubject(subjectId)}
+              </h3>
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {subjectChapters.map((c) => {
+                  const status = chapterStatus(c.accuracy);
+                  const style = CHAPTER_STATUS_STYLE[status];
+                  return (
+                    <div
+                      key={c.chapter}
+                      className="glass flex items-center justify-between gap-3 rounded-2xl p-4"
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-semibold">{c.chapter}</div>
+                        <div className="text-[11px] font-semibold text-muted-foreground tabular-nums">
+                          {c.correct}/{Math.max(1, c.attempted)} correct
+                        </div>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${style.chip}`}
+                      >
+                        {style.icon} {status}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
 }
 
 function DetailedAnalysis({

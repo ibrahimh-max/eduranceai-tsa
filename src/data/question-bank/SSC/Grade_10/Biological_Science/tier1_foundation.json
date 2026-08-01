@@ -7,6 +7,7 @@
   "questions": [
     {
       "concept": "human_body",
+      "chapter": "Coordination",
       "concept_description": "Control and coordination: the nervous system",
       "btl_level": "Remember",
       "grade_band": "10",
@@ -40,6 +41,7 @@
     },
     {
       "concept": "evolution",
+      "chapter": "Heredity and Evolution",
       "concept_description": "Heredity and evolution: natural selection",
       "btl_level": "Remember",
       "grade_band": "10",

@@ -7,6 +7,7 @@
   "questions": [
     {
       "concept": "mensuration",
+      "chapter": "Mensuration",
       "concept_description": "Surface area and volume of solids",
       "btl_level": "Remember",
       "grade_band": "10",
@@ -40,6 +41,7 @@
     },
     {
       "concept": "statistics",
+      "chapter": "Statistics, Probability",
       "concept_description": "Median of ungrouped data",
       "btl_level": "Understand",
       "grade_band": "10",
@@ -73,6 +75,7 @@
     },
     {
       "concept": "linear_equations",
+      "chapter": "Pair of Linear Equations in Two Variables",
       "concept_description": "Pair of linear equations in two variables",
       "btl_level": "Understand",
       "grade_band": "10",
@@ -106,6 +109,7 @@
     },
     {
       "concept": "polynomials",
+      "chapter": "Polynomials",
       "concept_description": "Zeroes of a quadratic polynomial",
       "btl_level": "Understand",
       "grade_band": "10",
