@@ -1,52 +1,107 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Search, Map, TrendingUp, ArrowRight, CheckCircle2 } from "lucide-react";
+import {
+  Search,
+  ClipboardList,
+  GraduationCap,
+  TrendingUp,
+  ArrowRight,
+  CheckCircle2,
+  ListChecks,
+  GitBranch,
+  Map,
+  RefreshCw,
+  BookOpen,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 export const Route = createFileRoute("/welcome")({
   head: () => ({
     meta: [
-      { title: "Edurance — Diagnose. Learn. Improve." },
+      { title: "Edurance — A private tutor's attention, for every child." },
       {
         name: "description",
         content:
-          "Edurance helps parents diagnose learning gaps and guide their child through personalized remediation.",
+          "Edurance finds exactly where your child is stuck, builds a plan, teaches it, and checks it worked — for CBSE & SSC Grades 6–10, plus reading and writing practice from age 5.",
       },
     ],
   }),
   component: Welcome,
 });
 
+// Rewritten to span the whole product, not just the diagnostic — one hook
+// each for root-cause, the weekly progress check, and early reading/
+// writing, plus two that frame the loop as a whole.
 const HOOKS = [
-  "Your child's marks are dropping. Is it the topic — or something taught two years ago that never quite stuck?",
-  "Find the exact concept holding your child back — before this year's exams do it for you.",
-  "We don't just tell you the score. We tell you why — and exactly what to fix first.",
-  "In 15 minutes, know precisely where your child stands — and what's actually holding them back.",
+  "Struggling with Grade 8 Maths? The real gap is often two grades back — never caught, quietly compounding since.",
+  "Every week, a short retest shows exactly what changed — not a score, proof.",
+  "Just starting out? Your child learns letters, numbers and first words at their own pace — listening, repeating, tracing.",
+  "We don't just tell you the score. We tell you why — and build the plan to fix it.",
+  "One diagnostic. A plan that follows. Lessons that teach it. A retest that proves it worked.",
 ];
 
-const STEPS = [
+const LOOP_STEPS = [
   {
     icon: Search,
     title: "Diagnose",
-    body: "A 15-minute test that doesn't just check this year's syllabus — it finds gaps from grades ago that are quietly holding your child back now.",
+    body: "A short test that finds the exact chapter and concept your child is stuck on.",
   },
   {
-    icon: Map,
-    title: "Learn",
-    body: "A personalised roadmap built on what the diagnostic actually found. No generic playlists — every concept is there because your child's data said so.",
+    icon: ClipboardList,
+    title: "Prescribe",
+    body: "A plan ordered by what's blocking the most learning, not by syllabus order.",
+  },
+  {
+    icon: GraduationCap,
+    title: "Teach",
+    body: "Lessons built around your child's actual gaps, not a generic playlist.",
   },
   {
     icon: TrendingUp,
     title: "Improve",
-    body: "Retested, tracked, and reported back to you in plain language. You'll see exactly what changed and why.",
+    body: "A short retest each week, showing exactly what changed.",
   },
 ];
 
-const PROOF_POINTS = [
-  "Built for CBSE & SSC, Grades 6–10",
-  "Diagnoses concepts, not just subjects",
-  "Free diagnostic — no card required",
-  "Report you can actually understand",
+const FEATURES = [
+  {
+    icon: ListChecks,
+    title: "Chapter-wise diagnosis",
+    body: "See exactly which chapters your child has and hasn't mastered.",
+  },
+  {
+    icon: GitBranch,
+    title: "Root-cause analysis",
+    body: "Find the earlier gap that's causing the current problem.",
+  },
+  {
+    icon: Map,
+    title: "Personalised roadmap",
+    body: "A plan ordered by what unlocks the most learning.",
+  },
+  {
+    icon: GraduationCap,
+    title: "Teaching built for the subject",
+    body: "Step-by-step for maths, visual explanations for science, concept maps for social.",
+  },
+  {
+    icon: RefreshCw,
+    title: "Weekly progress check",
+    body: "A 10-question retest showing before and after, per concept.",
+  },
+  {
+    icon: BookOpen,
+    title: "Reading & writing practice",
+    body: "For younger children learning letters, numbers and first words.",
+  },
 ];
+
+const PROGRESS_ROWS = [
+  { concept: "Fractions", before: 40, after: 75 },
+  { concept: "Linear Equations", before: 25, after: 60 },
+  { concept: "Polynomials", before: 30, after: 68 },
+];
+
+const PROOF_POINTS = ["CBSE & SSC", "Ages 5–16", "Free to start", "No card required"];
 
 /** Reveals children with a fade-up once they scroll into view — avoids the
  * "everything fades in on mount" look. */
@@ -79,7 +134,10 @@ function Welcome() {
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
 
   const problem = useReveal<HTMLDivElement>();
-  const steps = useReveal<HTMLDivElement>();
+  const loop = useReveal<HTMLDivElement>();
+  const features = useReveal<HTMLDivElement>();
+  const progressProof = useReveal<HTMLDivElement>();
+  const younger = useReveal<HTMLDivElement>();
   const cta = useReveal<HTMLDivElement>();
 
   useEffect(() => {
@@ -108,7 +166,7 @@ function Welcome() {
         }}
       />
 
-      {/* NAV */}
+      {/* NAV — unchanged */}
       <header className="sticky top-0 z-40 border-b border-black/[0.04] bg-white/75 backdrop-blur-xl transition-all">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6 sm:py-3.5">
           <Link to="/welcome" className="group flex items-center gap-2">
@@ -142,7 +200,7 @@ function Welcome() {
         </div>
       </header>
 
-      {/* HERO */}
+      {/* HERO — reframed from "diagnostic" to "tutor" */}
       <section
         className="relative px-4 pb-12 pt-10 sm:px-6 sm:pb-24 sm:pt-20"
         onMouseMove={handleHeroMouseMove}
@@ -171,14 +229,14 @@ function Welcome() {
           }`}
         >
           <div className="inline-flex -rotate-1 items-center gap-1.5 rounded-full border border-dashed border-primary/30 bg-white/80 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-primary shadow-sm backdrop-blur-sm transition-transform duration-300 hover:rotate-0 sm:px-3.5 sm:py-1.5 sm:text-[11px]">
-            Diagnose · Learn · Improve
+            Diagnose · Prescribe · Teach · Improve
           </div>
 
-          <h1 className="relative mt-5 font-display text-[1.75rem] font-extrabold leading-[1.15] tracking-tight text-foreground sm:mt-7 sm:text-[3.6rem] sm:leading-[1.08]">
-            Most report cards
+          <h1 className="relative mt-5 font-display text-[1.75rem] font-extrabold leading-[1.15] tracking-tight text-foreground sm:mt-7 sm:text-[3.4rem] sm:leading-[1.08]">
+            A private tutor&apos;s attention,
             <br />
             <span className="relative inline-block">
-              can&apos;t tell you this.
+              for every child.
               {/* hand-drawn underline accent, drawn in on load */}
               <svg
                 viewBox="0 0 320 18"
@@ -198,12 +256,17 @@ function Welcome() {
             </span>
           </h1>
 
+          <p className="mx-auto mt-4 max-w-xl text-[14px] font-medium leading-relaxed text-foreground/80 sm:mt-5 sm:text-lg">
+            Edurance finds exactly where your child is stuck, builds a plan around it,
+            teaches it — then checks it worked, every week.
+          </p>
+
           {/* Rotating hooks with smooth crossfade */}
-          <div className="relative mx-auto mt-6 min-h-[100px] max-w-xl px-1 sm:mt-8 sm:min-h-[80px]">
+          <div className="relative mx-auto mt-5 min-h-[90px] max-w-xl px-1 sm:mt-7 sm:min-h-[70px]">
             {HOOKS.map((hook, i) => (
               <p
                 key={i}
-                className={`absolute inset-x-0 text-[15px] font-medium leading-relaxed text-muted-foreground transition-all duration-700 sm:text-xl ${
+                className={`absolute inset-x-0 text-[13px] font-medium leading-relaxed text-muted-foreground transition-all duration-700 sm:text-[16px] ${
                   i === hookIndex
                     ? "translate-y-0 opacity-100"
                     : "pointer-events-none translate-y-3 opacity-0"
@@ -225,30 +288,39 @@ function Welcome() {
             </div>
           </div>
 
+          {/* Two co-equal CTAs — two different audiences, two different starting points */}
           <div className="mt-10 flex flex-col items-center justify-center gap-2.5 sm:mt-12 sm:flex-row sm:gap-3">
             <Link
               to="/signup"
-              className="group relative inline-flex w-full items-center justify-center gap-2 overflow-hidden rounded-2xl px-5 py-3 font-display text-[14px] font-bold text-primary-foreground shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-xl active:scale-[0.98] sm:w-auto sm:px-7 sm:py-3.5 sm:text-[15px]"
+              className="group relative inline-flex w-full flex-col items-center justify-center overflow-hidden rounded-2xl px-6 py-3 font-display text-primary-foreground shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-xl active:scale-[0.98] sm:w-auto sm:px-7 sm:py-3.5"
               style={{ background: "var(--gradient-button)" }}
             >
-              <span className="relative z-10">Start my child&apos;s free diagnostic</span>
-              <ArrowRight className="relative z-10 h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+              <span className="relative z-10 flex items-center gap-2 text-[14px] font-bold sm:text-[15px]">
+                Start free diagnostic
+                <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+              </span>
+              <span className="relative z-10 text-[11px] font-semibold opacity-80">
+                Grades 6–10
+              </span>
             </Link>
 
             <Link
-              to="/login"
-              className="inline-flex w-full items-center justify-center rounded-2xl border border-black/10 bg-white/90 px-5 py-3 font-display text-[14px] font-bold text-foreground shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/25 hover:shadow-md active:scale-[0.98] sm:w-auto sm:px-7 sm:py-3.5 sm:text-[15px]"
+              to="/signup"
+              className="group relative inline-flex w-full flex-col items-center justify-center overflow-hidden rounded-2xl px-6 py-3 text-white shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-xl active:scale-[0.98] sm:w-auto sm:px-7 sm:py-3.5"
+              style={{ background: "var(--gradient-hero)" }}
             >
-              Login
+              <span className="relative z-10 flex items-center gap-2 font-display text-[14px] font-bold sm:text-[15px]">
+                Start reading practice
+                <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+              </span>
+              <span className="relative z-10 text-[11px] font-semibold opacity-80">
+                Ages 5+
+              </span>
             </Link>
           </div>
-
-          <p className="mt-3 text-[12px] font-medium text-muted-foreground sm:mt-4 sm:text-[13px]">
-            Takes 15 minutes · No credit card · Just answers
-          </p>
         </div>
 
-        {/* Proof strip — continuous marquee instead of a static centered row */}
+        {/* Trust strip — continuous marquee instead of a static centered row */}
         <div
           className={`group relative mx-auto mt-10 max-w-4xl overflow-hidden transition-all delay-200 duration-700 sm:mt-16 ${
             isVisible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
@@ -273,7 +345,93 @@ function Welcome() {
         </div>
       </section>
 
-      {/* PROBLEM SECTION */}
+      {/* THE LOOP — new */}
+      <section className="px-4 py-10 sm:px-6 sm:py-20">
+        <div className="mx-auto max-w-5xl">
+          <div className="text-center">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-primary sm:text-[11px]">
+              The Loop
+            </p>
+            <h2 className="mt-2 font-display text-[1.55rem] font-extrabold tracking-tight text-foreground sm:text-4xl">
+              Four steps. One continuous loop.
+            </h2>
+          </div>
+
+          <div ref={loop.ref} className="relative mt-10 sm:mt-16">
+            {/* connecting path linking the four steps, desktop only */}
+            <svg
+              className="pointer-events-none absolute left-0 top-[54px] hidden h-px w-full lg:block"
+              viewBox="0 0 100 1"
+              preserveAspectRatio="none"
+            >
+              <line
+                x1="13"
+                y1="0.5"
+                x2="87"
+                y2="0.5"
+                stroke="currentColor"
+                strokeWidth="0.3"
+                strokeDasharray="1.2 2"
+                className="text-primary/25"
+              />
+            </svg>
+
+            <div className="grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
+              {LOOP_STEPS.map((step, index) => {
+                const Icon = step.icon;
+                return (
+                  <div
+                    key={step.title}
+                    className={`group relative overflow-hidden rounded-[20px] border border-black/[0.04] bg-white/80 p-5 shadow-sm transition-all duration-500 hover:-translate-y-2 hover:shadow-lg sm:rounded-[28px] sm:p-7 ${
+                      loop.shown ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"
+                    }`}
+                    style={{
+                      transitionDelay: loop.shown ? `${index * 120}ms` : "0ms",
+                    }}
+                  >
+                    {/* soft hover glow */}
+                    <div
+                      className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+                      style={{
+                        background:
+                          "radial-gradient(circle at 30% 20%, color-mix(in oklab, var(--mint) 12%, transparent), transparent 60%)",
+                      }}
+                    />
+
+                    {/* ghost index number tucked in the corner */}
+                    <span
+                      className="font-display pointer-events-none absolute -right-1 -top-3 select-none text-[56px] font-black leading-none text-primary/[0.06] transition-colors duration-500 group-hover:text-primary/[0.1]"
+                      aria-hidden="true"
+                    >
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+
+                    <div
+                      className="relative grid h-11 w-11 place-items-center rounded-2xl text-primary-foreground shadow-sm transition-transform duration-400 group-hover:scale-110 group-hover:rotate-3"
+                      style={{ background: "var(--gradient-mint)" }}
+                    >
+                      <Icon className="h-5 w-5" strokeWidth={2.25} />
+                    </div>
+
+                    <h3 className="relative mt-5 font-display text-lg font-extrabold tracking-tight text-foreground">
+                      {step.title}
+                    </h3>
+                    <p className="relative mt-2.5 text-[14px] leading-relaxed text-muted-foreground">
+                      {step.body}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <p className="mt-8 text-center font-display text-[14px] font-bold italic text-primary sm:mt-10 sm:text-base">
+            Most tools stop at the first step. The loop is the point.
+          </p>
+        </div>
+      </section>
+
+      {/* ROOT-CAUSE SECTION — kept, strengthened with a concrete example */}
       <section className="px-4 py-8 sm:px-6 sm:py-14">
         <div
           ref={problem.ref}
@@ -300,96 +458,171 @@ function Welcome() {
             caught, never fixed, quietly compounding every year since. Edurance
             finds that gap first, then builds the plan around it.
           </p>
+
+          <div className="relative mx-auto mt-6 inline-flex max-w-xl flex-col items-start gap-1 rounded-2xl border border-primary/15 bg-primary/5 px-4 py-3 text-left sm:mt-7 sm:px-5 sm:py-4">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-primary sm:text-[11px]">
+              For example
+            </span>
+            <p className="text-[13px] leading-relaxed text-foreground/85 sm:text-[14.5px]">
+              A child failing Grade 10 Trigonometry — the real gap is often
+              Grade 8 Similar Triangles, the chapter Trigonometry is built on.
+            </p>
+          </div>
         </div>
       </section>
 
-      {/* HOW IT WORKS */}
+      {/* FEATURES — new, six cards */}
       <section className="px-4 py-10 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-5xl">
           <div className="text-center">
             <p className="text-[10px] font-bold uppercase tracking-wider text-primary sm:text-[11px]">
-              How it works
+              What&apos;s inside
             </p>
             <h2 className="mt-2 font-display text-[1.55rem] font-extrabold tracking-tight text-foreground sm:text-4xl">
-              Three steps. One clear picture.
+              Six ways Edurance actually helps.
             </h2>
           </div>
 
-          <div ref={steps.ref} className="relative mt-10 sm:mt-16">
-            {/* connecting path — a hand-drawn feeling line linking the three steps, desktop only */}
-            <svg
-              className="pointer-events-none absolute left-0 top-[54px] hidden h-px w-full sm:block"
-              viewBox="0 0 100 1"
-              preserveAspectRatio="none"
-            >
-              <line
-                x1="16"
-                y1="0.5"
-                x2="84"
-                y2="0.5"
-                stroke="currentColor"
-                strokeWidth="0.3"
-                strokeDasharray="1.2 2"
-                className="text-primary/25"
-              />
-            </svg>
-
-            <div className="grid gap-4 sm:grid-cols-3 sm:gap-6">
-              {STEPS.map((step, index) => {
-                const Icon = step.icon;
-                const liftOffset = index === 1 ? "sm:-translate-y-2" : "";
-                return (
+          <div
+            ref={features.ref}
+            className="mt-10 grid gap-4 sm:mt-14 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3"
+          >
+            {FEATURES.map((feature, index) => {
+              const Icon = feature.icon;
+              return (
+                <div
+                  key={feature.title}
+                  className={`group relative overflow-hidden rounded-[20px] border border-black/[0.04] bg-white/80 p-5 shadow-sm transition-all duration-500 hover:-translate-y-1.5 hover:shadow-lg sm:rounded-[24px] sm:p-6 ${
+                    features.shown ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"
+                  }`}
+                  style={{
+                    transitionDelay: features.shown ? `${index * 90}ms` : "0ms",
+                  }}
+                >
                   <div
-                    key={step.title}
-                    className={`group relative overflow-hidden rounded-[20px] border border-black/[0.04] bg-white/80 p-5 shadow-sm transition-all duration-500 hover:-translate-y-2 hover:shadow-lg sm:rounded-[28px] sm:p-7 ${liftOffset} ${
-                      steps.shown
-                        ? "translate-y-0 opacity-100"
-                        : "translate-y-8 opacity-0"
-                    }`}
-                    style={{
-                      transitionDelay: steps.shown ? `${index * 120}ms` : "0ms",
-                    }}
+                    className="grid h-10 w-10 place-items-center rounded-xl text-primary-foreground shadow-sm transition-transform duration-400 group-hover:scale-110 group-hover:rotate-3 sm:h-11 sm:w-11 sm:rounded-2xl"
+                    style={{ background: "var(--gradient-mint)" }}
                   >
-                    {/* soft hover glow */}
-                    <div
-                      className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-                      style={{
-                        background:
-                          "radial-gradient(circle at 30% 20%, color-mix(in oklab, var(--mint) 12%, transparent), transparent 60%)",
-                      }}
-                    />
-
-                    {/* ghost index number tucked in the corner — a quieter, more editorial touch than a numbered badge */}
-                    <span
-                      className="font-display pointer-events-none absolute -right-1 -top-3 select-none text-[64px] font-black leading-none text-primary/[0.06] transition-colors duration-500 group-hover:text-primary/[0.1]"
-                      aria-hidden="true"
-                    >
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-
-                    <div
-                      className="relative grid h-11 w-11 place-items-center rounded-2xl text-primary-foreground shadow-sm transition-transform duration-400 group-hover:scale-110 group-hover:rotate-3"
-                      style={{ background: "var(--gradient-mint)" }}
-                    >
-                      <Icon className="h-5 w-5" strokeWidth={2.25} />
-                    </div>
-
-                    <h3 className="relative mt-5 font-display text-lg font-extrabold tracking-tight text-foreground">
-                      {step.title}
-                    </h3>
-                    <p className="relative mt-2.5 text-[14px] leading-relaxed text-muted-foreground">
-                      {step.body}
-                    </p>
+                    <Icon className="h-5 w-5" strokeWidth={2.25} />
                   </div>
-                );
-              })}
-            </div>
+                  <h3 className="mt-4 font-display text-[15px] font-extrabold tracking-tight text-foreground sm:text-base">
+                    {feature.title}
+                  </h3>
+                  <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground sm:text-[14px]">
+                    {feature.body}
+                  </p>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* FINAL CTA */}
-      <section className="px-4 pb-14 pt-2 sm:px-6 sm:pb-28 sm:pt-4">
+      {/* PROGRESS PROOF — new, mock weekly-pulse-style report card */}
+      <section className="px-4 py-10 sm:px-6 sm:py-20">
+        <div className="mx-auto max-w-2xl">
+          <div className="text-center">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-primary sm:text-[11px]">
+              Proof, not a score
+            </p>
+            <h2 className="mt-2 font-display text-[1.55rem] font-extrabold tracking-tight text-foreground sm:text-4xl">
+              See a real week&apos;s progress.
+            </h2>
+          </div>
+
+          <div
+            ref={progressProof.ref}
+            className={`mt-10 rounded-[22px] border border-black/[0.04] bg-white/85 p-5 shadow-sm backdrop-blur-sm transition-all duration-700 sm:mt-14 sm:rounded-[28px] sm:p-8 ${
+              progressProof.shown ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"
+            }`}
+          >
+            <div className="flex items-center justify-between border-b border-black/[0.06] pb-3 sm:pb-4">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground sm:text-[11px]">
+                Weekly Progress Check
+              </span>
+              <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-primary">
+                Sample
+              </span>
+            </div>
+
+            <div className="mt-1 flex flex-col divide-y divide-black/[0.05]">
+              {PROGRESS_ROWS.map((row) => (
+                <div
+                  key={row.concept}
+                  className="flex flex-col gap-1.5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:py-4"
+                >
+                  <span className="text-[14px] font-bold text-foreground sm:text-[15px]">
+                    {row.concept}
+                  </span>
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-[13px] font-semibold tabular-nums text-muted-foreground sm:text-sm">
+                      {row.before}%
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5 text-muted-foreground/60" />
+                    <span className="text-[13px] font-extrabold tabular-nums text-primary sm:text-sm">
+                      {row.after}%
+                    </span>
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                      +{row.after - row.before}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <p className="mx-auto mt-5 max-w-md text-center text-[13px] leading-relaxed text-muted-foreground sm:mt-6 sm:text-[14.5px]">
+            This is what you get every week. Not a score — proof of what changed.
+          </p>
+        </div>
+      </section>
+
+      {/* YOUNGER CHILDREN BAND — new */}
+      <section className="px-4 py-8 sm:px-6 sm:py-14">
+        <div
+          ref={younger.ref}
+          className={`relative mx-auto max-w-4xl overflow-hidden rounded-[22px] p-6 text-center shadow-sm transition-all duration-700 sm:rounded-[32px] sm:p-12 ${
+            younger.shown ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"
+          }`}
+          style={{
+            background:
+              "linear-gradient(135deg, color-mix(in oklab, var(--mint) 14%, white), color-mix(in oklab, var(--lime) 16%, white))",
+          }}
+        >
+          <p className="text-[10px] font-bold uppercase tracking-wider text-primary sm:text-[11px]">
+            For younger children
+          </p>
+          <h2 className="mt-2 font-display text-[1.35rem] font-extrabold leading-snug tracking-tight text-foreground sm:text-3xl">
+            Before exams, there&apos;s letters and first words.
+          </h2>
+          <p className="mx-auto mt-4 max-w-xl text-[13.5px] leading-relaxed text-foreground/80 sm:mt-5 sm:text-base">
+            Your child learns letters, numbers and first words by listening,
+            repeating, and tracing — at their own pace, adapting to what they
+            find hard.
+          </p>
+          <Link
+            to="/signup"
+            className="group relative mt-6 inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 font-display text-[14px] font-bold text-white shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-xl active:scale-[0.98] sm:mt-7 sm:px-7 sm:py-3.5 sm:text-[15px]"
+            style={{ background: "var(--gradient-hero)" }}
+          >
+            Start reading practice
+            <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+          </Link>
+        </div>
+      </section>
+
+      {/* TEACHER LINE — new, single subtle band, no CTA */}
+      <section className="px-4 py-4 sm:px-6 sm:py-6">
+        <div className="mx-auto max-w-3xl rounded-2xl bg-black/[0.025] px-5 py-3.5 text-center sm:px-8 sm:py-4">
+          <p className="text-[12.5px] font-semibold leading-relaxed text-muted-foreground sm:text-[14px]">
+            Every report can be shared with your child&apos;s teacher — so they
+            know exactly where to help.
+          </p>
+        </div>
+      </section>
+
+      {/* FINAL CTA — kept, copy updated for the full product */}
+      <section className="px-4 pb-14 pt-6 sm:px-6 sm:pb-28 sm:pt-10">
         <div
           ref={cta.ref}
           className={`group relative mx-auto max-w-3xl overflow-hidden rounded-[22px] p-7 text-center shadow-xl transition-all duration-700 hover:shadow-2xl sm:rounded-[32px] sm:p-12 ${
@@ -404,18 +637,17 @@ function Welcome() {
           <div className="pointer-events-none absolute -bottom-10 -right-6 h-32 w-32 rounded-full border border-white/15" />
 
           <h2 className="relative font-display text-[1.35rem] font-extrabold tracking-tight text-primary-foreground sm:text-3xl">
-            Know exactly where your child stands.
+            From first letters to Grade 10 exams — one clear picture.
           </h2>
           <p className="relative mx-auto mt-3 max-w-xl text-[13px] leading-relaxed text-primary-foreground/90 sm:mt-3.5 sm:text-base">
-            Free diagnostic, plain-language report, a roadmap that actually
-            explains itself. Fifteen minutes to a clearer picture than a full
-            term of report cards.
+            Free diagnostic for Grades 6–10. Free reading practice from age 5.
+            No card required.
           </p>
           <Link
             to="/signup"
             className="relative mt-5 inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3 font-display text-[14px] font-bold text-foreground shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-xl active:scale-[0.98] sm:mt-7 sm:px-7 sm:py-3.5 sm:text-[15px]"
           >
-            Start free diagnostic
+            Get started free
             <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
           </Link>
         </div>
@@ -436,7 +668,7 @@ function Welcome() {
             </span>
           </div>
           <p className="text-center text-[11px] text-muted-foreground sm:text-left sm:text-[12px]">
-            Learn · Play · Grow — built for CBSE & SSC, Grades 6–10
+            Ages 5–16 · CBSE & SSC · Grades 6–10 diagnostics
           </p>
         </div>
       </footer>
