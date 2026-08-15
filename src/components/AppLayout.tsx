@@ -8,6 +8,7 @@ import {
   Menu,
   Sparkles,
   LogOut,
+  BookOpen,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { session, useSession } from "@/modules/auth/session";
@@ -16,6 +17,7 @@ const navItems = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/diagnostic", label: "Diagnostic", icon: Stethoscope },
   { to: "/queue", label: "Roadmap", icon: Target },
+  { to: "/reading", label: "Reading", icon: BookOpen },
 ] as const;
 
 function EduLogo() {

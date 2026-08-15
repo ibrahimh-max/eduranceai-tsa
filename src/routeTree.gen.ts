@@ -14,6 +14,7 @@ import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as TeachingRouteImport } from './routes/teaching'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as ReportRouteImport } from './routes/report'
+import { Route as ReadingRouteImport } from './routes/reading'
 import { Route as QueueRouteImport } from './routes/queue'
 import { Route as PulseRouteImport } from './routes/pulse'
 import { Route as ParentRouteImport } from './routes/parent'
@@ -68,6 +69,11 @@ const SignupRoute = SignupRouteImport.update({
 const ReportRoute = ReportRouteImport.update({
   id: '/report',
   path: '/report',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReadingRoute = ReadingRouteImport.update({
+  id: '/reading',
+  path: '/reading',
   getParentRoute: () => rootRouteImport,
 } as any)
 const QueueRoute = QueueRouteImport.update({
@@ -232,6 +238,7 @@ export interface FileRoutesByFullPath {
   '/parent': typeof ParentRouteWithChildren
   '/pulse': typeof PulseRoute
   '/queue': typeof QueueRoute
+  '/reading': typeof ReadingRoute
   '/report': typeof ReportRoute
   '/signup': typeof SignupRoute
   '/teaching': typeof TeachingRoute
@@ -268,6 +275,7 @@ export interface FileRoutesByTo {
   '/parent': typeof ParentRouteWithChildren
   '/pulse': typeof PulseRoute
   '/queue': typeof QueueRoute
+  '/reading': typeof ReadingRoute
   '/report': typeof ReportRoute
   '/signup': typeof SignupRoute
   '/teaching': typeof TeachingRoute
@@ -306,6 +314,7 @@ export interface FileRoutesById {
   '/parent': typeof ParentRouteWithChildren
   '/pulse': typeof PulseRoute
   '/queue': typeof QueueRoute
+  '/reading': typeof ReadingRoute
   '/report': typeof ReportRoute
   '/signup': typeof SignupRoute
   '/teaching': typeof TeachingRoute
@@ -345,6 +354,7 @@ export interface FileRouteTypes {
     | '/parent'
     | '/pulse'
     | '/queue'
+    | '/reading'
     | '/report'
     | '/signup'
     | '/teaching'
@@ -381,6 +391,7 @@ export interface FileRouteTypes {
     | '/parent'
     | '/pulse'
     | '/queue'
+    | '/reading'
     | '/report'
     | '/signup'
     | '/teaching'
@@ -418,6 +429,7 @@ export interface FileRouteTypes {
     | '/parent'
     | '/pulse'
     | '/queue'
+    | '/reading'
     | '/report'
     | '/signup'
     | '/teaching'
@@ -456,6 +468,7 @@ export interface RootRouteChildren {
   ParentRoute: typeof ParentRouteWithChildren
   PulseRoute: typeof PulseRoute
   QueueRoute: typeof QueueRoute
+  ReadingRoute: typeof ReadingRoute
   ReportRoute: typeof ReportRoute
   SignupRoute: typeof SignupRoute
   TeachingRoute: typeof TeachingRoute
@@ -501,6 +514,13 @@ declare module '@tanstack/react-router' {
       path: '/report'
       fullPath: '/report'
       preLoaderRoute: typeof ReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reading': {
+      id: '/reading'
+      path: '/reading'
+      fullPath: '/reading'
+      preLoaderRoute: typeof ReadingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/queue': {
@@ -786,6 +806,7 @@ const rootRouteChildren: RootRouteChildren = {
   ParentRoute: ParentRouteWithChildren,
   PulseRoute: PulseRoute,
   QueueRoute: QueueRoute,
+  ReadingRoute: ReadingRoute,
   ReportRoute: ReportRoute,
   SignupRoute: SignupRoute,
   TeachingRoute: TeachingRoute,

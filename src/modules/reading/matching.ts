@@ -1,0 +1,60 @@
+// Reading Practice — pronunciation matching. Pure functions, no UI, no
+// network. Three outcomes only, per the feature spec: "match" and "close"
+// are treated identically by the caller (both celebrate) — the caller
+// only ever branches on outcome !== "no_match".
+
+import type { ReadingItem } from "./types";
+
+function normalize(s: string): string {
+  return s.toLowerCase().trim().replace(/[^a-z0-9]/g, "");
+}
+
+/** Standard Levenshtein edit distance. */
+function editDistance(a: string, b: string): number {
+  if (a === b) return 0;
+  if (a.length === 0) return b.length;
+  if (b.length === 0) return a.length;
+
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      row.push(Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + cost));
+    }
+    prev = row;
+  }
+  return prev[b.length];
+}
+
+/** "One or two characters off" only makes sense relative to the target's
+ *  length — a 1-character target ("A") has no meaningful fuzzy tolerance
+ *  (any edit distance ≥1 is a different letter entirely), while a longer
+ *  word can genuinely tolerate a couple of misheard characters. */
+function toleranceFor(target: string): number {
+  if (target.length <= 2) return 0;
+  if (target.length <= 5) return 1;
+  return 2;
+}
+
+export type MatchOutcome = "match" | "close" | "no_match";
+
+/** Compares a transcript against one reading item. Never throws — a null/
+ *  empty transcript (missing API key, failed call, silence) is simply
+ *  "no_match", same as a genuinely wrong answer; the caller decides what
+ *  to do with that (retry once, then celebrate-and-advance regardless —
+ *  this function has no opinion on attempts or advancing). */
+export function matchTranscript(item: ReadingItem, transcript: string | null): MatchOutcome {
+  if (!transcript) return "no_match";
+  const t = normalize(transcript);
+  if (!t) return "no_match";
+
+  const aliases = item.acceptedTranscripts.map(normalize).filter(Boolean);
+  if (aliases.includes(t)) return "match";
+
+  for (const alias of aliases) {
+    if (editDistance(t, alias) <= toleranceFor(alias)) return "close";
+  }
+
+  return "no_match";
+}
