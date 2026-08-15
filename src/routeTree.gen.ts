@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as WritingRouteImport } from './routes/writing'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as TeachingRouteImport } from './routes/teaching'
@@ -46,6 +47,11 @@ import { Route as AdminChaptersRouteImport } from './routes/admin.chapters'
 import { Route as AdminBoardsRouteImport } from './routes/admin.boards'
 import { Route as AdminBloomRouteImport } from './routes/admin.bloom'
 
+const WritingRoute = WritingRouteImport.update({
+  id: '/writing',
+  path: '/writing',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WelcomeRoute = WelcomeRouteImport.update({
   id: '/welcome',
   path: '/welcome',
@@ -244,6 +250,7 @@ export interface FileRoutesByFullPath {
   '/teaching': typeof TeachingRoute
   '/verify-email': typeof VerifyEmailRoute
   '/welcome': typeof WelcomeRoute
+  '/writing': typeof WritingRoute
   '/admin/bloom': typeof AdminBloomRoute
   '/admin/boards': typeof AdminBoardsRoute
   '/admin/chapters': typeof AdminChaptersRoute
@@ -281,6 +288,7 @@ export interface FileRoutesByTo {
   '/teaching': typeof TeachingRoute
   '/verify-email': typeof VerifyEmailRoute
   '/welcome': typeof WelcomeRoute
+  '/writing': typeof WritingRoute
   '/admin/bloom': typeof AdminBloomRoute
   '/admin/boards': typeof AdminBoardsRoute
   '/admin/chapters': typeof AdminChaptersRoute
@@ -320,6 +328,7 @@ export interface FileRoutesById {
   '/teaching': typeof TeachingRoute
   '/verify-email': typeof VerifyEmailRoute
   '/welcome': typeof WelcomeRoute
+  '/writing': typeof WritingRoute
   '/admin/bloom': typeof AdminBloomRoute
   '/admin/boards': typeof AdminBoardsRoute
   '/admin/chapters': typeof AdminChaptersRoute
@@ -360,6 +369,7 @@ export interface FileRouteTypes {
     | '/teaching'
     | '/verify-email'
     | '/welcome'
+    | '/writing'
     | '/admin/bloom'
     | '/admin/boards'
     | '/admin/chapters'
@@ -397,6 +407,7 @@ export interface FileRouteTypes {
     | '/teaching'
     | '/verify-email'
     | '/welcome'
+    | '/writing'
     | '/admin/bloom'
     | '/admin/boards'
     | '/admin/chapters'
@@ -435,6 +446,7 @@ export interface FileRouteTypes {
     | '/teaching'
     | '/verify-email'
     | '/welcome'
+    | '/writing'
     | '/admin/bloom'
     | '/admin/boards'
     | '/admin/chapters'
@@ -474,6 +486,7 @@ export interface RootRouteChildren {
   TeachingRoute: typeof TeachingRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   WelcomeRoute: typeof WelcomeRoute
+  WritingRoute: typeof WritingRoute
   OnboardingBoardRoute: typeof OnboardingBoardRoute
   OnboardingGradeRoute: typeof OnboardingGradeRoute
   OnboardingProfileRoute: typeof OnboardingProfileRoute
@@ -481,6 +494,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/writing': {
+      id: '/writing'
+      path: '/writing'
+      fullPath: '/writing'
+      preLoaderRoute: typeof WritingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/welcome': {
       id: '/welcome'
       path: '/welcome'
@@ -812,6 +832,7 @@ const rootRouteChildren: RootRouteChildren = {
   TeachingRoute: TeachingRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   WelcomeRoute: WelcomeRoute,
+  WritingRoute: WritingRoute,
   OnboardingBoardRoute: OnboardingBoardRoute,
   OnboardingGradeRoute: OnboardingGradeRoute,
   OnboardingProfileRoute: OnboardingProfileRoute,
