@@ -10,6 +10,7 @@
 import { useState } from "react";
 import { CheckCircle2, HelpCircle, Lightbulb, Sparkles } from "lucide-react";
 import { Katex } from "./Katex";
+import type { EduExpression } from "@/components/EduAvatar";
 import {
   classifyStep,
   normalizeStep,
@@ -39,9 +40,12 @@ const ERROR_LABEL: Record<StepErrorType, string> = {
 
 interface MathScratchpadProps {
   problems: MathPracticeProblem[];
+  /** Reports a correct/wrong step so a shared Edu avatar elsewhere on the
+   *  screen can react — this component never renders Edu itself. */
+  onExpressionChange?: (expression: EduExpression) => void;
 }
 
-export function MathScratchpad({ problems }: MathScratchpadProps) {
+export function MathScratchpad({ problems, onExpressionChange }: MathScratchpadProps) {
   const [problemIndex, setProblemIndex] = useState(0);
   const [lines, setLines] = useState<Line[]>([]);
   const [stepIndex, setStepIndex] = useState(0);
@@ -80,6 +84,7 @@ export function MathScratchpad({ problems }: MathScratchpadProps) {
       setLines((l) => [...l, { id, text, kind: "error", feedback: result.feedback }]);
       setActiveErrors((e) => [...e, result.errorType]);
       setDraft("");
+      onExpressionChange?.("confused");
       // Keep the input open so the student can try again immediately.
       return;
     }
@@ -98,6 +103,7 @@ export function MathScratchpad({ problems }: MathScratchpadProps) {
       setStepIndex((i) => i + 1);
       setDraft("");
       setShowInput(false);
+      onExpressionChange?.("excited");
       return;
     }
 
@@ -115,6 +121,7 @@ export function MathScratchpad({ problems }: MathScratchpadProps) {
       setCompleted(true);
       setShowInput(false);
       setDraft("");
+      onExpressionChange?.("excited");
       return;
     }
 
@@ -131,6 +138,7 @@ export function MathScratchpad({ problems }: MathScratchpadProps) {
     setCompleted(true);
     setShowInput(false);
     setDraft("");
+    onExpressionChange?.("excited");
   }
 
   const summary = (() => {

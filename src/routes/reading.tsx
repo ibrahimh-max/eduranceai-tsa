@@ -11,6 +11,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { AppLayout } from "@/components/AppLayout";
+import { EduAvatar, type EduExpression } from "@/components/EduAvatar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, Mic, Volume2 } from "lucide-react";
 import {
@@ -26,6 +27,7 @@ import { recordUnmatchedTranscript } from "@/modules/reading/transcriptLog";
 import { useMicRecorder } from "@/modules/reading/useMicRecorder";
 import { blobToBase64 } from "@/modules/reading/audioEncoding";
 import { transcribeReadingAttempt } from "@/lib/readingSpeech.functions";
+import { playClip } from "@/modules/audio/player";
 import { ReadingCard, type ReadingCardBanner } from "@/modules/reading/components/ReadingCard";
 import { StageProgress } from "@/modules/reading/components/StageProgress";
 
@@ -48,7 +50,13 @@ export const Route = createFileRoute("/reading")({
 
 const MAX_ATTEMPTS = 2;
 
-const CELEBRATIONS = ["Great job! 🎉", "You got it! ⭐", "Wonderful! 🌟", "Yes! 🎈", "Nicely done! 🥳"];
+const CELEBRATIONS = [
+  "Great job! 🎉",
+  "You got it! ⭐",
+  "Wonderful! 🌟",
+  "Yes! 🎈",
+  "Nicely done! 🥳",
+];
 
 function speak(text: string) {
   if (typeof window === "undefined" || !window.speechSynthesis) return;
@@ -92,6 +100,7 @@ function ReadingPage() {
   const [attempts, setAttempts] = useState(0);
   const [banner, setBanner] = useState<ReadingCardBanner>(null);
   const [busy, setBusy] = useState(false);
+  const [eduExpression, setEduExpression] = useState<EduExpression>("reading");
   const advanceTimerRef = useRef<number | null>(null);
 
   // Resume where the child left off. Local progress renders instantly;
@@ -135,12 +144,17 @@ function ReadingPage() {
     setAttempts(0);
     setBanner(null);
     setBusy(false);
+    setEduExpression("reading");
     setCurrentId(nextItem?.id ?? currentItem.id); // stay put once the registry is exhausted
   }, [currentItem]);
 
   const celebrateAndAdvance = useCallback(() => {
-    setBanner({ kind: "celebrate", text: CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)] });
+    setBanner({
+      kind: "celebrate",
+      text: CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)],
+    });
     setBusy(true);
+    setEduExpression("excited");
     advanceTimerRef.current = window.setTimeout(advance, 1600);
   }, [advance]);
 
@@ -154,7 +168,10 @@ function ReadingPage() {
 
   const handleListen = useCallback(() => {
     if (!currentItem || busy) return;
-    playItemAudio(currentItem);
+    // Pre-generated ElevenLabs clip when it exists; playClip() itself
+    // falls back to speechSynthesis (via the manifest's `text`) when the
+    // MP3 hasn't been generated yet — see modules/audio/player.ts.
+    playClip(currentItem.id);
   }, [currentItem, busy]);
 
   const handleYourTurn = useCallback(async () => {
@@ -184,6 +201,7 @@ function ReadingPage() {
       // not a mis-transcription.
       if (transcript) {
         void recordUnmatchedTranscript({ itemId: currentItem.id, transcript });
+        setEduExpression("confused"); // curious, not upset — never "sad"
       }
 
       const attemptNumber = attempts + 1;
@@ -230,7 +248,13 @@ function ReadingPage() {
   return (
     <AppLayout>
       <div className="flex animate-fade-in flex-col items-center gap-8 pb-10">
-        <StageProgress stage={currentItem.type} completed={stageCompleted} total={stageItems.length} />
+        <StageProgress
+          stage={currentItem.type}
+          completed={stageCompleted}
+          total={stageItems.length}
+        />
+
+        <EduAvatar expression={eduExpression} size="lg" />
 
         <ReadingCard item={currentItem} banner={banner} />
 
@@ -267,8 +291,7 @@ function ReadingPage() {
               className="flex h-24 items-center justify-center gap-2 rounded-full px-8 text-lg font-extrabold text-white shadow-xl transition-transform hover:scale-105 disabled:opacity-50 sm:h-28"
               style={{ background: "var(--gradient-hero)" }}
             >
-              <Check className="h-8 w-8" />
-              I Said It
+              <Check className="h-8 w-8" />I Said It
             </button>
           )}
 

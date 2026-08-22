@@ -14,11 +14,9 @@ import {
 } from "lucide-react";
 import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { AppLayout } from "@/components/AppLayout";
+import { EduAvatar } from "@/components/EduAvatar";
 import { useSession } from "@/modules/auth/session";
-import {
-  type DiagnosticQuestion,
-  type DiagnosticSubject,
-} from "@/modules/diagnostic/bank";
+import { type DiagnosticQuestion, type DiagnosticSubject } from "@/modules/diagnostic/bank";
 import { useQuestionBank } from "@/modules/diagnostic/useQuestionBank";
 import { DiagnosticAnswerRenderer } from "@/modules/diagnostic/components/DiagnosticAnswerRenderer";
 import {
@@ -43,10 +41,7 @@ import { recordDiagnosticAttempt } from "@/modules/diagnostic/attemptService";
 import { validateDiagnosticAttempt } from "@/lib/diagnostic-validation.functions";
 import { servedQuestions } from "@/modules/pulse/servedQuestions";
 import { scheduleNextPulse } from "@/modules/pulse/scheduling";
-import type {
-  DiagnosticAnswerRecord,
-  DiagnosticSession,
-} from "@/modules/diagnostic/session";
+import type { DiagnosticAnswerRecord, DiagnosticSession } from "@/modules/diagnostic/session";
 
 export const Route = createFileRoute("/diagnostic")({
   head: () => ({
@@ -54,8 +49,7 @@ export const Route = createFileRoute("/diagnostic")({
       { title: "Diagnostic — Edurance" },
       {
         name: "description",
-        content:
-          "A concept-level adaptive diagnostic that reveals exactly how you learn.",
+        content: "A concept-level adaptive diagnostic that reveals exactly how you learn.",
       },
     ],
   }),
@@ -75,21 +69,19 @@ function DiagnosticPage() {
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const validateAttempt = useServerFn(validateDiagnosticAttempt);
-  const [engineState, setEngineState] = useState<DiagnosticEngineState>(() =>
-    initialState(),
-  );
+  const [engineState, setEngineState] = useState<DiagnosticEngineState>(() => initialState());
 
   // Repository-driven bank load. The engine never touches storage
   // directly — it receives `bank` through this hook.
-const s = useSession();
+  const s = useSession();
 
-const query = useMemo(
-  () => ({
-    board: s.onboarding.board ?? "",
-    grade: Number(s.onboarding.grade ?? 0),
-  }),
-  [s.onboarding.board, s.onboarding.grade],
-);
+  const query = useMemo(
+    () => ({
+      board: s.onboarding.board ?? "",
+      grade: Number(s.onboarding.grade ?? 0),
+    }),
+    [s.onboarding.board, s.onboarding.grade],
+  );
   const result = useQuestionBank(query);
   const bank: { subjects: DiagnosticSubject[]; questions: DiagnosticQuestion[] } = {
     subjects: result.subjects,
@@ -340,6 +332,12 @@ function InstructionsScreen({
   return (
     <div className="animate-fade-in flex flex-col gap-6">
       <div className="glass floating rounded-[32px] p-6 sm:p-10">
+        <EduAvatar
+          expression="solve"
+          size="lg"
+          message="Let's find out what you know!"
+          className="mb-4"
+        />
         <div className="inline-flex items-center gap-2 rounded-full bg-white/70 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-primary shadow-sm">
           <Sparkles className="h-3.5 w-3.5" />
           Learning Diagnostic
@@ -348,9 +346,8 @@ function InstructionsScreen({
           Your Learning Diagnostic
         </h1>
         <p className="mt-2 max-w-2xl text-base text-muted-foreground sm:text-lg">
-          This is <b>not an exam</b>. There is <b>no negative marking</b>. Answer
-          honestly — your personalized Learning MRI Report is generated the
-          moment you finish.
+          This is <b>not an exam</b>. There is <b>no negative marking</b>. Answer honestly — your
+          personalized Learning MRI Report is generated the moment you finish.
         </p>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
@@ -409,15 +406,7 @@ function InstructionsScreen({
   );
 }
 
-function InfoTile({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-}) {
+function InfoTile({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
     <div className="glass flex items-start gap-3 rounded-2xl p-4">
       <span
@@ -452,9 +441,7 @@ function QuizFlow({
   onState: (s: DiagnosticEngineState) => void;
   onSubmit: () => void;
 }) {
-  const [remainingSec, setRemainingSec] = useState(() =>
-    computeRemainingSec(state),
-  );
+  const [remainingSec, setRemainingSec] = useState(() => computeRemainingSec(state));
   const timedOutRef = useRef(false);
 
   // Countdown driven from the persisted `expiresAt`, so a refresh resumes
@@ -478,17 +465,16 @@ function QuizFlow({
   const cursor = useMemo(() => computeCursor(order, state), [order, state]);
   const hasQuestions = order.length > 0;
 
-  const subjectName = (id: string) =>
-    bank.subjects.find((s) => s.id === id)?.name ?? id;
+  const subjectName = (id: string) => bank.subjects.find((s) => s.id === id)?.name ?? id;
 
   const answeredCount = Object.values(state.answers).filter(
     (v) => typeof v === "string" && v.trim().length > 0,
   ).length;
-  const progressPct = hasQuestions
-    ? Math.round((answeredCount / order.length) * 100)
-    : 0;
+  const progressPct = hasQuestions ? Math.round((answeredCount / order.length) * 100) : 0;
 
-  const mm = Math.floor(remainingSec / 60).toString().padStart(2, "0");
+  const mm = Math.floor(remainingSec / 60)
+    .toString()
+    .padStart(2, "0");
   const ss = (remainingSec % 60).toString().padStart(2, "0");
 
   const value = cursor ? (state.answers[cursor.question.question_id] ?? "") : "";
@@ -515,6 +501,7 @@ function QuizFlow({
 
   return (
     <div className="animate-fade-in flex flex-col gap-5">
+      <EduAvatar expression="focused" size="sm" position="corner" />
       {/* Header */}
       <div className="glass rounded-3xl p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -567,9 +554,7 @@ function QuizFlow({
           key={cursor.question.question_id}
           className="glass animate-fade-in rounded-3xl p-5 sm:p-6"
         >
-          <h3 className="text-lg font-bold sm:text-xl">
-            {cursor.question.question}
-          </h3>
+          <h3 className="text-lg font-bold sm:text-xl">{cursor.question.question}</h3>
           <div className="mt-5">
             <DiagnosticAnswerRenderer
               question={cursor.question}
@@ -628,18 +613,15 @@ function QuizFlow({
 function EmptyBankCard() {
   return (
     <div className="glass animate-fade-in rounded-3xl p-8 text-center sm:p-12">
-      <div
-        className="mx-auto grid h-14 w-14 place-items-center rounded-2xl text-primary-foreground shadow"
-        style={{ background: "var(--gradient-button)" }}
-      >
-        <BookOpen className="h-6 w-6" />
-      </div>
-      <h3 className="mt-4 text-xl font-extrabold sm:text-2xl">
-        Question Bank Coming Soon
-      </h3>
+      <EduAvatar
+        expression="confused"
+        size="md"
+        message="This one's still loading up — check back soon!"
+      />
+      <h3 className="mt-4 text-xl font-extrabold sm:text-2xl">Question Bank Coming Soon</h3>
       <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-        The diagnostic engine is ready. Questions for your board and grade
-        will appear here once the question bank is connected.
+        The diagnostic engine is ready. Questions for your board and grade will appear here once the
+        question bank is connected.
       </p>
     </div>
   );
@@ -665,8 +647,8 @@ function CompleteScreen({
         Diagnostic Submitted
       </h1>
       <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-        Once the question bank is connected, your Learning MRI Report will
-        appear here automatically.
+        Once the question bank is connected, your Learning MRI Report will appear here
+        automatically.
       </p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
         <button
@@ -701,10 +683,9 @@ function RejectedScreen({ onRetake }: { onRetake: () => void }) {
         Let&apos;s try that again
       </h1>
       <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-        It looks like this one went by quite fast. This test only helps if it
-        reflects what you actually know — so take your time and give each
-        question a real attempt. There&apos;s no penalty for getting things
-        wrong, and no time pressure.
+        It looks like this one went by quite fast. This test only helps if it reflects what you
+        actually know — so take your time and give each question a real attempt. There&apos;s no
+        penalty for getting things wrong, and no time pressure.
       </p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
         <button

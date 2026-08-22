@@ -1,18 +1,18 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { useEffect, useState } from "react";
-import {
-  OnboardingShell,
-  PrimaryButton,
-  SelectableCard,
-} from "@/modules/shared/OnboardingShell";
+import { OnboardingShell, PrimaryButton, SelectableCard } from "@/modules/shared/OnboardingShell";
 import { session } from "@/modules/auth/session";
 import { useRedirectIfAuthed } from "@/modules/auth/useRedirectIfAuthed";
 import type { Grade } from "@/types";
 
 export const Route = createFileRoute("/onboarding/grade")({
   head: () => ({ meta: [{ title: "Choose grade — Edurance" }] }),
-  component: () => (<AuthGuard><GradeStep /></AuthGuard>),
+  component: () => (
+    <AuthGuard>
+      <GradeStep />
+    </AuthGuard>
+  ),
 });
 
 const GRADES: Grade[] = [6, 7, 8, 9, 10];
@@ -37,6 +37,7 @@ function GradeStep() {
       title="What grade is your child in?"
       subtitle="This anchors the syllabus level we'll diagnose against."
       step={{ current: 2, total: 3 }}
+      eduMessage="Almost there — what grade are we working with?"
     >
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {GRADES.map((g) => (

@@ -16,21 +16,28 @@ import {
   Trophy,
 } from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
+import { EduAvatar, type EduExpression } from "@/components/EduAvatar";
 import { DoubtBox } from "@/modules/teaching/components/DoubtBox";
 import { LessonPlayer } from "@/modules/teaching/components/LessonPlayer";
 import { MathScratchpad } from "@/modules/teaching/components/MathScratchpad";
-import { getMathPracticeProblems, type MathPracticeProblem } from "@/modules/teaching/math/practiceProblems";
+import {
+  getMathPracticeProblems,
+  type MathPracticeProblem,
+} from "@/modules/teaching/math/practiceProblems";
 import { ScienceTeachingView } from "@/modules/teaching/components/ScienceTeachingView";
-import { getScienceContent, type ScienceConceptContent } from "@/modules/teaching/science/scienceContent";
+import {
+  getScienceContent,
+  type ScienceConceptContent,
+} from "@/modules/teaching/science/scienceContent";
 import { SocialTeachingView } from "@/modules/teaching/components/SocialTeachingView";
-import { getSocialContent, type SocialConceptContent } from "@/modules/teaching/social/socialContent";
+import {
+  getSocialContent,
+  type SocialConceptContent,
+} from "@/modules/teaching/social/socialContent";
 import { getConceptInfo } from "@/modules/diagnostic/conceptDictionary";
 import { loadMRI, loadLatestMRI, type MRIEnvelope } from "@/modules/diagnostic/mriStorage";
 import { roadmapProgress } from "@/modules/roadmap/progress";
-import {
-  loadDiagnosticAnalysis,
-  type DiagnosticAnalysis,
-} from "@/modules/diagnostic/analysis";
+import { loadDiagnosticAnalysis, type DiagnosticAnalysis } from "@/modules/diagnostic/analysis";
 import { learningPlanService } from "@/modules/learning-plan/service";
 import {
   buildSubjectPlan,
@@ -155,7 +162,7 @@ function LegacyTeachingPage() {
     if (!subject) return null;
     const plan = buildSubjectPlan(analysis, subject);
     const item = search.lecture
-      ? findSubjectItem(analysis, subject, search.lecture) ?? plan.currentItem
+      ? (findSubjectItem(analysis, subject, search.lecture) ?? plan.currentItem)
       : plan.currentItem;
     return { subject, plan, item };
   }, [analysis, search.lecture, search.subject]);
@@ -237,25 +244,41 @@ type ResolvedContent =
       subjectLabel: string;
       content: ScienceConceptContent;
     }
-  | { kind: "social"; subject: "social_studies"; subjectLabel: string; content: SocialConceptContent };
+  | {
+      kind: "social";
+      subject: "social_studies";
+      subjectLabel: string;
+      content: SocialConceptContent;
+    };
 
 function resolveTeachingContent(conceptId: string): ResolvedContent | null {
   const mathProblems = getMathPracticeProblems(conceptId);
   if (mathProblems) {
-    return { kind: "math", subject: "mathematics", subjectLabel: "Mathematics", problems: mathProblems };
+    return {
+      kind: "math",
+      subject: "mathematics",
+      subjectLabel: "Mathematics",
+      problems: mathProblems,
+    };
   }
   const science = getScienceContent(conceptId);
   if (science) {
     return {
       kind: "science",
       subject: science.subject,
-      subjectLabel: science.subject === "physical_science" ? "Physical Science" : "Biological Science",
+      subjectLabel:
+        science.subject === "physical_science" ? "Physical Science" : "Biological Science",
       content: science,
     };
   }
   const social = getSocialContent(conceptId);
   if (social) {
-    return { kind: "social", subject: "social_studies", subjectLabel: "Social Studies", content: social };
+    return {
+      kind: "social",
+      subject: "social_studies",
+      subjectLabel: "Social Studies",
+      content: social,
+    };
   }
   return null;
 }
@@ -268,6 +291,7 @@ function TeachingView({ conceptId }: { conceptId: string }) {
   const [lesson, setLesson] = useState<GeneratedLesson | null>(null);
   const [lessonError, setLessonError] = useState<string | null>(null);
   const [understood, setUnderstood] = useState(false);
+  const [eduExpression, setEduExpression] = useState<EduExpression>("focused");
 
   useEffect(() => {
     let cancelled = false;
@@ -326,7 +350,8 @@ function TeachingView({ conceptId }: { conceptId: string }) {
         });
         if (!cancelled) setLesson(result);
       } catch (e) {
-        if (!cancelled) setLessonError(e instanceof Error ? e.message : "Failed to generate lesson.");
+        if (!cancelled)
+          setLessonError(e instanceof Error ? e.message : "Failed to generate lesson.");
       }
     })();
     return () => {
@@ -356,7 +381,7 @@ function TeachingView({ conceptId }: { conceptId: string }) {
       <AppLayout>
         <div className="grid min-h-[60vh] place-items-center">
           <div className="glass flex max-w-md flex-col items-center gap-3 rounded-3xl p-8 text-center">
-            <Sparkles className="h-8 w-8 text-primary" />
+            <EduAvatar expression="confused" size="md" />
             <div className="font-display text-xl font-extrabold">Not ready yet</div>
             <p className="text-sm text-muted-foreground">
               This concept doesn't have interactive teaching content yet.
@@ -381,6 +406,11 @@ function TeachingView({ conceptId }: { conceptId: string }) {
   return (
     <AppLayout>
       <div className="animate-fade-in flex flex-col gap-6">
+        <EduAvatar
+          expression={understood ? "greatjob" : eduExpression}
+          size="sm"
+          position="corner"
+        />
         <header className="glass flex flex-col gap-3 rounded-3xl p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div className="min-w-0">
             <Link
@@ -394,9 +424,7 @@ function TeachingView({ conceptId }: { conceptId: string }) {
               <GraduationCap className="h-3 w-3" />
               {resolved.subjectLabel} · {conceptId}
             </div>
-            <h1 className="mt-1 font-display text-2xl font-extrabold sm:text-3xl">
-              {info.name}
-            </h1>
+            <h1 className="mt-1 font-display text-2xl font-extrabold sm:text-3xl">{info.name}</h1>
           </div>
           {understood && (
             <span className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl bg-emerald-100 px-4 py-2 text-xs font-bold text-emerald-700">
@@ -461,9 +489,21 @@ function TeachingView({ conceptId }: { conceptId: string }) {
 
           {/* RIGHT: subject-specific teaching panel */}
           <section className="glass overflow-hidden rounded-3xl lg:sticky lg:top-24 lg:self-start">
-            {resolved.kind === "math" && <MathScratchpad problems={resolved.problems} />}
-            {resolved.kind === "science" && <ScienceTeachingView content={resolved.content} />}
-            {resolved.kind === "social" && <SocialTeachingView content={resolved.content} />}
+            {resolved.kind === "math" && (
+              <MathScratchpad problems={resolved.problems} onExpressionChange={setEduExpression} />
+            )}
+            {resolved.kind === "science" && (
+              <ScienceTeachingView
+                content={resolved.content}
+                onExpressionChange={setEduExpression}
+              />
+            )}
+            {resolved.kind === "social" && (
+              <SocialTeachingView
+                content={resolved.content}
+                onExpressionChange={setEduExpression}
+              />
+            )}
           </section>
         </div>
 
@@ -577,9 +617,7 @@ function LessonView({
               <GraduationCap className="h-3 w-3" />
               {item.subject} · {item.concept}
             </div>
-            <h1 className="mt-1 font-display text-2xl font-extrabold sm:text-3xl">
-              {item.title}
-            </h1>
+            <h1 className="mt-1 font-display text-2xl font-extrabold sm:text-3xl">{item.title}</h1>
           </div>
           <Link
             to="/assessment"
@@ -738,10 +776,7 @@ function RoadmapPanel({
 
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatTile label="Current Lesson" value={current?.concept ?? "—"} />
-        <StatTile
-          label="Completed"
-          value={`${plan.completedCount} / ${plan.totalCount}`}
-        />
+        <StatTile label="Completed" value={`${plan.completedCount} / ${plan.totalCount}`} />
         <StatTile label="Remaining" value={`${plan.remainingCount} lessons`} />
         <StatTile
           label="Est. Time Left"
@@ -771,21 +806,19 @@ function RoadmapPanel({
               <Link
                 to="/teaching"
                 search={{ subject, lecture: it.id, conceptId: undefined }}
-                className={`flex items-center gap-3 rounded-2xl border px-3 py-2 text-sm transition-colors ${it.completed
+                className={`flex items-center gap-3 rounded-2xl border px-3 py-2 text-sm transition-colors ${
+                  it.completed
                     ? "border-emerald-200 bg-emerald-50/60 text-emerald-900"
                     : isActive
                       ? "border-primary/40 bg-white ring-2 ring-primary/20"
                       : "border-border/60 bg-white/70 hover:bg-white"
-                  }`}
+                }`}
               >
                 <span
-                  className={`grid h-7 w-7 shrink-0 place-items-center rounded-xl text-[11px] font-extrabold ${it.completed
-                      ? "bg-emerald-500 text-white"
-                      : "text-primary-foreground"
-                    }`}
-                  style={
-                    it.completed ? undefined : { background: "var(--gradient-button)" }
-                  }
+                  className={`grid h-7 w-7 shrink-0 place-items-center rounded-xl text-[11px] font-extrabold ${
+                    it.completed ? "bg-emerald-500 text-white" : "text-primary-foreground"
+                  }`}
+                  style={it.completed ? undefined : { background: "var(--gradient-button)" }}
                 >
                   {it.completed ? <CheckCircle2 className="h-4 w-4" /> : it.order}
                 </span>
@@ -821,9 +854,7 @@ function StatTile({
         {Icon ? <Icon className="h-3 w-3" /> : null}
         {label}
       </div>
-      <div className="mt-1 font-display text-base font-extrabold leading-snug">
-        {value}
-      </div>
+      <div className="mt-1 font-display text-base font-extrabold leading-snug">{value}</div>
     </div>
   );
 }

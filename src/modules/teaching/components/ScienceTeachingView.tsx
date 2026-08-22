@@ -7,6 +7,7 @@
 
 import { useState } from "react";
 import { ArrowRight, CheckCircle2, Sparkles } from "lucide-react";
+import type { EduExpression } from "@/components/EduAvatar";
 import type { ScienceConceptContent } from "../science/scienceContent";
 
 function ConceptVisualCard({ visual }: { visual: ScienceConceptContent["visual"] }) {
@@ -17,7 +18,10 @@ function ConceptVisualCard({ visual }: { visual: ScienceConceptContent["visual"]
           <thead>
             <tr className="border-b border-border/60">
               {visual.columns.map((c) => (
-                <th key={c} className="px-4 py-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <th
+                  key={c}
+                  className="px-4 py-2 text-xs font-bold uppercase tracking-wider text-muted-foreground"
+                >
                   {c}
                 </th>
               ))}
@@ -56,7 +60,15 @@ function ConceptVisualCard({ visual }: { visual: ScienceConceptContent["visual"]
   );
 }
 
-export function ScienceTeachingView({ content }: { content: ScienceConceptContent }) {
+export function ScienceTeachingView({
+  content,
+  onExpressionChange,
+}: {
+  content: ScienceConceptContent;
+  /** Reports a correct/wrong answer so a shared Edu avatar elsewhere on
+   *  the screen can react — this component never renders Edu itself. */
+  onExpressionChange?: (expression: EduExpression) => void;
+}) {
   const [revealedCount, setRevealedCount] = useState(1);
   const [selected, setSelected] = useState<number | null>(null);
   const [answered, setAnswered] = useState(false);
@@ -68,6 +80,7 @@ export function ScienceTeachingView({ content }: { content: ScienceConceptConten
     if (answered && selectedOption?.correct) return; // locked in once correct
     setSelected(idx);
     setAnswered(true);
+    onExpressionChange?.(content.application.options[idx].correct ? "excited" : "confused");
   };
 
   return (
@@ -121,7 +134,9 @@ export function ScienceTeachingView({ content }: { content: ScienceConceptConten
         {/* Zone 3 — application question, only once all statements are seen */}
         {allRevealed && (
           <div className="rounded-2xl border border-border/60 bg-white/70 p-5">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-primary">Apply it</div>
+            <div className="text-[10px] font-bold uppercase tracking-wider text-primary">
+              Apply it
+            </div>
             <p className="mt-1 text-sm font-semibold">{content.application.prompt}</p>
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
               {content.application.options.map((opt, idx) => {
@@ -148,13 +163,17 @@ export function ScienceTeachingView({ content }: { content: ScienceConceptConten
             {answered && selectedOption && (
               <div
                 className={`mt-3 flex items-start gap-2 rounded-2xl px-4 py-3 text-xs font-semibold ${
-                  selectedOption.correct ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-700"
+                  selectedOption.correct
+                    ? "bg-emerald-50 text-emerald-800"
+                    : "bg-rose-50 text-rose-700"
                 }`}
               >
                 {selectedOption.correct ? (
                   <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 ) : null}
-                {selectedOption.correct ? content.application.correctFeedback : selectedOption.feedback}
+                {selectedOption.correct
+                  ? content.application.correctFeedback
+                  : selectedOption.feedback}
               </div>
             )}
           </div>

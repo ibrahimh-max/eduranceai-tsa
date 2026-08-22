@@ -8,9 +8,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, HeartHandshake, Loader2, Sparkles } from "lucide-react";
+import { ArrowRight, Check, HeartHandshake, Loader2 } from "lucide-react";
 import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { AppLayout } from "@/components/AppLayout";
+import { EduAvatar } from "@/components/EduAvatar";
 import { useSession } from "@/modules/auth/session";
 import { loadMRI, loadLatestMRI, saveMRI, type MRIEnvelope } from "@/modules/diagnostic/mriStorage";
 import type { DiagnosticSubject } from "@/modules/diagnostic/bank";
@@ -246,11 +247,15 @@ function PulsePage() {
     return (
       <AppLayout>
         <div className="glass animate-fade-in mx-auto flex max-w-md flex-col items-center gap-3 rounded-3xl p-8 text-center">
-          <Sparkles className="h-8 w-8 text-primary" />
+          <EduAvatar
+            expression="confused"
+            size="md"
+            message="Take the diagnostic first, then I can check your progress each week!"
+          />
           <div className="font-display text-xl font-extrabold">No pulse check yet</div>
           <p className="text-sm text-muted-foreground">
-            Take the full diagnostic first — the weekly pulse checks in on what's been
-            worked on since.
+            Take the full diagnostic first — the weekly pulse checks in on what's been worked on
+            since.
           </p>
           <Link
             to="/diagnostic"
@@ -267,16 +272,11 @@ function PulsePage() {
     return (
       <AppLayout>
         <div className="glass floating animate-fade-in mx-auto flex max-w-lg flex-col items-center gap-4 rounded-[32px] p-8 text-center sm:p-10">
-          <div
-            className="grid h-16 w-16 place-items-center rounded-3xl text-primary-foreground shadow-lg"
-            style={{ background: "var(--gradient-button)" }}
-          >
-            <Sparkles className="h-7 w-7" />
-          </div>
+          <EduAvatar expression="solve" size="lg" />
           <h1 className="font-display text-3xl font-extrabold sm:text-4xl">Weekly Pulse Check</h1>
           <p className="max-w-md text-base text-muted-foreground">
-            Just 10 quick questions on what's been worked on this week, so we can show real
-            progress — not just a snapshot.
+            Just 10 quick questions on what's been worked on this week, so we can show real progress
+            — not just a snapshot.
           </p>
           {pulseSet?.note && (
             <p className="rounded-2xl bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-800">
@@ -303,12 +303,10 @@ function PulsePage() {
           <div className="grid h-14 w-14 place-items-center rounded-2xl bg-amber-100 text-amber-700">
             <HeartHandshake className="h-7 w-7" />
           </div>
-          <h1 className="font-display text-2xl font-extrabold sm:text-3xl">
-            Let's try that again
-          </h1>
+          <h1 className="font-display text-2xl font-extrabold sm:text-3xl">Let's try that again</h1>
           <p className="max-w-md text-sm text-muted-foreground">
-            It looks like this one went by quite fast. Take your time and give each question a
-            real attempt — there's no penalty for getting things wrong, and no time pressure.
+            It looks like this one went by quite fast. Take your time and give each question a real
+            attempt — there's no penalty for getting things wrong, and no time pressure.
           </p>
           <button
             onClick={() => window.location.reload()}
@@ -360,10 +358,17 @@ function PulsePage() {
         </div>
 
         {slot && (
-          <div key={slot.question.question_id} className="glass animate-fade-in rounded-3xl p-5 sm:p-6">
+          <div
+            key={slot.question.question_id}
+            className="glass animate-fade-in rounded-3xl p-5 sm:p-6"
+          >
             <h3 className="text-lg font-bold sm:text-xl">{slot.question.question}</h3>
             <div className="mt-5">
-              <DiagnosticAnswerRenderer question={slot.question} value={value} onChange={answerCurrent} />
+              <DiagnosticAnswerRenderer
+                question={slot.question}
+                value={value}
+                onChange={answerCurrent}
+              />
             </div>
           </div>
         )}

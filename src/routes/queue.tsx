@@ -17,6 +17,7 @@ import {
   Star,
 } from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
+import { EduAvatar } from "@/components/EduAvatar";
 import { loadMRI, loadLatestMRI, type MRIEnvelope } from "@/modules/diagnostic/mriStorage";
 import {
   generatePersonalizedRoadmap,
@@ -37,8 +38,7 @@ export const Route = createFileRoute("/queue")({
       { title: "Personalized Learning Roadmap — Edurance" },
       {
         name: "description",
-        content:
-          "A step-by-step study plan built from your child's Learning Report.",
+        content: "A step-by-step study plan built from your child's Learning Report.",
       },
     ],
   }),
@@ -148,26 +148,24 @@ function RoadmapView({ roadmap }: { roadmap: PersonalizedRoadmap }) {
 
 // ---------- Header ----------
 
-const STATUS_STYLES: Record<
-  RoadmapStatus,
-  { chip: string; icon: React.ReactNode; label: string }
-> = {
-  ready: {
-    chip: "bg-emerald-100 text-emerald-700",
-    icon: <CheckCircle2 className="h-3.5 w-3.5" />,
-    label: "🟢 Ready to Advance",
-  },
-  needs_reinforcement: {
-    chip: "bg-amber-100 text-amber-800",
-    icon: <Milestone className="h-3.5 w-3.5" />,
-    label: "🟡 On Track with Gaps",
-  },
-  needs_foundation: {
-    chip: "bg-rose-100 text-rose-700",
-    icon: <ShieldAlert className="h-3.5 w-3.5" />,
-    label: "🔴 Needs Support",
-  },
-};
+const STATUS_STYLES: Record<RoadmapStatus, { chip: string; icon: React.ReactNode; label: string }> =
+  {
+    ready: {
+      chip: "bg-emerald-100 text-emerald-700",
+      icon: <CheckCircle2 className="h-3.5 w-3.5" />,
+      label: "🟢 Ready to Advance",
+    },
+    needs_reinforcement: {
+      chip: "bg-amber-100 text-amber-800",
+      icon: <Milestone className="h-3.5 w-3.5" />,
+      label: "🟡 On Track with Gaps",
+    },
+    needs_foundation: {
+      chip: "bg-rose-100 text-rose-700",
+      icon: <ShieldAlert className="h-3.5 w-3.5" />,
+      label: "🔴 Needs Support",
+    },
+  };
 
 function Header({ roadmap }: { roadmap: PersonalizedRoadmap }) {
   const s = STATUS_STYLES[roadmap.status];
@@ -178,6 +176,7 @@ function Header({ roadmap }: { roadmap: PersonalizedRoadmap }) {
         style={{ background: "var(--gradient-hero)" }}
       />
       <div className="relative flex flex-col gap-4">
+        <EduAvatar expression="idea" size="lg" message="Here's your plan!" />
         <div className="inline-flex w-fit items-center gap-2 rounded-full bg-white/70 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-primary shadow-sm">
           <Compass className="h-3.5 w-3.5" />
           Personalized Learning Roadmap
@@ -186,8 +185,8 @@ function Header({ roadmap }: { roadmap: PersonalizedRoadmap }) {
           Your child's path forward
         </h1>
         <p className="max-w-2xl text-base text-foreground/75">
-          A gentle, step-by-step plan. We start by strengthening the basics,
-          then connect concepts, and finally focus on this year's learning.
+          A gentle, step-by-step plan. We start by strengthening the basics, then connect concepts,
+          and finally focus on this year's learning.
         </p>
         <div
           className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider ${s.chip}`}
@@ -220,8 +219,7 @@ function StartHere({ concepts }: { concepts: RoadmapConcept[] }) {
             Your first three focus concepts
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-foreground/75">
-            Small, doable steps — a few short sessions this week will make a
-            visible difference.
+            Small, doable steps — a few short sessions this week will make a visible difference.
           </p>
         </div>
       </div>
@@ -314,9 +312,7 @@ function SummaryTile({
           <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
             {label}
           </div>
-          <div className="truncate font-display text-base font-extrabold">
-            {value}
-          </div>
+          <div className="truncate font-display text-base font-extrabold">{value}</div>
         </div>
       </div>
     </div>
@@ -329,12 +325,7 @@ function PhaseTimeline({ phases, board }: { phases: RoadmapPhase[]; board?: stri
   return (
     <section className="flex flex-col gap-4">
       {phases.map((phase, idx) => (
-        <PhaseCard
-          key={phase.id}
-          phase={phase}
-          isLast={idx === phases.length - 1}
-          board={board}
-        />
+        <PhaseCard key={phase.id} phase={phase} isLast={idx === phases.length - 1} board={board} />
       ))}
     </section>
   );
@@ -346,16 +337,14 @@ const PHASE_TITLE: Record<
 > = {
   foundation: {
     title: "Step 1 · Strengthen the Basics",
-    objective:
-      "Rebuild confidence on the earlier-grade skills that every future topic depends on.",
+    objective: "Rebuild confidence on the earlier-grade skills that every future topic depends on.",
     icon: <ShieldAlert className="h-5 w-5" />,
     chip: "bg-amber-100 text-amber-800",
     ring: "linear-gradient(135deg, #f59e0b, #fbbf24)",
   },
   bridge: {
     title: "Step 2 · Fill the Gaps",
-    objective:
-      "Connect earlier learning to this year's ideas so everything makes sense together.",
+    objective: "Connect earlier learning to this year's ideas so everything makes sense together.",
     icon: <Milestone className="h-5 w-5" />,
     chip: "bg-sky-100 text-sky-700",
     ring: "linear-gradient(135deg, #0ea5e9, #38bdf8)",
@@ -443,9 +432,7 @@ function SubjectGroupCard({ group, board }: { group: RoadmapSubjectGroup; board?
     <div className="rounded-3xl border border-white/60 bg-white/70 p-4 shadow-sm">
       <div className="flex items-center justify-between">
         <div className="min-w-0">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-primary">
-            Subject
-          </div>
+          <div className="text-[10px] font-bold uppercase tracking-wider text-primary">Subject</div>
           <h3 className="mt-0.5 truncate font-display text-lg font-extrabold">
             {group.subjectLabel}
           </h3>
@@ -512,9 +499,7 @@ function ConceptRow({
         {understood ? <CheckCircle2 className="h-3.5 w-3.5" /> : order}
       </span>
       <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-semibold text-foreground">
-          {info.name}
-        </div>
+        <div className="truncate text-sm font-semibold text-foreground">{info.name}</div>
         <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground line-clamp-2">
           {info.description}
           {concept.unlockMessage && ` ${concept.unlockMessage}`}
@@ -570,12 +555,10 @@ function EmptyRoadmap() {
       >
         <CheckCircle2 className="h-6 w-6" />
       </div>
-      <h2 className="mt-3 font-display text-2xl font-extrabold">
-        Great news — no gaps to fix!
-      </h2>
+      <h2 className="mt-3 font-display text-2xl font-extrabold">Great news — no gaps to fix!</h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Your child is on solid ground across every subject. Keep practising to
-        maintain that confidence.
+        Your child is on solid ground across every subject. Keep practising to maintain that
+        confidence.
       </p>
     </section>
   );
@@ -612,12 +595,10 @@ function GeneratingScreen() {
         >
           <Sparkles className="h-7 w-7" />
         </div>
-        <h1 className="font-display text-3xl font-extrabold sm:text-4xl">
-          Building your roadmap…
-        </h1>
+        <h1 className="font-display text-3xl font-extrabold sm:text-4xl">Building your roadmap…</h1>
         <p className="max-w-md text-base text-muted-foreground">
-          Ordering the concepts so we strengthen the basics first, then work up
-          to this year's learning.
+          Ordering the concepts so we strengthen the basics first, then work up to this year's
+          learning.
         </p>
         <div className="inline-flex items-center gap-2 rounded-full bg-white/70 px-4 py-2 text-sm font-semibold text-primary shadow-sm">
           <Loader2 className="h-4 w-4 animate-spin" />

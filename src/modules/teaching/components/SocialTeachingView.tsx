@@ -7,9 +7,18 @@
 
 import { useState } from "react";
 import { ArrowDown, CheckCircle2, Landmark } from "lucide-react";
+import type { EduExpression } from "@/components/EduAvatar";
 import type { SocialConceptContent } from "../social/socialContent";
 
-export function SocialTeachingView({ content }: { content: SocialConceptContent }) {
+export function SocialTeachingView({
+  content,
+  onExpressionChange,
+}: {
+  content: SocialConceptContent;
+  /** Reports a correct/wrong answer so a shared Edu avatar elsewhere on
+   *  the screen can react — this component never renders Edu itself. */
+  onExpressionChange?: (expression: EduExpression) => void;
+}) {
   const [revealedCount, setRevealedCount] = useState(1);
   const [selected, setSelected] = useState<number | null>(null);
   const [answered, setAnswered] = useState(false);
@@ -21,6 +30,7 @@ export function SocialTeachingView({ content }: { content: SocialConceptContent 
     if (answered && selectedOption?.correct) return;
     setSelected(idx);
     setAnswered(true);
+    onExpressionChange?.(content.inference.options[idx].correct ? "excited" : "confused");
   };
 
   return (
@@ -107,13 +117,17 @@ export function SocialTeachingView({ content }: { content: SocialConceptContent 
             {answered && selectedOption && (
               <div
                 className={`mt-3 flex items-start gap-2 rounded-2xl px-4 py-3 text-xs font-semibold ${
-                  selectedOption.correct ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-700"
+                  selectedOption.correct
+                    ? "bg-emerald-50 text-emerald-800"
+                    : "bg-rose-50 text-rose-700"
                 }`}
               >
                 {selectedOption.correct ? (
                   <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 ) : null}
-                {selectedOption.correct ? content.inference.correctFeedback : selectedOption.feedback}
+                {selectedOption.correct
+                  ? content.inference.correctFeedback
+                  : selectedOption.feedback}
               </div>
             )}
           </div>

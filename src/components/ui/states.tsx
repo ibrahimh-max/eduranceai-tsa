@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { AlertTriangle, Inbox, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { EduAvatar } from "@/components/EduAvatar";
 
 // ---------- Skeleton ----------
 export function Skeleton({
@@ -9,12 +10,7 @@ export function Skeleton({
   className?: string;
   rounded?: string;
 }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={`shimmer-loading ${rounded} ${className}`}
-    />
-  );
+  return <div aria-hidden="true" className={`shimmer-loading ${rounded} ${className}`} />;
 }
 
 export function SkeletonText({ lines = 3 }: { lines?: number }) {
@@ -76,33 +72,21 @@ export function LoadingState({
 
 // ---------- Empty ----------
 export function EmptyState({
-  icon: Icon = Inbox,
   title,
   description,
   action,
 }: {
-  icon?: typeof Inbox;
   title: string;
   description?: string;
   action?: ReactNode;
 }) {
   return (
     <div className="glass flex flex-col items-center justify-center gap-3 rounded-3xl p-10 text-center">
-      <span
-        className="grid h-14 w-14 place-items-center rounded-2xl text-white shadow-lg"
-        style={{ background: "var(--gradient-hero)" }}
-        aria-hidden="true"
-      >
-        <Icon className="h-6 w-6" strokeWidth={2.25} />
-      </span>
+      <EduAvatar expression="confused" size="md" />
       <div>
-        <h3 className="font-display text-lg font-extrabold text-foreground">
-          {title}
-        </h3>
+        <h3 className="font-display text-lg font-extrabold text-foreground">{title}</h3>
         {description && (
-          <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-            {description}
-          </p>
+          <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">{description}</p>
         )}
       </div>
       {action && <div className="mt-2">{action}</div>}
@@ -125,20 +109,10 @@ export function ErrorState({
       role="alert"
       className="glass flex flex-col items-center justify-center gap-3 rounded-3xl p-10 text-center"
     >
-      <span
-        className="grid h-14 w-14 place-items-center rounded-2xl text-white shadow-lg"
-        style={{ background: "linear-gradient(135deg, var(--streak), var(--destructive))" }}
-        aria-hidden="true"
-      >
-        <AlertTriangle className="h-6 w-6" strokeWidth={2.25} />
-      </span>
+      <EduAvatar expression="confused" size="md" />
       <div>
-        <h3 className="font-display text-lg font-extrabold text-foreground">
-          {title}
-        </h3>
-        <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-          {description}
-        </p>
+        <h3 className="font-display text-lg font-extrabold text-foreground">{title}</h3>
+        <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">{description}</p>
       </div>
       {onRetry && (
         <button

@@ -14,6 +14,7 @@ import {
 import { useSession } from "@/modules/auth/session";
 import { loadLatestMRI, type MRIEnvelope } from "@/modules/diagnostic/mriStorage";
 import { loadPulseSchedule, computePulseDueStatus } from "@/modules/pulse/scheduling";
+import { EduAvatar } from "@/components/EduAvatar";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
@@ -26,7 +27,11 @@ export const Route = createFileRoute("/dashboard")({
       },
     ],
   }),
-  component: () => (<AuthGuard><Dashboard /></AuthGuard>),
+  component: () => (
+    <AuthGuard>
+      <Dashboard />
+    </AuthGuard>
+  ),
 });
 
 function Dashboard() {
@@ -42,8 +47,7 @@ function Dashboard() {
       return;
     }
     if (s.hydrating) return;
-    if (!s.onboardingComplete)
-      navigate({ to: "/onboarding/board", replace: true });
+    if (!s.onboardingComplete) navigate({ to: "/onboarding/board", replace: true });
   }, [navigate, s.user, s.hydrating, s.onboardingComplete]);
 
   useEffect(() => {
@@ -101,6 +105,15 @@ function Dashboard() {
 
           <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
             <div className="flex flex-col gap-4">
+              <EduAvatar
+                expression="wave"
+                size="lg"
+                message={
+                  hasDiagnostic
+                    ? `Welcome back, ${studentName}! Ready to continue?`
+                    : `Hi ${studentName}! Let's find out what you know.`
+                }
+              />
               <div className="inline-flex w-fit items-center gap-2 rounded-full bg-white/70 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-primary shadow-sm">
                 <Sparkles className="h-3.5 w-3.5" />
                 Hi {studentName}
@@ -126,8 +139,8 @@ function Dashboard() {
 
               {!mriLoaded ? null : !hasDiagnostic ? (
                 <p className="max-w-lg text-sm text-muted-foreground">
-                  Start with a quick diagnostic to unlock your personalised
-                  Learning MRI and roadmap.
+                  Start with a quick diagnostic to unlock your personalised Learning MRI and
+                  roadmap.
                 </p>
               ) : null}
 
@@ -164,11 +177,7 @@ function Dashboard() {
             </div>
 
             {/* Ring stat card — only render once we have real MRI data */}
-            {hasDiagnostic && mri ? (
-              <DiagnosticRing mri={mri} />
-            ) : (
-              <EmptyRing />
-            )}
+            {hasDiagnostic && mri ? <DiagnosticRing mri={mri} /> : <EmptyRing />}
           </div>
         </section>
 
@@ -287,7 +296,11 @@ function DiagnosticRing({ mri }: { mri: MRIEnvelope }) {
         <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
           <circle cx="50" cy="50" r="42" strokeWidth="10" className="fill-none stroke-white/70" />
           <circle
-            cx="50" cy="50" r="42" strokeWidth="10" strokeLinecap="round"
+            cx="50"
+            cy="50"
+            r="42"
+            strokeWidth="10"
+            strokeLinecap="round"
             className="fill-none"
             stroke="url(#dashRingGrad)"
             strokeDasharray={`${(score / 100) * 264} 264`}
@@ -301,9 +314,7 @@ function DiagnosticRing({ mri }: { mri: MRIEnvelope }) {
         </svg>
         <div className="absolute inset-0 grid place-items-center">
           <div className="text-center">
-            <div className="font-display text-3xl font-extrabold tabular-nums">
-              {score}%
-            </div>
+            <div className="font-display text-3xl font-extrabold tabular-nums">{score}%</div>
             <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
               Diagnostic score
             </div>
@@ -312,9 +323,7 @@ function DiagnosticRing({ mri }: { mri: MRIEnvelope }) {
       </div>
       <div className="text-center">
         <div className="text-sm font-bold">Learning MRI ready</div>
-        <div className="text-xs text-muted-foreground">
-          Your personalised roadmap awaits
-        </div>
+        <div className="text-xs text-muted-foreground">Your personalised roadmap awaits</div>
       </div>
     </div>
   );
@@ -340,14 +349,11 @@ function EmptyRing() {
       </div>
       <div className="text-center">
         <div className="text-sm font-bold">Take the diagnostic</div>
-        <div className="text-xs text-muted-foreground">
-          Unlock your Learning MRI
-        </div>
+        <div className="text-xs text-muted-foreground">Unlock your Learning MRI</div>
       </div>
     </div>
   );
 }
-
 
 function QuickCard({
   to,

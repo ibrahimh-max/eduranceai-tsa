@@ -1,0 +1,77 @@
+// Audio manifest — every clip Edurance ever needs to speak. Audio is
+// PRE-GENERATED, never called at runtime: scripts/generate-audio.ts reads
+// this manifest once (offline, with an ElevenLabs API key) and writes
+// MP3s to public/audio/; src/modules/audio/player.ts only ever plays
+// those static files. See that script's and that player's header
+// comments for the full contract.
+//
+// The letter/number/word entries are derived from the reading practice
+// registry's own data files (src/modules/reading/data/) so the two stay
+// in sync automatically — a new item added there appears here with no
+// separate edit.
+//
+// Imports those data files directly with explicit .ts extensions rather
+// than going through reading/index.ts's barrel export: scripts/generate-
+// audio.ts loads this file directly via `node` (see that script's
+// header), which needs an explicit extension on every relative import it
+// resolves at runtime. reading/index.ts's own internal imports (e.g.
+// "./data/letters") omit the extension — fine for Vite, but it means
+// Node can't load index.ts directly, so this file reaches past it to the
+// three data files instead, each of which only has a type-only import of
+// its own (erased entirely, nothing left for Node to resolve).
+
+import { letterItems } from "../../modules/reading/data/letters.ts";
+import { numberItems } from "../../modules/reading/data/numbers.ts";
+import { wordItems } from "../../modules/reading/data/words.ts";
+import type { ReadingItemType } from "../../modules/reading/types.ts";
+
+export type AudioClipCategory = ReadingItemType | "phrase";
+
+export interface AudioClip {
+  /** Stable id — also the progress/lookup key player.ts and any caller
+   *  use, e.g. "letter-a", "great-job". Never reuse an id once a clip has
+   *  been generated and shipped. */
+  id: string;
+  /** Exactly what ElevenLabs is asked to speak for this clip. */
+  text: string;
+  /** Filename under public/audio/ — always `${id}.mp3`. */
+  file: string;
+  category: AudioClipCategory;
+}
+
+// Order doesn't matter for a lookup registry, but this mirrors reading/
+// index.ts's own letters -> numbers -> words progression for readability.
+const READING_CLIPS: AudioClip[] = [...letterItems, ...numberItems, ...wordItems].map((item) => ({
+  id: item.id,
+  text: item.spokenText ?? item.label,
+  file: `${item.id}.mp3`,
+  category: item.type,
+}));
+
+// Edu's spoken encouragement lines — one clip per phrase, reused by
+// whichever screen shows Edu rather than authored per-screen.
+const EDU_PHRASE_TEXT: Record<string, string> = {
+  "great-job": "Great job!",
+  "try-again": "Let's try that again!",
+  "lets-say-together": "Let's say it together!",
+  "well-done": "Well done!",
+  "nice-work": "Nice work!",
+  "your-turn": "Your turn!",
+  "listen-carefully": "Listen carefully.",
+  ready: "Ready?",
+  "all-done": "All done!",
+  "keep-going": "Keep going!",
+};
+
+const PHRASE_CLIPS: AudioClip[] = Object.entries(EDU_PHRASE_TEXT).map(([id, text]) => ({
+  id,
+  text,
+  file: `${id}.mp3`,
+  category: "phrase",
+}));
+
+export const AUDIO_MANIFEST: AudioClip[] = [...READING_CLIPS, ...PHRASE_CLIPS];
+
+export function getAudioClip(id: string): AudioClip | null {
+  return AUDIO_MANIFEST.find((c) => c.id === id) ?? null;
+}

@@ -30,6 +30,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
+import { EduAvatar } from "@/components/EduAvatar";
 import {
   loadMRI,
   loadLatestMRI,
@@ -127,8 +128,12 @@ function ReportPage() {
   if (!ready || !envelope) {
     return (
       <AppLayout>
-        <div className="grid min-h-[50vh] place-items-center text-muted-foreground">
-          Preparing your Learning Report…
+        <div className="grid min-h-[50vh] place-items-center">
+          <EduAvatar
+            expression="thinking"
+            size="lg"
+            message="Putting your Learning Report together…"
+          />
         </div>
       </AppLayout>
     );
@@ -276,6 +281,7 @@ function Hero({ mri, studentName }: { mri: LearningMRI; studentName: string }) {
         style={{ background: "var(--gradient-hero)" }}
       />
       <div className="relative flex flex-col gap-4">
+        <EduAvatar expression="greatjob" size="lg" />
         <div className="inline-flex w-fit items-center gap-2 rounded-full bg-white/70 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-primary shadow-sm">
           <Brain className="h-3.5 w-3.5" />
           Your child's Learning Report
@@ -742,6 +748,7 @@ function pulseRowStatus(r: PulseConceptResult): PulseRowStatus {
 
 function WeeklyProgress({ pulseInfo }: { pulseInfo: PulseInfo }) {
   if (pulseInfo.concepts.length === 0) return null;
+  const hasImprovement = pulseInfo.concepts.some((r) => pulseRowStatus(r) === "improved");
 
   return (
     <section>
@@ -751,6 +758,7 @@ function WeeklyProgress({ pulseInfo }: { pulseInfo: PulseInfo }) {
         subtitle="Before vs. after this week's pulse check."
       />
       <div className="glass flex flex-col gap-3 rounded-3xl p-5 sm:p-6">
+        {hasImprovement && <EduAvatar expression="awesome" size="md" />}
         <p className="text-sm leading-relaxed text-foreground/85">{pulseInfo.summarySentence}</p>
         <ul className="flex flex-col gap-2">
           {pulseInfo.concepts.map((r) => {
@@ -797,8 +805,8 @@ function WeeklyProgress({ pulseInfo }: { pulseInfo: PulseInfo }) {
         </ul>
         {pulseInfo.filledFromWeak && (
           <p className="text-xs font-medium text-muted-foreground">
-            Fewer than 8 concepts were touched this week, so this pulse also checked in on
-            other priority concepts.
+            Fewer than 8 concepts were touched this week, so this pulse also checked in on other
+            priority concepts.
           </p>
         )}
       </div>
@@ -1166,13 +1174,16 @@ function ChapterBreakdown({
           const coverage = coverageBySubject.get(subjectId);
           return (
             <div key={subjectId} className="rounded-3xl bg-white/60 p-4 sm:p-5">
-              <h3 className={`flex items-center gap-2 font-display text-lg font-extrabold ${coverage ? "mb-1" : "mb-3"}`}>
+              <h3
+                className={`flex items-center gap-2 font-display text-lg font-extrabold ${coverage ? "mb-1" : "mb-3"}`}
+              >
                 <GraduationCap className="h-4 w-4 text-primary" />
                 {nameOfSubject(subjectId)}
               </h3>
               {coverage && (
                 <p className="mb-3 text-xs text-muted-foreground">
-                  This test covered {coverage.tested} of {coverage.total} {nameOfSubject(subjectId)} chapters.
+                  This test covered {coverage.tested} of {coverage.total} {nameOfSubject(subjectId)}{" "}
+                  chapters.
                 </p>
               )}
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">

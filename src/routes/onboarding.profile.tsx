@@ -1,18 +1,18 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { useEffect, useState } from "react";
-import {
-  OnboardingShell,
-  PrimaryButton,
-  TextField,
-} from "@/modules/shared/OnboardingShell";
+import { OnboardingShell, PrimaryButton, TextField } from "@/modules/shared/OnboardingShell";
 import { session } from "@/modules/auth/session";
 import { useRedirectIfAuthed } from "@/modules/auth/useRedirectIfAuthed";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/onboarding/profile")({
   head: () => ({ meta: [{ title: "Student profile — Edurance" }] }),
-  component: () => (<AuthGuard><ProfileStep /></AuthGuard>),
+  component: () => (
+    <AuthGuard>
+      <ProfileStep />
+    </AuthGuard>
+  ),
 });
 
 const AVATARS = ["🦊", "🐼", "🦁", "🐧", "🐨", "🦄", "🐵", "🐯"];
@@ -96,6 +96,7 @@ function ProfileStep() {
       title="Tell us about your child"
       subtitle="A quick profile so lessons feel like they were made for them."
       step={{ current: 3, total: 3 }}
+      eduMessage="Last step! Tell me a little about your child."
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">

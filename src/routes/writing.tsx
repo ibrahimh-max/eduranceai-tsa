@@ -10,6 +10,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { AppLayout } from "@/components/AppLayout";
+import { EduAvatar, type EduExpression } from "@/components/EduAvatar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Eraser, ArrowRight, Sparkles } from "lucide-react";
 import { getNextWritingItem, getWritingItems, type WritingItem } from "@/modules/writing";
@@ -30,7 +31,8 @@ export const Route = createFileRoute("/writing")({
       { title: "Writing Practice — Edurance" },
       {
         name: "description",
-        content: "Trace letters and numbers with a finger or mouse — simple writing practice for early learners.",
+        content:
+          "Trace letters and numbers with a finger or mouse — simple writing practice for early learners.",
       },
     ],
   }),
@@ -42,7 +44,13 @@ export const Route = createFileRoute("/writing")({
 });
 
 const MAX_ATTEMPTS = 2;
-const CELEBRATIONS = ["Great job! 🎉", "You wrote it! ⭐", "Wonderful! 🌟", "Nailed it! 🎈", "Nicely done! 🥳"];
+const CELEBRATIONS = [
+  "Great job! 🎉",
+  "You wrote it! ⭐",
+  "Wonderful! 🌟",
+  "Nailed it! 🎈",
+  "Nicely done! 🥳",
+];
 
 type WritingBanner = null | { kind: "celebrate" | "retry"; text: string };
 
@@ -55,6 +63,7 @@ function WritingPage() {
   const [attempts, setAttempts] = useState(0);
   const [banner, setBanner] = useState<WritingBanner>(null);
   const [busy, setBusy] = useState(false);
+  const [eduExpression, setEduExpression] = useState<EduExpression>("focused");
   const advanceTimerRef = useRef<number | null>(null);
   const bannerTimerRef = useRef<number | null>(null);
 
@@ -98,12 +107,17 @@ function WritingPage() {
     setAttempts(0);
     setBanner(null);
     setBusy(false);
+    setEduExpression("focused");
     setCurrentId(nextItem?.id ?? currentItem.id); // stay put once the registry is exhausted
   }, [currentItem]);
 
   const celebrateAndAdvance = useCallback(() => {
-    setBanner({ kind: "celebrate", text: CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)] });
+    setBanner({
+      kind: "celebrate",
+      text: CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)],
+    });
     setBusy(true);
+    setEduExpression("greatjob");
     advanceTimerRef.current = window.setTimeout(advance, 1600);
   }, [advance]);
 
@@ -183,9 +197,13 @@ function WritingPage() {
       <div className="flex animate-fade-in flex-col items-center gap-6 pb-10">
         <WritingProgress completed={completedIds.size} total={items.length} />
 
+        <EduAvatar expression={eduExpression} size="lg" />
+
         {/* Solid reference glyph, shown above the canvas. */}
         <div className="glass flex h-24 w-24 items-center justify-center rounded-3xl">
-          <span className="font-display text-6xl font-extrabold text-foreground">{currentItem.label}</span>
+          <span className="font-display text-6xl font-extrabold text-foreground">
+            {currentItem.label}
+          </span>
         </div>
 
         <div className="relative">
@@ -198,7 +216,9 @@ function WritingPage() {
           />
           {banner && (
             <div className="glass-deep absolute inset-0 grid animate-fade-in place-items-center rounded-[32px] px-6 text-center">
-              <span className="font-display text-2xl font-extrabold text-white sm:text-3xl">{banner.text}</span>
+              <span className="font-display text-2xl font-extrabold text-white sm:text-3xl">
+                {banner.text}
+              </span>
             </div>
           )}
         </div>

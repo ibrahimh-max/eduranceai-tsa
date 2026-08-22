@@ -2,18 +2,18 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { useEffect, useState } from "react";
 import { BookOpen } from "lucide-react";
-import {
-  OnboardingShell,
-  PrimaryButton,
-  SelectableCard,
-} from "@/modules/shared/OnboardingShell";
+import { OnboardingShell, PrimaryButton, SelectableCard } from "@/modules/shared/OnboardingShell";
 import { session } from "@/modules/auth/session";
 import { useRedirectIfAuthed } from "@/modules/auth/useRedirectIfAuthed";
 import type { Board } from "@/types";
 
 export const Route = createFileRoute("/onboarding/board")({
   head: () => ({ meta: [{ title: "Choose curriculum — Edurance" }] }),
-  component: () => (<AuthGuard><BoardStep /></AuthGuard>),
+  component: () => (
+    <AuthGuard>
+      <BoardStep />
+    </AuthGuard>
+  ),
 });
 
 const BOARDS: { id: Board; name: string; blurb: string }[] = [
@@ -42,6 +42,7 @@ function BoardStep() {
       title="Which curriculum does your child follow?"
       subtitle="We'll tailor concepts, questions and pace to this board."
       step={{ current: 1, total: 3 }}
+      eduMessage="Let's set things up! First, which curriculum?"
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {BOARDS.map((b) => (
