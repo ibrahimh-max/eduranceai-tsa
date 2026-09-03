@@ -24,12 +24,10 @@ function NotFoundComponent() {
         >
           <Sparkles className="h-7 w-7" strokeWidth={2.5} />
         </div>
-        <h1 className="mt-4 font-display text-2xl font-extrabold text-foreground">
-          Coming Soon
-        </h1>
+        <h1 className="mt-4 font-display text-2xl font-extrabold text-foreground">Coming Soon</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          This feature is currently under development. Check back soon — we're
-          building something great for you.
+          This feature is currently under development. Check back soon — we're building something
+          great for you.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Link
@@ -62,16 +60,12 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   }, [error]);
 
   return (
-    <main
-      role="alert"
-      className="flex min-h-dvh items-center justify-center px-4 animate-fade-up"
-    >
+    <main role="alert" className="flex min-h-dvh items-center justify-center px-4 animate-fade-up">
       <div className="glass floating max-w-md rounded-3xl p-8 text-center">
         <div
           className="mx-auto grid h-16 w-16 place-items-center rounded-2xl text-white shadow-lg"
           style={{
-            background:
-              "linear-gradient(135deg, var(--streak), var(--destructive))",
+            background: "linear-gradient(135deg, var(--streak), var(--destructive))",
           }}
           aria-hidden="true"
         >
@@ -106,7 +100,6 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   );
 }
 
-
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
@@ -126,18 +119,33 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "Edurance — Learn, Play, Grow" },
-      { name: "description", content: "A colorful, AI-powered learning adventure for Grade 7 students. Explore science topics with interactive lessons." },
-      { property: "og:description", content: "A colorful, AI-powered learning adventure for Grade 7 students. Explore science topics with interactive lessons." },
-      { name: "twitter:description", content: "A colorful, AI-powered learning adventure for Grade 7 students. Explore science topics with interactive lessons." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/8e0768b5-e4c6-41e6-bffe-42f0282a79df" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/8e0768b5-e4c6-41e6-bffe-42f0282a79df" },
+      {
+        name: "description",
+        content:
+          "A colorful, AI-powered learning adventure for Grade 7 students. Explore science topics with interactive lessons.",
+      },
+      {
+        property: "og:description",
+        content:
+          "A colorful, AI-powered learning adventure for Grade 7 students. Explore science topics with interactive lessons.",
+      },
+      {
+        name: "twitter:description",
+        content:
+          "A colorful, AI-powered learning adventure for Grade 7 students. Explore science topics with interactive lessons.",
+      },
+      { property: "og:image", content: "/og.png" },
+      { name: "twitter:image", content: "/og.png" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-      { rel: "shortcut icon", href: "/favicon.svg", type: "image/svg+xml" },
+      {
+        rel: "icon",
+        type: "image/png",
+        sizes: "128x128",
+        href: "/favicon.png?v=cap-only",
+      },
     ],
-
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -164,7 +172,6 @@ function RootShell({ children }: { children: ReactNode }) {
     </html>
   );
 }
-
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
