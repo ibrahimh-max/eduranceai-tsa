@@ -11,6 +11,7 @@
 // docs/phase-12-writing-practice.md).
 
 import type { WritingItem } from "../types";
+import { writingSkillIdForItem } from "../../adaptive/skills.ts";
 
 const LETTERS: Array<{ letter: string; strokes: string[] }> = [
   { letter: "A", strokes: ["M20,90 L50,10", "M50,10 L80,90", "M32,58 L68,58"] },
@@ -44,10 +45,7 @@ const LETTERS: Array<{ letter: string; strokes: string[] }> = [
   { letter: "P", strokes: ["M25,10 L25,90", "M25,10 Q70,10 70,30 Q70,50 25,50"] },
   {
     letter: "Q",
-    strokes: [
-      "M50,10 Q90,10 90,50 Q90,90 50,90 Q10,90 10,50 Q10,10 50,10",
-      "M60,65 L85,90",
-    ],
+    strokes: ["M50,10 Q90,10 90,50 Q90,90 50,90 Q10,90 10,50 Q10,10 50,10", "M60,65 L85,90"],
   },
   {
     letter: "R",
@@ -55,7 +53,9 @@ const LETTERS: Array<{ letter: string; strokes: string[] }> = [
   },
   {
     letter: "S",
-    strokes: ["M75,20 Q75,10 50,10 Q25,10 25,28 Q25,45 50,50 Q75,55 75,72 Q75,90 50,90 Q25,90 25,80"],
+    strokes: [
+      "M75,20 Q75,10 50,10 Q25,10 25,28 Q25,45 50,50 Q75,55 75,72 Q75,90 50,90 Q25,90 25,80",
+    ],
   },
   { letter: "T", strokes: ["M20,10 L80,10", "M50,10 L50,90"] },
   { letter: "U", strokes: ["M25,10 L25,65 Q25,90 50,90 Q75,90 75,65 L75,10"] },
@@ -68,6 +68,7 @@ const LETTERS: Array<{ letter: string; strokes: string[] }> = [
 
 export const letterItems: WritingItem[] = LETTERS.map((entry, i) => ({
   id: `letter-${entry.letter.toLowerCase()}`,
+  skillId: writingSkillIdForItem({ kind: "letter", label: entry.letter }),
   kind: "letter",
   label: entry.letter,
   order: 10 + i * 10,

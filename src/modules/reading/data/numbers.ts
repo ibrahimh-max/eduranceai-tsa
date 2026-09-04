@@ -6,6 +6,7 @@
 // own — "0" in particular is as likely to come out "oh" as "zero".
 
 import type { ReadingItem } from "../types";
+import { readingSkillIdForItem } from "../../adaptive/skills.ts";
 
 const NUMBERS: Array<{ digit: string; word: string; accepted: string[] }> = [
   { digit: "0", word: "zero", accepted: ["0", "zero", "oh"] },
@@ -22,6 +23,7 @@ const NUMBERS: Array<{ digit: string; word: string; accepted: string[] }> = [
 
 export const numberItems: ReadingItem[] = NUMBERS.map((entry, i) => ({
   id: `number-${entry.digit}`,
+  skillId: readingSkillIdForItem({ type: "number", label: entry.digit }),
   type: "number",
   label: entry.digit,
   order: 270 + i * 10,

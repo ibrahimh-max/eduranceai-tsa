@@ -4,6 +4,7 @@
 // as data/letters.ts.
 
 import type { WritingItem } from "../types";
+import { writingSkillIdForItem } from "../../adaptive/skills.ts";
 
 const NUMBERS: Array<{ digit: string; strokes: string[] }> = [
   { digit: "0", strokes: ["M50,10 Q90,10 90,50 Q90,90 50,90 Q10,90 10,50 Q10,10 50,10"] },
@@ -40,6 +41,7 @@ const NUMBERS: Array<{ digit: string; strokes: string[] }> = [
 
 export const numberItems: WritingItem[] = NUMBERS.map((entry, i) => ({
   id: `number-${entry.digit}`,
+  skillId: writingSkillIdForItem({ kind: "number", label: entry.digit }),
   kind: "number",
   label: entry.digit,
   order: 270 + i * 10,

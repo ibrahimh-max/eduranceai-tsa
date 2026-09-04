@@ -19,6 +19,13 @@ export interface WritingCanvasHandle {
   playShowMe: () => void;
 }
 
+export interface WritingCanvasAttempt extends StrokeMatchResult {
+  startedAt: string;
+  completedAt: string;
+  responseTimeMs: number;
+  strokeCount: number;
+}
+
 export const SHOW_ME_DURATION_MS = 2200;
 const SETTLE_DELAY_MS = 1200;
 const CANVAS_BUFFER = 480; // internal pixel buffer — CSS sizing is separate, see the className below
@@ -31,13 +38,14 @@ const GUIDE_DOT_COLOR = "rgba(27, 67, 50, 0.28)";
 
 export const WritingCanvas = forwardRef<
   WritingCanvasHandle,
-  { item: WritingItem; disabled: boolean; onAttempt: (result: StrokeMatchResult) => void }
+  { item: WritingItem; disabled: boolean; onAttempt: (result: WritingCanvasAttempt) => void }
 >(function WritingCanvas({ item, disabled, onAttempt }, ref) {
   const canvasElRef = useRef<HTMLCanvasElement | null>(null);
   const guideStrokesRef = useRef<Point[][]>([]);
   const traceStrokesRef = useRef<Point[][]>([]);
   const currentStrokeRef = useRef<Point[]>([]);
   const drawingRef = useRef(false);
+  const attemptStartedAtRef = useRef<number | null>(null);
   const settleTimerRef = useRef<number | null>(null);
   const animRafRef = useRef<number | null>(null);
   const disabledRef = useRef(disabled);
@@ -101,6 +109,7 @@ export const WritingCanvas = forwardRef<
     guideStrokesRef.current = sampleCharacterStrokes(item);
     traceStrokesRef.current = [];
     currentStrokeRef.current = [];
+    attemptStartedAtRef.current = null;
     if (settleTimerRef.current) {
       window.clearTimeout(settleTimerRef.current);
       settleTimerRef.current = null;
@@ -110,7 +119,6 @@ export const WritingCanvas = forwardRef<
       animRafRef.current = null;
     }
     redraw();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item]);
 
   function toUnitSpace(clientX: number, clientY: number): Point {
@@ -142,13 +150,23 @@ export const WritingCanvas = forwardRef<
     }
     if (traceStrokesRef.current.length === 0) return; // nothing real was drawn
     const result = matchTrace(guideStrokesRef.current, traceStrokesRef.current);
+    const completedAtMs = Date.now();
+    const startedAtMs = attemptStartedAtRef.current ?? completedAtMs;
+    const strokeCount = traceStrokesRef.current.length;
     // The attempt is over either way — clear for whatever comes next
     // (a retry on the same item, or the next item). The route decides
     // what happens from here.
     traceStrokesRef.current = [];
     currentStrokeRef.current = [];
+    attemptStartedAtRef.current = null;
     redraw();
-    onAttemptRef.current(result);
+    onAttemptRef.current({
+      ...result,
+      startedAt: new Date(startedAtMs).toISOString(),
+      completedAt: new Date(completedAtMs).toISOString(),
+      responseTimeMs: Math.max(0, completedAtMs - startedAtMs),
+      strokeCount,
+    });
   }
 
   function endStroke() {
@@ -174,6 +192,7 @@ export const WritingCanvas = forwardRef<
       // should still work without it, just without the "keeps tracking
       // even if the finger slides off the canvas edge" guarantee.
     }
+    if (attemptStartedAtRef.current === null) attemptStartedAtRef.current = Date.now();
     drawingRef.current = true;
     currentStrokeRef.current = [toUnitSpace(e.clientX, e.clientY)];
   }
@@ -196,6 +215,7 @@ export const WritingCanvas = forwardRef<
       }
       traceStrokesRef.current = [];
       currentStrokeRef.current = [];
+      attemptStartedAtRef.current = null;
       drawingRef.current = false;
       redraw();
     },
@@ -215,7 +235,9 @@ export const WritingCanvas = forwardRef<
         // Only draw points from the CURRENT stroke — makes strokes appear
         // one at a time rather than as one connected scribble, so the
         // teaching order is actually visible.
-        const trail = flat.filter((f, i) => i <= idx && f.strokeIndex === activeStroke).map((f) => f.point);
+        const trail = flat
+          .filter((f, i) => i <= idx && f.strokeIndex === activeStroke)
+          .map((f) => f.point);
         redraw(trail);
         if (elapsed < SHOW_ME_DURATION_MS) {
           animRafRef.current = requestAnimationFrame(step);

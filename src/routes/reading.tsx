@@ -30,6 +30,14 @@ import { transcribeReadingAttempt } from "@/lib/readingSpeech.functions";
 import { playClip } from "@/modules/audio/player";
 import { ReadingCard, type ReadingCardBanner } from "@/modules/reading/components/ReadingCard";
 import { StageProgress } from "@/modules/reading/components/StageProgress";
+import {
+  adaptiveService,
+  buildReadingPrerequisites,
+  createReadingAttempt,
+  readingCandidates,
+  type LearningAttemptDraft,
+  type ReadingSkillId,
+} from "@/modules/adaptive";
 
 export const Route = createFileRoute("/reading")({
   head: () => ({
@@ -92,6 +100,8 @@ function playItemAudio(item: ReadingItem) {
 
 function ReadingPage() {
   const items = useMemo(() => getReadingItems(), []);
+  const adaptiveCandidates = useMemo(() => readingCandidates(items), [items]);
+  const adaptivePrerequisites = useMemo(() => buildReadingPrerequisites(items), [items]);
   const transcribe = useServerFn(transcribeReadingAttempt);
   const mic = useMicRecorder();
 
@@ -102,6 +112,7 @@ function ReadingPage() {
   const [busy, setBusy] = useState(false);
   const [eduExpression, setEduExpression] = useState<EduExpression>("reading");
   const advanceTimerRef = useRef<number | null>(null);
+  const nextItemIdRef = useRef<string | null>(null);
 
   // Resume where the child left off. Local progress renders instantly;
   // remote progress (another device) reconciles in the background and
@@ -116,6 +127,7 @@ function ReadingPage() {
       readingProgress.hydrateFromRemote(records);
       setCompletedIds(new Set(readingProgress.listCompletedIds()));
     });
+    void adaptiveService.hydrate("reading");
   }, [items]);
 
   useEffect(
@@ -140,31 +152,61 @@ function ReadingPage() {
       next.add(currentItem.id);
       return next;
     });
-    const nextItem = getNextReadingItem(currentItem.id);
+    const fallbackItem = getNextReadingItem(currentItem.id);
+    const nextId = nextItemIdRef.current ?? fallbackItem?.id ?? currentItem.id;
+    nextItemIdRef.current = null;
     setAttempts(0);
     setBanner(null);
     setBusy(false);
     setEduExpression("reading");
-    setCurrentId(nextItem?.id ?? currentItem.id); // stay put once the registry is exhausted
+    setCurrentId(nextId); // stay put once both adaptive and fallback registries are exhausted
   }, [currentItem]);
 
-  const celebrateAndAdvance = useCallback(() => {
-    setBanner({
-      kind: "celebrate",
-      text: CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)],
-    });
-    setBusy(true);
-    setEduExpression("excited");
-    advanceTimerRef.current = window.setTimeout(advance, 1600);
-  }, [advance]);
+  const prepareAdaptiveNext = useCallback(
+    async (attempt: LearningAttemptDraft) => {
+      if (!currentItem) return;
+      const fallback = getNextReadingItem(currentItem.id);
+      try {
+        const decision = await adaptiveService.recordAndSelect({
+          attempt,
+          candidates: adaptiveCandidates,
+          prerequisites: adaptivePrerequisites,
+        });
+        nextItemIdRef.current =
+          decision?.selection.candidate.activityId ?? fallback?.id ?? currentItem.id;
+      } catch (error) {
+        if (import.meta.env.DEV) console.warn("[adaptive-reading-failure]", error);
+        nextItemIdRef.current = fallback?.id ?? currentItem.id;
+      }
+    },
+    [adaptiveCandidates, adaptivePrerequisites, currentItem],
+  );
 
-  const sayItTogetherAndAdvance = useCallback(() => {
-    if (!currentItem) return;
-    setBanner({ kind: "together", text: "Let's say it together!" });
-    setBusy(true);
-    playItemAudio(currentItem);
-    advanceTimerRef.current = window.setTimeout(advance, 2600);
-  }, [currentItem, advance]);
+  const celebrateAndAdvance = useCallback(
+    async (attempt: LearningAttemptDraft) => {
+      setBanner({
+        kind: "celebrate",
+        text: CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)],
+      });
+      setBusy(true);
+      setEduExpression("excited");
+      await prepareAdaptiveNext(attempt);
+      advanceTimerRef.current = window.setTimeout(advance, 1600);
+    },
+    [advance, prepareAdaptiveNext],
+  );
+
+  const sayItTogetherAndAdvance = useCallback(
+    async (attempt: LearningAttemptDraft) => {
+      if (!currentItem) return;
+      setBanner({ kind: "together", text: "Let's say it together!" });
+      setBusy(true);
+      playItemAudio(currentItem);
+      await prepareAdaptiveNext(attempt);
+      advanceTimerRef.current = window.setTimeout(advance, 2600);
+    },
+    [currentItem, advance, prepareAdaptiveNext],
+  );
 
   const handleListen = useCallback(() => {
     if (!currentItem || busy) return;
@@ -176,23 +218,50 @@ function ReadingPage() {
 
   const handleYourTurn = useCallback(async () => {
     if (!currentItem || busy || mic.recording) return;
+    const startedAtMs = Date.now();
     setBusy(true);
     const clip = await mic.record();
     if (!clip) {
       // Recording itself failed (permission revoked mid-session, no audio
       // captured) — never block: same graceful fallback as an unreachable
       // transcription API.
-      sayItTogetherAndAdvance();
+      const completedAtMs = Date.now();
+      await sayItTogetherAndAdvance(
+        createReadingAttempt({
+          skillId: currentItem.skillId,
+          expectedText: currentItem.spokenText ?? currentItem.label,
+          transcript: null,
+          matchType: "no_match",
+          attemptNumber: attempts + 1,
+          startedAt: new Date(startedAtMs).toISOString(),
+          completedAt: new Date(completedAtMs).toISOString(),
+          responseTimeMs: completedAtMs - startedAtMs,
+          technicalFailureReason: "microphone",
+        }),
+      );
       return;
     }
 
     try {
       const audioBase64 = await blobToBase64(clip.blob);
       const { transcript } = await transcribe({ data: { audioBase64, mimeType: clip.mimeType } });
+      const completedAtMs = Date.now();
       const outcome = matchTranscript(currentItem, transcript);
+      const attemptNumber = attempts + 1;
 
       if (outcome !== "no_match") {
-        celebrateAndAdvance();
+        await celebrateAndAdvance(
+          createReadingAttempt({
+            skillId: currentItem.skillId,
+            expectedText: currentItem.spokenText ?? currentItem.label,
+            transcript,
+            matchType: outcome,
+            attemptNumber,
+            startedAt: new Date(startedAtMs).toISOString(),
+            completedAt: new Date(completedAtMs).toISOString(),
+            responseTimeMs: completedAtMs - startedAtMs,
+          }),
+        );
         return;
       }
 
@@ -204,33 +273,124 @@ function ReadingPage() {
         setEduExpression("confused"); // curious, not upset — never "sad"
       }
 
-      const attemptNumber = attempts + 1;
       setAttempts(attemptNumber);
+
+      const confusedWithSkillId = transcript
+        ? (items.find(
+            (item) =>
+              item.id !== currentItem.id &&
+              item.type === currentItem.type &&
+              matchTranscript(item, transcript) !== "no_match",
+          )?.skillId as ReadingSkillId | undefined)
+        : undefined;
 
       // No transcript at all (key missing / call failed) skips straight to
       // the together-fallback rather than spending a second attempt
       // against an API that isn't working this session.
       if (!transcript || attemptNumber >= MAX_ATTEMPTS) {
-        sayItTogetherAndAdvance();
+        await sayItTogetherAndAdvance(
+          createReadingAttempt({
+            skillId: currentItem.skillId,
+            expectedText: currentItem.spokenText ?? currentItem.label,
+            transcript,
+            matchType: "no_match",
+            attemptNumber,
+            startedAt: new Date(startedAtMs).toISOString(),
+            completedAt: new Date(completedAtMs).toISOString(),
+            responseTimeMs: completedAtMs - startedAtMs,
+            finalFallback: Boolean(transcript),
+            technicalFailureReason: transcript ? undefined : "transcription",
+            confusedWithSkillId,
+          }),
+        );
       } else {
+        await adaptiveService.recordAndSelect({
+          attempt: createReadingAttempt({
+            skillId: currentItem.skillId,
+            expectedText: currentItem.spokenText ?? currentItem.label,
+            transcript,
+            matchType: "no_match",
+            attemptNumber,
+            startedAt: new Date(startedAtMs).toISOString(),
+            completedAt: new Date(completedAtMs).toISOString(),
+            responseTimeMs: completedAtMs - startedAtMs,
+            confusedWithSkillId,
+          }),
+          candidates: adaptiveCandidates,
+          prerequisites: adaptivePrerequisites,
+        });
         setBusy(false);
         setBanner(null);
       }
-    } catch {
-      sayItTogetherAndAdvance();
+    } catch (error) {
+      if (import.meta.env.DEV) console.warn("[adaptive-technical-stt-failure]", error);
+      const completedAtMs = Date.now();
+      await sayItTogetherAndAdvance(
+        createReadingAttempt({
+          skillId: currentItem.skillId,
+          expectedText: currentItem.spokenText ?? currentItem.label,
+          transcript: null,
+          matchType: "no_match",
+          attemptNumber: attempts + 1,
+          startedAt: new Date(startedAtMs).toISOString(),
+          completedAt: new Date(completedAtMs).toISOString(),
+          responseTimeMs: completedAtMs - startedAtMs,
+          technicalFailureReason: "unknown",
+        }),
+      );
     }
-  }, [currentItem, busy, mic, attempts, transcribe, celebrateAndAdvance, sayItTogetherAndAdvance]);
+  }, [
+    currentItem,
+    busy,
+    mic,
+    attempts,
+    transcribe,
+    celebrateAndAdvance,
+    sayItTogetherAndAdvance,
+    items,
+    adaptiveCandidates,
+    adaptivePrerequisites,
+  ]);
 
-  const handleISaidIt = useCallback(() => {
+  const handleISaidIt = useCallback(async () => {
     if (!currentItem || busy) return;
-    celebrateAndAdvance();
+    const now = new Date().toISOString();
+    await celebrateAndAdvance(
+      createReadingAttempt({
+        skillId: currentItem.skillId,
+        expectedText: currentItem.spokenText ?? currentItem.label,
+        transcript: null,
+        matchType: "unmeasured",
+        attemptNumber: 1,
+        startedAt: now,
+        completedAt: now,
+        responseTimeMs: null,
+        provider: "manual",
+      }),
+    );
   }, [currentItem, busy, celebrateAndAdvance]);
 
-  const handleNext = useCallback(() => {
+  const handleNext = useCallback(async () => {
+    if (!currentItem) return;
     if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
     if (typeof window !== "undefined") window.speechSynthesis?.cancel();
+    const now = new Date().toISOString();
+    await prepareAdaptiveNext(
+      createReadingAttempt({
+        skillId: currentItem.skillId,
+        expectedText: currentItem.spokenText ?? currentItem.label,
+        transcript: null,
+        matchType: "unmeasured",
+        attemptNumber: Math.max(1, attempts + 1),
+        startedAt: now,
+        completedAt: now,
+        responseTimeMs: null,
+        provider: "manual",
+      }),
+    );
+    nextItemIdRef.current = getNextReadingItem(currentItem.id)?.id ?? currentItem.id;
     advance();
-  }, [advance]);
+  }, [advance, attempts, currentItem, prepareAdaptiveNext]);
 
   if (!currentItem) {
     return (

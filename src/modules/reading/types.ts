@@ -4,6 +4,8 @@
 // adding a new letter, number, or word is a change to a file under
 // modules/reading/data/, never to modules/reading/index.ts or the route.
 
+import type { ReadingSkillId } from "@/modules/adaptive/types";
+
 export type ReadingItemType = "letter" | "number" | "word";
 
 export interface ReadingItemAudio {
@@ -20,6 +22,10 @@ export interface ReadingItem {
    *  progress-tracking key (local + Supabase) — never reuse or repurpose
    *  an id once shipped, since a child's saved progress references it. */
   id: string;
+
+  /** Canonical adaptive-learning identity. Unlike `id`, this is shared
+   *  with mastery, attempt history, prerequisites, and future reporting. */
+  skillId: ReadingSkillId;
 
   type: ReadingItemType;
 

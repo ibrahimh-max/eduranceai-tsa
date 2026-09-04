@@ -8,6 +8,7 @@
 // get added later instead of invented ahead of time (see types.ts).
 
 import type { ReadingItem } from "../types";
+import { readingSkillIdForItem } from "../../adaptive/skills.ts";
 
 const WORDS: Array<{ word: string; accepted?: string[] }> = [
   { word: "cat" },
@@ -29,6 +30,7 @@ const WORDS: Array<{ word: string; accepted?: string[] }> = [
 
 export const wordItems: ReadingItem[] = WORDS.map((entry, i) => ({
   id: `word-${entry.word}`,
+  skillId: readingSkillIdForItem({ type: "word", label: entry.word }),
   type: "word",
   label: entry.word,
   order: 370 + i * 10,
