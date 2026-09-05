@@ -30,7 +30,7 @@ Canonical IDs are stable, domain-prefixed, and independent of UI labels:
 - `writing.letter.uppercase.A`
 - `writing.number.5`
 
-The current datasets have uppercase letters, numbers, and Reading CVC words. No lowercase IDs are emitted because no lowercase activity dataset currently exists.
+The standard datasets have uppercase letters, numbers, and Reading CVC words. The only lowercase IDs currently emitted are the six focused discrimination activities for b/d, b/p, and m/n; this intentionally does not create a full lowercase curriculum.
 
 Mastery is stored only for item skills. Broader groups such as `reading.letter.uppercase` are computed with `summarizeMasteryGroup`; summary rows are not duplicated in the database.
 
@@ -99,7 +99,7 @@ Every result includes a machine-readable reason and a plain-language explanation
 
 V1 uses repeated deterministic evidence, not machine learning. Reading records `confusedWithSkillId` only when the transcript matches another real item of the same type. A confusion needs at least two observations. Three later independent successes can resolve it.
 
-The small explicit registry contains B/D, B/P, and M/N uppercase reading pairs. No pair is inferred automatically. The current content has no discrimination activity. When confusion is detected, the selector returns `confusion_detected_no_activity_available` and chooses the weaker existing real item.
+The small explicit registry contains lowercase b/d, b/p, and m/n reading pairs. Because the standard V1 Reading sequence is uppercase, matching uppercase pronunciation confusions are normalized to the corresponding lowercase shape pair. No unregistered pair is inferred automatically. A matching discrimination activity is selected when it exists; otherwise the selector returns `confusion_detected_no_activity_available` and uses stable progression.
 
 ## Reading integration
 
@@ -131,7 +131,7 @@ Legacy failed-attempt telemetry remains in place for threshold tuning.
 
 `learning_attempts` is immutable history. `student_skill_mastery` is the latest materialized item state.
 
-The client first writes mastery, history, and an outbox entry to a localStorage namespace containing the authenticated Supabase user ID. The child UI then continues immediately. A background flush calls `record_learning_attempt_v1`, which transactionally inserts the attempt and upserts mastery. Attempt UUIDs are idempotency keys; duplicate calls cannot apply mastery twice. Failed entries remain in the outbox and are retried on later attempts and hydration.
+The client first writes mastery, history, and an outbox entry to a localStorage namespace containing the authenticated Supabase user ID. The child UI then continues immediately. A background flush calls `record_learning_attempt_v1`, which transactionally inserts the attempt and upserts mastery. A discrimination attempt can include at most one related mastery row, allowing both members of its pair to be updated in the same transaction. Attempt UUIDs are idempotency keys; duplicate calls cannot apply primary or related mastery twice. Failed entries remain in the outbox and are retried on later attempts and hydration.
 
 The service hydrates recent remote history and mastery on Reading/Writing mount. Newer mastery wins during reconciliation.
 
@@ -162,10 +162,49 @@ Future parent/teacher policies can be added through relationship tables without 
 
 All V1 thresholds are in `src/modules/adaptive/constants.ts`: mastery bands, starting score, evidence requirements, deltas, assistance multipliers, speed expectations, confusion evidence, prerequisite minimums, and repeated-no-progress count.
 
+## Live Persistence Verification
+
+The local persistence contracts are covered by tests for idempotent attempt insertion, authenticated ownership, newest-state reconciliation, and technical-failure neutrality. This repository was not connected to a clearly marked staging project and had no test student credentials during this verification, so authenticated remote writes, refresh restoration, logout/login restoration, and two-tab reconciliation remain unverified. A staging Supabase project and test account are required before merge approval can be unconditional.
+
+## Confusion Remediation
+
+Two registered pronunciation mismatches create a confusion signal. Existing uppercase observations for B/D, B/P, and M/N are deliberately mapped to the corresponding lowercase shape-remediation pairs. One mistake or an unrelated pair does not trigger remediation.
+
+## Discrimination Activities
+
+The activity registry contains two variations for each pair:
+
+- `reading.discrimination.b_d.01` and `.02`
+- `reading.discrimination.b_p.01` and `.02`
+- `reading.discrimination.m_n.01` and `.02`
+
+Each variation asks the child to tap one of two lowercase symbols. The same reusable Reading card renders all six definitions. A tap creates a `reading_discrimination` attempt with the activity ID, prompt, choices, selected choice, correct choice, and both target skill IDs.
+
+Successful discrimination contributes exactly 2 mastery points to each related lowercase skill; an incorrect choice contributes -1 point to each. One evidence count is added per related skill. This intentionally avoids applying the ordinary 8-point independent-success delta twice.
+
+## Remediation Entry Rule
+
+Remediation starts after two recognized mismatch observations for a registered pair. The selector prioritizes the matching activity and alternates its two variations deterministically from attempt history.
+
+## Remediation Exit Rule
+
+Three later independent discrimination successes resolve the derived confusion and return selection to normal progression. If the learner has fewer than three successes after five remediation attempts, the selector returns `remediation_attempt_limit_safe_progression` and resumes stable content order. There is no failure screen, punishment state, or endless remediation loop.
+
+## Known Validation Limits
+
+- Migration behavior was reviewed and contract-tested but not executed against PostgreSQL in this task.
+- Authenticated Reading/Writing writes and remote hydration were not exercised because no verifiably non-production Supabase environment or test account was configured.
+- Browser refresh, logout/login, and two-tab reconciliation therefore remain live-test requirements.
+- The migration uses additive `create table if not exists`; table-name compatibility still needs confirmation against the staging schema before application.
+
+## Staging vs Production Status
+
+No migration was applied. No production database was touched. The only configured Supabase fallback was a single unlabelled project, which was treated as potentially production. The next verification must use an explicitly identified staging/development project.
+
 ## Known content limitations
 
-- No Reading discrimination activities exist, so confusion detection can only select reinforcement and explain the gap.
-- No lowercase Reading or Writing content exists.
+- Lowercase Reading content is limited to b/d, b/p, and m/n discrimination; there is no full lowercase sequence.
+- No lowercase Writing content exists.
 - Writing has no authored prerequisite graph.
 - Reading word prerequisites use the actual uppercase letters contained in each CVC word.
 - Writing timing is uncalibrated and therefore not scored.

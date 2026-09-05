@@ -11,7 +11,7 @@ export type AttemptOutcome =
   | "unmeasured"
   | "technical_failure";
 
-export type ReadingActivityType = "reading_pronunciation";
+export type ReadingActivityType = "reading_pronunciation" | "reading_discrimination";
 export type WritingActivityType = "writing_trace";
 export type MathActivityType = `math_${string}`;
 export type AdaptiveActivityType = ReadingActivityType | WritingActivityType | MathActivityType;
@@ -30,7 +30,7 @@ export type WritingSkillId =
 export type MathSkillId = `math.${string}`;
 export type CanonicalSkillId = ReadingSkillId | WritingSkillId | MathSkillId;
 
-export interface ReadingAttemptMetadata {
+export interface ReadingPronunciationAttemptMetadata {
   kind: "reading";
   expectedText: string;
   transcript: string | null;
@@ -39,6 +39,19 @@ export interface ReadingAttemptMetadata {
   confusedWithSkillId?: ReadingSkillId;
   technicalFailureReason?: "microphone" | "transcription" | "encoding" | "unknown";
 }
+
+export interface ReadingDiscriminationAttemptMetadata {
+  kind: "reading_discrimination";
+  activityId: string;
+  prompt: string;
+  choices: readonly [string, string];
+  selectedChoice: string;
+  correctChoice: string;
+  targetSkillIds: readonly [ReadingSkillId, ReadingSkillId];
+}
+
+export type ReadingAttemptMetadata =
+  ReadingPronunciationAttemptMetadata | ReadingDiscriminationAttemptMetadata;
 
 export interface WritingAttemptMetadata {
   kind: "writing";
@@ -71,11 +84,18 @@ interface LearningAttemptBase {
   createdAt: string;
 }
 
-export interface ReadingLearningAttempt extends LearningAttemptBase {
+export interface ReadingPronunciationLearningAttempt extends LearningAttemptBase {
   domain: "reading";
-  activityType: ReadingActivityType;
+  activityType: "reading_pronunciation";
   skillId: ReadingSkillId;
-  metadata: ReadingAttemptMetadata;
+  metadata: ReadingPronunciationAttemptMetadata;
+}
+
+export interface ReadingDiscriminationLearningAttempt extends LearningAttemptBase {
+  domain: "reading";
+  activityType: "reading_discrimination";
+  skillId: ReadingSkillId;
+  metadata: ReadingDiscriminationAttemptMetadata;
 }
 
 export interface WritingLearningAttempt extends LearningAttemptBase {
@@ -92,11 +112,19 @@ export interface MathLearningAttempt extends LearningAttemptBase {
   metadata: MathAttemptMetadata;
 }
 
+export type ReadingLearningAttempt =
+  ReadingPronunciationLearningAttempt | ReadingDiscriminationLearningAttempt;
 export type LearningAttempt = ReadingLearningAttempt | WritingLearningAttempt | MathLearningAttempt;
-export type ReadingLearningAttemptDraft = Omit<
-  ReadingLearningAttempt,
+export type ReadingPronunciationLearningAttemptDraft = Omit<
+  ReadingPronunciationLearningAttempt,
   "id" | "studentId" | "createdAt"
 >;
+export type ReadingDiscriminationLearningAttemptDraft = Omit<
+  ReadingDiscriminationLearningAttempt,
+  "id" | "studentId" | "createdAt"
+>;
+export type ReadingLearningAttemptDraft =
+  ReadingPronunciationLearningAttemptDraft | ReadingDiscriminationLearningAttemptDraft;
 export type WritingLearningAttemptDraft = Omit<
   WritingLearningAttempt,
   "id" | "studentId" | "createdAt"
@@ -141,6 +169,17 @@ export interface AdaptiveCandidate {
   targetSkillIds?: CanonicalSkillId[];
 }
 
+export interface DiscriminationActivity {
+  id: string;
+  type: "discrimination";
+  targetSkillIds: readonly [ReadingSkillId, ReadingSkillId];
+  prompt: string;
+  choices: readonly [string, string];
+  correctChoice: string;
+  domain: "reading";
+  order: number;
+}
+
 export interface SkillPrerequisite {
   skillId: CanonicalSkillId;
   prerequisiteSkillIds: CanonicalSkillId[];
@@ -169,6 +208,7 @@ export type SelectionReason =
   | "unmeasured_safe_progression"
   | "no_progress_prerequisite_fallback"
   | "no_progress_safe_progression"
+  | "remediation_attempt_limit_safe_progression"
   | "adaptive_state_unavailable_static_fallback"
   | "static_sequence_fallback";
 
@@ -182,6 +222,11 @@ export interface AdaptiveDecision {
   attempt: LearningAttempt;
   previousMastery: StudentSkillMastery | null;
   mastery: StudentSkillMastery;
+  masteryChanges: Array<{
+    previous: StudentSkillMastery | null;
+    current: StudentSkillMastery;
+  }>;
+  confusion: ConfusionSignal | null;
   selection: AdaptiveSelection;
   persistence: "queued";
 }

@@ -4,6 +4,7 @@ import type { LearningAttempt, LearningDomain, StudentSkillMastery } from "./typ
 export interface AdaptiveOutboxEntry {
   attempt: LearningAttempt;
   mastery: StudentSkillMastery;
+  relatedMasteries?: StudentSkillMastery[];
 }
 
 const PREFIX = "edurance.adaptive.v1";

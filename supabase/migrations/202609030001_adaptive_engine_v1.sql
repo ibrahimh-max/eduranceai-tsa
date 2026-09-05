@@ -131,7 +131,8 @@ create or replace function public.record_learning_attempt_v1(
   p_confidence numeric,
   p_last_attempt_at timestamptz,
   p_last_success_at timestamptz,
-  p_mastery_updated_at timestamptz
+  p_mastery_updated_at timestamptz,
+  p_related_masteries jsonb
 )
 returns boolean
 language plpgsql
@@ -140,6 +141,7 @@ set search_path = public
 as $$
 declare
   inserted_count integer;
+  related_mastery record;
 begin
   if auth.uid() is null or auth.uid() <> p_student_id then
     raise exception 'not authorized' using errcode = '42501';
@@ -218,6 +220,70 @@ begin
     updated_at = excluded.updated_at
   where excluded.updated_at >= student_skill_mastery.updated_at;
 
+  if jsonb_typeof(coalesce(p_related_masteries, '[]'::jsonb)) <> 'array'
+    or jsonb_array_length(coalesce(p_related_masteries, '[]'::jsonb)) > 2 then
+    raise exception 'invalid related mastery payload' using errcode = '22023';
+  end if;
+
+  for related_mastery in
+    select *
+    from jsonb_to_recordset(coalesce(p_related_masteries, '[]'::jsonb)) as related(
+      skill_id text,
+      domain text,
+      mastery_score numeric,
+      attempt_count integer,
+      successful_attempt_count integer,
+      evidence_count integer,
+      confidence numeric,
+      last_attempt_at timestamptz,
+      last_success_at timestamptz,
+      updated_at timestamptz
+    )
+  loop
+    if related_mastery.skill_id is null
+      or related_mastery.domain <> p_domain
+      or related_mastery.updated_at is null then
+      raise exception 'invalid related mastery row' using errcode = '22023';
+    end if;
+
+    insert into public.student_skill_mastery (
+      student_id,
+      skill_id,
+      domain,
+      mastery_score,
+      attempt_count,
+      successful_attempt_count,
+      evidence_count,
+      confidence,
+      last_attempt_at,
+      last_success_at,
+      updated_at
+    ) values (
+      p_student_id,
+      related_mastery.skill_id,
+      related_mastery.domain,
+      related_mastery.mastery_score,
+      related_mastery.attempt_count,
+      related_mastery.successful_attempt_count,
+      related_mastery.evidence_count,
+      related_mastery.confidence,
+      related_mastery.last_attempt_at,
+      related_mastery.last_success_at,
+      related_mastery.updated_at
+    )
+    on conflict (student_id, skill_id) do update set
+      domain = excluded.domain,
+      mastery_score = excluded.mastery_score,
+      attempt_count = excluded.attempt_count,
+      successful_attempt_count = excluded.successful_attempt_count,
+      evidence_count = excluded.evidence_count,
+      confidence = excluded.confidence,
+      last_attempt_at = excluded.last_attempt_at,
+      last_success_at = excluded.last_success_at,
+      updated_at = excluded.updated_at
+    where excluded.updated_at >= student_skill_mastery.updated_at;
+  end loop;
+
   return true;
 end;
 $$;
@@ -225,10 +291,10 @@ $$;
 revoke all on function public.record_learning_attempt_v1(
   uuid, uuid, text, text, text, timestamptz, timestamptz, bigint, boolean,
   smallint, text, text, jsonb, numeric, integer, integer, integer, numeric,
-  timestamptz, timestamptz, timestamptz
+  timestamptz, timestamptz, timestamptz, jsonb
 ) from public, anon;
 grant execute on function public.record_learning_attempt_v1(
   uuid, uuid, text, text, text, timestamptz, timestamptz, bigint, boolean,
   smallint, text, text, jsonb, numeric, integer, integer, integer, numeric,
-  timestamptz, timestamptz, timestamptz
+  timestamptz, timestamptz, timestamptz, jsonb
 ) to authenticated;

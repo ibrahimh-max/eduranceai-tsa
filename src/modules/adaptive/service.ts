@@ -1,7 +1,10 @@
 import { supabase } from "@/integrations/supabase/client";
 import { finalizeLearningAttempt } from "./attempts";
+import { detectConfusions } from "./confusion";
 import { logAdaptiveDecision, logAdaptiveError } from "./debug";
+import { updateDiscriminationMasteries } from "./discrimination";
 import { updateMastery } from "./mastery";
+import { mergeMasteries } from "./reconciliation";
 import { selectNextActivity } from "./selector";
 import { adaptiveStorage, type AdaptiveOutboxEntry } from "./storage";
 import type {
@@ -80,20 +83,6 @@ function rowToAttempt(row: AttemptRow): LearningAttempt {
   } as LearningAttempt;
 }
 
-function mergeMasteries(
-  local: StudentSkillMastery[],
-  remote: StudentSkillMastery[],
-): StudentSkillMastery[] {
-  const bySkill = new Map(local.map((mastery) => [mastery.skillId, mastery]));
-  for (const remoteMastery of remote) {
-    const existing = bySkill.get(remoteMastery.skillId);
-    if (!existing || existing.updatedAt <= remoteMastery.updatedAt) {
-      bySkill.set(remoteMastery.skillId, remoteMastery);
-    }
-  }
-  return [...bySkill.values()];
-}
-
 async function getStudentId(): Promise<string | null> {
   const { data, error } = await supabase.auth.getSession();
   if (error) throw error;
@@ -101,7 +90,7 @@ async function getStudentId(): Promise<string | null> {
 }
 
 async function persistEntry(entry: AdaptiveOutboxEntry): Promise<void> {
-  const { attempt, mastery } = entry;
+  const { attempt, mastery, relatedMasteries = [] } = entry;
   const { error } = await supabase.rpc("record_learning_attempt_v1", {
     p_attempt_id: attempt.id,
     p_student_id: attempt.studentId,
@@ -124,6 +113,18 @@ async function persistEntry(entry: AdaptiveOutboxEntry): Promise<void> {
     p_last_attempt_at: mastery.lastAttemptAt,
     p_last_success_at: mastery.lastSuccessAt,
     p_mastery_updated_at: mastery.updatedAt,
+    p_related_masteries: relatedMasteries.map((related) => ({
+      skill_id: related.skillId,
+      domain: related.domain,
+      mastery_score: related.masteryScore,
+      attempt_count: related.attemptCount,
+      successful_attempt_count: related.successfulAttemptCount,
+      evidence_count: related.evidenceCount,
+      confidence: related.confidence,
+      last_attempt_at: related.lastAttemptAt,
+      last_success_at: related.lastSuccessAt,
+      updated_at: related.updatedAt,
+    })),
   });
   if (error) throw error;
 }
@@ -154,6 +155,7 @@ export interface RecordAndSelectInput {
   attempt: LearningAttemptDraft;
   candidates: AdaptiveCandidate[];
   prerequisites?: SkillPrerequisite[];
+  progressionSkillId?: StudentSkillMastery["skillId"];
 }
 
 export const adaptiveService = {
@@ -209,22 +211,40 @@ export const adaptiveService = {
     const masteries = adaptiveStorage.readMasteries(studentId);
     const previousMastery = masteries.find((entry) => entry.skillId === attempt.skillId) ?? null;
     let mastery: StudentSkillMastery;
+    let masteryChanges: AdaptiveDecision["masteryChanges"];
     try {
-      mastery = updateMastery(previousMastery, attempt);
+      if (attempt.domain === "reading" && attempt.activityType === "reading_discrimination") {
+        const updated = updateDiscriminationMasteries(masteries, attempt);
+        mastery = updated.find((entry) => entry.skillId === attempt.skillId) ?? updated[0];
+        masteryChanges = updated.map((current) => ({
+          previous: masteries.find((entry) => entry.skillId === current.skillId) ?? null,
+          current,
+        }));
+      } else {
+        mastery = updateMastery(previousMastery, attempt);
+        masteryChanges = [{ previous: previousMastery, current: mastery }];
+      }
     } catch (error) {
       logAdaptiveError("mastery", error);
       return null;
     }
 
-    adaptiveStorage.upsertMastery(studentId, mastery);
+    for (const change of masteryChanges) adaptiveStorage.upsertMastery(studentId, change.current);
     adaptiveStorage.appendHistory(studentId, attempt);
-    adaptiveStorage.enqueue(studentId, { attempt, mastery });
+    adaptiveStorage.enqueue(studentId, {
+      attempt,
+      mastery,
+      relatedMasteries: masteryChanges
+        .map((change) => change.current)
+        .filter((entry) => entry.skillId !== mastery.skillId),
+    });
     void flushAdaptiveOutbox(studentId);
 
     let selection;
     try {
       selection = selectNextActivity({
         currentSkillId: attempt.skillId,
+        progressionSkillId: input.progressionSkillId,
         candidates: input.candidates,
         masteries: adaptiveStorage.readMasteries(studentId),
         recentHistory: adaptiveStorage.readHistory(studentId, attempt.domain),
@@ -239,6 +259,11 @@ export const adaptiveService = {
       attempt,
       previousMastery,
       mastery,
+      masteryChanges,
+      confusion:
+        detectConfusions(adaptiveStorage.readHistory(studentId, attempt.domain)).find(
+          (signal) => !signal.resolved,
+        ) ?? null,
       selection,
       persistence: "queued",
     };

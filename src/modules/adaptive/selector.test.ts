@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createReadingAttempt, finalizeLearningAttempt } from "./attempts";
+import { discriminationCandidates } from "./discrimination";
 import { selectNextActivity } from "./selector";
 import type { AdaptiveCandidate, StudentSkillMastery } from "./types";
 
@@ -123,23 +124,13 @@ describe("adaptive selector", () => {
   });
 
   it("prioritizes a real discrimination candidate after repeated confusion", () => {
-    const discrimination: AdaptiveCandidate = {
-      activityId: "discriminate-b-d",
-      skillId: "reading.letter.uppercase.B",
-      domain: "reading",
-      activityType: "reading_pronunciation",
-      order: 25,
-      difficulty: 1,
-      kind: "discrimination",
-      targetSkillIds: ["reading.letter.uppercase.B", "reading.letter.uppercase.D"],
-    };
     const history = [
       attempt("reading.letter.uppercase.B", "D", "reading.letter.uppercase.D"),
       attempt("reading.letter.uppercase.B", "D", "reading.letter.uppercase.D"),
     ];
     const result = selectNextActivity({
       currentSkillId: "reading.letter.uppercase.B",
-      candidates: [...candidates, discrimination],
+      candidates: [...candidates, ...discriminationCandidates()],
       masteries: [
         mastery("reading.letter.uppercase.B", 45),
         mastery("reading.letter.uppercase.D", 47),
@@ -147,11 +138,11 @@ describe("adaptive selector", () => {
       ],
       recentHistory: history,
     });
-    expect(result.candidate.activityId).toBe("discriminate-b-d");
+    expect(result.candidate.activityId).toBe("reading.discrimination.b_d.01");
     expect(result.reason).toBe("confusion_activity_prioritized");
   });
 
-  it("reports Rohan's content gap and reinforces the weaker real item", () => {
+  it("uses stable progression when matching remediation content is unavailable", () => {
     const history = [
       attempt("reading.letter.uppercase.B", "D", "reading.letter.uppercase.D"),
       attempt("reading.letter.uppercase.B", "D", "reading.letter.uppercase.D"),
@@ -166,7 +157,7 @@ describe("adaptive selector", () => {
       ],
       recentHistory: history,
     });
-    expect(result.candidate.skillId).toBe("reading.letter.uppercase.B");
+    expect(result.candidate.skillId).toBe("reading.letter.uppercase.D");
     expect(result.reason).toBe("confusion_detected_no_activity_available");
   });
 

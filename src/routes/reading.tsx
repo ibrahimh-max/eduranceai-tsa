@@ -29,12 +29,17 @@ import { blobToBase64 } from "@/modules/reading/audioEncoding";
 import { transcribeReadingAttempt } from "@/lib/readingSpeech.functions";
 import { playClip } from "@/modules/audio/player";
 import { ReadingCard, type ReadingCardBanner } from "@/modules/reading/components/ReadingCard";
+import { DiscriminationCard } from "@/modules/reading/components/DiscriminationCard";
 import { StageProgress } from "@/modules/reading/components/StageProgress";
 import {
   adaptiveService,
   buildReadingPrerequisites,
+  createReadingDiscriminationAttempt,
   createReadingAttempt,
+  discriminationCandidates,
+  getDiscriminationActivity,
   readingCandidates,
+  type AdaptiveCandidate,
   type LearningAttemptDraft,
   type ReadingSkillId,
 } from "@/modules/adaptive";
@@ -100,7 +105,10 @@ function playItemAudio(item: ReadingItem) {
 
 function ReadingPage() {
   const items = useMemo(() => getReadingItems(), []);
-  const adaptiveCandidates = useMemo(() => readingCandidates(items), [items]);
+  const adaptiveCandidates = useMemo(
+    () => [...readingCandidates(items), ...discriminationCandidates()],
+    [items],
+  );
   const adaptivePrerequisites = useMemo(() => buildReadingPrerequisites(items), [items]);
   const transcribe = useServerFn(transcribeReadingAttempt);
   const mic = useMicRecorder();
@@ -111,8 +119,12 @@ function ReadingPage() {
   const [banner, setBanner] = useState<ReadingCardBanner>(null);
   const [busy, setBusy] = useState(false);
   const [eduExpression, setEduExpression] = useState<EduExpression>("reading");
+  const [activeDiscriminationId, setActiveDiscriminationId] = useState<string | null>(null);
+  const [discriminationAttempt, setDiscriminationAttempt] = useState(0);
+  const [discriminationMessage, setDiscriminationMessage] = useState<string | null>(null);
   const advanceTimerRef = useRef<number | null>(null);
-  const nextItemIdRef = useRef<string | null>(null);
+  const nextCandidateRef = useRef<AdaptiveCandidate | null>(null);
+  const discriminationStartedAtRef = useRef(Date.now());
 
   // Resume where the child left off. Local progress renders instantly;
   // remote progress (another device) reconciles in the background and
@@ -142,25 +154,43 @@ function ReadingPage() {
     () => (currentId ? (items.find((i) => i.id === currentId) ?? null) : null),
     [items, currentId],
   );
+  const activeDiscrimination = useMemo(
+    () => (activeDiscriminationId ? getDiscriminationActivity(activeDiscriminationId) : null),
+    [activeDiscriminationId],
+  );
+
+  useEffect(() => {
+    if (activeDiscriminationId) discriminationStartedAtRef.current = Date.now();
+  }, [activeDiscriminationId]);
 
   const advance = useCallback(() => {
     if (!currentItem) return;
-    readingProgress.markCompleted(currentItem.id, currentItem.type);
-    setCompletedIds((prev) => {
-      if (prev.has(currentItem.id)) return prev;
-      const next = new Set(prev);
-      next.add(currentItem.id);
-      return next;
-    });
+    if (!activeDiscriminationId) {
+      readingProgress.markCompleted(currentItem.id, currentItem.type);
+      setCompletedIds((prev) => {
+        if (prev.has(currentItem.id)) return prev;
+        const next = new Set(prev);
+        next.add(currentItem.id);
+        return next;
+      });
+    }
     const fallbackItem = getNextReadingItem(currentItem.id);
-    const nextId = nextItemIdRef.current ?? fallbackItem?.id ?? currentItem.id;
-    nextItemIdRef.current = null;
+    const selected = nextCandidateRef.current;
+    nextCandidateRef.current = null;
     setAttempts(0);
     setBanner(null);
+    setDiscriminationMessage(null);
     setBusy(false);
     setEduExpression("reading");
-    setCurrentId(nextId); // stay put once both adaptive and fallback registries are exhausted
-  }, [currentItem]);
+    if (selected?.kind === "discrimination") {
+      setActiveDiscriminationId(selected.activityId);
+      setDiscriminationAttempt((count) => (activeDiscriminationId ? count + 1 : 0));
+      return;
+    }
+    setActiveDiscriminationId(null);
+    setDiscriminationAttempt(0);
+    setCurrentId(selected?.activityId ?? fallbackItem?.id ?? currentItem.id);
+  }, [activeDiscriminationId, currentItem]);
 
   const prepareAdaptiveNext = useCallback(
     async (attempt: LearningAttemptDraft) => {
@@ -172,11 +202,18 @@ function ReadingPage() {
           candidates: adaptiveCandidates,
           prerequisites: adaptivePrerequisites,
         });
-        nextItemIdRef.current =
-          decision?.selection.candidate.activityId ?? fallback?.id ?? currentItem.id;
+        nextCandidateRef.current =
+          decision?.selection.candidate ??
+          adaptiveCandidates.find(
+            (candidate) => candidate.activityId === (fallback?.id ?? currentItem.id),
+          ) ??
+          null;
       } catch (error) {
         if (import.meta.env.DEV) console.warn("[adaptive-reading-failure]", error);
-        nextItemIdRef.current = fallback?.id ?? currentItem.id;
+        nextCandidateRef.current =
+          adaptiveCandidates.find(
+            (candidate) => candidate.activityId === (fallback?.id ?? currentItem.id),
+          ) ?? null;
       }
     },
     [adaptiveCandidates, adaptivePrerequisites, currentItem],
@@ -388,9 +425,65 @@ function ReadingPage() {
         provider: "manual",
       }),
     );
-    nextItemIdRef.current = getNextReadingItem(currentItem.id)?.id ?? currentItem.id;
+    const fallbackId = getNextReadingItem(currentItem.id)?.id ?? currentItem.id;
+    nextCandidateRef.current =
+      adaptiveCandidates.find((candidate) => candidate.activityId === fallbackId) ?? null;
     advance();
-  }, [advance, attempts, currentItem, prepareAdaptiveNext]);
+  }, [adaptiveCandidates, advance, attempts, currentItem, prepareAdaptiveNext]);
+
+  const handleDiscriminationChoice = useCallback(
+    async (choice: string) => {
+      if (!activeDiscrimination || !currentItem || busy) return;
+      setBusy(true);
+      const completedAtMs = Date.now();
+      const draft = createReadingDiscriminationAttempt({
+        activityId: activeDiscrimination.id,
+        targetSkillIds: activeDiscrimination.targetSkillIds,
+        prompt: activeDiscrimination.prompt,
+        choices: activeDiscrimination.choices,
+        correctChoice: activeDiscrimination.correctChoice,
+        selectedChoice: choice,
+        attemptNumber: discriminationAttempt + 1,
+        startedAt: new Date(discriminationStartedAtRef.current).toISOString(),
+        completedAt: new Date(completedAtMs).toISOString(),
+        responseTimeMs: completedAtMs - discriminationStartedAtRef.current,
+      });
+      setDiscriminationMessage(
+        choice === activeDiscrimination.correctChoice
+          ? "Great looking! ⭐"
+          : "Let's try another one!",
+      );
+      setEduExpression(choice === activeDiscrimination.correctChoice ? "excited" : "confused");
+      try {
+        const decision = await adaptiveService.recordAndSelect({
+          attempt: draft,
+          candidates: adaptiveCandidates,
+          prerequisites: adaptivePrerequisites,
+          progressionSkillId: currentItem.skillId,
+        });
+        const fallbackId = getNextReadingItem(currentItem.id)?.id ?? currentItem.id;
+        nextCandidateRef.current =
+          decision?.selection.candidate ??
+          adaptiveCandidates.find((candidate) => candidate.activityId === fallbackId) ??
+          null;
+      } catch (error) {
+        if (import.meta.env.DEV) console.warn("[adaptive-reading-remediation-failure]", error);
+        const fallbackId = getNextReadingItem(currentItem.id)?.id ?? currentItem.id;
+        nextCandidateRef.current =
+          adaptiveCandidates.find((candidate) => candidate.activityId === fallbackId) ?? null;
+      }
+      advanceTimerRef.current = window.setTimeout(advance, 1200);
+    },
+    [
+      activeDiscrimination,
+      adaptiveCandidates,
+      adaptivePrerequisites,
+      advance,
+      busy,
+      currentItem,
+      discriminationAttempt,
+    ],
+  );
 
   if (!currentItem) {
     return (
@@ -416,60 +509,73 @@ function ReadingPage() {
 
         <EduAvatar expression={eduExpression} size="lg" />
 
-        <ReadingCard item={currentItem} banner={banner} />
-
-        <div className="flex w-full max-w-xl flex-col items-center gap-5 sm:flex-row sm:justify-center sm:gap-6">
-          <button
-            type="button"
-            onClick={handleListen}
+        {activeDiscrimination ? (
+          <DiscriminationCard
+            activity={activeDiscrimination}
             disabled={busy}
-            aria-label="Listen"
-            className="flex h-20 w-20 items-center justify-center rounded-full text-white shadow-lg transition-transform hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 sm:h-24 sm:w-24"
-            style={{ background: "var(--gradient-button)" }}
-          >
-            <Volume2 className="h-9 w-9 sm:h-10 sm:w-10" />
-          </button>
+            message={discriminationMessage}
+            onSelect={handleDiscriminationChoice}
+          />
+        ) : (
+          <ReadingCard item={currentItem} banner={banner} />
+        )}
 
-          {mic.supported ? (
+        {!activeDiscrimination && (
+          <div className="flex w-full max-w-xl flex-col items-center gap-5 sm:flex-row sm:justify-center sm:gap-6">
             <button
               type="button"
-              onClick={handleYourTurn}
+              onClick={handleListen}
               disabled={busy}
-              aria-label="Your turn"
-              className={`flex h-24 w-24 items-center justify-center rounded-full text-white shadow-xl transition-transform disabled:opacity-50 sm:h-28 sm:w-28 ${
-                mic.recording ? "animate-pulse-ring scale-105" : "hover:scale-105"
-              }`}
-              style={{ background: "var(--gradient-hero)" }}
+              aria-label="Listen"
+              className="flex h-20 w-20 items-center justify-center rounded-full text-white shadow-lg transition-transform hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 sm:h-24 sm:w-24"
+              style={{ background: "var(--gradient-button)" }}
             >
-              <Mic className="h-11 w-11 sm:h-12 sm:w-12" />
+              <Volume2 className="h-9 w-9 sm:h-10 sm:w-10" />
             </button>
-          ) : (
+
+            {mic.supported ? (
+              <button
+                type="button"
+                onClick={handleYourTurn}
+                disabled={busy}
+                aria-label="Your turn"
+                className={`flex h-24 w-24 items-center justify-center rounded-full text-white shadow-xl transition-transform disabled:opacity-50 sm:h-28 sm:w-28 ${
+                  mic.recording ? "animate-pulse-ring scale-105" : "hover:scale-105"
+                }`}
+                style={{ background: "var(--gradient-hero)" }}
+              >
+                <Mic className="h-11 w-11 sm:h-12 sm:w-12" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleISaidIt}
+                disabled={busy}
+                className="flex h-24 items-center justify-center gap-2 rounded-full px-8 text-lg font-extrabold text-white shadow-xl transition-transform hover:scale-105 disabled:opacity-50 sm:h-28"
+                style={{ background: "var(--gradient-hero)" }}
+              >
+                <Check className="h-8 w-8" />I Said It
+              </button>
+            )}
+
             <button
               type="button"
-              onClick={handleISaidIt}
-              disabled={busy}
-              className="flex h-24 items-center justify-center gap-2 rounded-full px-8 text-lg font-extrabold text-white shadow-xl transition-transform hover:scale-105 disabled:opacity-50 sm:h-28"
-              style={{ background: "var(--gradient-hero)" }}
+              onClick={handleNext}
+              aria-label="Next"
+              className="flex h-20 w-20 items-center justify-center rounded-full bg-white/70 text-foreground shadow-lg transition-transform hover:scale-105 sm:h-24 sm:w-24"
             >
-              <Check className="h-8 w-8" />I Said It
+              <ArrowRight className="h-9 w-9 sm:h-10 sm:w-10" />
             </button>
-          )}
+          </div>
+        )}
 
-          <button
-            type="button"
-            onClick={handleNext}
-            aria-label="Next"
-            className="flex h-20 w-20 items-center justify-center rounded-full bg-white/70 text-foreground shadow-lg transition-transform hover:scale-105 sm:h-24 sm:w-24"
-          >
-            <ArrowRight className="h-9 w-9 sm:h-10 sm:w-10" />
-          </button>
-        </div>
-
-        <div className="flex gap-6 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-          <span>Listen</span>
-          <span>{mic.supported ? "Your Turn" : "I Said It"}</span>
-          <span>Next</span>
-        </div>
+        {!activeDiscrimination && (
+          <div className="flex gap-6 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <span>Listen</span>
+            <span>{mic.supported ? "Your Turn" : "I Said It"}</span>
+            <span>Next</span>
+          </div>
+        )}
       </div>
     </AppLayout>
   );

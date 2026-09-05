@@ -19,6 +19,9 @@ export const MIN_PREREQUISITE_EVIDENCE = 1;
 export const REPEATED_NO_PROGRESS_COUNT = 3;
 export const CONFUSION_MIN_EVIDENCE = 2;
 export const CONFUSION_RESOLUTION_SUCCESSES = 3;
+export const MAX_REMEDIATION_ATTEMPTS_PER_CONFUSION = 5;
+export const DISCRIMINATION_SUCCESS_DELTA = 2;
+export const DISCRIMINATION_INCORRECT_DELTA = -1;
 export const MAX_LOCAL_HISTORY = 120;
 
 export const OUTCOME_BASE_DELTA: Record<AttemptOutcome, number> = {
@@ -51,6 +54,7 @@ export const SPEED_EXPECTATIONS: Partial<Record<AdaptiveActivityType, SpeedExpec
     slowAboveMs: 8_000,
     maximumAdjustment: 1.5,
   },
+  reading_discrimination: undefined,
   // Writing time varies strongly with glyph and motor development. It is
   // recorded in V1 but intentionally does not affect mastery yet.
   writing_trace: undefined,

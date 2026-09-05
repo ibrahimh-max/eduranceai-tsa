@@ -1,5 +1,7 @@
 import {
   ADVANCEMENT_MASTERY_SCORE,
+  CONFUSION_RESOLUTION_SUCCESSES,
+  MAX_REMEDIATION_ATTEMPTS_PER_CONFUSION,
   MIN_EVIDENCE_TO_ADVANCE_BY_MASTERY,
   REPEATED_NO_PROGRESS_COUNT,
   SPEED_EXPECTATIONS,
@@ -18,6 +20,7 @@ import type {
 
 export interface SelectNextActivityInput {
   currentSkillId: CanonicalSkillId;
+  progressionSkillId?: CanonicalSkillId;
   candidates: AdaptiveCandidate[];
   masteries: StudentSkillMastery[] | null;
   recentHistory: LearningAttempt[];
@@ -52,7 +55,14 @@ function selection(
 export function selectNextActivity(input: SelectNextActivityInput): AdaptiveSelection {
   if (input.candidates.length === 0)
     throw new Error("Adaptive selector requires at least one candidate");
-  const fallback = staticNext(input.currentSkillId, input.candidates);
+  const standardCandidates = input.candidates.filter(
+    (candidate) => candidate.kind !== "discrimination",
+  );
+  const progressionSkillId = input.progressionSkillId ?? input.currentSkillId;
+  const fallback = staticNext(
+    progressionSkillId,
+    standardCandidates.length > 0 ? standardCandidates : input.candidates,
+  );
   if (input.masteries === null) {
     return selection(
       fallback,
@@ -63,19 +73,46 @@ export function selectNextActivity(input: SelectNextActivityInput): AdaptiveSele
 
   const bySkill = new Map(input.masteries.map((mastery) => [mastery.skillId, mastery]));
   const currentCandidate =
-    input.candidates.find((candidate) => candidate.skillId === input.currentSkillId) ?? fallback;
-  const currentMastery = bySkill.get(input.currentSkillId);
+    standardCandidates.find((candidate) => candidate.skillId === progressionSkillId) ?? fallback;
+  const currentMastery = bySkill.get(progressionSkillId);
   const lastAttempt = [...input.recentHistory]
     .reverse()
-    .find((attempt) => attempt.skillId === input.currentSkillId);
+    .find((attempt) => attempt.skillId === progressionSkillId);
 
   const confusion = detectConfusions(input.recentHistory).find((signal) => !signal.resolved);
   if (confusion) {
-    const discrimination = input.candidates.find(
-      (candidate) =>
-        candidate.kind === "discrimination" &&
-        confusion.skillIds.every((skillId) => candidate.targetSkillIds?.includes(skillId)),
+    const remediationAttempts = input.recentHistory.filter(
+      (attempt) =>
+        attempt.domain === "reading" &&
+        attempt.activityType === "reading_discrimination" &&
+        attempt.completedAt > confusion.lastObservedAt &&
+        confusion.skillIds.every((skillId) =>
+          attempt.metadata.targetSkillIds.some((targetSkillId) => targetSkillId === skillId),
+        ),
     );
+    const remediationSuccesses = remediationAttempts.filter(
+      (attempt) => attempt.outcome === "independent_success",
+    ).length;
+    if (
+      remediationAttempts.length >= MAX_REMEDIATION_ATTEMPTS_PER_CONFUSION &&
+      remediationSuccesses < CONFUSION_RESOLUTION_SUCCESSES
+    ) {
+      return selection(
+        fallback,
+        "remediation_attempt_limit_safe_progression",
+        "The remediation attempt limit was reached, so stable progression prevents an endless loop.",
+      );
+    }
+
+    const discriminationActivities = input.candidates
+      .filter(
+        (candidate) =>
+          candidate.kind === "discrimination" &&
+          confusion.skillIds.every((skillId) => candidate.targetSkillIds?.includes(skillId)),
+      )
+      .sort((a, b) => a.order - b.order || a.activityId.localeCompare(b.activityId));
+    const discrimination =
+      discriminationActivities[remediationAttempts.length % discriminationActivities.length];
     if (discrimination) {
       return selection(
         discrimination,
@@ -83,25 +120,15 @@ export function selectNextActivity(input: SelectNextActivityInput): AdaptiveSele
         `Repeated confusion between ${confusion.skillIds.join(" and ")} has targeted practice.`,
       );
     }
-    const reinforcement = confusion.skillIds
-      .map((skillId) => input.candidates.find((candidate) => candidate.skillId === skillId))
-      .filter(Boolean)
-      .sort((a, b) => {
-        const aScore = bySkill.get(a!.skillId)?.masteryScore ?? 0;
-        const bScore = bySkill.get(b!.skillId)?.masteryScore ?? 0;
-        return aScore - bScore;
-      })[0];
-    if (reinforcement) {
-      return selection(
-        reinforcement,
-        "confusion_detected_no_activity_available",
-        `Confusion between ${confusion.skillIds.join(" and ")} was detected, but no discrimination activity exists; the weaker existing item was selected.`,
-      );
-    }
+    return selection(
+      fallback,
+      "confusion_detected_no_activity_available",
+      `Confusion between ${confusion.skillIds.join(" and ")} was detected, but no discrimination activity exists; stable progression was selected.`,
+    );
   }
 
   const recentForCurrent = input.recentHistory.filter(
-    (attempt) => attempt.skillId === input.currentSkillId,
+    (attempt) => attempt.skillId === progressionSkillId,
   );
   const noProgressCount = recentForCurrent
     .slice(-REPEATED_NO_PROGRESS_COUNT)
@@ -110,7 +137,7 @@ export function selectNextActivity(input: SelectNextActivityInput): AdaptiveSele
     ).length;
   if (noProgressCount >= REPEATED_NO_PROGRESS_COUNT) {
     const unresolved = unresolvedPrerequisites(
-      input.currentSkillId,
+      progressionSkillId,
       input.prerequisites ?? [],
       input.masteries,
     );

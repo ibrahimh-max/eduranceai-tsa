@@ -4,6 +4,8 @@ export * from "./skills";
 export * from "./attempts";
 export * from "./mastery";
 export * from "./confusion";
+export * from "./discrimination";
 export * from "./prerequisites";
 export * from "./selector";
 export * from "./service";
+export * from "./reconciliation";
