@@ -13,7 +13,7 @@ const COLUMNS = Array.from({ length: 28 }, (_, column) =>
 export function EntryScreen({ onEnter }: { onEnter: (withMusic: boolean) => void }) {
   const ringId = useId().replace(/:/g, "");
   return (
-    <main className="edu-entry" aria-label="Welcome to Edurance AI">
+    <main id="main-content" className="edu-entry" aria-label="Welcome to Edurance AI">
       <div className="edu-entry-matrix" aria-hidden="true">
         {COLUMNS.map((column, index) => (
           <span
