@@ -17,13 +17,19 @@ import { getNextWritingItem, getWritingItems, type WritingItem } from "@/modules
 import { writingProgress } from "@/modules/writing/progress";
 import { fetchWritingProgress } from "@/modules/writing/progressService";
 import { recordWritingFailedAttempt } from "@/modules/writing/attemptLog";
-import type { StrokeMatchResult } from "@/modules/writing/strokeMatching";
 import {
   WritingCanvas,
   SHOW_ME_DURATION_MS,
+  type WritingCanvasAttempt,
   type WritingCanvasHandle,
 } from "@/modules/writing/components/WritingCanvas";
 import { WritingProgress } from "@/modules/writing/components/WritingProgress";
+import {
+  adaptiveService,
+  createWritingAttempt,
+  writingCandidates,
+  type LearningAttemptDraft,
+} from "@/modules/adaptive";
 
 export const Route = createFileRoute("/writing")({
   head: () => ({
@@ -56,6 +62,7 @@ type WritingBanner = null | { kind: "celebrate" | "retry"; text: string };
 
 function WritingPage() {
   const items = useMemo(() => getWritingItems(), []);
+  const adaptiveCandidates = useMemo(() => writingCandidates(items), [items]);
   const canvasRef = useRef<WritingCanvasHandle>(null);
 
   const [currentId, setCurrentId] = useState<string | null>(null);
@@ -66,6 +73,8 @@ function WritingPage() {
   const [eduExpression, setEduExpression] = useState<EduExpression>("focused");
   const advanceTimerRef = useRef<number | null>(null);
   const bannerTimerRef = useRef<number | null>(null);
+  const nextItemIdRef = useRef<string | null>(null);
+  const usedDemonstrationRef = useRef(false);
 
   // Resume where the child left off. Local progress renders instantly;
   // remote progress (another device) reconciles in the background.
@@ -79,6 +88,7 @@ function WritingPage() {
       writingProgress.hydrateFromRemote(records);
       setCompletedIds(new Set(writingProgress.listCompletedIds()));
     });
+    void adaptiveService.hydrate("writing");
   }, [items]);
 
   useEffect(
@@ -103,27 +113,54 @@ function WritingPage() {
       next.add(currentItem.id);
       return next;
     });
-    const nextItem = getNextWritingItem(currentItem.id);
+    const fallbackItem = getNextWritingItem(currentItem.id);
+    const nextId = nextItemIdRef.current ?? fallbackItem?.id ?? currentItem.id;
+    nextItemIdRef.current = null;
+    usedDemonstrationRef.current = false;
     setAttempts(0);
     setBanner(null);
     setBusy(false);
     setEduExpression("focused");
-    setCurrentId(nextItem?.id ?? currentItem.id); // stay put once the registry is exhausted
+    setCurrentId(nextId); // stay put once both adaptive and fallback registries are exhausted
   }, [currentItem]);
 
-  const celebrateAndAdvance = useCallback(() => {
-    setBanner({
-      kind: "celebrate",
-      text: CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)],
-    });
-    setBusy(true);
-    setEduExpression("greatjob");
-    advanceTimerRef.current = window.setTimeout(advance, 1600);
-  }, [advance]);
+  const prepareAdaptiveNext = useCallback(
+    async (attempt: LearningAttemptDraft) => {
+      if (!currentItem) return;
+      const fallback = getNextWritingItem(currentItem.id);
+      try {
+        const decision = await adaptiveService.recordAndSelect({
+          attempt,
+          candidates: adaptiveCandidates,
+        });
+        nextItemIdRef.current =
+          decision?.selection.candidate.activityId ?? fallback?.id ?? currentItem.id;
+      } catch (error) {
+        if (import.meta.env.DEV) console.warn("[adaptive-writing-failure]", error);
+        nextItemIdRef.current = fallback?.id ?? currentItem.id;
+      }
+    },
+    [adaptiveCandidates, currentItem],
+  );
+
+  const celebrateAndAdvance = useCallback(
+    async (attempt: LearningAttemptDraft) => {
+      setBanner({
+        kind: "celebrate",
+        text: CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)],
+      });
+      setBusy(true);
+      setEduExpression("greatjob");
+      await prepareAdaptiveNext(attempt);
+      advanceTimerRef.current = window.setTimeout(advance, 1600);
+    },
+    [advance, prepareAdaptiveNext],
+  );
 
   const tryAgain = useCallback(() => {
     setBanner({ kind: "retry", text: "Let's try that one again!" });
     setBusy(true);
+    usedDemonstrationRef.current = true;
     canvasRef.current?.playShowMe();
     bannerTimerRef.current = window.setTimeout(() => {
       setBanner(null);
@@ -131,23 +168,43 @@ function WritingPage() {
     }, SHOW_ME_DURATION_MS + 300);
   }, []);
 
-  const finalRetryThenAdvance = useCallback(() => {
-    setBanner({ kind: "retry", text: "Nice try! Let's see it once more." });
-    setBusy(true);
-    canvasRef.current?.playShowMe();
-    advanceTimerRef.current = window.setTimeout(advance, SHOW_ME_DURATION_MS + 300);
-  }, [advance]);
+  const finalRetryThenAdvance = useCallback(
+    async (attempt: LearningAttemptDraft) => {
+      setBanner({ kind: "retry", text: "Nice try! Let's see it once more." });
+      setBusy(true);
+      usedDemonstrationRef.current = true;
+      canvasRef.current?.playShowMe();
+      await prepareAdaptiveNext(attempt);
+      advanceTimerRef.current = window.setTimeout(advance, SHOW_ME_DURATION_MS + 300);
+    },
+    [advance, prepareAdaptiveNext],
+  );
 
   const handleAttempt = useCallback(
-    (result: StrokeMatchResult) => {
+    async (result: WritingCanvasAttempt) => {
       if (!currentItem) return;
 
+      const attemptNumber = attempts + 1;
+      const usedDemonstration = usedDemonstrationRef.current;
+
       if (result.passed) {
-        celebrateAndAdvance();
+        await celebrateAndAdvance(
+          createWritingAttempt({
+            skillId: currentItem.skillId,
+            passed: true,
+            attemptNumber,
+            startedAt: result.startedAt,
+            completedAt: result.completedAt,
+            responseTimeMs: result.responseTimeMs,
+            containmentScore: result.containmentScore,
+            coverageScore: result.coverageScore,
+            strokeCount: result.strokeCount,
+            usedDemonstration,
+          }),
+        );
         return;
       }
 
-      const attemptNumber = attempts + 1;
       setAttempts(attemptNumber);
       void recordWritingFailedAttempt({
         itemId: currentItem.id,
@@ -157,12 +214,48 @@ function WritingPage() {
       });
 
       if (attemptNumber >= MAX_ATTEMPTS) {
-        finalRetryThenAdvance();
+        await finalRetryThenAdvance(
+          createWritingAttempt({
+            skillId: currentItem.skillId,
+            passed: false,
+            attemptNumber,
+            startedAt: result.startedAt,
+            completedAt: result.completedAt,
+            responseTimeMs: result.responseTimeMs,
+            containmentScore: result.containmentScore,
+            coverageScore: result.coverageScore,
+            strokeCount: result.strokeCount,
+            usedDemonstration,
+            finalFallback: true,
+          }),
+        );
       } else {
+        await adaptiveService.recordAndSelect({
+          attempt: createWritingAttempt({
+            skillId: currentItem.skillId,
+            passed: false,
+            attemptNumber,
+            startedAt: result.startedAt,
+            completedAt: result.completedAt,
+            responseTimeMs: result.responseTimeMs,
+            containmentScore: result.containmentScore,
+            coverageScore: result.coverageScore,
+            strokeCount: result.strokeCount,
+            usedDemonstration,
+          }),
+          candidates: adaptiveCandidates,
+        });
         tryAgain();
       }
     },
-    [currentItem, attempts, celebrateAndAdvance, tryAgain, finalRetryThenAdvance],
+    [
+      currentItem,
+      attempts,
+      celebrateAndAdvance,
+      tryAgain,
+      finalRetryThenAdvance,
+      adaptiveCandidates,
+    ],
   );
 
   const handleClear = useCallback(() => {
@@ -172,15 +265,34 @@ function WritingPage() {
 
   const handleShowMe = useCallback(() => {
     if (busy) return;
+    usedDemonstrationRef.current = true;
     canvasRef.current?.playShowMe();
   }, [busy]);
 
-  const handleNext = useCallback(() => {
+  const handleNext = useCallback(async () => {
+    if (!currentItem) return;
     if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
     if (bannerTimerRef.current) window.clearTimeout(bannerTimerRef.current);
     canvasRef.current?.clear();
+    const now = new Date().toISOString();
+    await prepareAdaptiveNext(
+      createWritingAttempt({
+        skillId: currentItem.skillId,
+        passed: false,
+        attemptNumber: Math.max(1, attempts + 1),
+        startedAt: now,
+        completedAt: now,
+        responseTimeMs: null,
+        containmentScore: null,
+        coverageScore: null,
+        strokeCount: null,
+        usedDemonstration: usedDemonstrationRef.current,
+        unmeasured: true,
+      }),
+    );
+    nextItemIdRef.current = getNextWritingItem(currentItem.id)?.id ?? currentItem.id;
     advance();
-  }, [advance]);
+  }, [advance, attempts, currentItem, prepareAdaptiveNext]);
 
   if (!currentItem) {
     return (

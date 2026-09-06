@@ -2,6 +2,7 @@
 // order 10..260, difficultyLevel 1 throughout (see types.ts).
 
 import type { ReadingItem } from "../types";
+import { readingSkillIdForItem } from "../../adaptive/skills.ts";
 
 const LETTERS: Array<{ letter: string; accepted: string[] }> = [
   { letter: "A", accepted: ["a", "ay", "eh"] },
@@ -34,6 +35,7 @@ const LETTERS: Array<{ letter: string; accepted: string[] }> = [
 
 export const letterItems: ReadingItem[] = LETTERS.map((entry, i) => ({
   id: `letter-${entry.letter.toLowerCase()}`,
+  skillId: readingSkillIdForItem({ type: "letter", label: entry.letter }),
   type: "letter",
   label: entry.letter,
   order: 10 + i * 10,

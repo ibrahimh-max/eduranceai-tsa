@@ -1,0 +1,74 @@
+import type {
+  AdaptiveCandidate,
+  CanonicalSkillId,
+  ReadingSkillId,
+  WritingSkillId,
+} from "./types.ts";
+
+export function readingSkillIdForItem(item: {
+  type: "letter" | "number" | "word";
+  label: string;
+}): ReadingSkillId {
+  if (item.type === "letter") {
+    return `reading.letter.uppercase.${item.label.toUpperCase()}`;
+  }
+  if (item.type === "number") {
+    return `reading.number.${Number(item.label)}`;
+  }
+  return `reading.word.cvc.${item.label.toLowerCase()}`;
+}
+
+export function writingSkillIdForItem(item: {
+  kind: "letter" | "number";
+  label: string;
+}): WritingSkillId {
+  if (item.kind === "letter") {
+    return `writing.letter.uppercase.${item.label.toUpperCase()}`;
+  }
+  return `writing.number.${Number(item.label)}`;
+}
+
+export function readingCandidates(
+  items: ReadonlyArray<{
+    id: string;
+    skillId: ReadingSkillId;
+    order: number;
+    difficultyLevel: number;
+  }>,
+): AdaptiveCandidate[] {
+  return items.map((item) => ({
+    activityId: item.id,
+    skillId: item.skillId,
+    domain: "reading",
+    activityType: "reading_pronunciation",
+    order: item.order,
+    difficulty: item.difficultyLevel,
+    kind: "practice",
+  }));
+}
+
+export function writingCandidates(
+  items: ReadonlyArray<{
+    id: string;
+    skillId: WritingSkillId;
+    order: number;
+    kind: "letter" | "number";
+  }>,
+): AdaptiveCandidate[] {
+  return items.map((item) => ({
+    activityId: item.id,
+    skillId: item.skillId,
+    domain: "writing",
+    activityType: "writing_trace",
+    order: item.order,
+    difficulty: item.kind === "letter" ? 1 : 2,
+    kind: "practice",
+  }));
+}
+
+export function canonicalSkillGroup(skillId: CanonicalSkillId): string {
+  const parts = skillId.split(".");
+  if (parts[0] === "reading" && parts[1] === "letter") return parts.slice(0, 3).join(".");
+  if (parts[0] === "writing" && parts[1] === "letter") return parts.slice(0, 3).join(".");
+  return parts.slice(0, 2).join(".");
+}

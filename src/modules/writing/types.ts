@@ -5,6 +5,8 @@
 // to a file under modules/writing/data/, never to the sampler, matcher,
 // canvas component, or route.
 
+import type { WritingSkillId } from "@/modules/adaptive/types";
+
 export type CharacterKind = "letter" | "number";
 
 export interface WritingStroke {
@@ -24,6 +26,9 @@ export interface WritingItem {
    *  modules/reading. This is the progress-tracking key (local +
    *  Supabase) — never reuse or repurpose an id once shipped. */
   id: string;
+
+  /** Canonical adaptive-learning identity used by attempts and mastery. */
+  skillId: WritingSkillId;
 
   kind: CharacterKind;
 
