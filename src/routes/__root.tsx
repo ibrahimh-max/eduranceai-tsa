@@ -157,7 +157,7 @@ const themeInitScript = `try{var m=localStorage.getItem('theme');var d=m?m==='da
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />

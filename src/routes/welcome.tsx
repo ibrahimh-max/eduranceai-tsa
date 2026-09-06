@@ -58,7 +58,7 @@ function Welcome() {
       ) : (
         <>
           <LandingNav />
-          <main>
+          <main id="main-content">
             <SplineHero />
             <LearningLoop />
             <FeatureBooks />
