@@ -19,12 +19,13 @@ export function readingSkillIdForItem(item: {
 }
 
 export function writingSkillIdForItem(item: {
-  kind: "letter" | "number";
+  kind: "letter" | "number" | "word";
   label: string;
 }): WritingSkillId {
   if (item.kind === "letter") {
     return `writing.letter.uppercase.${item.label.toUpperCase()}`;
   }
+  if (item.kind === "word") return `writing.word.${item.label.toLowerCase()}`;
   return `writing.number.${Number(item.label)}`;
 }
 
@@ -34,13 +35,14 @@ export function readingCandidates(
     skillId: ReadingSkillId;
     order: number;
     difficultyLevel: number;
+    activityType?: Exclude<import("./types").ReadingActivityType, "reading_discrimination">;
   }>,
 ): AdaptiveCandidate[] {
   return items.map((item) => ({
     activityId: item.id,
     skillId: item.skillId,
     domain: "reading",
-    activityType: "reading_pronunciation",
+    activityType: item.activityType ?? "reading_pronunciation",
     order: item.order,
     difficulty: item.difficultyLevel,
     kind: "practice",
@@ -52,16 +54,19 @@ export function writingCandidates(
     id: string;
     skillId: WritingSkillId;
     order: number;
-    kind: "letter" | "number";
+    kind: "letter" | "number" | "word";
+    activityType?: import("./types").WritingActivityType;
+    difficultyLevel?: number;
   }>,
 ): AdaptiveCandidate[] {
   return items.map((item) => ({
     activityId: item.id,
     skillId: item.skillId,
     domain: "writing",
-    activityType: "writing_trace",
+    activityType: item.activityType ?? "writing_trace",
     order: item.order,
-    difficulty: item.kind === "letter" ? 1 : 2,
+    difficulty:
+      item.difficultyLevel ?? (item.kind === "letter" ? 1 : item.kind === "number" ? 2 : 5),
     kind: "practice",
   }));
 }

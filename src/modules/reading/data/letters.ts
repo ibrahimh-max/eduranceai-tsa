@@ -36,6 +36,10 @@ const LETTERS: Array<{ letter: string; accepted: string[] }> = [
 export const letterItems: ReadingItem[] = LETTERS.map((entry, i) => ({
   id: `letter-${entry.letter.toLowerCase()}`,
   skillId: readingSkillIdForItem({ type: "letter", label: entry.letter }),
+  level: "symbol_recognition",
+  activityType: "speak_symbol",
+  prompt: "What letter is this?",
+  prerequisiteSkillIds: [],
   type: "letter",
   label: entry.letter,
   order: 10 + i * 10,

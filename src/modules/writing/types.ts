@@ -5,9 +5,10 @@
 // to a file under modules/writing/data/, never to the sampler, matcher,
 // canvas component, or route.
 
-import type { WritingSkillId } from "@/modules/adaptive/types";
+import type { WritingActivityType, WritingSkillId } from "@/modules/adaptive/types";
 
-export type CharacterKind = "letter" | "number";
+export type CharacterKind = "letter" | "number" | "word";
+export type WritingSupportLevel = "trace" | "faded" | "guided" | "independent" | "word_copy";
 
 export interface WritingStroke {
   /** Restricted SVG path `d`-string syntax — only M (move), L (line), Q
@@ -46,4 +47,9 @@ export interface WritingItem {
    *  the letter correctly. Stroke order is a teaching detail, not a
    *  correctness requirement. */
   strokes: WritingStroke[];
+  supportLevel?: WritingSupportLevel;
+  activityType?: WritingActivityType;
+  difficultyLevel?: number;
+  guideOpacity?: number;
+  showStartHint?: boolean;
 }

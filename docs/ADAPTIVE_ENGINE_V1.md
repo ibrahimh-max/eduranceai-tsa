@@ -1,5 +1,12 @@
 # Adaptive Engine V1
 
+> Chapter 3 extends the same engine with structured Reading and Writing activity registries and session planning. See [CHAPTER_3_LITERACY_SYSTEMS.md](./CHAPTER_3_LITERACY_SYSTEMS.md). No separate domain-specific adaptive engine or mastery store is introduced.
+
+> Chapter 2 adds a read-only Child Mastery Model above this engine. See
+> [CHILD_MASTERY_MODEL.md](./CHILD_MASTERY_MODEL.md). Adaptive Engine V1 remains
+> the source of durable attempts, skill mastery, selection, and persistence;
+> the child model derives higher-level concepts, domains, signals, and history.
+
 ## Purpose
 
 Adaptive Engine V1 is Edurance's shared learning-intelligence layer. Reading and Writing now describe what happened using one attempt contract. The engine updates item-level mastery and gives the activity an explainable next-item decision. No LLM participates in scoring or selection.

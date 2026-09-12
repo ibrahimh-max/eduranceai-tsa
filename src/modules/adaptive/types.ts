@@ -11,8 +11,23 @@ export type AttemptOutcome =
   | "unmeasured"
   | "technical_failure";
 
-export type ReadingActivityType = "reading_pronunciation" | "reading_discrimination";
-export type WritingActivityType = "writing_trace";
+export type ReadingActivityType =
+  | "reading_pronunciation"
+  | "reading_discrimination"
+  | "listen_and_repeat"
+  | "speak_symbol"
+  | "choose_symbol"
+  | "choose_sound"
+  | "blend_word"
+  | "speak_word"
+  | "word_choice"
+  | "simple_sentence_reading";
+export type WritingActivityType =
+  | "writing_trace"
+  | "writing_faded_guide"
+  | "writing_guided_formation"
+  | "writing_independent_formation"
+  | "writing_word_copy";
 export type MathActivityType = `math_${string}`;
 export type AdaptiveActivityType = ReadingActivityType | WritingActivityType | MathActivityType;
 
@@ -20,12 +35,17 @@ export type ReadingSkillId =
   | `reading.letter.uppercase.${string}`
   | `reading.letter.lowercase.${string}`
   | `reading.number.${number}`
-  | `reading.word.cvc.${string}`;
+  | `reading.word.cvc.${string}`
+  | `reading.sound.${string}`
+  | `reading.blend.${string}`
+  | `reading.word.${string}`
+  | `reading.fluency.${string}`;
 
 export type WritingSkillId =
   | `writing.letter.uppercase.${string}`
   | `writing.letter.lowercase.${string}`
-  | `writing.number.${number}`;
+  | `writing.number.${number}`
+  | `writing.word.${string}`;
 
 export type MathSkillId = `math.${string}`;
 export type CanonicalSkillId = ReadingSkillId | WritingSkillId | MathSkillId;
@@ -38,6 +58,13 @@ export interface ReadingPronunciationAttemptMetadata {
   provider: "sarvam" | "manual";
   confusedWithSkillId?: ReadingSkillId;
   technicalFailureReason?: "microphone" | "transcription" | "encoding" | "unknown";
+  activityId?: string;
+  learningLevel?:
+    | "symbol_recognition"
+    | "letter_sound"
+    | "simple_blending"
+    | "word_recognition"
+    | "early_fluency";
 }
 
 export interface ReadingDiscriminationAttemptMetadata {
@@ -59,6 +86,9 @@ export interface WritingAttemptMetadata {
   coverageScore: number | null;
   strokeCount: number | null;
   usedDemonstration: boolean;
+  activityId?: string;
+  supportLevel?: "trace" | "faded" | "guided" | "independent" | "word_copy";
+  copiedText?: string;
 }
 
 export interface MathAttemptMetadata {
@@ -86,7 +116,7 @@ interface LearningAttemptBase {
 
 export interface ReadingPronunciationLearningAttempt extends LearningAttemptBase {
   domain: "reading";
-  activityType: "reading_pronunciation";
+  activityType: Exclude<ReadingActivityType, "reading_discrimination">;
   skillId: ReadingSkillId;
   metadata: ReadingPronunciationAttemptMetadata;
 }

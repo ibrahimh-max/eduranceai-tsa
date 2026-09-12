@@ -11,7 +11,10 @@ export type ReadingCardBanner = null | { kind: "celebrate" | "together"; text: s
 const STAGE_LABEL: Record<ReadingItemType, string> = {
   letter: "Letter",
   number: "Number",
+  sound: "Sound",
+  blend: "Blend",
   word: "Word",
+  sentence: "Sentence",
 };
 
 export function ReadingCard({ item, banner }: { item: ReadingItem; banner: ReadingCardBanner }) {
@@ -27,15 +30,20 @@ export function ReadingCard({ item, banner }: { item: ReadingItem; banner: Readi
       <span
         key={item.id}
         className="relative animate-pop font-display font-extrabold leading-none text-foreground"
-        style={{ fontSize: "clamp(6rem, 22vw, 12rem)" }}
+        style={{
+          fontSize:
+            item.type === "sentence"
+              ? "clamp(2.5rem, 9vw, 5rem)"
+              : item.type === "word" || item.type === "blend"
+                ? "clamp(4rem, 15vw, 8rem)"
+                : "clamp(6rem, 22vw, 12rem)",
+        }}
       >
         {item.label}
       </span>
 
       {banner && (
-        <div
-          className="glass-deep absolute inset-0 grid animate-fade-in place-items-center rounded-[40px] px-6 text-center"
-        >
+        <div className="glass-deep absolute inset-0 grid animate-fade-in place-items-center rounded-[40px] px-6 text-center">
           <span className="font-display text-3xl font-extrabold text-white sm:text-4xl">
             {banner.text}
           </span>

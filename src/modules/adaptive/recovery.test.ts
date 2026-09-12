@@ -2,9 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createReadingAttempt, createWritingAttempt, finalizeLearningAttempt } from "./attempts";
 import { updateMastery } from "./mastery";
 import { reconcileAdaptiveState } from "./reconciliation";
+import { restoreAdaptiveLesson } from "./restoration";
 import { adaptiveService, flushAdaptiveOutbox } from "./service";
+import { readingCandidates, writingCandidates } from "./skills";
 import { adaptiveStorage, type AdaptiveOutboxEntry } from "./storage";
 import type { LearningAttempt, StudentSkillMastery } from "./types";
+import { getReadingItems } from "../reading";
+import { getWritingItems } from "../writing";
 
 const supabaseMock = vi.hoisted(() => ({
   getSession: vi.fn(),
@@ -87,6 +91,9 @@ function writingAttempt(): LearningAttempt {
       coverageScore: 91,
       strokeCount: 3,
       usedDemonstration: false,
+      activityType: "writing_trace",
+      activityId: "letter-a",
+      supportLevel: "trace",
     }),
     studentA,
     "20000000-0000-4000-8000-000000000001",
@@ -316,6 +323,59 @@ describe("adaptive failure recovery", () => {
     expect(result.domain).toBe("writing");
     expect(adaptiveStorage.readMasteries(studentA)).toEqual([durableMastery]);
     expect(adaptiveStorage.readHistory(studentA, "writing")).toEqual([durableAttempt]);
+  });
+
+  it("restores Reading and Writing from the last persisted activity before selecting", async () => {
+    const durableWritingAttempt = writingAttempt();
+    const durableWritingMastery = updateMastery(null, durableWritingAttempt);
+    supabaseMock.from.mockImplementation((table: string) =>
+      table === "student_skill_mastery"
+        ? queryResult([remoteMasteryRow(durableWritingMastery)])
+        : queryResult([remoteAttemptRow(durableWritingAttempt)]),
+    );
+    const writing = await restoreAdaptiveLesson({
+      studentId: studentA,
+      domain: "writing",
+      candidates: writingCandidates(
+        getWritingItems().filter((item) => item.skillId === "writing.letter.uppercase.A"),
+      ),
+      loadCompleted: async () => ["letter-a"],
+      isCurrent: () => true,
+    });
+    expect(writing?.candidate.activityId).toBe("letter-a-faded");
+
+    localStorage.clear();
+    const durableReadingAttempt = finalizeLearningAttempt(
+      createReadingAttempt({
+        skillId: "reading.letter.uppercase.A",
+        activityType: "speak_symbol",
+        activityId: "letter-a",
+        learningLevel: "symbol_recognition",
+        expectedText: "A",
+        transcript: "A",
+        matchType: "match",
+        attemptNumber: 1,
+        startedAt: "2026-09-10T10:00:00.000Z",
+        completedAt: "2026-09-10T10:00:04.000Z",
+        responseTimeMs: 4_000,
+      }),
+      studentA,
+      "30000000-0000-4000-8000-000000000001",
+    );
+    const durableReadingMastery = updateMastery(null, durableReadingAttempt);
+    supabaseMock.from.mockImplementation((table: string) =>
+      table === "student_skill_mastery"
+        ? queryResult([remoteMasteryRow(durableReadingMastery)])
+        : queryResult([remoteAttemptRow(durableReadingAttempt)]),
+    );
+    const reading = await restoreAdaptiveLesson({
+      studentId: studentA,
+      domain: "reading",
+      candidates: readingCandidates(getReadingItems().slice(0, 2)),
+      loadCompleted: async () => ["letter-a"],
+      isCurrent: () => true,
+    });
+    expect(reading?.candidate.activityId).toBe("letter-b");
   });
 });
 

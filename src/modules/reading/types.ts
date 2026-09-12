@@ -4,9 +4,11 @@
 // adding a new letter, number, or word is a change to a file under
 // modules/reading/data/, never to modules/reading/index.ts or the route.
 
-import type { ReadingSkillId } from "@/modules/adaptive/types";
+import type { ReadingActivityType, ReadingSkillId } from "@/modules/adaptive/types";
 
-export type ReadingItemType = "letter" | "number" | "word";
+export type ReadingItemType = "letter" | "number" | "sound" | "blend" | "word" | "sentence";
+export type ReadingLearningLevel =
+  "symbol_recognition" | "letter_sound" | "simple_blending" | "word_recognition" | "early_fluency";
 
 export interface ReadingItemAudio {
   /** Optional pre-recorded pronunciation clip, e.g.
@@ -26,6 +28,10 @@ export interface ReadingItem {
   /** Canonical adaptive-learning identity. Unlike `id`, this is shared
    *  with mastery, attempt history, prerequisites, and future reporting. */
   skillId: ReadingSkillId;
+  level: ReadingLearningLevel;
+  activityType: Exclude<ReadingActivityType, "reading_discrimination">;
+  prompt: string;
+  prerequisiteSkillIds: ReadingSkillId[];
 
   type: ReadingItemType;
 
