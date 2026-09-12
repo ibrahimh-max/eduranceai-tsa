@@ -171,4 +171,17 @@ describe("adaptive selector", () => {
     expect(result.candidate.skillId).toBe("reading.letter.uppercase.B");
     expect(result.reason).toBe("adaptive_state_unavailable_static_fallback");
   });
+
+  it("does not let a due-review signal override the activity currently progressing", () => {
+    const result = selectNextActivity({
+      currentSkillId: "reading.letter.uppercase.A",
+      currentActivityId: "letter-a",
+      candidates,
+      masteries: [mastery("reading.letter.uppercase.A", 48, 1)],
+      recentHistory: [attempt("reading.letter.uppercase.A", "A")],
+      reviewDueSkillIds: ["reading.letter.uppercase.A"],
+    });
+    expect(result.candidate.activityId).toBe("letter-b");
+    expect(result.reason).toBe("fast_independent_success");
+  });
 });

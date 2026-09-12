@@ -54,6 +54,11 @@ export const SPEED_EXPECTATIONS: Partial<Record<AdaptiveActivityType, SpeedExpec
     slowAboveMs: 8_000,
     maximumAdjustment: 1.5,
   },
+  listen_and_repeat: { fastAtOrBelowMs: 5_000, slowAboveMs: 8_000, maximumAdjustment: 1.5 },
+  speak_symbol: { fastAtOrBelowMs: 5_000, slowAboveMs: 8_000, maximumAdjustment: 1.5 },
+  blend_word: { fastAtOrBelowMs: 7_000, slowAboveMs: 12_000, maximumAdjustment: 1.5 },
+  speak_word: { fastAtOrBelowMs: 6_000, slowAboveMs: 10_000, maximumAdjustment: 1.5 },
+  simple_sentence_reading: { fastAtOrBelowMs: 12_000, slowAboveMs: 20_000, maximumAdjustment: 1.5 },
   reading_discrimination: undefined,
   // Writing time varies strongly with glyph and motor development. It is
   // recorded in V1 but intentionally does not affect mastery yet.

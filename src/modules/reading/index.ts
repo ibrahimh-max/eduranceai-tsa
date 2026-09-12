@@ -7,15 +7,32 @@ export type { ReadingItem, ReadingItemAudio, ReadingItemType } from "./types";
 
 import type { ReadingItem, ReadingItemType } from "./types";
 import { letterItems } from "./data/letters";
+import { lowercaseItems } from "./data/lowercase";
 import { numberItems } from "./data/numbers";
+import { soundItems } from "./data/sounds";
+import { blendItems } from "./data/blends";
 import { wordItems } from "./data/words";
+import { sentenceItems } from "./data/sentences";
 
 /** Fixed progression order of stages — A→Z, then 0–9, then words. */
-export const READING_STAGES: readonly ReadingItemType[] = ["letter", "number", "word"] as const;
+export const READING_STAGES: readonly ReadingItemType[] = [
+  "letter",
+  "number",
+  "sound",
+  "blend",
+  "word",
+  "sentence",
+] as const;
 
-const ALL_ITEMS: ReadingItem[] = [...letterItems, ...numberItems, ...wordItems].sort(
-  (a, b) => a.order - b.order,
-);
+const ALL_ITEMS: ReadingItem[] = [
+  ...letterItems,
+  ...lowercaseItems,
+  ...numberItems,
+  ...soundItems,
+  ...blendItems,
+  ...wordItems,
+  ...sentenceItems,
+].sort((a, b) => a.order - b.order);
 
 /** The whole progression, in order. */
 export function getReadingItems(): ReadingItem[] {

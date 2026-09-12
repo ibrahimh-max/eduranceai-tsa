@@ -5,9 +5,12 @@ import type {
   ReadingDiscriminationLearningAttemptDraft,
   ReadingPronunciationLearningAttemptDraft,
   ReadingDiscriminationAttemptMetadata,
+  ReadingPronunciationAttemptMetadata,
   ReadingSkillId,
   WritingLearningAttemptDraft,
   WritingSkillId,
+  ReadingActivityType,
+  WritingActivityType,
 } from "./types";
 
 function createAttemptId(): string {
@@ -82,6 +85,9 @@ export interface ReadingAttemptInput {
   finalFallback?: boolean;
   technicalFailureReason?: "microphone" | "transcription" | "encoding" | "unknown";
   confusedWithSkillId?: ReadingSkillId;
+  activityType?: Exclude<ReadingActivityType, "reading_discrimination">;
+  activityId?: string;
+  learningLevel?: ReadingPronunciationAttemptMetadata["learningLevel"];
 }
 
 export function createReadingAttempt(
@@ -112,7 +118,7 @@ export function createReadingAttempt(
   return {
     skillId: input.skillId,
     domain: "reading",
-    activityType: "reading_pronunciation",
+    activityType: input.activityType ?? "reading_pronunciation",
     startedAt: input.startedAt,
     completedAt: input.completedAt,
     responseTimeMs: input.responseTimeMs,
@@ -128,6 +134,8 @@ export function createReadingAttempt(
       provider: input.provider ?? "sarvam",
       confusedWithSkillId: input.confusedWithSkillId,
       technicalFailureReason: input.technicalFailureReason,
+      activityId: input.activityId,
+      learningLevel: input.learningLevel,
     },
   };
 }
@@ -145,6 +153,10 @@ export interface WritingAttemptInput {
   usedDemonstration: boolean;
   finalFallback?: boolean;
   unmeasured?: boolean;
+  activityType?: WritingActivityType;
+  activityId?: string;
+  supportLevel?: "trace" | "faded" | "guided" | "independent" | "word_copy";
+  copiedText?: string;
 }
 
 export function createWritingAttempt(input: WritingAttemptInput): WritingLearningAttemptDraft {
@@ -173,7 +185,7 @@ export function createWritingAttempt(input: WritingAttemptInput): WritingLearnin
   return {
     skillId: input.skillId,
     domain: "writing",
-    activityType: "writing_trace",
+    activityType: input.activityType ?? "writing_trace",
     startedAt: input.startedAt,
     completedAt: input.completedAt,
     responseTimeMs: input.responseTimeMs,
@@ -187,6 +199,9 @@ export function createWritingAttempt(input: WritingAttemptInput): WritingLearnin
       coverageScore: input.coverageScore,
       strokeCount: input.strokeCount,
       usedDemonstration: input.usedDemonstration,
+      activityId: input.activityId,
+      supportLevel: input.supportLevel,
+      copiedText: input.copiedText,
     },
   };
 }

@@ -8,7 +8,10 @@ import type { ReadingItemType } from "../types";
 const STAGE_NOUN: Record<ReadingItemType, string> = {
   letter: "letters",
   number: "numbers",
+  sound: "sounds",
+  blend: "blends",
   word: "words",
+  sentence: "sentences",
 };
 
 export function StageProgress({

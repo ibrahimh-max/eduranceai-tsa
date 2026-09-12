@@ -22,7 +22,7 @@ import {
 } from "@/modules/reading";
 import { readingProgress } from "@/modules/reading/progress";
 import { fetchReadingProgress } from "@/modules/reading/progressService";
-import { useLessonRestoration } from "@/modules/adaptive/useLessonRestoration";
+import { useLiteracyLesson } from "@/modules/literacy";
 import { matchTranscript } from "@/modules/reading/matching";
 import { recordUnmatchedTranscript } from "@/modules/reading/transcriptLog";
 import { useMicRecorder } from "@/modules/reading/useMicRecorder";
@@ -104,6 +104,14 @@ function playItemAudio(item: ReadingItem) {
   speak(item.spokenText ?? item.label);
 }
 
+function readingAttemptContext(item: ReadingItem) {
+  return {
+    activityType: item.activityType,
+    activityId: item.id,
+    learningLevel: item.level,
+  } as const;
+}
+
 function ReadingPage() {
   const items = useMemo(() => getReadingItems(), []);
   const adaptiveCandidates = useMemo(
@@ -133,12 +141,25 @@ function ReadingPage() {
     readingProgress.hydrateFromRemote(records);
     return readingProgress.listCompletedIds();
   }, []);
-  const restored = useLessonRestoration({ domain: "reading", candidates: adaptiveCandidates,
-    prerequisites: adaptivePrerequisites, loadCompleted });
+  const restored = useLiteracyLesson({
+    domain: "reading",
+    candidates: adaptiveCandidates,
+    prerequisites: adaptivePrerequisites,
+    loadCompleted,
+  });
+  const sessionCandidates = restored?.sessionCandidates ?? adaptiveCandidates;
+  const reviewDueSkillIds = restored?.reviewDueSkillIds ?? [];
   useEffect(() => {
-    setCurrentId(restored ? (restored.candidate.kind === "discrimination"
-      ? restored.fallback.activityId : restored.candidate.activityId) : null);
-    setActiveDiscriminationId(restored?.candidate.kind === "discrimination" ? restored.candidate.activityId : null);
+    setCurrentId(
+      restored
+        ? restored.candidate.kind === "discrimination"
+          ? restored.fallback.activityId
+          : restored.candidate.activityId
+        : null,
+    );
+    setActiveDiscriminationId(
+      restored?.candidate.kind === "discrimination" ? restored.candidate.activityId : null,
+    );
     setCompletedIds(new Set(restored?.completedIds ?? []));
     setAttempts(0);
     setBanner(null);
@@ -202,8 +223,10 @@ function ReadingPage() {
       try {
         const decision = await adaptiveService.recordAndSelect({
           attempt,
-          candidates: adaptiveCandidates,
+          candidates: sessionCandidates,
           prerequisites: adaptivePrerequisites,
+          currentActivityId: currentItem.id,
+          reviewDueSkillIds,
         });
         nextCandidateRef.current =
           decision?.selection.candidate ??
@@ -219,7 +242,7 @@ function ReadingPage() {
           ) ?? null;
       }
     },
-    [adaptiveCandidates, adaptivePrerequisites, currentItem],
+    [adaptiveCandidates, adaptivePrerequisites, currentItem, reviewDueSkillIds, sessionCandidates],
   );
 
   const celebrateAndAdvance = useCallback(
@@ -269,6 +292,7 @@ function ReadingPage() {
       await sayItTogetherAndAdvance(
         createReadingAttempt({
           skillId: currentItem.skillId,
+          ...readingAttemptContext(currentItem),
           expectedText: currentItem.spokenText ?? currentItem.label,
           transcript: null,
           matchType: "no_match",
@@ -293,6 +317,7 @@ function ReadingPage() {
         await celebrateAndAdvance(
           createReadingAttempt({
             skillId: currentItem.skillId,
+            ...readingAttemptContext(currentItem),
             expectedText: currentItem.spokenText ?? currentItem.label,
             transcript,
             matchType: outcome,
@@ -331,6 +356,7 @@ function ReadingPage() {
         await sayItTogetherAndAdvance(
           createReadingAttempt({
             skillId: currentItem.skillId,
+            ...readingAttemptContext(currentItem),
             expectedText: currentItem.spokenText ?? currentItem.label,
             transcript,
             matchType: "no_match",
@@ -347,6 +373,7 @@ function ReadingPage() {
         await adaptiveService.recordAndSelect({
           attempt: createReadingAttempt({
             skillId: currentItem.skillId,
+            ...readingAttemptContext(currentItem),
             expectedText: currentItem.spokenText ?? currentItem.label,
             transcript,
             matchType: "no_match",
@@ -356,8 +383,10 @@ function ReadingPage() {
             responseTimeMs: completedAtMs - startedAtMs,
             confusedWithSkillId,
           }),
-          candidates: adaptiveCandidates,
+          candidates: sessionCandidates,
           prerequisites: adaptivePrerequisites,
+          currentActivityId: currentItem.id,
+          reviewDueSkillIds,
         });
         setBusy(false);
         setBanner(null);
@@ -368,6 +397,7 @@ function ReadingPage() {
       await sayItTogetherAndAdvance(
         createReadingAttempt({
           skillId: currentItem.skillId,
+          ...readingAttemptContext(currentItem),
           expectedText: currentItem.spokenText ?? currentItem.label,
           transcript: null,
           matchType: "no_match",
@@ -388,8 +418,9 @@ function ReadingPage() {
     celebrateAndAdvance,
     sayItTogetherAndAdvance,
     items,
-    adaptiveCandidates,
+    sessionCandidates,
     adaptivePrerequisites,
+    reviewDueSkillIds,
   ]);
 
   const handleISaidIt = useCallback(async () => {
@@ -398,6 +429,7 @@ function ReadingPage() {
     await celebrateAndAdvance(
       createReadingAttempt({
         skillId: currentItem.skillId,
+        ...readingAttemptContext(currentItem),
         expectedText: currentItem.spokenText ?? currentItem.label,
         transcript: null,
         matchType: "unmeasured",
@@ -418,6 +450,7 @@ function ReadingPage() {
     await prepareAdaptiveNext(
       createReadingAttempt({
         skillId: currentItem.skillId,
+        ...readingAttemptContext(currentItem),
         expectedText: currentItem.spokenText ?? currentItem.label,
         transcript: null,
         matchType: "unmeasured",
@@ -460,9 +493,11 @@ function ReadingPage() {
       try {
         const decision = await adaptiveService.recordAndSelect({
           attempt: draft,
-          candidates: adaptiveCandidates,
+          candidates: sessionCandidates,
           prerequisites: adaptivePrerequisites,
           progressionSkillId: currentItem.skillId,
+          currentActivityId: activeDiscrimination.id,
+          reviewDueSkillIds,
         });
         const fallbackId = getNextReadingItem(currentItem.id)?.id ?? currentItem.id;
         nextCandidateRef.current =
@@ -485,6 +520,8 @@ function ReadingPage() {
       busy,
       currentItem,
       discriminationAttempt,
+      reviewDueSkillIds,
+      sessionCandidates,
     ],
   );
 
@@ -520,7 +557,12 @@ function ReadingPage() {
             onSelect={handleDiscriminationChoice}
           />
         ) : (
-          <ReadingCard item={currentItem} banner={banner} />
+          <div className="flex flex-col items-center gap-3">
+            <p className="max-w-xl text-center text-lg font-bold text-muted-foreground">
+              {currentItem.prompt}
+            </p>
+            <ReadingCard item={currentItem} banner={banner} />
+          </div>
         )}
 
         {!activeDiscrimination && (

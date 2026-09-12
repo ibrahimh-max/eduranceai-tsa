@@ -34,7 +34,7 @@ const CANVAS_BUFFER = 480; // internal pixel buffer — CSS sizing is separate, 
 // these mirror src/styles.css's --mint / --forest tokens directly.
 const TRACE_COLOR = "#2dd4a8";
 const SHOW_ME_COLOR = "#2dd4a8";
-const GUIDE_DOT_COLOR = "rgba(27, 67, 50, 0.28)";
+const GUIDE_COLOR = "27, 67, 50";
 
 export const WritingCanvas = forwardRef<
   WritingCanvasHandle,
@@ -62,13 +62,32 @@ export const WritingCanvas = forwardRef<
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     // Dotted guide — always visible underneath everything else.
-    ctx.fillStyle = GUIDE_DOT_COLOR;
+    ctx.fillStyle = `rgba(${GUIDE_COLOR}, ${0.28 * (item.guideOpacity ?? 1)})`;
     for (const stroke of guideStrokesRef.current) {
       for (let i = 0; i < stroke.length; i += 3) {
         const p = stroke[i];
         ctx.beginPath();
         ctx.arc(p.x * scale, p.y * scale, Math.max(1.5, scale * 0.9), 0, Math.PI * 2);
         ctx.fill();
+      }
+    }
+
+    if (item.showStartHint) {
+      const start = guideStrokesRef.current[0]?.[0];
+      const next = guideStrokesRef.current[0]?.[4];
+      if (start) {
+        ctx.fillStyle = SHOW_ME_COLOR;
+        ctx.beginPath();
+        ctx.arc(start.x * scale, start.y * scale, Math.max(5, scale * 1.6), 0, Math.PI * 2);
+        ctx.fill();
+        if (next) {
+          ctx.strokeStyle = SHOW_ME_COLOR;
+          ctx.lineWidth = Math.max(2, scale);
+          ctx.beginPath();
+          ctx.moveTo(start.x * scale, start.y * scale);
+          ctx.lineTo(next.x * scale, next.y * scale);
+          ctx.stroke();
+        }
       }
     }
 

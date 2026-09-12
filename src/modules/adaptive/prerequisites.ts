@@ -8,15 +8,19 @@ import type {
 
 export function buildReadingPrerequisites(
   items: ReadonlyArray<{
-    type: "letter" | "number" | "word";
+    type: string;
     label: string;
     skillId: ReadingSkillId;
+    prerequisiteSkillIds?: ReadingSkillId[];
   }>,
 ): SkillPrerequisite[] {
   const available = new Set(items.map((item) => item.skillId));
   return items
-    .filter((item) => item.type === "word")
+    .filter((item) => item.prerequisiteSkillIds?.length || item.type === "word")
     .map((item) => {
+      if (item.prerequisiteSkillIds?.length) {
+        return { skillId: item.skillId, prerequisiteSkillIds: item.prerequisiteSkillIds };
+      }
       const letters = [...new Set(item.label.toUpperCase().split(""))]
         .map((letter) => `reading.letter.uppercase.${letter}` as ReadingSkillId)
         .filter((skillId) => available.has(skillId));

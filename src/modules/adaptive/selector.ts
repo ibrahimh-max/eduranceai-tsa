@@ -20,6 +20,7 @@ import type {
 
 export interface SelectNextActivityInput {
   currentSkillId: CanonicalSkillId;
+  currentActivityId?: string;
   progressionSkillId?: CanonicalSkillId;
   candidates: AdaptiveCandidate[];
   masteries: StudentSkillMastery[] | null;
@@ -37,9 +38,14 @@ function orderedCandidates(candidates: AdaptiveCandidate[]): AdaptiveCandidate[]
 function staticNext(
   currentSkillId: CanonicalSkillId,
   candidates: AdaptiveCandidate[],
+  currentActivityId?: string,
 ): AdaptiveCandidate {
   const ordered = orderedCandidates(candidates);
-  const currentIndex = ordered.findIndex((candidate) => candidate.skillId === currentSkillId);
+  const currentIndex = ordered.findIndex((candidate) =>
+    currentActivityId
+      ? candidate.activityId === currentActivityId
+      : candidate.skillId === currentSkillId,
+  );
   if (currentIndex < 0) return ordered[0];
   return ordered[currentIndex + 1] ?? ordered[currentIndex];
 }
@@ -62,6 +68,7 @@ export function selectNextActivity(input: SelectNextActivityInput): AdaptiveSele
   const fallback = staticNext(
     progressionSkillId,
     standardCandidates.length > 0 ? standardCandidates : input.candidates,
+    input.currentActivityId,
   );
   if (input.masteries === null) {
     return selection(
@@ -73,7 +80,11 @@ export function selectNextActivity(input: SelectNextActivityInput): AdaptiveSele
 
   const bySkill = new Map(input.masteries.map((mastery) => [mastery.skillId, mastery]));
   const currentCandidate =
-    standardCandidates.find((candidate) => candidate.skillId === progressionSkillId) ?? fallback;
+    standardCandidates.find((candidate) =>
+      input.currentActivityId
+        ? candidate.activityId === input.currentActivityId
+        : candidate.skillId === progressionSkillId,
+    ) ?? fallback;
   const currentMastery = bySkill.get(progressionSkillId);
   const lastAttempt = [...input.recentHistory]
     .reverse()
@@ -173,7 +184,7 @@ export function selectNextActivity(input: SelectNextActivityInput): AdaptiveSele
 
   const dueReview = input.reviewDueSkillIds
     ?.map((skillId) => input.candidates.find((candidate) => candidate.skillId === skillId))
-    .find(Boolean);
+    .find((candidate) => candidate && candidate.skillId !== progressionSkillId);
   if (dueReview) {
     return selection(
       dueReview,

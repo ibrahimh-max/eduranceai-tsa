@@ -13,10 +13,15 @@ import { AppLayout } from "@/components/AppLayout";
 import { EduAvatar, type EduExpression } from "@/components/EduAvatar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Eraser, ArrowRight, Sparkles } from "lucide-react";
-import { getNextWritingItem, getWritingItems, type WritingItem } from "@/modules/writing";
+import {
+  getNextWritingItem,
+  getWritingItemBySkillAndSupport,
+  getWritingItems,
+  type WritingItem,
+} from "@/modules/writing";
 import { writingProgress } from "@/modules/writing/progress";
 import { fetchWritingProgress } from "@/modules/writing/progressService";
-import { useLessonRestoration } from "@/modules/adaptive/useLessonRestoration";
+import { nextWritingSupport, useLiteracyLesson } from "@/modules/literacy";
 import { recordWritingFailedAttempt } from "@/modules/writing/attemptLog";
 import {
   WritingCanvas,
@@ -61,6 +66,15 @@ const CELEBRATIONS = [
 
 type WritingBanner = null | { kind: "celebrate" | "retry"; text: string };
 
+function writingAttemptContext(item: WritingItem) {
+  return {
+    activityType: item.activityType ?? "writing_trace",
+    activityId: item.id,
+    supportLevel: item.supportLevel ?? "trace",
+    copiedText: item.kind === "word" ? item.label : undefined,
+  } as const;
+}
+
 function WritingPage() {
   const items = useMemo(() => getWritingItems(), []);
   const adaptiveCandidates = useMemo(() => writingCandidates(items), [items]);
@@ -83,7 +97,13 @@ function WritingPage() {
     writingProgress.hydrateFromRemote(records);
     return writingProgress.listCompletedIds();
   }, []);
-  const restored = useLessonRestoration({ domain: "writing", candidates: adaptiveCandidates, loadCompleted });
+  const restored = useLiteracyLesson({
+    domain: "writing",
+    candidates: adaptiveCandidates,
+    loadCompleted,
+  });
+  const sessionCandidates = restored?.sessionCandidates ?? adaptiveCandidates;
+  const reviewDueSkillIds = restored?.reviewDueSkillIds ?? [];
   useEffect(() => {
     setCurrentId(restored?.candidate.activityId ?? null);
     setCompletedIds(new Set(restored?.completedIds ?? []));
@@ -132,7 +152,9 @@ function WritingPage() {
       try {
         const decision = await adaptiveService.recordAndSelect({
           attempt,
-          candidates: adaptiveCandidates,
+          candidates: sessionCandidates,
+          currentActivityId: currentItem.id,
+          reviewDueSkillIds,
         });
         nextItemIdRef.current =
           decision?.selection.candidate.activityId ?? fallback?.id ?? currentItem.id;
@@ -141,7 +163,7 @@ function WritingPage() {
         nextItemIdRef.current = fallback?.id ?? currentItem.id;
       }
     },
-    [adaptiveCandidates, currentItem],
+    [currentItem, reviewDueSkillIds, sessionCandidates],
   );
 
   const celebrateAndAdvance = useCallback(
@@ -176,9 +198,19 @@ function WritingPage() {
       usedDemonstrationRef.current = true;
       canvasRef.current?.playShowMe();
       await prepareAdaptiveNext(attempt);
+      const currentSupport = currentItem?.supportLevel ?? "trace";
+      const easier = currentItem
+        ? getWritingItemBySkillAndSupport(
+            currentItem.kind === "word"
+              ? (`writing.letter.uppercase.${currentItem.label[0]}` as const)
+              : currentItem.skillId,
+            currentItem.kind === "word" ? "guided" : nextWritingSupport(currentSupport, "struggle"),
+          )
+        : null;
+      if (easier && easier.id !== currentItem?.id) nextItemIdRef.current = easier.id;
       advanceTimerRef.current = window.setTimeout(advance, SHOW_ME_DURATION_MS + 300);
     },
-    [advance, prepareAdaptiveNext],
+    [advance, currentItem, prepareAdaptiveNext],
   );
 
   const handleAttempt = useCallback(
@@ -192,6 +224,7 @@ function WritingPage() {
         await celebrateAndAdvance(
           createWritingAttempt({
             skillId: currentItem.skillId,
+            ...writingAttemptContext(currentItem),
             passed: true,
             attemptNumber,
             startedAt: result.startedAt,
@@ -218,6 +251,7 @@ function WritingPage() {
         await finalRetryThenAdvance(
           createWritingAttempt({
             skillId: currentItem.skillId,
+            ...writingAttemptContext(currentItem),
             passed: false,
             attemptNumber,
             startedAt: result.startedAt,
@@ -234,6 +268,7 @@ function WritingPage() {
         await adaptiveService.recordAndSelect({
           attempt: createWritingAttempt({
             skillId: currentItem.skillId,
+            ...writingAttemptContext(currentItem),
             passed: false,
             attemptNumber,
             startedAt: result.startedAt,
@@ -244,7 +279,9 @@ function WritingPage() {
             strokeCount: result.strokeCount,
             usedDemonstration,
           }),
-          candidates: adaptiveCandidates,
+          candidates: sessionCandidates,
+          currentActivityId: currentItem.id,
+          reviewDueSkillIds,
         });
         tryAgain();
       }
@@ -255,7 +292,8 @@ function WritingPage() {
       celebrateAndAdvance,
       tryAgain,
       finalRetryThenAdvance,
-      adaptiveCandidates,
+      reviewDueSkillIds,
+      sessionCandidates,
     ],
   );
 
@@ -279,6 +317,7 @@ function WritingPage() {
     await prepareAdaptiveNext(
       createWritingAttempt({
         skillId: currentItem.skillId,
+        ...writingAttemptContext(currentItem),
         passed: false,
         attemptNumber: Math.max(1, attempts + 1),
         startedAt: now,
@@ -313,11 +352,15 @@ function WritingPage() {
         <EduAvatar expression={eduExpression} size="lg" />
 
         {/* Solid reference glyph, shown above the canvas. */}
-        <div className="glass flex h-24 w-24 items-center justify-center rounded-3xl">
-          <span className="font-display text-6xl font-extrabold text-foreground">
+        <div className="glass flex min-h-24 min-w-24 items-center justify-center rounded-3xl px-5">
+          <span className="font-display text-5xl font-extrabold text-foreground sm:text-6xl">
             {currentItem.label}
           </span>
         </div>
+
+        <p className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
+          {(currentItem.supportLevel ?? "trace").replaceAll("_", " ")}
+        </p>
 
         <div className="relative">
           <WritingCanvas

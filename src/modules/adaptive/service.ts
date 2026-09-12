@@ -236,6 +236,8 @@ export interface RecordAndSelectInput {
   candidates: AdaptiveCandidate[];
   prerequisites?: SkillPrerequisite[];
   progressionSkillId?: StudentSkillMastery["skillId"];
+  currentActivityId?: string;
+  reviewDueSkillIds?: StudentSkillMastery["skillId"][];
 }
 
 export const adaptiveService = {
@@ -381,11 +383,13 @@ export const adaptiveService = {
     try {
       selection = selectNextActivity({
         currentSkillId: attempt.skillId,
+        currentActivityId: input.currentActivityId,
         progressionSkillId: input.progressionSkillId,
         candidates: input.candidates,
         masteries: adaptiveStorage.readMasteries(studentId),
         recentHistory: adaptiveStorage.readHistory(studentId, attempt.domain),
         prerequisites: input.prerequisites,
+        reviewDueSkillIds: input.reviewDueSkillIds,
       });
     } catch (error) {
       logAdaptiveError("selector", error);
