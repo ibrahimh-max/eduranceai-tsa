@@ -4,11 +4,23 @@ import { describe, expect, it } from "vitest";
 import { mergeMasteries } from "./reconciliation";
 import type { StudentSkillMastery } from "./types";
 
-const migration = readFileSync(
+const schemaMigration = readFileSync(
   fileURLToPath(
     new URL("../../../supabase/migrations/202609030001_adaptive_engine_v1.sql", import.meta.url),
   ),
   "utf8",
+);
+const hardeningMigration = readFileSync(
+  fileURLToPath(
+    new URL(
+      "../../../supabase/migrations/202609100001_adaptive_engine_rpc_hardening.sql",
+      import.meta.url,
+    ),
+  ),
+  "utf8",
+);
+const activeRpc = hardeningMigration.slice(
+  hardeningMigration.lastIndexOf("create or replace function"),
 );
 
 function mastery(
@@ -33,19 +45,39 @@ function mastery(
 
 describe("adaptive persistence contracts", () => {
   it("makes attempt retries idempotent before any mastery update", () => {
-    const conflict = migration.indexOf("on conflict (id) do nothing");
-    const duplicateReturn = migration.indexOf("if inserted_count = 0 then");
-    const masteryWrite = migration.indexOf("insert into public.student_skill_mastery");
+    const conflict = hardeningMigration.indexOf("on conflict (id) do nothing");
+    const duplicateReturn = hardeningMigration.indexOf("if inserted_count = 0 then");
+    const masteryWrite = hardeningMigration.indexOf("insert into public.student_skill_mastery");
     expect(conflict).toBeGreaterThan(0);
     expect(duplicateReturn).toBeGreaterThan(conflict);
     expect(masteryWrite).toBeGreaterThan(duplicateReturn);
   });
 
   it("enforces authenticated ownership in RLS and the write RPC", () => {
-    expect(migration).toContain("using (student_id = (select auth.uid()))");
-    expect(migration).toContain("auth.uid() <> p_student_id");
-    expect(migration).toContain("revoke insert, update, delete");
-    expect(migration).toContain("from public, anon");
+    expect(schemaMigration).toContain("using (student_id = (select auth.uid()))");
+    expect(hardeningMigration).toContain("authenticated_student_id uuid := auth.uid()");
+    expect(activeRpc).not.toContain("p_student_id uuid");
+    expect(schemaMigration).toContain("revoke insert, update, delete");
+    expect(hardeningMigration).toContain("from public, anon");
+  });
+
+  it("removes client-controlled mastery totals and derives durable state from attempts", () => {
+    expect(hardeningMigration).toContain("legacy adaptive RPC disabled");
+    expect(hardeningMigration).not.toContain("drop function");
+    expect(activeRpc).not.toContain("p_mastery_score");
+    expect(activeRpc).not.toContain("p_evidence_count");
+    expect(activeRpc).not.toContain("p_related_masteries");
+    expect(hardeningMigration).toContain("raw_delta := case event.outcome");
+    expect(hardeningMigration).toContain("new_evidence_count := base_evidence_count + case");
+    expect(hardeningMigration).toContain("new_confidence := round");
+  });
+
+  it("restricts server-derived remediation updates to the authored activity registry", () => {
+    expect(hardeningMigration).toContain("reading.discrimination.b_d.01");
+    expect(hardeningMigration).toContain("reading.discrimination.b_p.01");
+    expect(hardeningMigration).toContain("reading.discrimination.m_n.01");
+    expect(hardeningMigration).toContain("invalid discrimination evidence");
+    expect(hardeningMigration).toContain("case when event.success then 2 else -1 end");
   });
 
   it("keeps the newest mastery during reload-equivalent hydration", () => {

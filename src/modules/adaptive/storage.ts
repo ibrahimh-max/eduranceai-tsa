@@ -23,9 +23,14 @@ function readJson<T>(storageKey: string, fallback: T): T {
   }
 }
 
-function writeJson<T>(storageKey: string, value: T): void {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(storageKey, JSON.stringify(value));
+function writeJson<T>(storageKey: string, value: T): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    window.localStorage.setItem(storageKey, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export const adaptiveStorage = {
@@ -33,16 +38,16 @@ export const adaptiveStorage = {
     return readJson<StudentSkillMastery[]>(key(studentId, "mastery"), []);
   },
 
-  writeMasteries(studentId: string, masteries: StudentSkillMastery[]): void {
-    writeJson(key(studentId, "mastery"), masteries);
+  writeMasteries(studentId: string, masteries: StudentSkillMastery[]): boolean {
+    return writeJson(key(studentId, "mastery"), masteries);
   },
 
-  upsertMastery(studentId: string, mastery: StudentSkillMastery): void {
+  upsertMastery(studentId: string, mastery: StudentSkillMastery): boolean {
     const current = this.readMasteries(studentId);
     const index = current.findIndex((entry) => entry.skillId === mastery.skillId);
     if (index >= 0) current[index] = mastery;
     else current.push(mastery);
-    this.writeMasteries(studentId, current);
+    return this.writeMasteries(studentId, current);
   },
 
   readHistory(studentId: string, domain?: LearningDomain): LearningAttempt[] {
@@ -50,35 +55,39 @@ export const adaptiveStorage = {
     return domain ? history.filter((attempt) => attempt.domain === domain) : history;
   },
 
-  appendHistory(studentId: string, attempt: LearningAttempt): void {
+  appendHistory(studentId: string, attempt: LearningAttempt): boolean {
     const history = this.readHistory(studentId).filter((entry) => entry.id !== attempt.id);
     history.push(attempt);
-    writeJson(key(studentId, "history"), history.slice(-MAX_LOCAL_HISTORY));
+    return writeJson(key(studentId, "history"), history.slice(-MAX_LOCAL_HISTORY));
   },
 
-  mergeHistory(studentId: string, attempts: LearningAttempt[]): void {
+  mergeHistory(studentId: string, attempts: LearningAttempt[]): boolean {
     const byId = new Map(this.readHistory(studentId).map((attempt) => [attempt.id, attempt]));
     for (const attempt of attempts) byId.set(attempt.id, attempt);
     const merged = [...byId.values()]
       .sort((a, b) => a.completedAt.localeCompare(b.completedAt))
       .slice(-MAX_LOCAL_HISTORY);
-    writeJson(key(studentId, "history"), merged);
+    return writeJson(key(studentId, "history"), merged);
   },
 
   readOutbox(studentId: string): AdaptiveOutboxEntry[] {
     return readJson<AdaptiveOutboxEntry[]>(key(studentId, "outbox"), []);
   },
 
-  enqueue(studentId: string, entry: AdaptiveOutboxEntry): void {
+  enqueue(studentId: string, entry: AdaptiveOutboxEntry): boolean {
     const outbox = this.readOutbox(studentId);
     if (!outbox.some((queued) => queued.attempt.id === entry.attempt.id)) outbox.push(entry);
-    writeJson(key(studentId, "outbox"), outbox);
+    return writeJson(key(studentId, "outbox"), outbox);
   },
 
-  removeFromOutbox(studentId: string, attemptId: string): void {
-    writeJson(
+  removeFromOutbox(studentId: string, attemptId: string): boolean {
+    return writeJson(
       key(studentId, "outbox"),
       this.readOutbox(studentId).filter((entry) => entry.attempt.id !== attemptId),
     );
+  },
+
+  countOutbox(studentId: string): number {
+    return this.readOutbox(studentId).length;
   },
 };

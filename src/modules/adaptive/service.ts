@@ -1,10 +1,10 @@
 import { supabase } from "@/integrations/supabase/client";
 import { finalizeLearningAttempt } from "./attempts";
 import { detectConfusions } from "./confusion";
-import { logAdaptiveDecision, logAdaptiveError } from "./debug";
+import { logAdaptiveDecision, logAdaptiveError, logAdaptivePersistence } from "./debug";
 import { updateDiscriminationMasteries } from "./discrimination";
 import { updateMastery } from "./mastery";
-import { mergeMasteries } from "./reconciliation";
+import { reconcileAdaptiveState } from "./reconciliation";
 import { selectNextActivity } from "./selector";
 import { adaptiveStorage, type AdaptiveOutboxEntry } from "./storage";
 import type {
@@ -89,11 +89,22 @@ async function getStudentId(): Promise<string | null> {
   return data.session?.user.id ?? null;
 }
 
-async function persistEntry(entry: AdaptiveOutboxEntry): Promise<void> {
+class AdaptiveOwnershipError extends Error {}
+
+async function persistEntry(
+  authenticatedStudentId: string,
+  entry: AdaptiveOutboxEntry,
+): Promise<void> {
   const { attempt, mastery, relatedMasteries = [] } = entry;
+  const hasMismatchedOwner =
+    attempt.studentId !== authenticatedStudentId ||
+    mastery.studentId !== authenticatedStudentId ||
+    relatedMasteries.some((related) => related.studentId !== authenticatedStudentId);
+  if (hasMismatchedOwner) {
+    throw new AdaptiveOwnershipError("Adaptive outbox ownership does not match auth session");
+  }
   const { error } = await supabase.rpc("record_learning_attempt_v1", {
     p_attempt_id: attempt.id,
-    p_student_id: attempt.studentId,
     p_skill_id: attempt.skillId,
     p_domain: attempt.domain,
     p_activity_type: attempt.activityType,
@@ -105,50 +116,119 @@ async function persistEntry(entry: AdaptiveOutboxEntry): Promise<void> {
     p_assistance_level: attempt.assistanceLevel,
     p_outcome: attempt.outcome,
     p_metadata_json: attempt.metadata,
-    p_mastery_score: mastery.masteryScore,
-    p_attempt_count: mastery.attemptCount,
-    p_successful_attempt_count: mastery.successfulAttemptCount,
-    p_evidence_count: mastery.evidenceCount,
-    p_confidence: mastery.confidence,
-    p_last_attempt_at: mastery.lastAttemptAt,
-    p_last_success_at: mastery.lastSuccessAt,
-    p_mastery_updated_at: mastery.updatedAt,
-    p_related_masteries: relatedMasteries.map((related) => ({
-      skill_id: related.skillId,
-      domain: related.domain,
-      mastery_score: related.masteryScore,
-      attempt_count: related.attemptCount,
-      successful_attempt_count: related.successfulAttemptCount,
-      evidence_count: related.evidenceCount,
-      confidence: related.confidence,
-      last_attempt_at: related.lastAttemptAt,
-      last_success_at: related.lastSuccessAt,
-      updated_at: related.updatedAt,
-    })),
   });
   if (error) throw error;
 }
 
-const activeFlushes = new Map<string, Promise<void>>();
+export type AdaptiveFlushStatus =
+  "empty" | "persisted" | "failed" | "unauthenticated" | "ownership_mismatch";
 
-export function flushAdaptiveOutbox(studentId: string): Promise<void> {
+export interface AdaptiveFlushResult {
+  status: AdaptiveFlushStatus;
+  attempted: number;
+  persisted: number;
+  pending: number;
+}
+
+const activeFlushes = new Map<string, Promise<AdaptiveFlushResult>>();
+
+export async function flushAdaptiveOutbox(
+  requestedStudentId?: string,
+): Promise<AdaptiveFlushResult> {
+  let authenticatedStudentId: string | null = null;
+  try {
+    authenticatedStudentId = await getStudentId();
+  } catch (error) {
+    logAdaptiveError("persistence", error);
+    return { status: "failed", attempted: 0, persisted: 0, pending: 0 };
+  }
+  if (!authenticatedStudentId) {
+    logAdaptivePersistence({
+      event: "flush",
+      studentId: null,
+      status: "unauthenticated",
+      pendingOutboxCount: 0,
+    });
+    return { status: "unauthenticated", attempted: 0, persisted: 0, pending: 0 };
+  }
+  if (requestedStudentId && requestedStudentId !== authenticatedStudentId) {
+    const pending = adaptiveStorage.countOutbox(authenticatedStudentId);
+    logAdaptivePersistence({
+      event: "flush",
+      studentId: authenticatedStudentId,
+      status: "ownership_mismatch",
+      pendingOutboxCount: pending,
+    });
+    return { status: "ownership_mismatch", attempted: 0, persisted: 0, pending };
+  }
+
+  const studentId = authenticatedStudentId;
   const active = activeFlushes.get(studentId);
   if (active) return active;
   const flush = (async () => {
+    let attempted = 0;
+    let persisted = 0;
+    let status: AdaptiveFlushStatus = "empty";
+    logAdaptivePersistence({
+      event: "flush",
+      studentId,
+      status: "flushing",
+      pendingOutboxCount: adaptiveStorage.countOutbox(studentId),
+    });
     while (true) {
       const entry = adaptiveStorage.readOutbox(studentId)[0];
       if (!entry) break;
+      attempted += 1;
       try {
-        await persistEntry(entry);
-        adaptiveStorage.removeFromOutbox(studentId, entry.attempt.id);
+        await persistEntry(studentId, entry);
+        if (!adaptiveStorage.removeFromOutbox(studentId, entry.attempt.id)) {
+          throw new Error("Persisted adaptive attempt could not be removed from local outbox");
+        }
+        persisted += 1;
+        status = "persisted";
       } catch (error) {
         logAdaptiveError("persistence", error);
+        status = error instanceof AdaptiveOwnershipError ? "ownership_mismatch" : "failed";
         break;
       }
     }
+    const pending = adaptiveStorage.countOutbox(studentId);
+    logAdaptivePersistence({
+      event: "flush",
+      studentId,
+      status:
+        status === "failed"
+          ? "failed"
+          : status === "ownership_mismatch"
+            ? "ownership_mismatch"
+            : status === "empty"
+              ? "idle"
+              : "persisted",
+      pendingOutboxCount: pending,
+      latestAttempt: adaptiveStorage.readHistory(studentId).at(-1) ?? null,
+      masteries: adaptiveStorage.readMasteries(studentId),
+    });
+    return { status, attempted, persisted, pending };
   })().finally(() => activeFlushes.delete(studentId));
   activeFlushes.set(studentId, flush);
   return flush;
+}
+
+let reconnectHandlerInstalled = false;
+
+function ensureReconnectHandler(): void {
+  if (reconnectHandlerInstalled || typeof window === "undefined") return;
+  window.addEventListener("online", () => {
+    void flushAdaptiveOutbox();
+  });
+  reconnectHandlerInstalled = true;
+}
+
+export interface AdaptiveHydrationResult {
+  status: "hydrated" | "local_only" | "unauthenticated";
+  studentId: string | null;
+  domain: LearningDomain;
+  pendingOutboxCount: number;
 }
 
 export interface RecordAndSelectInput {
@@ -159,12 +239,32 @@ export interface RecordAndSelectInput {
 }
 
 export const adaptiveService = {
-  async hydrate(domain: LearningDomain): Promise<void> {
+  async hydrate(domain: LearningDomain): Promise<AdaptiveHydrationResult> {
+    ensureReconnectHandler();
     let studentId: string | null = null;
     try {
       studentId = await getStudentId();
-      if (!studentId) return;
-      void flushAdaptiveOutbox(studentId);
+      if (!studentId) {
+        logAdaptivePersistence({
+          event: "hydrate",
+          studentId: null,
+          domain,
+          status: "unauthenticated",
+          pendingOutboxCount: 0,
+        });
+        return { status: "unauthenticated", studentId: null, domain, pendingOutboxCount: 0 };
+      }
+      logAdaptivePersistence({
+        event: "hydrate",
+        studentId,
+        domain,
+        status: "hydrating",
+        pendingOutboxCount: adaptiveStorage.countOutbox(studentId),
+      });
+
+      // Drain pending writes first. If the network is still unavailable the
+      // entries remain in the outbox and are overlaid on the remote snapshot.
+      await flushAdaptiveOutbox(studentId);
       const [masteryResult, historyResult] = await Promise.all([
         supabase
           .from("student_skill_mastery")
@@ -181,19 +281,51 @@ export const adaptiveService = {
       ]);
       if (masteryResult.error) throw masteryResult.error;
       if (historyResult.error) throw historyResult.error;
+      // A logout/user switch may have cleared caches while these reads ran.
+      if ((await getStudentId()) !== studentId) {
+        return { status: "unauthenticated", studentId: null, domain, pendingOutboxCount: 0 };
+      }
       const remoteMasteries = (masteryResult.data ?? []).map((row) =>
         rowToMastery(row as MasteryRow),
       );
-      adaptiveStorage.writeMasteries(
+      const canonical = reconcileAdaptiveState({
+        localMasteries: adaptiveStorage.readMasteries(studentId),
+        remoteMasteries,
+        localHistory: adaptiveStorage.readHistory(studentId),
+        remoteHistory: (historyResult.data ?? []).map((row) => rowToAttempt(row as AttemptRow)),
+        pendingOutbox: adaptiveStorage.readOutbox(studentId),
+      });
+      adaptiveStorage.writeMasteries(studentId, canonical.masteries);
+      adaptiveStorage.mergeHistory(studentId, canonical.history);
+      logAdaptivePersistence({
+        event: "hydrate",
         studentId,
-        mergeMasteries(adaptiveStorage.readMasteries(studentId), remoteMasteries),
-      );
-      adaptiveStorage.mergeHistory(
+        domain,
+        status: "hydrated",
+        pendingOutboxCount: canonical.pendingOutboxCount,
+        latestAttempt: canonical.history.at(-1) ?? null,
+        masteries: canonical.masteries,
+      });
+      return {
+        status: "hydrated",
         studentId,
-        (historyResult.data ?? []).map((row) => rowToAttempt(row as AttemptRow)),
-      );
+        domain,
+        pendingOutboxCount: canonical.pendingOutboxCount,
+      };
     } catch (error) {
       logAdaptiveError("persistence", error);
+      const pendingOutboxCount = studentId ? adaptiveStorage.countOutbox(studentId) : 0;
+      logAdaptivePersistence({
+        event: "hydrate",
+        studentId,
+        domain,
+        status: "local_only",
+        pendingOutboxCount,
+        latestAttempt: studentId ? (adaptiveStorage.readHistory(studentId).at(-1) ?? null) : null,
+        masteries: studentId ? adaptiveStorage.readMasteries(studentId) : [],
+        error,
+      });
+      return { status: "local_only", studentId, domain, pendingOutboxCount };
     }
   },
 
@@ -229,15 +361,20 @@ export const adaptiveService = {
       return null;
     }
 
-    for (const change of masteryChanges) adaptiveStorage.upsertMastery(studentId, change.current);
-    adaptiveStorage.appendHistory(studentId, attempt);
-    adaptiveStorage.enqueue(studentId, {
+    const masteryStored = masteryChanges
+      .map((change) => adaptiveStorage.upsertMastery(studentId, change.current))
+      .every(Boolean);
+    const historyStored = adaptiveStorage.appendHistory(studentId, attempt);
+    const queued = adaptiveStorage.enqueue(studentId, {
       attempt,
       mastery,
       relatedMasteries: masteryChanges
         .map((change) => change.current)
         .filter((entry) => entry.skillId !== mastery.skillId),
     });
+    if (!masteryStored || !historyStored || !queued) {
+      logAdaptiveError("persistence", new Error("Adaptive local storage is unavailable"));
+    }
     void flushAdaptiveOutbox(studentId);
 
     let selection;
@@ -267,6 +404,16 @@ export const adaptiveService = {
       selection,
       persistence: "queued",
     };
+    logAdaptivePersistence({
+      event: "queue",
+      studentId,
+      domain: attempt.domain,
+      status: queued ? "queued" : "failed",
+      pendingOutboxCount: adaptiveStorage.countOutbox(studentId),
+      latestAttempt: attempt,
+      masteries: masteryChanges.map((change) => change.current),
+      selectorReason: selection.reason,
+    });
     logAdaptiveDecision(decision);
     return decision;
   },
