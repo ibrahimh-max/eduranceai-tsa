@@ -56,13 +56,13 @@ Item mastery ranges from 0 to 100. New items begin at 40 with zero confidence. T
 
 Current bands are:
 
-| Score | Band |
-| ---: | --- |
-| 0–29 | needs support |
-| 30–59 | developing |
-| 60–79 | practising |
-| 80–89 | strong |
-| 90–100 | mastered |
+|  Score | Band          |
+| -----: | ------------- |
+|   0–29 | needs support |
+|  30–59 | developing    |
+|  60–79 | practising    |
+|  80–89 | strong        |
+| 90–100 | mastered      |
 
 These are engineering hypotheses, not educationally validated thresholds.
 
@@ -131,9 +131,13 @@ Legacy failed-attempt telemetry remains in place for threshold tuning.
 
 `learning_attempts` is immutable history. `student_skill_mastery` is the latest materialized item state.
 
-The client first writes mastery, history, and an outbox entry to a localStorage namespace containing the authenticated Supabase user ID. The child UI then continues immediately. A background flush calls `record_learning_attempt_v1`, which transactionally inserts the attempt and upserts mastery. A discrimination attempt can include at most one related mastery row, allowing both members of its pair to be updated in the same transaction. Attempt UUIDs are idempotency keys; duplicate calls cannot apply primary or related mastery twice. Failed entries remain in the outbox and are retried on later attempts and hydration.
+The client first writes mastery, history, and an outbox entry to a localStorage namespace containing the authenticated Supabase user ID. The child UI then continues immediately. A background flush calls `record_learning_attempt_v1`, which transactionally inserts the attempt and upserts mastery. A discrimination attempt identifies a registered activity; the database validates its pair and derives both skill updates in the same transaction. Attempt UUIDs are idempotency keys; duplicate calls cannot apply primary or related mastery twice. Failed entries remain in the outbox and are retried on later attempts and hydration.
 
-The service hydrates recent remote history and mastery on Reading/Writing mount. Newer mastery wins during reconciliation.
+Reading and Writing use the same canonical hydration path. It resolves the authenticated user, attempts to drain that user's outbox, fetches domain mastery and recent attempts, deduplicates history by attempt UUID, and reconciles mastery by `updated_at`. Any still-pending outbox entries are overlaid on the remote snapshot so an offline attempt cannot disappear merely because the server snapshot is older. The resulting history continues to provide the selector and confusion detector with their recent evidence.
+
+Outbox flushing resolves the current Supabase session again before reading or writing a queue. A caller cannot choose another student's queue, and an entry whose attempt or mastery owner differs from the active session is rejected before the RPC. The RPC accepts no student-ID parameter; PostgreSQL derives ownership directly from `auth.uid()`. One app-level `online` listener retries pending writes after connectivity returns. RPC retries keep the original attempt UUID, so a lost response can be retried without adding mastery evidence twice.
+
+The follow-up migration `202609100001_adaptive_engine_rpc_hardening.sql` disables the original client-projection overload by replacing its body with an unconditional rejection and revoking client execution. It preserves the signature and dependent objects; no function is dropped. An ownership conflict aborts the transactional migration. The active overload accepts raw attempt evidence only and derives ownership from `auth.uid()`.
 
 Historical rows in `reading_item_progress` and `writing_item_progress` are intentionally not backfilled. Old completion may represent success, support, or a technical fallback, so converting it to mastery would make an unsupported claim. Mastery begins with the next measured attempt.
 
@@ -147,6 +151,8 @@ Future parent/teacher policies can be added through relationship tables without 
 
 - Adaptive computation errors are logged in development and the route uses static order.
 - Supabase failures never block the child; queued writes remain locally for retry.
+- Reading and Writing hydration runs in the background and never gates their first render.
+- Local-storage write failures are contained so static activity progression remains available, although durability cannot be guaranteed when browser storage itself is unavailable.
 - Technical STT failure creates no negative mastery evidence.
 - Manual Next guarantees forward static movement even when a confusion rule would otherwise reinforce the current item.
 - Database errors are never shown to the child.
@@ -156,15 +162,35 @@ Future parent/teacher policies can be added through relationship tables without 
 - The authenticated Supabase user ID currently represents the student-owner account.
 - Client clocks provide attempt timestamps; database `created_at` records server receipt time.
 - LocalStorage is available for the reliable outbox. If browser storage itself is unavailable, the route still falls back to static progression, but that attempt cannot be guaranteed durable.
-- Cross-device simultaneous mastery updates are last-update-wins by `updated_at`; a server-authoritative replay model is a future hardening step.
+- Concurrent writes acquire a transaction-scoped advisory lock per student before inserting evidence. This serializes missing-row creation and overlapping remediation pairs. Only READ COMMITTED is accepted, so the replay query sees the previous lock holder's committed evidence.
 
 ## Tunable thresholds
 
 All V1 thresholds are in `src/modules/adaptive/constants.ts`: mastery bands, starting score, evidence requirements, deltas, assistance multipliers, speed expectations, confusion evidence, prerequisite minimums, and repeated-no-progress count.
 
-## Live Persistence Verification
+## Persistence and recovery verification
 
-The local persistence contracts are covered by tests for idempotent attempt insertion, authenticated ownership, newest-state reconciliation, and technical-failure neutrality. This repository was not connected to a clearly marked staging project and had no test student credentials during this verification, so authenticated remote writes, refresh restoration, logout/login restoration, and two-tab reconciliation remain unverified. A staging Supabase project and test account are required before merge approval can be unconditional.
+The local persistence contracts are covered by tests for idempotent attempt insertion, authenticated ownership, newest-state reconciliation, technical-failure neutrality, shared Reading/Writing hydration, pending-outbox overlay, failed-write retention, retry-on-reconnect behavior, and duplicate prevention. The two-tab test models one stale tab hydrating from a newer durable snapshot and confirms that attempt history and evidence are not duplicated.
+
+This repository is still not connected to a clearly marked staging project and has no test student credentials. PostgreSQL execution is now verified locally with synthetic auth fixtures. Real Supabase auth, browser refresh/logout/login restoration, and a real two-browser-tab run remain live verification requirements. A staging or local Supabase project is required before merge approval can be unconditional.
+
+## Final verification status
+
+| Area                                                           | Status          | Evidence                                                            |
+| -------------------------------------------------------------- | --------------- | ------------------------------------------------------------------- |
+| Mastery, selector, confusion, remediation logic                | STATIC VERIFIED | Automated TypeScript tests                                          |
+| Reconciliation, hydration, outbox retry, duplicate suppression | STATIC VERIFIED | Mocked remote/local recovery tests                                  |
+| Client ownership enforcement                                   | STATIC VERIFIED | Auth-session and tampered-outbox tests                              |
+| Database RLS and RPC ownership contract                        | STATIC VERIFIED | Migration contract tests and SQL review                             |
+| RPC mastery-payload hardening                                  | STATIC VERIFIED | New raw-attempt-only migration and client contract tests            |
+| Remote migration presence                                      | NOT VERIFIED    | Production is confirmed; live catalog/backup review remains pending |
+| Authenticated Reading/Writing persistence                      | NOT VERIFIED    | No approved development/staging account                             |
+| Real refresh, logout/login, RLS, and two-tab behavior          | NOT VERIFIED    | Requires approved local/staging Supabase                            |
+| Live database checks                                           | NOT VERIFIED    | No database mutation was authorized or performed                    |
+
+## Development diagnostics
+
+Development builds emit structured `[adaptive-persistence]` snapshots for hydration, queueing, and flushing. They include the authenticated student, persistence/hydration status, pending outbox count, latest attempt, current mastery values, and selector reason. Production builds do not emit these diagnostics, and persistence errors remain invisible to the child UI.
 
 ## Confusion Remediation
 
@@ -192,14 +218,14 @@ Three later independent discrimination successes resolve the derived confusion a
 
 ## Known Validation Limits
 
-- Migration behavior was reviewed and contract-tested but not executed against PostgreSQL in this task.
+- Both SQL migrations now execute in local PostgreSQL tests. PGlite exercises SQL behavior; a separate native PostgreSQL test exercises actual two-session advisory-lock contention.
 - Authenticated Reading/Writing writes and remote hydration were not exercised because no verifiably non-production Supabase environment or test account was configured.
-- Browser refresh, logout/login, and two-tab reconciliation therefore remain live-test requirements.
+- Browser refresh, logout/login, and real two-tab reconciliation remain live-test requirements; deterministic local simulations now cover their reconciliation mechanics.
 - The migration uses additive `create table if not exists`; table-name compatibility still needs confirmation against the staging schema before application.
 
 ## Staging vs Production Status
 
-No migration was applied. No production database was touched. The only configured Supabase fallback was a single unlabelled project, which was treated as potentially production. The next verification must use an explicitly identified staging/development project.
+Migrations were applied only to disposable local PostgreSQL databases. Production project `puxscqufuccztrwmibsk` is confirmed production and was not contacted or modified in this task. Live catalog conflicts, backups, function ownership/dependencies, authorized internal accounts, and application verification remain production pre-flight gates.
 
 ## Known content limitations
 
@@ -220,3 +246,15 @@ Mastery records already store `last_attempt_at` and `last_success_at`. The selec
 ## Future Parent/Teacher reporting integration
 
 Reports should read immutable attempts for history and `student_skill_mastery` for current state. Parent/teacher access must be added later through explicit relationship tables and RLS policies; V1 does not grant either role access.
+
+## Production blocker remediation — 2026-09-12
+
+Required metadata rejects missing values and JSON null explicitly. Reading, Writing, and discrimination validate their metadata shapes and outcome consistency. Remediation activity IDs and both targets must match one of the six authored definitions. Extra mastery totals in metadata are ignored; neither active RPC parameters nor related-skill projections accept client mastery state. Raw client evidence can still be fabricated by a modified client; this is bounded server-derived scoring, not proof that a child performed an activity.
+
+After inserting a unique attempt, the RPC replays every affected skill's immutable evidence in `completed_at, id` order from initial mastery 40. Late arrivals and equal-time events therefore give the same result as chronological submission. No late evidence is skipped. Legitimate incorrect evidence may lower mastery; the guarantee is no stale snapshot overwrite, not a monotonically increasing score. Technical/unmeasured events preserve score and evidence count; fallback preserves score but counts as non-independent evidence according to V1 semantics. Last-attempt/success timestamps remain event-time maxima. The projection's `updated_at` uses server publication time and advances even for late arrivals.
+
+Replay cost grows with the student's history. Before significant scale, benchmark realistic histories and consider deterministic checkpoints. Never prune durable attempts without a replay-compatible checkpoint. Existing legacy evidence, if any, must be audited before switching: replay trusts previously stored records, so incompatible or fabricated historical metadata is a pre-flight blocker.
+
+Run `npm test` for embedded PostgreSQL behavior plus the existing suites. For real multi-session tests, set `ADAPTIVE_TEST_PG_BIN` to a local PostgreSQL bin directory, then run `npm run test:adaptive:postgres`. The harness creates its own temporary cluster on an ephemeral localhost port, uses synthetic auth fixtures, reads no application credentials, and stops the server afterward. Temporary cluster files remain under the OS temp directory for diagnostics.
+
+For a fresh production rollout, use only `supabase/production/202609120001_adaptive_engine_atomic.sql`. It creates the final schema and 12-argument RPC in one transaction, never creating the insecure overload. It rejects any pre-existing adaptive relation/index or RPC name. Do not bulk-apply the historical two-step migrations. The paired `202609120001_adaptive_engine_rollback.sql` removes only an empty, marked, unchanged installation and aborts on data or external dependencies. See `supabase/production/README.md` for the object manifest and recovery procedure. Authenticated catalog and backup verification remain required before production application.

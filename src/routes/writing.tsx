@@ -16,6 +16,7 @@ import { Eraser, ArrowRight, Sparkles } from "lucide-react";
 import { getNextWritingItem, getWritingItems, type WritingItem } from "@/modules/writing";
 import { writingProgress } from "@/modules/writing/progress";
 import { fetchWritingProgress } from "@/modules/writing/progressService";
+import { useLessonRestoration } from "@/modules/adaptive/useLessonRestoration";
 import { recordWritingFailedAttempt } from "@/modules/writing/attemptLog";
 import {
   WritingCanvas,
@@ -76,20 +77,20 @@ function WritingPage() {
   const nextItemIdRef = useRef<string | null>(null);
   const usedDemonstrationRef = useRef(false);
 
-  // Resume where the child left off. Local progress renders instantly;
-  // remote progress (another device) reconciles in the background.
+  const loadCompleted = useCallback(async (isCurrent: () => boolean) => {
+    const records = await fetchWritingProgress();
+    if (!isCurrent()) return [];
+    writingProgress.hydrateFromRemote(records);
+    return writingProgress.listCompletedIds();
+  }, []);
+  const restored = useLessonRestoration({ domain: "writing", candidates: adaptiveCandidates, loadCompleted });
   useEffect(() => {
-    const local = new Set(writingProgress.listCompletedIds());
-    setCompletedIds(local);
-    const resume = items.find((i) => !local.has(i.id)) ?? items[items.length - 1] ?? null;
-    setCurrentId(resume?.id ?? null);
-
-    fetchWritingProgress().then((records) => {
-      writingProgress.hydrateFromRemote(records);
-      setCompletedIds(new Set(writingProgress.listCompletedIds()));
-    });
-    void adaptiveService.hydrate("writing");
-  }, [items]);
+    setCurrentId(restored?.candidate.activityId ?? null);
+    setCompletedIds(new Set(restored?.completedIds ?? []));
+    setAttempts(0);
+    setBanner(null);
+    nextItemIdRef.current = null;
+  }, [restored]);
 
   useEffect(
     () => () => {
@@ -294,7 +295,7 @@ function WritingPage() {
     advance();
   }, [advance, attempts, currentItem, prepareAdaptiveNext]);
 
-  if (!currentItem) {
+  if (!restored || !currentItem) {
     return (
       <AppLayout>
         <div className="grid min-h-[50vh] place-items-center text-muted-foreground">

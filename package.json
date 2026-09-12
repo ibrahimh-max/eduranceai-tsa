@@ -11,6 +11,7 @@
     "test": "vitest run && npm run test:audio",
     "test:watch": "vitest",
     "test:audio": "node --test tests/landing-audio.test.mjs",
+    "test:adaptive:postgres": "node --test tests/adaptive-postgres-concurrency.test.mjs",
     "preview": "npm run build && vite preview",
     "preview:cloudflare": "npm run build:cloudflare && wrangler dev",
     "deploy": "npm run build:cloudflare && wrangler deploy",
@@ -81,6 +82,7 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.5.8",
     "@eslint/js": "^9.32.0",
     "@types/katex": "^0.16.8",
     "@types/node": "^22.16.5",
@@ -94,6 +96,7 @@
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^15.15.0",
+    "pg": "^8.23.0",
     "prettier": "^3.7.3",
     "react-test-renderer": "19.2.8",
     "typescript": "^5.8.3",

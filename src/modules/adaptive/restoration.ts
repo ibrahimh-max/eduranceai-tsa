@@ -1,0 +1,73 @@
+import { adaptiveService } from "./service";
+import { adaptiveStorage } from "./storage";
+import { selectNextActivity } from "./selector";
+import type { AdaptiveCandidate, LearningDomain, SkillPrerequisite } from "./types";
+
+// No attempt/default mastery is written by initial selection.
+export async function restoreAdaptiveLesson(input: {
+  studentId: string;
+  domain: LearningDomain;
+  candidates: AdaptiveCandidate[];
+  prerequisites?: SkillPrerequisite[];
+  loadCompleted: () => Promise<string[]>;
+  isCurrent: () => boolean;
+}) {
+  const hydration = await adaptiveService.hydrate(input.domain);
+
+  if (
+    !input.isCurrent() ||
+    hydration.studentId !== input.studentId
+  ) {
+    return null;
+  }
+
+  const completedIds = await input.loadCompleted().catch(() => [] as string[]);
+
+  if (!input.isCurrent()) {
+    return null;
+  }
+
+  const standard = input.candidates.filter(
+    (candidate) => candidate.kind !== "discrimination",
+  );
+
+  const fallback =
+    standard.find(
+      (candidate) => !completedIds.includes(candidate.activityId),
+    ) ?? standard.at(-1);
+
+  if (!fallback) return null;
+
+  const history = adaptiveStorage.readHistory(
+    input.studentId,
+    input.domain,
+  );
+
+  const masteries = adaptiveStorage
+    .readMasteries(input.studentId)
+    .filter((mastery) => mastery.domain === input.domain);
+
+  const latest = history.at(-1);
+
+  const anchor =
+    latest?.skillId ??
+    [...masteries].sort((a, b) =>
+      b.updatedAt.localeCompare(a.updatedAt),
+    )[0]?.skillId;
+
+  const candidate = anchor
+    ? selectNextActivity({
+        currentSkillId: anchor,
+        candidates: input.candidates,
+        masteries,
+        recentHistory: history,
+        prerequisites: input.prerequisites,
+      }).candidate
+    : fallback;
+
+  return {
+    candidate,
+    fallback,
+    completedIds,
+  };
+}

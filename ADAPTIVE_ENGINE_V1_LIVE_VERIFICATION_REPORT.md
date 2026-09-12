@@ -121,3 +121,92 @@ The build retained pre-existing nonfatal warnings about the redundant `vite-tsco
 YES WITH CONDITIONS
 
 The deterministic engine and first remediation activities are locally implemented and tested, and no existing Reading/Writing behavior was intentionally replaced. Merge should wait for a staging migration plus authenticated Reading, Writing, reload/login, and persistence verification. Production migration remains out of scope.
+
+## 18. Part 2B — Reconciliation and Failure Recovery
+
+Part 2B added deterministic, database-free recovery simulations while preserving the Part 2A restriction against contacting the unclassified remote Supabase project.
+
+- Two-tab simulation: PASS. A stale local snapshot hydrates from newer durable mastery, duplicate attempt UUIDs collapse to one history row, and evidence remains at the durable value.
+- Pending-write reconciliation: PASS. A newer queued mastery and attempt remain canonical when the fetched remote snapshot is older.
+- Offline retry: PASS. A failed RPC leaves one outbox entry; the next flush persists it once, removes it locally, and later flushes issue no write.
+- Non-blocking behavior: PASS. Selection completes and returns a queued decision while the remote RPC fails.
+- Shared hydration: PASS. Reading and Writing use the same hydration implementation for mastery, recent attempts, pending outbox data, and selector/confusion history.
+- Ownership: PASS locally. Every flush re-resolves the active auth session, rejects a caller-selected foreign queue, and rejects tampered queued owners. The replacement RPC accepts no student-ID parameter and derives ownership directly from `auth.uid()`.
+- Diagnostics: development-only structured logging now covers auth identity, hydration/persistence status, outbox count, latest attempt, mastery state, and selector reason.
+
+## 19. Part 2B Environment Boundary
+
+No local or explicitly labelled staging Supabase environment was available. Docker was installed but its daemon was not running, no Supabase CLI or `supabase/config.toml` existed, and the only application fallback was an unclassified remote project. No remote request or migration was made.
+
+## 20. Part 2B Remaining Blockers
+
+- Apply the migration to a safe local/staging project and repeat the two-account RLS suite.
+- Run real two-tab, refresh, and logout/login restoration checks against that environment.
+- Confirm additive migration compatibility with the target schema.
+- Consider a future server-authoritative mastery replay model for genuinely concurrent cross-device attempts calculated from stale mastery bases.
+
+## 21. Part 2B Merge Recommendation
+
+**YES WITH CONDITIONS.** Local recovery, reconciliation, ownership, and non-blocking failure behavior are hardened and automated. Final merge approval remains conditional on authenticated local/staging database verification.
+
+## 22. Final Live Verification — Project Classification
+
+**UNKNOWN.** The application contains one unlabelled remote Supabase fallback URL and publishable key. No repository marker, environment name, linked Supabase CLI project, management credential, or project metadata identifies it as development or staging. It was therefore treated as potentially production.
+
+Anonymous read-only schema discovery could not establish remote object visibility. Because authenticated-only PostgREST objects may also be hidden from the anonymous schema, absence there would not have proven that the migration was absent. Remote migration status remains **UNVERIFIED**.
+
+## 23. Final Live Verification — RPC Hardening
+
+**STATIC VERIFIED; LIVE DATABASE NOT VERIFIED.** Migration `202609100001_adaptive_engine_rpc_hardening.sql` drops the old client-projection overload and creates a raw-attempt-only replacement. The database derives ownership from `auth.uid()` and derives mastery deltas, counters, confidence, timestamps, writing quality adjustments, reading speed adjustments, and the two authored remediation skills. The replacement validates outcome/success/assistance consistency, restricts activity types and remediation IDs/pairs, and preserves UUID idempotency.
+
+The browser client no longer sends mastery score, attempt/evidence counters, confidence, mastery timestamps, or related-mastery projections to the RPC. These guarantees are covered by migration and client-contract tests, but the new migration was not applied remotely.
+
+## 24. Final Verification Matrix
+
+| Area                                           | Result          |
+| ---------------------------------------------- | --------------- |
+| Deterministic engine and attempt semantics     | STATIC VERIFIED |
+| Shared Reading/Writing hydration               | STATIC VERIFIED |
+| Reconciliation and two-tab model               | STATIC VERIFIED |
+| Offline retry and duplicate suppression        | STATIC VERIFIED |
+| Client ownership and tampered outbox rejection | STATIC VERIFIED |
+| SQL RLS and ownership definition               | STATIC VERIFIED |
+| RPC mastery-payload hardening                  | STATIC VERIFIED |
+| Remote migration presence                      | NOT VERIFIED    |
+| Authenticated Reading/Writing database writes  | NOT VERIFIED    |
+| Live RLS isolation and spoof rejection         | NOT VERIFIED    |
+| Real refresh/logout/login/two-tab recovery     | NOT VERIFIED    |
+
+## 25. Final Merge Recommendation
+
+**YES WITH CONDITIONS.** The local implementation is hardened and automated, but an approved development/staging Supabase run must apply both adaptive migrations and pass the authenticated two-user verification before unconditional merge approval.
+
+## 26. Production Blocker Remediation — 2026-09-12
+
+This section supersedes earlier claims that SQL had not been executed, the remote environment was unknown, or the old RPC would be dropped. The user confirmed project puxscqufuccztrwmibsk is production. This task made no production request or change.
+
+LOCAL DATABASE VERIFIED:
+
+- Strict missing/JSON-null metadata rejection, unknown remediation IDs and mismatched target rejection, invalid outcome/type/domain rejection.
+- Both migration files execute in local PostgreSQL. An existing dependent view survives legacy RPC replacement, while calling the legacy interface fails closed. Missing legacy overload and repeat application succeed. Foreign ownership aborts before replacement.
+- Active RPC derives ownership and mastery. Arbitrary metadata mastery values do not alter scoring. Synthetic authenticated-role tests verify own reads, denied direct mutations, and empty cross-user reads.
+- Deterministic replay includes late/offline evidence, uses UUID ordering for equal timestamps, preserves latest event timestamps, and leaves technical/unmeasured/fallback score neutral.
+- Native PostgreSQL 18.4 with two independent sessions verifies actual advisory-lock waiting for concurrent first attempts and duplicate retries. Both unique attempts count, duplicates count once. Repeatable-read transactions fail explicitly instead of using stale snapshots.
+
+The lock is per student, deliberately broader than per skill so overlapping remediation pairs cannot race or deadlock with each other. No rows need to exist before the lock is acquired.
+
+NOT VERIFIED: production catalog conflicts, backups, schema ownership/dependencies, real Supabase JWT/browser flows, production performance with long histories. Replay trusts stored historical evidence, so any pre-existing adaptive history must be audited before rollout. A fresh base-plus-hardening rollout must use a reviewed atomic transaction strategy to avoid exposing the intermediate legacy implementation.
+
+Recommendation: READY FOR PRE-FLIGHT, not approval to apply production migrations. No deployment, merge, commit, or push occurred.
+
+Final validation: 75/75 PASS (58 Vitest tests including 13 embedded PostgreSQL tests, 14 landing audio tests, and 3 native PostgreSQL concurrency tests). TypeScript PASS. Production build PASS. The native test cluster was stopped. Existing build/test warnings remain non-fatal.
+
+## 27. Atomic Production Rollout Preparation
+
+Prepared `supabase/production/202609120001_adaptive_engine_atomic.sql` and the paired guarded rollback. This replaces the historical two-step procedure for a fresh production installation; no insecure RPC or legacy compatibility overload is created by the atomic artifact. Both operations are single transactions with bounded lock waits and schema-operation serialization.
+
+The forward artifact rejects pre-existing relation/index and RPC names without overwriting their data or definitions. The rollback requires empty tables, matching deployment markers/ownership, unchanged RPC source, expected index/policy inventory, and no custom triggers. RESTRICT preserves external dependencies; any failure rolls back earlier DDL. Existing-data, repeat-installation, dependency, altered-object and transaction-failure scenarios are covered by local PostgreSQL execution tests.
+
+Authenticated production access remains blocked: no Supabase CLI or management/database credentials are configured, and the available dashboard browser redirects to sign-in. Production conflicts, RPC dependencies, role/default-privilege compatibility, and backups/PITR remain NOT VERIFIED. No production SQL, mutation, deployment, commit, merge or push occurred. The artifacts can be reviewed now; actual application remains NO-GO until production pre-flight completes.
+
+Final local validation: 90/90 PASS (72 Vitest tests, 14 audio tests, 4 native PostgreSQL tests). The native suite now executes the atomic production forward file and verifies that a second session sees neither new tables nor RPC before COMMIT and exactly the final 12-argument RPC afterward. TypeScript PASS; production build PASS. Both forward and guarded rollback are READY as local artifacts; production authorization/readiness remains NO-GO pending authenticated catalog and backup review.

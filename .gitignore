@@ -31,3 +31,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local/private files
+.env
+.agents/
+.vercel/
+supabase/.temp/
+supabase/backups/

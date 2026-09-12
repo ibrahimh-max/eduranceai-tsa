@@ -4,7 +4,13 @@ import { TanStackRouterVite } from "@tanstack/router-plugin/vite";
 
 const vitestConfig = {
   test: {
-    exclude: ["**/node_modules/**", "**/dist/**", "**/.git/**", "tests/landing-audio.test.mjs"],
+    exclude: [
+      "**/node_modules/**",
+      "**/dist/**",
+      "**/.git/**",
+      "tests/landing-audio.test.mjs",
+      "tests/adaptive-postgres-concurrency.test.mjs",
+    ],
   },
   plugins: [TanStackRouterVite(), react()],
   resolve: {

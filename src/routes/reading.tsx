@@ -22,6 +22,7 @@ import {
 } from "@/modules/reading";
 import { readingProgress } from "@/modules/reading/progress";
 import { fetchReadingProgress } from "@/modules/reading/progressService";
+import { useLessonRestoration } from "@/modules/adaptive/useLessonRestoration";
 import { matchTranscript } from "@/modules/reading/matching";
 import { recordUnmatchedTranscript } from "@/modules/reading/transcriptLog";
 import { useMicRecorder } from "@/modules/reading/useMicRecorder";
@@ -126,21 +127,23 @@ function ReadingPage() {
   const nextCandidateRef = useRef<AdaptiveCandidate | null>(null);
   const discriminationStartedAtRef = useRef(Date.now());
 
-  // Resume where the child left off. Local progress renders instantly;
-  // remote progress (another device) reconciles in the background and
-  // never blocks or flickers the first paint.
+  const loadCompleted = useCallback(async (isCurrent: () => boolean) => {
+    const records = await fetchReadingProgress();
+    if (!isCurrent()) return [];
+    readingProgress.hydrateFromRemote(records);
+    return readingProgress.listCompletedIds();
+  }, []);
+  const restored = useLessonRestoration({ domain: "reading", candidates: adaptiveCandidates,
+    prerequisites: adaptivePrerequisites, loadCompleted });
   useEffect(() => {
-    const local = new Set(readingProgress.listCompletedIds());
-    setCompletedIds(local);
-    const resume = items.find((i) => !local.has(i.id)) ?? items[items.length - 1] ?? null;
-    setCurrentId(resume?.id ?? null);
-
-    fetchReadingProgress().then((records) => {
-      readingProgress.hydrateFromRemote(records);
-      setCompletedIds(new Set(readingProgress.listCompletedIds()));
-    });
-    void adaptiveService.hydrate("reading");
-  }, [items]);
+    setCurrentId(restored ? (restored.candidate.kind === "discrimination"
+      ? restored.fallback.activityId : restored.candidate.activityId) : null);
+    setActiveDiscriminationId(restored?.candidate.kind === "discrimination" ? restored.candidate.activityId : null);
+    setCompletedIds(new Set(restored?.completedIds ?? []));
+    setAttempts(0);
+    setBanner(null);
+    nextCandidateRef.current = null;
+  }, [restored]);
 
   useEffect(
     () => () => {
@@ -485,7 +488,7 @@ function ReadingPage() {
     ],
   );
 
-  if (!currentItem) {
+  if (!restored || !currentItem) {
     return (
       <AppLayout>
         <div className="grid min-h-[50vh] place-items-center text-muted-foreground">
