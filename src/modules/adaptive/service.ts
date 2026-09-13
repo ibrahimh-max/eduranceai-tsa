@@ -89,6 +89,29 @@ async function getStudentId(): Promise<string | null> {
   return data.session?.user.id ?? null;
 }
 
+async function loadDomainRows(
+  table: "learning_attempts" | "student_skill_mastery",
+  studentId: string,
+  domain: LearningDomain,
+) {
+  const pageSize = 500;
+  const rows: unknown[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const result = await supabase
+      .from(table)
+      .select("*")
+      .eq("student_id", studentId)
+      .eq("domain", domain)
+      .order(table === "learning_attempts" ? "completed_at" : "skill_id", { ascending: true })
+      .order(table === "learning_attempts" ? "id" : "skill_id", { ascending: true })
+      .range(from, from + pageSize - 1);
+    if (result.error) throw result.error;
+    const page = result.data ?? [];
+    rows.push(...page);
+    if (page.length < pageSize) return rows;
+  }
+}
+
 class AdaptiveOwnershipError extends Error {}
 
 async function persistEntry(
@@ -267,34 +290,23 @@ export const adaptiveService = {
       // Drain pending writes first. If the network is still unavailable the
       // entries remain in the outbox and are overlaid on the remote snapshot.
       await flushAdaptiveOutbox(studentId);
-      const [masteryResult, historyResult] = await Promise.all([
-        supabase
-          .from("student_skill_mastery")
-          .select("*")
-          .eq("student_id", studentId)
-          .eq("domain", domain),
-        supabase
-          .from("learning_attempts")
-          .select("*")
-          .eq("student_id", studentId)
-          .eq("domain", domain)
-          .order("completed_at", { ascending: false })
-          .limit(120),
+      const [masteryRows, historyRows] = await Promise.all([
+        loadDomainRows("student_skill_mastery", studentId, domain),
+        loadDomainRows("learning_attempts", studentId, domain),
       ]);
-      if (masteryResult.error) throw masteryResult.error;
-      if (historyResult.error) throw historyResult.error;
+      const confirmed = await loadDomainRows("student_skill_mastery", studentId, domain);
+      if (JSON.stringify(confirmed) !== JSON.stringify(masteryRows))
+        throw new Error("Adaptive evidence changed during hydration; retain safe local state");
       // A logout/user switch may have cleared caches while these reads ran.
       if ((await getStudentId()) !== studentId) {
         return { status: "unauthenticated", studentId: null, domain, pendingOutboxCount: 0 };
       }
-      const remoteMasteries = (masteryResult.data ?? []).map((row) =>
-        rowToMastery(row as MasteryRow),
-      );
+      const remoteMasteries = masteryRows.map((row) => rowToMastery(row as MasteryRow));
       const canonical = reconcileAdaptiveState({
         localMasteries: adaptiveStorage.readMasteries(studentId),
         remoteMasteries,
         localHistory: adaptiveStorage.readHistory(studentId),
-        remoteHistory: (historyResult.data ?? []).map((row) => rowToAttempt(row as AttemptRow)),
+        remoteHistory: historyRows.map((row) => rowToAttempt(row as AttemptRow)),
         pendingOutbox: adaptiveStorage.readOutbox(studentId),
       });
       adaptiveStorage.writeMasteries(studentId, canonical.masteries);
@@ -390,6 +402,7 @@ export const adaptiveService = {
         recentHistory: adaptiveStorage.readHistory(studentId, attempt.domain),
         prerequisites: input.prerequisites,
         reviewDueSkillIds: input.reviewDueSkillIds,
+        asOf: new Date().toISOString(),
       });
     } catch (error) {
       logAdaptiveError("selector", error);

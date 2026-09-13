@@ -1,6 +1,7 @@
 import { adaptiveService } from "./service";
 import { adaptiveStorage } from "./storage";
 import { selectNextActivity } from "./selector";
+import { restoreSequentialCandidate } from "../literacy/sequential";
 import type { AdaptiveCandidate, LearningDomain, SkillPrerequisite } from "./types";
 
 // No attempt/default mastery is written by initial selection.
@@ -11,6 +12,8 @@ export async function restoreAdaptiveLesson(input: {
   prerequisites?: SkillPrerequisite[];
   loadCompleted: () => Promise<string[]>;
   isCurrent: () => boolean;
+  asOf?: string;
+  progression?: "adaptive" | "sequential";
 }) {
   const hydration = await adaptiveService.hydrate(input.domain);
 
@@ -45,16 +48,20 @@ export async function restoreAdaptiveLesson(input: {
     latest?.skillId ??
     [...masteries].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]?.skillId;
 
-  const candidate = anchor
-    ? selectNextActivity({
-        currentSkillId: anchor,
-        currentActivityId: latestActivityId,
-        candidates: input.candidates,
-        masteries,
-        recentHistory: history,
-        prerequisites: input.prerequisites,
-      }).candidate
-    : fallback;
+  const candidate =
+    input.progression === "sequential"
+      ? (restoreSequentialCandidate(input.candidates, completedIds, history) ?? fallback)
+      : anchor
+        ? selectNextActivity({
+            currentSkillId: anchor,
+            currentActivityId: latestActivityId,
+            candidates: input.candidates,
+            masteries,
+            recentHistory: history,
+            prerequisites: input.prerequisites,
+            asOf: input.asOf ?? new Date().toISOString(),
+          }).candidate
+        : fallback;
 
   return {
     studentId: input.studentId,

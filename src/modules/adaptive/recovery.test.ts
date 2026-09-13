@@ -9,6 +9,7 @@ import { adaptiveStorage, type AdaptiveOutboxEntry } from "./storage";
 import type { LearningAttempt, StudentSkillMastery } from "./types";
 import { getReadingItems } from "../reading";
 import { getWritingItems } from "../writing";
+import { deriveAdaptiveReviews } from "../review/adaptive";
 
 const supabaseMock = vi.hoisted(() => ({
   getSession: vi.fn(),
@@ -165,15 +166,20 @@ function remoteAttemptRow(value: LearningAttempt) {
 }
 
 function queryResult(data: unknown[]) {
+  let selected = data;
   const query = {
     select: () => query,
     eq: () => query,
     order: () => query,
     limit: () => query,
+    range: (from: number, to: number) => {
+      selected = data.slice(from, to + 1);
+      return query;
+    },
     then: (
       resolve: (value: { data: unknown[]; error: null }) => unknown,
       reject?: (reason: unknown) => unknown,
-    ) => Promise.resolve({ data, error: null }).then(resolve, reject),
+    ) => Promise.resolve({ data: selected, error: null }).then(resolve, reject),
   };
   return query;
 }
@@ -202,6 +208,99 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("adaptive failure recovery", () => {
+  it.each(["reading", "writing"] as const)(
+    "restores sequential %s at R/S after refresh and logout/login",
+    async (domain) => {
+      const draft = domain === "reading" ? attempt() : writingAttempt();
+      const durable = {
+        ...draft,
+        skillId: `${domain}.letter.uppercase.R`,
+        metadata: { ...draft.metadata, activityId: "letter-r" },
+      } as LearningAttempt;
+      const candidates =
+        domain === "reading"
+          ? readingCandidates(getReadingItems())
+          : writingCandidates(getWritingItems().filter((item) => item.supportLevel === "trace"));
+      supabaseMock.from.mockImplementation((table: string) =>
+        queryResult(
+          table === "student_skill_mastery"
+            ? [remoteMasteryRow(updateMastery(null, durable))]
+            : [remoteAttemptRow(durable)],
+        ),
+      );
+      for (let login = 0; login < 2; login++) {
+        localStorage.clear();
+        const restored = await restoreAdaptiveLesson({
+          studentId: studentA,
+          domain,
+          candidates,
+          progression: "sequential",
+          loadCompleted: async () => [],
+          isCurrent: () => true,
+        });
+        expect(restored?.candidate.activityId).toBe("letter-s");
+      }
+      const failed = { ...durable, outcome: "technical_failure", success: null } as LearningAttempt;
+      localStorage.clear();
+      supabaseMock.from.mockImplementation((table: string) =>
+        queryResult(
+          table === "student_skill_mastery"
+            ? [remoteMasteryRow(updateMastery(null, failed))]
+            : [remoteAttemptRow(failed)],
+        ),
+      );
+      expect(
+        (
+          await restoreAdaptiveLesson({
+            studentId: studentA,
+            domain,
+            candidates,
+            progression: "sequential",
+            loadCompleted: async () => [],
+            isCurrent: () => true,
+          })
+        )?.candidate.activityId,
+      ).toBe("letter-r");
+    },
+  );
+  it("rehydrates all review evidence after logout and paginates beyond the old history limit", async () => {
+    const durable = Array.from({ length: 503 }, (_, i) =>
+      attempt(
+        studentA,
+        `attempt-${i}`,
+        new Date(Date.UTC(2026, 0, 1) + i * 86400000).toISOString(),
+      ),
+    );
+    let durableMastery: StudentSkillMastery | null = null;
+    for (const a of durable) durableMastery = updateMastery(durableMastery, a);
+    const expected = deriveAdaptiveReviews({
+      studentId: studentA,
+      masteries: [durableMastery!],
+      attempts: durable,
+      asOf: "2028-01-01T00:00:00Z",
+    });
+    supabaseMock.from.mockImplementation((table: string) =>
+      queryResult(
+        table === "student_skill_mastery"
+          ? [remoteMasteryRow(durableMastery!)]
+          : durable.map(remoteAttemptRow),
+      ),
+    );
+    for (let login = 0; login < 2; login++) {
+      localStorage.clear();
+      expect((await adaptiveService.hydrate("reading")).status).toBe("hydrated");
+      expect(adaptiveStorage.readHistory(studentA)).toHaveLength(503);
+      expect(
+        deriveAdaptiveReviews({
+          studentId: studentA,
+          masteries: adaptiveStorage.readMasteries(studentA),
+          attempts: adaptiveStorage.readHistory(studentA),
+          asOf: "2028-01-01T00:00:00Z",
+        }),
+      ).toEqual(expected);
+    }
+  });
+
   it("keeps selection non-blocking when the remote write fails", async () => {
     supabaseMock.rpc.mockResolvedValue({ data: null, error: new Error("offline") });
     const draft = createReadingAttempt({

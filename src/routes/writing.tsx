@@ -13,15 +13,11 @@ import { AppLayout } from "@/components/AppLayout";
 import { EduAvatar, type EduExpression } from "@/components/EduAvatar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Eraser, ArrowRight, Sparkles } from "lucide-react";
-import {
-  getNextWritingItem,
-  getWritingItemBySkillAndSupport,
-  getWritingItems,
-  type WritingItem,
-} from "@/modules/writing";
+import { getWritingItems, type WritingItem } from "@/modules/writing";
 import { writingProgress } from "@/modules/writing/progress";
 import { fetchWritingProgress } from "@/modules/writing/progressService";
-import { nextWritingSupport, useLiteracyLesson } from "@/modules/literacy";
+import { nextSequentialItem } from "@/modules/literacy/sequential";
+import { useLiteracyLesson } from "@/modules/literacy";
 import { recordWritingFailedAttempt } from "@/modules/writing/attemptLog";
 import {
   WritingCanvas,
@@ -75,8 +71,11 @@ function writingAttemptContext(item: WritingItem) {
   } as const;
 }
 
-function WritingPage() {
-  const items = useMemo(() => getWritingItems(), []);
+export function WritingPage() {
+  const items = useMemo(
+    () => getWritingItems().filter((item) => item.supportLevel === "trace" && item.kind !== "word"),
+    [],
+  );
   const adaptiveCandidates = useMemo(() => writingCandidates(items), [items]);
   const canvasRef = useRef<WritingCanvasHandle>(null);
 
@@ -99,12 +98,16 @@ function WritingPage() {
   }, []);
   const restored = useLiteracyLesson({
     domain: "writing",
+    progression: "sequential",
     candidates: adaptiveCandidates,
     loadCompleted,
   });
-  const sessionCandidates = restored?.sessionCandidates ?? adaptiveCandidates;
-  const reviewDueSkillIds = restored?.reviewDueSkillIds ?? [];
+  const sessionCandidates = adaptiveCandidates;
+  const reviewDueSkillIds = useMemo<[]>(() => [], []);
   useEffect(() => {
+    if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
+    if (bannerTimerRef.current) window.clearTimeout(bannerTimerRef.current);
+    setBusy(false);
     setCurrentId(restored?.candidate.activityId ?? null);
     setCompletedIds(new Set(restored?.completedIds ?? []));
     setAttempts(0);
@@ -134,7 +137,7 @@ function WritingPage() {
       next.add(currentItem.id);
       return next;
     });
-    const fallbackItem = getNextWritingItem(currentItem.id);
+    const fallbackItem = nextSequentialItem(items, currentItem.id);
     const nextId = nextItemIdRef.current ?? fallbackItem?.id ?? currentItem.id;
     nextItemIdRef.current = null;
     usedDemonstrationRef.current = false;
@@ -143,27 +146,26 @@ function WritingPage() {
     setBusy(false);
     setEduExpression("focused");
     setCurrentId(nextId); // stay put once both adaptive and fallback registries are exhausted
-  }, [currentItem]);
+  }, [currentItem, items]);
 
   const prepareAdaptiveNext = useCallback(
     async (attempt: LearningAttemptDraft) => {
       if (!currentItem) return;
-      const fallback = getNextWritingItem(currentItem.id);
+      const fallback = nextSequentialItem(items, currentItem.id);
       try {
-        const decision = await adaptiveService.recordAndSelect({
+        await adaptiveService.recordAndSelect({
           attempt,
           candidates: sessionCandidates,
           currentActivityId: currentItem.id,
           reviewDueSkillIds,
         });
-        nextItemIdRef.current =
-          decision?.selection.candidate.activityId ?? fallback?.id ?? currentItem.id;
+        nextItemIdRef.current = fallback?.id ?? currentItem.id;
       } catch (error) {
         if (import.meta.env.DEV) console.warn("[adaptive-writing-failure]", error);
         nextItemIdRef.current = fallback?.id ?? currentItem.id;
       }
     },
-    [currentItem, reviewDueSkillIds, sessionCandidates],
+    [currentItem, items, reviewDueSkillIds, sessionCandidates],
   );
 
   const celebrateAndAdvance = useCallback(
@@ -198,16 +200,6 @@ function WritingPage() {
       usedDemonstrationRef.current = true;
       canvasRef.current?.playShowMe();
       await prepareAdaptiveNext(attempt);
-      const currentSupport = currentItem?.supportLevel ?? "trace";
-      const easier = currentItem
-        ? getWritingItemBySkillAndSupport(
-            currentItem.kind === "word"
-              ? (`writing.letter.uppercase.${currentItem.label[0]}` as const)
-              : currentItem.skillId,
-            currentItem.kind === "word" ? "guided" : nextWritingSupport(currentSupport, "struggle"),
-          )
-        : null;
-      if (easier && easier.id !== currentItem?.id) nextItemIdRef.current = easier.id;
       advanceTimerRef.current = window.setTimeout(advance, SHOW_ME_DURATION_MS + 300);
     },
     [advance, currentItem, prepareAdaptiveNext],
@@ -215,7 +207,29 @@ function WritingPage() {
 
   const handleAttempt = useCallback(
     async (result: WritingCanvasAttempt) => {
-      if (!currentItem) return;
+      if (!currentItem || busy) return;
+      if (
+        ![result.containmentScore, result.coverageScore, result.strokeCount].every(Number.isFinite)
+      ) {
+        await prepareAdaptiveNext(
+          createWritingAttempt({
+            skillId: currentItem.skillId,
+            ...writingAttemptContext(currentItem),
+            passed: false,
+            attemptNumber: attempts + 1,
+            startedAt: result.startedAt,
+            completedAt: result.completedAt,
+            responseTimeMs: null,
+            containmentScore: null,
+            coverageScore: null,
+            strokeCount: null,
+            usedDemonstration: false,
+            technicalFailure: true,
+          }),
+        );
+        setBanner({ kind: "retry", text: "Let's try tracing again." });
+        return;
+      }
 
       const attemptNumber = attempts + 1;
       const usedDemonstration = usedDemonstrationRef.current;
@@ -288,6 +302,8 @@ function WritingPage() {
     },
     [
       currentItem,
+      busy,
+      prepareAdaptiveNext,
       attempts,
       celebrateAndAdvance,
       tryAgain,
@@ -309,7 +325,8 @@ function WritingPage() {
   }, [busy]);
 
   const handleNext = useCallback(async () => {
-    if (!currentItem) return;
+    if (!currentItem || busy) return;
+    setBusy(true);
     if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
     if (bannerTimerRef.current) window.clearTimeout(bannerTimerRef.current);
     canvasRef.current?.clear();
@@ -330,9 +347,9 @@ function WritingPage() {
         unmeasured: true,
       }),
     );
-    nextItemIdRef.current = getNextWritingItem(currentItem.id)?.id ?? currentItem.id;
+    nextItemIdRef.current = nextSequentialItem(items, currentItem.id)?.id ?? currentItem.id;
     advance();
-  }, [advance, attempts, currentItem, prepareAdaptiveNext]);
+  }, [advance, attempts, busy, currentItem, items, prepareAdaptiveNext]);
 
   if (!restored || !currentItem) {
     return (
@@ -405,6 +422,7 @@ function WritingPage() {
             type="button"
             onClick={handleNext}
             aria-label="Next"
+            disabled={busy}
             className="flex h-20 w-20 items-center justify-center rounded-full text-white shadow-lg transition-transform hover:scale-105 sm:h-24 sm:w-24"
             style={{ background: "var(--gradient-button)" }}
           >

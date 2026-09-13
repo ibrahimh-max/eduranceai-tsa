@@ -93,9 +93,15 @@ export interface ReadingAttemptInput {
 export function createReadingAttempt(
   input: ReadingAttemptInput,
 ): ReadingPronunciationLearningAttemptDraft {
-  const technical = Boolean(input.technicalFailureReason);
-  const measuredMatch = input.matchType === "match" || input.matchType === "close";
-  const manual = input.matchType === "unmeasured";
+  const manual = input.matchType === "unmeasured" || input.provider === "manual";
+  const usableTranscript =
+    typeof input.transcript === "string" && /[\p{L}\p{N}]/u.test(input.transcript);
+  const technical = Boolean(input.technicalFailureReason) || (!manual && !usableTranscript);
+  const measuredMatch =
+    !technical &&
+    !manual &&
+    usableTranscript &&
+    (input.matchType === "match" || input.matchType === "close");
   const outcome = technical
     ? "technical_failure"
     : manual
@@ -129,11 +135,13 @@ export function createReadingAttempt(
     metadata: {
       kind: "reading",
       expectedText: input.expectedText,
-      transcript: input.transcript,
-      matchType: input.matchType,
+      transcript: usableTranscript ? input.transcript : null,
+      matchType: technical ? "no_match" : manual ? "unmeasured" : input.matchType,
       provider: input.provider ?? "sarvam",
       confusedWithSkillId: input.confusedWithSkillId,
-      technicalFailureReason: input.technicalFailureReason,
+      technicalFailureReason: technical
+        ? (input.technicalFailureReason ?? "transcription")
+        : undefined,
       activityId: input.activityId,
       learningLevel: input.learningLevel,
     },
@@ -141,6 +149,7 @@ export function createReadingAttempt(
 }
 
 export interface WritingAttemptInput {
+  technicalFailure?: boolean;
   skillId: WritingSkillId;
   passed: boolean;
   attemptNumber: number;
@@ -160,27 +169,30 @@ export interface WritingAttemptInput {
 }
 
 export function createWritingAttempt(input: WritingAttemptInput): WritingLearningAttemptDraft {
-  const outcome = input.unmeasured
-    ? "unmeasured"
-    : input.passed
-      ? input.attemptNumber > 1
-        ? "retry_success"
-        : input.usedDemonstration
-          ? "assisted_success"
-          : "independent_success"
-      : input.finalFallback
-        ? "fallback_completed"
-        : "incorrect";
+  const outcome = input.technicalFailure
+    ? "technical_failure"
+    : input.unmeasured
+      ? "unmeasured"
+      : input.passed
+        ? input.attemptNumber > 1
+          ? "retry_success"
+          : input.usedDemonstration
+            ? "assisted_success"
+            : "independent_success"
+        : input.finalFallback
+          ? "fallback_completed"
+          : "incorrect";
 
-  const assistanceLevel: AssistanceLevel = input.unmeasured
-    ? "none"
-    : input.finalFallback
-      ? "full_support"
-      : input.usedDemonstration
-        ? "demonstration"
-        : input.attemptNumber > 1
-          ? "retry"
-          : "none";
+  const assistanceLevel: AssistanceLevel =
+    input.unmeasured || input.technicalFailure
+      ? "none"
+      : input.finalFallback
+        ? "full_support"
+        : input.usedDemonstration
+          ? "demonstration"
+          : input.attemptNumber > 1
+            ? "retry"
+            : "none";
 
   return {
     skillId: input.skillId,
@@ -189,7 +201,7 @@ export function createWritingAttempt(input: WritingAttemptInput): WritingLearnin
     startedAt: input.startedAt,
     completedAt: input.completedAt,
     responseTimeMs: input.responseTimeMs,
-    success: input.unmeasured ? null : input.passed,
+    success: input.unmeasured || input.technicalFailure ? null : input.passed,
     attemptNumber: input.attemptNumber,
     assistanceLevel,
     outcome,

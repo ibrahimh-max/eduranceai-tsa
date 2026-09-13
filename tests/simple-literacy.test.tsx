@@ -1,0 +1,332 @@
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
+import { ReadingPage } from "../src/routes/reading";
+import { WritingPage } from "../src/routes/writing";
+import { getReadingItems } from "../src/modules/reading";
+import { getWritingItems } from "../src/modules/writing";
+import { evaluateSpeech } from "../src/modules/reading/speechEvidence";
+import { createReadingAttempt, finalizeLearningAttempt } from "../src/modules/adaptive/attempts";
+import { updateMastery } from "../src/modules/adaptive/mastery";
+import { restoreSequentialCandidate } from "../src/modules/literacy/sequential";
+import { readingCandidates, writingCandidates } from "../src/modules/adaptive/skills";
+import { classifyRecordingSignal, hasAudibleSignal } from "../src/modules/reading/audioSignal";
+
+const mocks = vi.hoisted(() => ({
+  record: vi.fn(),
+  transcribe: vi.fn(),
+  persist: vi.fn(),
+  complete: vi.fn(),
+  restored: null as any,
+}));
+vi.mock("@tanstack/react-router", () => ({ createFileRoute: () => () => ({}) }));
+vi.mock("@tanstack/react-start", () => ({
+  useServerFn: () => mocks.transcribe,
+  createServerFn: () => ({ validator: () => ({ handler: () => ({}) }) }),
+}));
+vi.mock("@/modules/auth/AuthGuard", () => ({ AuthGuard: ({ children }: any) => children }));
+vi.mock("@/components/AppLayout", () => ({ AppLayout: ({ children }: any) => children }));
+vi.mock("@/components/EduAvatar", () => ({ EduAvatar: () => null }));
+vi.mock("@/modules/literacy", () => ({
+  useLiteracyLesson: () => mocks.restored,
+  nextWritingSupport: () => "trace",
+}));
+vi.mock("@/modules/reading/useMicRecorder", () => ({
+  useMicRecorder: () => ({ supported: true, recording: false, record: mocks.record }),
+}));
+vi.mock("@/modules/reading/audioEncoding", () => ({ blobToBase64: async () => "fake" }));
+vi.mock("@/modules/audio/player", () => ({ playClip: vi.fn() }));
+vi.mock("@/modules/reading/progress", () => ({
+  readingProgress: { markCompleted: mocks.complete },
+}));
+vi.mock("@/modules/writing/progress", () => ({
+  writingProgress: { markCompleted: mocks.complete },
+}));
+vi.mock("@/modules/reading/progressService", () => ({ fetchReadingProgress: vi.fn() }));
+vi.mock("@/modules/writing/progressService", () => ({ fetchWritingProgress: vi.fn() }));
+vi.mock("@/modules/reading/transcriptLog", () => ({ recordUnmatchedTranscript: vi.fn() }));
+vi.mock("@/modules/writing/attemptLog", () => ({ recordWritingFailedAttempt: vi.fn() }));
+vi.mock("@/modules/writing/components/WritingCanvas", () => ({
+  SHOW_ME_DURATION_MS: 100,
+  WritingCanvas: (props: any) => <div data-canvas={true} {...props} />,
+}));
+vi.mock("@/modules/adaptive", async () => {
+  const actual = await vi.importActual<any>("../src/modules/adaptive");
+  return { ...actual, adaptiveService: { recordAndSelect: mocks.persist } };
+});
+let root: ReactTestRenderer;
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.clearAllMocks();
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  (globalThis as any).window = {
+    setTimeout,
+    clearTimeout,
+    speechSynthesis: { cancel: vi.fn(), speak: vi.fn() },
+    localStorage: { getItem: () => null },
+  };
+  (globalThis as any).SpeechSynthesisUtterance = class {};
+  const candidate = readingCandidates(getReadingItems()).find((c) => c.activityId === "letter-r")!;
+  mocks.restored = { candidate, fallback: candidate, completedIds: [] };
+  mocks.persist.mockResolvedValue({
+    selection: { candidate: { activityId: "letter-a", kind: "practice" } },
+  });
+  mocks.record.mockResolvedValue({ blob: new Blob(["clip"]), mimeType: "audio/webm" });
+});
+afterEach(async () => {
+  if (root) await act(async () => root.unmount());
+  vi.useRealTimers();
+});
+const mountReading = async () => {
+  await act(async () => {
+    root = create(<ReadingPage />);
+  });
+};
+const click = async (label: string) => {
+  await act(async () => {
+    await root.root.findByProps({ "aria-label": label }).props.onClick();
+  });
+};
+
+describe("sequential Reading UI", () => {
+  it("does not transcribe or evaluate until the recorded audio is ready", async () => {
+    let resolveRecording!: (clip: { blob: Blob; mimeType: string }) => void;
+    mocks.record.mockReturnValue(
+      new Promise((resolve) => {
+        resolveRecording = resolve;
+      }),
+    );
+    mocks.transcribe.mockResolvedValue({ transcript: "R", errorCategory: null });
+    await mountReading();
+
+    let interaction!: Promise<void>;
+    await act(async () => {
+      interaction = root.root.findByProps({ "aria-label": "Your turn" }).props.onClick();
+      await Promise.resolve();
+    });
+    expect(mocks.transcribe).not.toHaveBeenCalled();
+    expect(mocks.persist).not.toHaveBeenCalled();
+
+    await act(async () => {
+      resolveRecording({ blob: new Blob(["ready"]), mimeType: "audio/webm" });
+      await interaction;
+    });
+    expect(mocks.transcribe).toHaveBeenCalledTimes(1);
+    expect(mocks.persist.mock.calls[0][0].attempt).toMatchObject({
+      outcome: "independent_success",
+      success: true,
+    });
+  });
+
+  it("STT timeout stays neutral and never advances", async () => {
+    mocks.transcribe.mockImplementation(() => new Promise(() => {}));
+    await mountReading();
+    let pending: Promise<void>;
+    await act(async () => {
+      pending = root.root.findByProps({ "aria-label": "Your turn" }).props.onClick();
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15001);
+      await pending!;
+    });
+    expect(mocks.complete).not.toHaveBeenCalled();
+    expect(mocks.persist.mock.calls[0][0].attempt).toMatchObject({
+      outcome: "technical_failure",
+      success: null,
+    });
+  });
+  it.each([null, undefined, "", "  ", "..."])(
+    "missing transcript %s cannot pass or advance",
+    async (transcript) => {
+      mocks.transcribe.mockResolvedValue({ transcript });
+      await mountReading();
+      await click("Your turn");
+      await act(async () => vi.advanceTimersByTime(3000));
+      expect(mocks.complete).not.toHaveBeenCalled();
+      expect(JSON.stringify(root.toJSON())).not.toContain("Great job");
+      expect(mocks.persist.mock.calls[0][0].attempt).toMatchObject({
+        outcome: "technical_failure",
+        success: null,
+      });
+      await click("Next");
+      expect(mocks.complete).toHaveBeenCalledWith("letter-r", "letter");
+      expect(mocks.persist.mock.calls.at(-1)![0].attempt).toMatchObject({
+        outcome: "unmeasured",
+        success: null,
+      });
+    },
+  );
+  it.each(["microphone", "request"])("%s failure stays neutral", async (kind) => {
+    if (kind === "microphone") mocks.record.mockResolvedValue(null);
+    else mocks.transcribe.mockRejectedValue(new Error("STT failed"));
+    await mountReading();
+    await click("Your turn");
+    expect(mocks.complete).not.toHaveBeenCalled();
+    expect(mocks.persist.mock.calls[0][0].attempt.success).toBeNull();
+  });
+  it("manual fallback advances explicitly and remains unmeasured", async () => {
+    mocks.record.mockResolvedValue(null);
+    await mountReading();
+    await click("Your turn");
+    await click("Next");
+    expect(mocks.complete).toHaveBeenCalledWith("letter-r", "letter");
+    expect(mocks.persist.mock.calls.at(-1)![0].attempt).toMatchObject({
+      outcome: "unmeasured",
+      success: null,
+    });
+  });
+  it("R progresses to S then T despite injected A review recommendations", async () => {
+    mocks.transcribe.mockResolvedValue({ transcript: "R" });
+    await mountReading();
+    await click("Your turn");
+    await act(async () => vi.advanceTimersByTime(1700));
+    mocks.transcribe.mockResolvedValue({ transcript: "S" });
+    await click("Your turn");
+    await act(async () => vi.advanceTimersByTime(1700));
+    expect(mocks.complete.mock.calls.map((c) => c[0])).toEqual(["letter-r", "letter-s"]);
+  });
+  it("two genuine errors provide help and progress; technical failures do not consume retries", async () => {
+    mocks.record.mockResolvedValueOnce(null);
+    await mountReading();
+    await click("Your turn");
+    mocks.transcribe.mockResolvedValue({ transcript: "wrong" });
+    await click("Your turn");
+    expect(mocks.complete).not.toHaveBeenCalled();
+    await click("Your turn");
+    await act(async () => vi.advanceTimersByTime(2700));
+    expect(mocks.complete).toHaveBeenCalledWith("letter-r", "letter");
+    expect(mocks.persist.mock.calls.at(-1)![0].attempt.attemptNumber).toBe(2);
+  });
+});
+describe("tracing-only Writing UI", () => {
+  it("two poor traces provide help then advance, while invalid measurements stay neutral", async () => {
+    const c = writingCandidates(getWritingItems()).find((c) => c.activityId === "letter-r")!;
+    mocks.restored = { candidate: c, fallback: c, completedIds: [] };
+    await act(async () => {
+      root = create(<WritingPage />);
+    });
+    const result = {
+      passed: false,
+      containmentScore: 20,
+      coverageScore: 20,
+      strokeCount: 1,
+      startedAt: "2026-09-01T00:00:00Z",
+      completedAt: "2026-09-01T00:00:04Z",
+      responseTimeMs: 4000,
+    };
+    await act(async () => {
+      await root.root
+        .findByProps({ "data-canvas": true })
+        .props.onAttempt({ ...result, passed: true, coverageScore: null });
+    });
+    expect(mocks.persist.mock.calls[0][0].attempt).toMatchObject({
+      outcome: "technical_failure",
+      success: null,
+    });
+    expect(mocks.complete).not.toHaveBeenCalled();
+    for (let i = 0; i < 2; i++) {
+      await act(async () => {
+        await root.root.findByProps({ "data-canvas": true }).props.onAttempt(result);
+      });
+      await act(async () => vi.advanceTimersByTime(500));
+    }
+    expect(mocks.complete).toHaveBeenCalledWith("letter-r", "letter");
+    expect(root.root.findByProps({ "data-canvas": true }).props.item).toMatchObject({
+      id: "letter-s",
+      supportLevel: "trace",
+    });
+  });
+  it("advances A to B after success rather than a support variant or review", async () => {
+    const c = writingCandidates(getWritingItems()).find((c) => c.activityId === "letter-a")!;
+    mocks.restored = { candidate: c, fallback: c, completedIds: [] };
+    await act(async () => {
+      root = create(<WritingPage />);
+    });
+    const canvas = root.root.findByProps({ "data-canvas": true });
+    await act(async () => {
+      await canvas.props.onAttempt({
+        passed: true,
+        containmentScore: 94,
+        coverageScore: 95,
+        strokeCount: 3,
+        startedAt: "2026-09-01T00:00:00Z",
+        completedAt: "2026-09-01T00:00:04Z",
+        responseTimeMs: 4000,
+      });
+    });
+    await act(async () => vi.advanceTimersByTime(1700));
+    expect(root.root.findByProps({ "data-canvas": true }).props.item).toMatchObject({
+      id: "letter-b",
+      supportLevel: "trace",
+    });
+  });
+});
+describe("speech evidence and restoration contracts", () => {
+  it("silence is rejected before STT", () => {
+    expect(hasAudibleSignal(new Float32Array(1024))).toBe(false);
+    expect(hasAudibleSignal(new Float32Array(1024).fill(0.001))).toBe(false);
+    expect(hasAudibleSignal(new Float32Array(1024).fill(0.004))).toBe(true);
+  });
+  it("a muted or unhealthy microphone remains neutral", () => {
+    expect(
+      classifyRecordingSignal({
+        hasData: true,
+        trackHealthy: false,
+        analysisAvailable: true,
+        audibleFrames: 4,
+      }),
+    ).toBe("muted");
+    expect(
+      classifyRecordingSignal({
+        hasData: true,
+        trackHealthy: true,
+        analysisAvailable: true,
+        audibleFrames: 0,
+      }),
+    ).toBe("silent");
+  });
+  it("valid, close-valid, and genuinely wrong transcripts retain existing matching rules", () => {
+    const letterR = getReadingItems().find((item) => item.id === "letter-r")!;
+    const wordCat = getReadingItems().find((item) => item.id === "word-cat")!;
+    expect(evaluateSpeech(letterR, "Are.")).toMatchObject({ kind: "success", match: "match" });
+    expect(evaluateSpeech(wordCat, "bat")).toMatchObject({ kind: "success", match: "close" });
+    expect(evaluateSpeech(letterR, "zebra")).toMatchObject({
+      kind: "incorrect",
+      match: "no_match",
+    });
+  });
+  it.each([null, undefined, "", "..."])(
+    "invalid speech %s is neutral even if a caller claims match",
+    (transcript) => {
+      const a = createReadingAttempt({
+        skillId: "reading.letter.uppercase.A",
+        expectedText: "A",
+        transcript: transcript as any,
+        matchType: "match",
+        attemptNumber: 1,
+        startedAt: "2026-09-01T00:00:00Z",
+        completedAt: "2026-09-01T00:00:04Z",
+        responseTimeMs: 4000,
+      });
+      expect(a).toMatchObject({ success: null, outcome: "technical_failure" });
+      expect(updateMastery(null, finalizeLearningAttempt(a, "owner", "id"))).toMatchObject({
+        masteryScore: 40,
+        evidenceCount: 0,
+      });
+      expect(evaluateSpeech(getReadingItems()[0], transcript).kind).toBe("technical_failure");
+    },
+  );
+  it.each(["reading", "writing"] as const)(
+    "%s restores sequential frontier after cache-free reload",
+    (domain) => {
+      const c =
+        domain === "reading"
+          ? readingCandidates(getReadingItems())
+          : writingCandidates(getWritingItems().filter((i) => i.supportLevel === "trace"));
+      const completed = ["letter-r"];
+      expect(restoreSequentialCandidate(c, completed, [])?.activityId).toBe("letter-s");
+      expect(
+        restoreSequentialCandidate(c, JSON.parse(JSON.stringify(completed)), [])?.activityId,
+      ).toBe("letter-s");
+    },
+  );
+});

@@ -1,4 +1,4 @@
-import { MAX_LOCAL_HISTORY } from "./constants";
+import { mergeAttempts } from "./reconciliation";
 import type { LearningAttempt, LearningDomain, StudentSkillMastery } from "./types";
 
 export interface AdaptiveOutboxEntry {
@@ -56,17 +56,11 @@ export const adaptiveStorage = {
   },
 
   appendHistory(studentId: string, attempt: LearningAttempt): boolean {
-    const history = this.readHistory(studentId).filter((entry) => entry.id !== attempt.id);
-    history.push(attempt);
-    return writeJson(key(studentId, "history"), history.slice(-MAX_LOCAL_HISTORY));
+    return this.mergeHistory(studentId, [attempt]);
   },
 
   mergeHistory(studentId: string, attempts: LearningAttempt[]): boolean {
-    const byId = new Map(this.readHistory(studentId).map((attempt) => [attempt.id, attempt]));
-    for (const attempt of attempts) byId.set(attempt.id, attempt);
-    const merged = [...byId.values()]
-      .sort((a, b) => a.completedAt.localeCompare(b.completedAt))
-      .slice(-MAX_LOCAL_HISTORY);
+    const merged = mergeAttempts(this.readHistory(studentId), attempts);
     return writeJson(key(studentId, "history"), merged);
   },
 
