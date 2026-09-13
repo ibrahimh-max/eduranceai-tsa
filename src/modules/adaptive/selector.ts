@@ -1,399 +1,763 @@
+import { getChildMasteryModel } from "../mastery/model";
+import { isMeasurableAttempt, orderedUniqueAttempts } from "../mastery/history";
+import type { ChildMasteryModel, MasteryRegistry } from "../mastery/types";
 import {
-  ADVANCEMENT_MASTERY_SCORE,
-  CONFUSION_RESOLUTION_SUCCESSES,
   MAX_REMEDIATION_ATTEMPTS_PER_CONFUSION,
-  MIN_EVIDENCE_TO_ADVANCE_BY_MASTERY,
   REPEATED_NO_PROGRESS_COUNT,
   SPEED_EXPECTATIONS,
-  WEAK_MASTERY_SCORE,
 } from "./constants";
-import { detectConfusions } from "./confusion";
-import { deriveAdaptiveReviews, isReviewEvidence } from "../review/adaptive";
-import { getDueSkills } from "../review/scheduler";
-import { REVIEW_CONFIG } from "../review/config";
 import { unresolvedPrerequisites } from "./prerequisites";
+import { CONTENT_SELECTION_CONFIG, selectionPolicy } from "./selectionConfig";
 import type {
   AdaptiveCandidate,
   AdaptiveSelection,
   CanonicalSkillId,
   LearningAttempt,
+  SelectionHistoryEntry,
+  SelectionMode,
+  SelectionReason,
+  SelectionSessionPolicy,
+  SelectionSignal,
   SkillPrerequisite,
   StudentSkillMastery,
 } from "./types";
 
 export interface SelectNextActivityInput {
+  mode: SelectionMode;
   currentSkillId: CanonicalSkillId;
   currentActivityId?: string;
   progressionSkillId?: CanonicalSkillId;
   candidates: AdaptiveCandidate[];
-  masteries: StudentSkillMastery[] | null;
+  masteryModel?: ChildMasteryModel | null;
+  /** Compatibility boundary for existing AE callers. It is converted to CMM once. */
+  masteries?: StudentSkillMastery[] | null;
   recentHistory: LearningAttempt[];
+  sessionHistory?: SelectionHistoryEntry[];
   prerequisites?: SkillPrerequisite[];
-  reviewDueSkillIds?: CanonicalSkillId[];
-  /** Clock is provided by the application boundary, never read in this selector. */
-  asOf?: string;
+  masteryRegistry?: MasteryRegistry;
+  policy?: Partial<SelectionSessionPolicy>;
+  /** Clock is injected by the application boundary and never read internally. */
+  asOf: string;
 }
 
-function orderedCandidates(candidates: AdaptiveCandidate[]): AdaptiveCandidate[] {
+interface Contribution {
+  signal: SelectionSignal;
+  points: number;
+  reason: SelectionReason;
+}
+
+const ADAPTIVE_DECISION_SIGNALS = new Set<SelectionSignal>([
+  "active_confusion",
+  "unmet_prerequisite",
+  "relearning_review",
+  "overdue_review",
+  "due_review",
+  "due_soon_review",
+  "weak_effective_mastery",
+  "low_confidence",
+  "declining_trend",
+  "repeated_recent_failure",
+  "assisted_success",
+  "slow_response",
+  "new_learning",
+]);
+
+export interface CandidateSelectionScore {
+  candidate: AdaptiveCandidate;
+  priorityScore: number;
+  contributingSignals: SelectionSignal[];
+  primaryReason: SelectionReason;
+}
+
+export interface SelectionContext {
+  mode: SelectionMode;
+  asOf: string;
+  candidates: AdaptiveCandidate[];
+  fallback: AdaptiveCandidate;
+  fallbackForced: boolean;
+  model: ChildMasteryModel | null;
+  measurableHistory: LearningAttempt[];
+  sessionHistory: SelectionHistoryEntry[];
+  prerequisites: SkillPrerequisite[];
+  policy: SelectionSessionPolicy;
+}
+
+const S = CONTENT_SELECTION_CONFIG.scores;
+const T = CONTENT_SELECTION_CONFIG.thresholds;
+
+function sequenceIndex(candidate: AdaptiveCandidate): number {
+  return Number.isFinite(candidate.sequenceIndex) ? candidate.sequenceIndex! : candidate.order;
+}
+
+function orderedCandidates(candidates: readonly AdaptiveCandidate[]): AdaptiveCandidate[] {
   return [...candidates].sort(
-    (a, b) => a.order - b.order || a.activityId.localeCompare(b.activityId),
+    (a, b) =>
+      sequenceIndex(a) - sequenceIndex(b) ||
+      a.order - b.order ||
+      compareIds(a.activityId, b.activityId),
+  );
+}
+
+function compareIds(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function isStructurallyUsable(candidate: AdaptiveCandidate): boolean {
+  return (
+    Boolean(
+      candidate.activityId && candidate.skillId && candidate.domain && candidate.activityType,
+    ) &&
+    Number.isFinite(candidate.order) &&
+    Number.isFinite(candidate.difficulty)
   );
 }
 
 function staticNext(
   currentSkillId: CanonicalSkillId,
-  candidates: AdaptiveCandidate[],
+  candidates: readonly AdaptiveCandidate[],
   currentActivityId?: string,
 ): AdaptiveCandidate {
   const ordered = orderedCandidates(candidates);
-  const currentIndex = ordered.findIndex((candidate) =>
-    currentActivityId
-      ? candidate.activityId === currentActivityId
-      : candidate.skillId === currentSkillId,
-  );
+  let currentIndex = ordered.findIndex((candidate) => candidate.activityId === currentActivityId);
+  if (currentIndex < 0)
+    currentIndex = ordered.findIndex((candidate) => candidate.skillId === currentSkillId);
   if (currentIndex < 0) return ordered[0];
   return ordered[currentIndex + 1] ?? ordered[currentIndex];
 }
 
-function selection(
-  candidate: AdaptiveCandidate,
-  reason: AdaptiveSelection["reason"],
-  details: string,
-): AdaptiveSelection {
-  return { candidate, reason, details };
+function candidateRegistry(candidates: readonly AdaptiveCandidate[]): MasteryRegistry {
+  const concepts = new Map<
+    string,
+    { conceptId: string; domain: AdaptiveCandidate["domain"]; skillIds: CanonicalSkillId[] }
+  >();
+  for (const candidate of candidates) {
+    const conceptId = candidate.conceptId ?? `${candidate.domain}.unclassified`;
+    const key = `${candidate.domain}:${conceptId}`;
+    const concept = concepts.get(key) ?? { conceptId, domain: candidate.domain, skillIds: [] };
+    if (!concept.skillIds.includes(candidate.skillId)) concept.skillIds.push(candidate.skillId);
+    concepts.set(key, concept);
+  }
+  return { concepts: [...concepts.values()] };
 }
 
-export function selectNextActivity(input: SelectNextActivityInput): AdaptiveSelection {
-  if (input.candidates.length === 0)
+function resolveMasteryModel(input: SelectNextActivityInput): ChildMasteryModel | null {
+  if (input.masteryModel !== undefined) return input.masteryModel;
+  if (input.masteries == null) return null;
+  const studentId =
+    input.masteries[0]?.studentId ??
+    input.recentHistory[0]?.studentId ??
+    "00000000-0000-4000-8000-000000000000";
+  return getChildMasteryModel({
+    studentId,
+    masteries: input.masteries,
+    attempts: input.recentHistory,
+    registry: input.masteryRegistry ?? candidateRegistry(input.candidates),
+    asOf: input.asOf,
+  });
+}
+
+function validMasteryModel(model: ChildMasteryModel): boolean {
+  return (
+    typeof model.studentId === "string" &&
+    Number.isFinite(Date.parse(model.generatedAt)) &&
+    model.skills.every(
+      (skill) =>
+        (skill.masteryScore === null ||
+          (Number.isFinite(skill.masteryScore) &&
+            skill.masteryScore >= 0 &&
+            skill.masteryScore <= 100)) &&
+        Number.isFinite(skill.evidenceCount) &&
+        skill.evidenceCount >= 0 &&
+        Number.isFinite(skill.confidence) &&
+        skill.confidence >= 0 &&
+        skill.confidence <= 1,
+    ) &&
+    model.reviews.every(
+      (review) =>
+        Number.isFinite(review.effectiveMastery) &&
+        ["not_ready", "fresh", "due_soon", "due", "overdue", "relearning"].includes(review.state),
+    ) &&
+    model.signals.unresolvedConfusions.every(
+      (signal) =>
+        Array.isArray(signal.skillIds) &&
+        signal.skillIds.length > 0 &&
+        Number.isFinite(Date.parse(signal.lastObservedAt)),
+    ) &&
+    model.signals.repeatedIncorrect.every((signal) => typeof signal.skillId === "string") &&
+    [model.signals.assistedSuccessDependence, model.signals.retryDependence].every((signals) =>
+      signals.every(
+        (signal) => typeof signal.skillId === "string" && Number.isFinite(signal.ratio),
+      ),
+    )
+  );
+}
+
+function mergePrerequisites(
+  candidates: readonly AdaptiveCandidate[],
+  graph: readonly SkillPrerequisite[],
+): SkillPrerequisite[] {
+  const result = new Map(graph.map((entry) => [entry.skillId, { ...entry }]));
+  for (const candidate of candidates) {
+    if (!result.has(candidate.skillId) && candidate.prerequisiteIds?.length) {
+      result.set(candidate.skillId, {
+        skillId: candidate.skillId,
+        prerequisiteSkillIds: [...candidate.prerequisiteIds],
+      });
+    }
+  }
+  return [...result.values()].sort((a, b) => a.skillId.localeCompare(b.skillId));
+}
+
+export function buildSelectionContext(input: SelectNextActivityInput): SelectionContext {
+  if (!Number.isFinite(Date.parse(input.asOf))) {
+    throw new Error("Adaptive selection asOf must be a valid timestamp");
+  }
+  if (input.candidates.length === 0) {
     throw new Error("Adaptive selector requires at least one candidate");
-  const standardCandidates = input.candidates.filter(
-    (candidate) => candidate.kind !== "discrimination",
+  }
+
+  const valid = input.candidates.filter(isStructurallyUsable);
+  if (valid.length === 0) throw new Error("Adaptive selector has no usable candidates");
+  const anchor =
+    valid.find((candidate) => candidate.activityId === input.currentActivityId) ??
+    valid.find((candidate) => candidate.skillId === input.currentSkillId) ??
+    valid[0];
+  const sameDomain = valid.filter((candidate) => candidate.domain === anchor.domain);
+  const compatibilityMode =
+    input.mode === "SEQUENTIAL" || input.policy?.preserveSequence ? "SEQUENTIAL" : input.mode;
+  const compatible = sameDomain.filter(
+    (candidate) =>
+      !candidate.sessionCompatibility || candidate.sessionCompatibility.includes(compatibilityMode),
   );
+  const fallbackForced = compatible.length === 0 || valid.length !== input.candidates.length;
+  const candidates = compatible.length ? compatible : sameDomain.length ? sameDomain : valid;
+  const standard = candidates.filter((candidate) => !isRemediation(candidate));
+  const fallbackPool = standard.length ? standard : candidates;
   const progressionSkillId = input.progressionSkillId ?? input.currentSkillId;
-  const fallback = staticNext(
-    progressionSkillId,
-    standardCandidates.length > 0 ? standardCandidates : input.candidates,
-    input.currentActivityId,
-  );
-  if (input.masteries === null) {
-    return selection(
-      fallback,
-      "adaptive_state_unavailable_static_fallback",
-      "Mastery state was unavailable, so the stable content order was used.",
-    );
+
+  const policy = selectionPolicy(input.mode, input.policy);
+  let model: ChildMasteryModel | null = null;
+  let measurableHistory: LearningAttempt[] = [];
+  // Navigation never depends on successful evidence/model derivation.
+  if (input.mode !== "SEQUENTIAL" && !policy.preserveSequence) {
+    try {
+      const owner = input.masteryModel?.studentId ?? input.masteries?.[0]?.studentId;
+      const history = orderedUniqueAttempts(
+        input.recentHistory
+          .filter((attempt) => !owner || attempt.studentId === owner)
+          .filter(isMeasurableAttempt),
+      );
+      measurableHistory = history.filter(
+        (attempt) => Date.parse(attempt.completedAt) <= Date.parse(input.asOf),
+      );
+      model = resolveMasteryModel({ ...input, recentHistory: measurableHistory });
+      if (
+        model &&
+        (!validMasteryModel(model) || Date.parse(model.generatedAt) !== Date.parse(input.asOf))
+      ) {
+        model = null;
+      }
+    } catch {
+      // Corrupt cached evidence is unavailable evidence; no defaults are written.
+      model = null;
+      measurableHistory = [];
+    }
   }
 
-  const bySkill = new Map(input.masteries.map((mastery) => [mastery.skillId, mastery]));
-  const currentCandidate =
-    standardCandidates.find((candidate) =>
-      input.currentActivityId
-        ? candidate.activityId === input.currentActivityId
-        : candidate.skillId === progressionSkillId,
-    ) ?? fallback;
-  const currentMastery = bySkill.get(progressionSkillId);
-  const lastAttempt = [...input.recentHistory]
-    .reverse()
-    .find((attempt) => attempt.skillId === progressionSkillId);
+  return {
+    mode: input.mode,
+    asOf: input.asOf,
+    candidates: orderedCandidates(candidates),
+    fallback: staticNext(progressionSkillId, fallbackPool, input.currentActivityId),
+    fallbackForced,
+    model,
+    measurableHistory,
+    sessionHistory: [...(input.sessionHistory ?? [])],
+    prerequisites: mergePrerequisites(candidates, input.prerequisites ?? []),
+    policy,
+  };
+}
 
-  const confusion = detectConfusions(input.recentHistory).find((signal) => !signal.resolved);
-  if (confusion) {
-    const remediationAttempts = input.recentHistory.filter(
-      (attempt) =>
-        attempt.domain === "reading" &&
-        attempt.activityType === "reading_discrimination" &&
-        attempt.completedAt > confusion.lastObservedAt &&
-        confusion.skillIds.every((skillId) =>
-          attempt.metadata.targetSkillIds.some((targetSkillId) => targetSkillId === skillId),
-        ),
-    );
-    const remediationSuccesses = remediationAttempts.filter(
-      (attempt) => attempt.outcome === "independent_success",
-    ).length;
-    if (
-      remediationAttempts.length >= MAX_REMEDIATION_ATTEMPTS_PER_CONFUSION &&
-      remediationSuccesses < CONFUSION_RESOLUTION_SUCCESSES
-    ) {
-      return selection(
-        fallback,
-        "remediation_attempt_limit_safe_progression",
-        "The remediation attempt limit was reached, so stable progression prevents an endless loop.",
-      );
-    }
+function quotaReached(
+  history: readonly SelectionHistoryEntry[],
+  window: number,
+  frequency: number,
+  predicate: (entry: SelectionHistoryEntry) => boolean,
+): boolean {
+  if (frequency <= 0) return true;
+  if (frequency >= 1) return false;
+  const recent = history.slice(-window);
+  const allowed = Math.max(1, Math.floor(window * frequency));
+  return recent.filter(predicate).length >= allowed;
+}
 
-    const discriminationActivities = input.candidates
-      .filter(
-        (candidate) =>
-          candidate.kind === "discrimination" &&
-          confusion.skillIds.every((skillId) => candidate.targetSkillIds?.includes(skillId)),
+function attemptActivityId(attempt: LearningAttempt): string | undefined {
+  return "activityId" in attempt.metadata ? attempt.metadata.activityId : undefined;
+}
+
+function sessionActivityCount(context: SelectionContext, candidate: AdaptiveCandidate): number {
+  return context.sessionHistory
+    .slice(-context.policy.historyWindow)
+    .filter((entry) => entry.activityId === candidate.activityId).length;
+}
+
+function attemptActivityCount(context: SelectionContext, candidate: AdaptiveCandidate): number {
+  return context.measurableHistory
+    .slice(-context.policy.historyWindow)
+    .filter((attempt) => attemptActivityId(attempt) === candidate.activityId).length;
+}
+
+function activityExposureCount(context: SelectionContext, candidate: AdaptiveCandidate): number {
+  const sessionCount = sessionActivityCount(context, candidate);
+  const attemptCount = attemptActivityCount(context, candidate);
+  // A completed selection commonly exists in both histories. The larger count
+  // protects against repetition without counting the same event twice.
+  return Math.max(sessionCount, attemptCount);
+}
+
+function skillIsCoolingDown(context: SelectionContext, candidate: AdaptiveCandidate): boolean {
+  if (context.policy.sameSkillCooldown <= 0) return false;
+  const repeated = context.measurableHistory.slice(-REPEATED_NO_PROGRESS_COUNT);
+  return (
+    (repeated.length === REPEATED_NO_PROGRESS_COUNT &&
+      repeated.every((attempt) => attempt.skillId === candidate.skillId)) ||
+    context.sessionHistory
+      .slice(-context.policy.sameSkillCooldown)
+      .some((entry) => entry.skillId === candidate.skillId)
+  );
+}
+
+function modeAllows(
+  mode: SelectionMode,
+  capability: "review" | "remediation" | "prerequisite" | "adaptive",
+) {
+  if (capability === "review") return ["ADAPTIVE", "REVIEW", "MIXED"].includes(mode);
+  if (capability === "remediation") return ["ADAPTIVE", "REMEDIATION", "MIXED"].includes(mode);
+  if (capability === "prerequisite")
+    return ["ADAPTIVE", "REVIEW", "PREREQUISITE", "MIXED"].includes(mode);
+  return ["ADAPTIVE", "REMEDIATION", "MIXED"].includes(mode);
+}
+
+function reviewAllowed(context: SelectionContext, candidate: AdaptiveCandidate): boolean {
+  return (
+    candidate.reviewEligible !== false &&
+    modeAllows(context.mode, "review") &&
+    context.policy.allowReviewInterruptions
+  );
+}
+
+function needsReview(context: SelectionContext, candidate: AdaptiveCandidate): boolean {
+  return (
+    reviewAllowed(context, candidate) &&
+    context.model?.reviews.some(
+      (review) =>
+        review.skillId === candidate.skillId &&
+        ["due_soon", "due", "overdue", "relearning"].includes(review.state),
+    ) === true
+  );
+}
+
+function isRemediation(candidate: AdaptiveCandidate): boolean {
+  return candidate.remediationEligible ?? candidate.kind === "discrimination";
+}
+
+function remediationAvailable(context: SelectionContext, candidate: AdaptiveCandidate): boolean {
+  if (!isRemediation(candidate)) return true;
+  if (!modeAllows(context.mode, "remediation") || !context.policy.allowRemediationInterruptions)
+    return false;
+  return (
+    context.model?.signals.unresolvedConfusions.some((confusion) => {
+      if (
+        confusion.resolved ||
+        !confusion.skillIds.every((id) => candidate.targetSkillIds?.includes(id))
       )
-      .sort((a, b) => a.order - b.order || a.activityId.localeCompare(b.activityId));
-    const discrimination =
-      discriminationActivities[remediationAttempts.length % discriminationActivities.length];
-    if (discrimination) {
-      return selection(
-        discrimination,
-        "confusion_activity_prioritized",
-        `Repeated confusion between ${confusion.skillIds.join(" and ")} has targeted practice.`,
+        return false;
+      const activities = new Set(
+        context.candidates
+          .filter(
+            (c) =>
+              isRemediation(c) && confusion.skillIds.every((id) => c.targetSkillIds?.includes(id)),
+          )
+          .map((c) => c.activityId),
       );
-    }
-    return selection(
-      fallback,
-      "confusion_detected_no_activity_available",
-      `Confusion between ${confusion.skillIds.join(" and ")} was detected, but no discrimination activity exists; stable progression was selected.`,
-    );
-  }
-
-  const recentForCurrent = input.recentHistory.filter(
-    (attempt) => attempt.skillId === progressionSkillId,
+      const completed = context.measurableHistory.filter(
+        (attempt) =>
+          Date.parse(attempt.completedAt) > Date.parse(confusion.lastObservedAt) &&
+          activities.has(attemptActivityId(attempt) ?? ""),
+      ).length;
+      const selected = context.sessionHistory.filter((entry) =>
+        activities.has(entry.activityId),
+      ).length;
+      return Math.max(completed, selected) < MAX_REMEDIATION_ATTEMPTS_PER_CONFUSION;
+    }) === true
   );
-  const noProgressCount = recentForCurrent
-    .slice(-REPEATED_NO_PROGRESS_COUNT)
-    .filter((attempt) =>
-      ["incorrect", "fallback_completed", "assisted_success"].includes(attempt.outcome),
-    ).length;
-  if (noProgressCount >= REPEATED_NO_PROGRESS_COUNT) {
-    const unresolved = unresolvedPrerequisites(
-      progressionSkillId,
-      input.prerequisites ?? [],
-      input.masteries,
-    );
-    const prerequisiteCandidate = unresolved
-      .map((skillId) => input.candidates.find((candidate) => candidate.skillId === skillId))
-      .filter(Boolean)
-      .sort(
-        (a, b) =>
-          (bySkill.get(a!.skillId)?.masteryScore ?? 0) -
-          (bySkill.get(b!.skillId)?.masteryScore ?? 0),
-      )[0];
-    if (prerequisiteCandidate) {
-      return selection(
-        prerequisiteCandidate,
-        "no_progress_prerequisite_fallback",
-        "Repeated supported attempts showed no progress, so an unresolved prerequisite was selected.",
-      );
+}
+
+// Walk the existing graph, including chains, without creating another readiness rule.
+function prerequisiteGaps(context: SelectionContext): Set<CanonicalSkillId> {
+  const gaps = new Set<CanonicalSkillId>();
+  const visited = new Set<CanonicalSkillId>();
+  const visit = (id: CanonicalSkillId) => {
+    if (visited.has(id) || !context.model) return;
+    visited.add(id);
+    for (const required of unresolvedPrerequisites(
+      id,
+      context.prerequisites,
+      context.model.skills,
+    )) {
+      gaps.add(required);
+      visit(required);
     }
-    return selection(
-      fallback,
-      "no_progress_safe_progression",
-      "Repeated supported attempts showed no progress and no lower prerequisite activity exists, so safe order progression prevents a loop.",
-    );
-  }
+  };
+  visit(context.fallback.skillId);
+  for (const candidate of context.candidates)
+    if (needsReview(context, candidate)) visit(candidate.skillId);
+  return gaps;
+}
 
-  if (lastAttempt?.outcome === "incorrect") {
-    return selection(
-      currentCandidate,
-      "weak_current_skill_revisited",
-      "The current skill remains weak after a measured incorrect attempt.",
-    );
-  }
+function add(
+  contributions: Contribution[],
+  signal: SelectionSignal,
+  points: number,
+  reason: SelectionReason,
+) {
+  contributions.push({ signal, points, reason });
+}
 
-  const unresolvedForNext = unresolvedPrerequisites(
-    fallback.skillId,
-    input.prerequisites ?? [],
-    input.masteries,
+export function scoreCandidate(
+  context: SelectionContext,
+  candidate: AdaptiveCandidate,
+): CandidateSelectionScore {
+  const contributions: Contribution[] = [];
+  const skill = context.model?.skills.find((entry) => entry.skillId === candidate.skillId);
+  const review = context.model?.reviews.find((entry) => entry.skillId === candidate.skillId);
+  const effectiveMastery =
+    (reviewAllowed(context, candidate) ? review?.effectiveMastery : null) ??
+    skill?.masteryScore ??
+    null;
+  const confusion = context.model?.signals.unresolvedConfusions.find((entry) =>
+    entry.skillIds.every((skillId) => candidate.targetSkillIds?.includes(skillId)),
   );
-  if (unresolvedForNext.length > 0) {
-    const prerequisiteCandidate = unresolvedForNext
-      .map((skillId) => input.candidates.find((candidate) => candidate.skillId === skillId))
-      .find(Boolean);
-    if (prerequisiteCandidate) {
-      return selection(
-        prerequisiteCandidate,
-        "prerequisite_reinforcement",
-        `${fallback.skillId} remains locked until ${prerequisiteCandidate.skillId} has measured evidence.`,
-      );
-    }
-  }
+  const isRemediation = candidate.remediationEligible ?? candidate.kind === "discrimination";
 
-  const reviews =
-    input.asOf && input.masteries.length
-      ? deriveAdaptiveReviews({
-          studentId: input.masteries[0].studentId,
-          masteries: input.masteries,
-          attempts: input.recentHistory,
-          asOf: input.asOf,
-        })
-      : [];
-  const ranked = getDueSkills(reviews);
-  const lastReview = reviews
-    .flatMap((r) => r.history.filter((e) => e.wasReview))
-    .sort(
-      (a, b) =>
-        Date.parse(a.occurredAt) - Date.parse(b.occurredAt) ||
-        a.attemptId.localeCompare(b.attemptId),
-    )
-    .at(-1);
-  const learningSinceReview = lastReview
-    ? input.recentHistory.filter(
-        (a) => isReviewEvidence(a) && Date.parse(a.completedAt) > Date.parse(lastReview.occurredAt),
-      ).length
-    : Infinity;
-  const speedExpectation = lastAttempt ? SPEED_EXPECTATIONS[lastAttempt.activityType] : undefined;
-  const needsSlowReinforcement =
-    lastAttempt?.outcome === "independent_success" &&
-    lastAttempt.responseTimeMs != null &&
-    speedExpectation &&
-    lastAttempt.responseTimeMs > speedExpectation.slowAboveMs &&
-    !(
-      currentMastery &&
-      currentMastery.masteryScore >= ADVANCEMENT_MASTERY_SCORE &&
-      currentMastery.evidenceCount >= MIN_EVIDENCE_TO_ADVANCE_BY_MASTERY
-    );
-  const safeToReview =
-    !needsSlowReinforcement &&
-    (!lastAttempt ||
-      ![
-        "technical_failure",
-        "unmeasured",
-        "fallback_completed",
-        "assisted_success",
-        "retry_success",
-      ].includes(lastAttempt.outcome));
-  // Deprecated caller hints are used only by callers without an injected clock.
-  const reviewIds = input.asOf ? ranked.map((r) => r.skillId) : input.reviewDueSkillIds;
-  const dueReview = reviewIds
-    ?.filter((id) => input.asOf || id !== progressionSkillId)
-    .map((id) => {
-      const previous = input.recentHistory
-        .filter((a) => a.skillId === id && isReviewEvidence(a))
-        .at(-1);
-      const activityId =
-        previous && "activityId" in previous.metadata ? previous.metadata.activityId : undefined;
-      return (
-        standardCandidates.find((c) => c.skillId === id && c.activityId === activityId) ??
-        standardCandidates.find((c) => c.skillId === id)
-      );
-    })
-    .find(Boolean);
-  if (dueReview && safeToReview && learningSinceReview >= REVIEW_CONFIG.minLearningBetweenReviews) {
-    if (currentMastery && currentMastery.masteryScore < WEAK_MASTERY_SCORE) {
-      return selection(
-        currentCandidate,
-        "weak_current_skill_revisited",
-        "Current measured weakness precedes scheduled review.",
-      );
-    }
-    const reviewPrerequisite = unresolvedPrerequisites(
-      dueReview.skillId,
-      input.prerequisites ?? [],
-      input.masteries,
-    )
-      .map((id) => standardCandidates.find((c) => c.skillId === id))
-      .find(Boolean);
-    if (reviewPrerequisite)
-      return selection(
-        reviewPrerequisite,
-        "prerequisite_reinforcement",
-        "A scheduled review has an unresolved prerequisite; reinforce it first.",
-      );
-    return selection(
-      dueReview,
-      "review_due",
-      ranked.find((r) => r.skillId === dueReview.skillId)?.reasons.join(" ") ??
-        "A previously learned skill was explicitly marked due for review.",
-    );
-  }
-  if (lastReview && safeToReview && learningSinceReview < REVIEW_CONFIG.minLearningBetweenReviews) {
-    const newCandidate = orderedCandidates(standardCandidates).find(
-      (c) =>
-        !bySkill.get(c.skillId)?.evidenceCount &&
-        unresolvedPrerequisites(c.skillId, input.prerequisites ?? [], input.masteries ?? [])
-          .length === 0,
-    );
-    if (newCandidate)
-      return selection(
-        newCandidate,
-        "independent_success_progression",
-        "New learning is reserved between scheduled reviews.",
-      );
+  if (
+    confusion &&
+    isRemediation &&
+    modeAllows(context.mode, "remediation") &&
+    context.policy.allowRemediationInterruptions
+  ) {
+    add(contributions, "active_confusion", S.activeConfusion, "active_remediation");
   }
 
   if (
-    currentMastery &&
-    currentMastery.masteryScore >= ADVANCEMENT_MASTERY_SCORE &&
-    currentMastery.evidenceCount >= MIN_EVIDENCE_TO_ADVANCE_BY_MASTERY
+    prerequisiteGaps(context).has(candidate.skillId) &&
+    modeAllows(context.mode, "prerequisite") &&
+    context.policy.allowPrerequisiteInterruptions
   ) {
-    return selection(
-      fallback,
-      "mastery_threshold_reached",
-      "The current skill is strong across enough evidence to advance.",
-    );
+    add(contributions, "unmet_prerequisite", S.unmetPrerequisite, "prerequisite_gap");
   }
 
-  if (lastAttempt?.outcome === "independent_success") {
-    const speed = SPEED_EXPECTATIONS[lastAttempt.activityType];
-    if (
-      speed &&
-      lastAttempt.responseTimeMs != null &&
-      lastAttempt.responseTimeMs <= speed.fastAtOrBelowMs
-    ) {
-      return selection(
-        fallback,
-        "fast_independent_success",
-        "The learner succeeded independently within the configured fast-response range.",
+  const isReview = needsReview(context, candidate);
+  if (
+    isReview &&
+    candidate.reviewEligible !== false &&
+    modeAllows(context.mode, "review") &&
+    context.policy.allowReviewInterruptions
+  ) {
+    if (review!.state === "relearning")
+      add(contributions, "relearning_review", S.relearningReview, "overdue_review");
+    else if (review!.state === "overdue")
+      add(contributions, "overdue_review", S.overdueReview, "overdue_review");
+    else if (review!.state === "due")
+      add(contributions, "due_review", S.dueReview, "overdue_review");
+    else add(contributions, "due_soon_review", S.dueSoonReview, "overdue_review");
+  }
+
+  if (modeAllows(context.mode, "adaptive") && skill?.evidenceCount) {
+    if (effectiveMastery !== null && effectiveMastery < T.weakEffectiveMastery) {
+      add(
+        contributions,
+        "weak_effective_mastery",
+        S.weakMastery +
+          (T.weakEffectiveMastery - effectiveMastery) * S.weakMasteryDeficitMultiplier,
+        "weak_mastery",
       );
     }
-    if (
-      speed &&
-      lastAttempt.responseTimeMs != null &&
-      lastAttempt.responseTimeMs > speed.slowAboveMs
-    ) {
-      return selection(
-        currentCandidate,
-        "slow_success_reinforcement",
-        "The answer was correct but slow, so another same-skill practice is useful.",
-      );
+    if (skill.confidence < T.lowConfidence) {
+      add(contributions, "low_confidence", S.lowConfidence, "low_confidence");
     }
-    return selection(
-      fallback,
-      "independent_success_progression",
-      "Independent success permits safe progression while mastery evidence accumulates.",
+    if (skill.trend === "declining")
+      add(contributions, "declining_trend", S.decliningTrend, "weak_mastery");
+    if (skill.trend === "improving")
+      add(contributions, "improving_trend", S.improvingTrend, "weak_mastery");
+  }
+
+  if (
+    modeAllows(context.mode, "adaptive") &&
+    context.model?.signals.repeatedIncorrect.some((entry) => entry.skillId === candidate.skillId)
+  ) {
+    add(contributions, "repeated_recent_failure", S.repeatedFailure, "recent_failure");
+  }
+  if (
+    modeAllows(context.mode, "adaptive") &&
+    (context.model?.signals.assistedSuccessDependence.some(
+      (entry) => entry.skillId === candidate.skillId,
+    ) ||
+      context.model?.signals.retryDependence.some((entry) => entry.skillId === candidate.skillId))
+  ) {
+    add(contributions, "assisted_success", S.assistedSuccess, "weak_mastery");
+  }
+
+  const latestForSkill = context.measurableHistory
+    .filter((attempt) => attempt.skillId === candidate.skillId)
+    .at(-1);
+  const speedExpectation = latestForSkill
+    ? SPEED_EXPECTATIONS[latestForSkill.activityType]
+    : undefined;
+  const needsSlowReinforcement =
+    modeAllows(context.mode, "adaptive") &&
+    latestForSkill?.outcome === "independent_success" &&
+    latestForSkill.responseTimeMs !== null &&
+    speedExpectation &&
+    latestForSkill.responseTimeMs > speedExpectation.slowAboveMs;
+  if (needsSlowReinforcement) {
+    add(contributions, "slow_response", S.slowResponse, "weak_mastery");
+  }
+  if (latestForSkill?.outcome === "independent_success" && !isReview && !needsSlowReinforcement) {
+    add(contributions, "recent_success", S.recentSuccess, "new_learning_ready");
+  }
+
+  if (candidate.activityId === context.fallback.activityId) {
+    add(contributions, "session_progression", S.sessionProgression, "new_learning_ready");
+  }
+
+  const candidatePrerequisites = context.model
+    ? unresolvedPrerequisites(candidate.skillId, context.prerequisites, context.model.skills)
+    : [];
+  if (
+    context.model &&
+    !skill?.evidenceCount &&
+    candidatePrerequisites.length === 0 &&
+    ["ADAPTIVE", "MIXED"].includes(context.mode)
+  ) {
+    add(contributions, "new_learning", S.newLearning, "new_learning_ready");
+  }
+
+  if (
+    context.policy.maxRepeatFrequency >= 0 &&
+    sessionActivityCount(context, candidate) >= context.policy.maxRepeatFrequency
+  ) {
+    add(contributions, "recent_item_penalty", S.recentItemPenalty, "fallback_static_order");
+  } else if (attemptActivityCount(context, candidate) > 0 && !isReview) {
+    add(contributions, "recent_item_penalty", S.recentAttemptPenalty, "fallback_static_order");
+  }
+  if (skillIsCoolingDown(context, candidate)) {
+    add(contributions, "same_skill_cooldown", S.sameSkillPenalty, "fallback_static_order");
+  }
+  if (
+    isReview &&
+    context.mode !== "REVIEW" &&
+    quotaReached(
+      context.sessionHistory,
+      context.policy.historyWindow,
+      context.policy.maxReviewFrequency,
+      (entry) => entry.reason === "overdue_review",
+    )
+  ) {
+    add(contributions, "review_quota", S.quotaPenalty, "fallback_static_order");
+  }
+  if (
+    isRemediation &&
+    context.mode !== "REMEDIATION" &&
+    quotaReached(
+      context.sessionHistory,
+      context.policy.historyWindow,
+      context.policy.maxRemediationFrequency,
+      (entry) => entry.reason === "active_remediation",
+    )
+  ) {
+    add(contributions, "remediation_quota", S.quotaPenalty, "fallback_static_order");
+  }
+
+  const positive = contributions.filter((entry) => entry.points > 0);
+  const primary = [...positive].sort((a, b) => b.points - a.points)[0];
+  const penalties = contributions
+    .filter((entry) => entry.points < 0)
+    .reduce((sum, entry) => sum + entry.points, 0);
+  return {
+    candidate,
+    // Positive signals are ordered priority tiers, not additive votes. This keeps
+    // several lower-priority observations from outranking active remediation or
+    // a prerequisite gap. Exposure and quota penalties still apply normally.
+    priorityScore: Math.round(((primary?.points ?? 0) + penalties) * 100) / 100,
+    contributingSignals: contributions.map((entry) => entry.signal),
+    primaryReason: primary?.reason ?? "fallback_static_order",
+  };
+}
+
+export function rankCandidates(input: SelectNextActivityInput): CandidateSelectionScore[] {
+  const context = buildSelectionContext(input);
+  const fixed = fixedSelection(context);
+  if (fixed)
+    return [
+      {
+        candidate: fixed.candidate,
+        priorityScore: fixed.priorityScore,
+        contributingSignals: fixed.contributingSignals,
+        primaryReason: fixed.reason,
+      },
+    ];
+  return rankSelectionContext(context);
+}
+
+function rankSelectionContext(context: SelectionContext): CandidateSelectionScore[] {
+  return context.candidates
+    .filter((candidate) => remediationAvailable(context, candidate))
+    .filter(
+      (candidate) =>
+        !context.model ||
+        !modeAllows(context.mode, "prerequisite") ||
+        !context.policy.allowPrerequisiteInterruptions ||
+        unresolvedPrerequisites(candidate.skillId, context.prerequisites, context.model.skills)
+          .length === 0,
+    )
+    .map((candidate) => scoreCandidate(context, candidate))
+    .sort(
+      (a, b) =>
+        b.priorityScore - a.priorityScore ||
+        sequenceIndex(a.candidate) - sequenceIndex(b.candidate) ||
+        a.candidate.order - b.candidate.order ||
+        compareIds(a.candidate.activityId, b.candidate.activityId),
+    );
+}
+
+export function explainSelection(selection: AdaptiveSelection): string {
+  const signals = selection.contributingSignals.length
+    ? selection.contributingSignals.join(", ")
+    : "stable order";
+  return `${selection.mode} selected ${selection.candidate.activityId}: ${selection.reason} (${signals}).`;
+}
+
+function result(
+  candidate: AdaptiveCandidate,
+  mode: SelectionMode,
+  reason: SelectionReason,
+  priorityScore: number,
+  contributingSignals: SelectionSignal[],
+  fallbackUsed: boolean,
+): AdaptiveSelection {
+  const selection: AdaptiveSelection = {
+    candidate,
+    reason,
+    mode,
+    priorityScore,
+    contributingSignals,
+    fallbackUsed,
+    details: "",
+  };
+  selection.details = explainSelection(selection);
+  return selection;
+}
+
+function fixedSelection(context: SelectionContext): AdaptiveSelection | null {
+  if (context.mode === "SEQUENTIAL" || context.policy.preserveSequence) {
+    return result(
+      context.fallback,
+      context.mode,
+      "sequential_next",
+      0,
+      ["session_progression"],
+      false,
+    );
+  }
+  if (!context.model || context.fallbackForced) {
+    return result(
+      context.fallback,
+      context.mode,
+      "fallback_static_order",
+      0,
+      ["session_progression"],
+      true,
     );
   }
 
-  if (lastAttempt?.outcome === "retry_success" || lastAttempt?.outcome === "assisted_success") {
-    return selection(
-      currentCandidate,
-      "assisted_success_reinforcement",
-      "Success required support, so the current skill is reinforced before advancing.",
+  const evidenceCount = context.model.skills
+    .filter((skill) => skill.domain === context.fallback.domain)
+    .reduce((sum, skill) => sum + skill.evidenceCount, 0);
+  if (evidenceCount < T.minimumAdaptiveEvidence) {
+    return result(
+      context.fallback,
+      context.mode,
+      "fallback_static_order",
+      0,
+      ["session_progression"],
+      true,
     );
   }
 
-  if (lastAttempt?.outcome === "fallback_completed") {
-    return selection(
-      fallback,
-      "fallback_completed_safe_progression",
-      "The activity completed with full support; mastery was not increased and safe progression avoids trapping the learner.",
+  const hasActiveConfusion = context.model.signals.unresolvedConfusions.length > 0;
+  const matchingRemediation = context.candidates.filter((candidate) => {
+    const isRemediation = candidate.remediationEligible ?? candidate.kind === "discrimination";
+    return (
+      isRemediation &&
+      context.model!.signals.unresolvedConfusions.some((confusion) =>
+        confusion.skillIds.every((skillId) => candidate.targetSkillIds?.includes(skillId)),
+      )
+    );
+  });
+  const remediationOptionsExhausted =
+    matchingRemediation.length > 0 &&
+    matchingRemediation.every(
+      (candidate) => activityExposureCount(context, candidate) >= context.policy.maxRepeatFrequency,
+    );
+  if (
+    context.mode === "REMEDIATION" &&
+    hasActiveConfusion &&
+    (matchingRemediation.length === 0 ||
+      remediationOptionsExhausted ||
+      matchingRemediation.every((candidate) => !remediationAvailable(context, candidate)))
+  ) {
+    return result(
+      context.fallback,
+      context.mode,
+      "fallback_static_order",
+      0,
+      ["session_progression"],
+      true,
     );
   }
 
-  if (lastAttempt?.outcome === "technical_failure") {
-    return selection(
-      fallback,
-      "technical_failure_safe_progression",
-      "A technical failure supplied no mastery evidence, so stable order progression was used.",
-    );
-  }
+  return null;
+}
 
-  if (lastAttempt?.outcome === "unmeasured") {
-    return selection(
-      fallback,
-      "unmeasured_safe_progression",
-      "The activity was not measured, so mastery was unchanged and stable order progression was used.",
+export function selectNextContent(input: SelectNextActivityInput): AdaptiveSelection {
+  const context = buildSelectionContext(input);
+  const fixed = fixedSelection(context);
+  if (fixed) return fixed;
+  const ranked = rankSelectionContext(context);
+  const selected = ranked[0];
+  if (!selected)
+    return result(
+      context.fallback,
+      context.mode,
+      "fallback_static_order",
+      0,
+      ["session_progression"],
+      true,
     );
-  }
-
-  if (currentMastery && currentMastery.masteryScore < WEAK_MASTERY_SCORE) {
-    return selection(
-      currentCandidate,
-      "weak_current_skill_revisited",
-      "The current skill is below the configured developing threshold.",
-    );
-  }
-
-  return selection(
-    fallback,
-    "static_sequence_fallback",
-    "No higher-priority adaptive rule applied.",
+  const hasAdaptiveSignal = selected.contributingSignals.some((signal) =>
+    ADAPTIVE_DECISION_SIGNALS.has(signal),
+  );
+  const reason = hasAdaptiveSignal ? selected.primaryReason : "fallback_static_order";
+  return result(
+    selected.candidate,
+    context.mode,
+    reason,
+    selected.priorityScore,
+    selected.contributingSignals,
+    reason === "fallback_static_order",
   );
 }
+
+/** Existing AE name retained as a compatibility alias; there is one selector. */
+export const selectNextActivity = selectNextContent;

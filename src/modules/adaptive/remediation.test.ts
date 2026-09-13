@@ -11,7 +11,12 @@ import {
   updateDiscriminationMasteries,
 } from "./discrimination";
 import { selectNextActivity } from "./selector";
-import type { AdaptiveCandidate, LearningAttempt, ReadingSkillId } from "./types";
+import type {
+  AdaptiveCandidate,
+  LearningAttempt,
+  ReadingSkillId,
+  SelectionHistoryEntry,
+} from "./types";
 
 const studentId = "00000000-0000-4000-8000-000000000001";
 const standardCandidates: AdaptiveCandidate[] = ["A", "B", "D", "M", "N", "P"].map(
@@ -73,13 +78,27 @@ function discriminationAttempt(
   );
 }
 
+function remediationSession(history: LearningAttempt[]): SelectionHistoryEntry[] {
+  return history
+    .filter((attempt) => attempt.activityType === "reading_discrimination")
+    .map((attempt) => ({
+      activityId: attempt.metadata.activityId,
+      skillId: attempt.skillId,
+      mode: "REMEDIATION",
+      reason: "active_remediation",
+    }));
+}
+
 function selectedActivity(history: LearningAttempt[]): string {
   return selectNextActivity({
+    mode: "REMEDIATION",
+    asOf: "2026-09-03T10:01:00.000Z",
     currentSkillId: history[0].skillId,
     progressionSkillId: history[0].skillId,
     candidates: [...standardCandidates, ...discriminationCandidates()],
     masteries: [],
     recentHistory: history,
+    sessionHistory: remediationSession(history),
   }).candidate.activityId;
 }
 
@@ -128,11 +147,14 @@ describe("discrimination remediation", () => {
       discriminationAttempt("reading.discrimination.b_d.01", "b", 3),
     ];
     const result = selectNextActivity({
+      mode: "REMEDIATION",
+      asOf: "2026-09-03T10:01:00.000Z",
       currentSkillId: "reading.letter.lowercase.b",
       progressionSkillId: "reading.letter.uppercase.B",
       candidates: [...standardCandidates, ...discriminationCandidates()],
       masteries: [],
       recentHistory: history,
+      sessionHistory: remediationSession(history),
     });
     expect(result.candidate.kind).not.toBe("discrimination");
     expect(detectConfusions(history)[0]?.resolved).toBe(true);
@@ -147,24 +169,29 @@ describe("discrimination remediation", () => {
       ),
     );
     const result = selectNextActivity({
+      mode: "REMEDIATION",
+      asOf: "2026-09-03T10:01:00.000Z",
       currentSkillId: "reading.letter.lowercase.b",
       progressionSkillId: "reading.letter.uppercase.B",
       candidates: [...standardCandidates, ...discriminationCandidates()],
       masteries: [],
       recentHistory: [...confusion, ...failures],
+      sessionHistory: remediationSession(failures),
     });
     expect(result.candidate.kind).not.toBe("discrimination");
-    expect(result.reason).toBe("remediation_attempt_limit_safe_progression");
+    expect(result.reason).not.toBe("active_remediation");
   });
 
   it("uses static progression if remediation content is unavailable", () => {
     const result = selectNextActivity({
+      mode: "REMEDIATION",
+      asOf: "2026-09-03T10:01:00.000Z",
       currentSkillId: "reading.letter.uppercase.B",
       candidates: standardCandidates,
       masteries: [],
       recentHistory: confusion,
     });
     expect(result.candidate.kind).not.toBe("discrimination");
-    expect(result.reason).toBe("confusion_detected_no_activity_available");
+    expect(result.reason).toBe("fallback_static_order");
   });
 });

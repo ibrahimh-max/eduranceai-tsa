@@ -151,7 +151,6 @@ export function ReadingPage() {
     loadCompleted,
   });
   const sessionCandidates = adaptiveCandidates;
-  const reviewDueSkillIds = useMemo<ReadingSkillId[]>(() => [], []);
   useEffect(() => {
     requestVersionRef.current++;
     if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
@@ -230,10 +229,10 @@ export function ReadingPage() {
       try {
         await adaptiveService.recordAndSelect({
           attempt,
+          selectionMode: "SEQUENTIAL",
           candidates: sessionCandidates,
           prerequisites: adaptivePrerequisites,
           currentActivityId: currentItem.id,
-          reviewDueSkillIds,
         });
         nextCandidateRef.current =
           /* Navigation remains sequential; AE selection is advisory here. */
@@ -248,7 +247,7 @@ export function ReadingPage() {
           ) ?? null;
       }
     },
-    [adaptiveCandidates, adaptivePrerequisites, currentItem, reviewDueSkillIds, sessionCandidates],
+    [adaptiveCandidates, adaptivePrerequisites, currentItem, sessionCandidates],
   );
 
   const celebrateAndAdvance = useCallback(
@@ -444,10 +443,10 @@ export function ReadingPage() {
             responseTimeMs: completedAtMs - startedAtMs,
             confusedWithSkillId,
           }),
+          selectionMode: "SEQUENTIAL",
           candidates: sessionCandidates,
           prerequisites: adaptivePrerequisites,
           currentActivityId: currentItem.id,
-          reviewDueSkillIds,
         });
         setBusy(false);
         setBanner(null);
@@ -488,7 +487,6 @@ export function ReadingPage() {
     items,
     sessionCandidates,
     adaptivePrerequisites,
-    reviewDueSkillIds,
   ]);
 
   const handleISaidIt = useCallback(async () => {
@@ -563,11 +561,11 @@ export function ReadingPage() {
       try {
         const decision = await adaptiveService.recordAndSelect({
           attempt: draft,
+          selectionMode: "SEQUENTIAL",
           candidates: sessionCandidates,
           prerequisites: adaptivePrerequisites,
           progressionSkillId: currentItem.skillId,
           currentActivityId: activeDiscrimination.id,
-          reviewDueSkillIds,
         });
         const fallbackId = getNextReadingItem(currentItem.id)?.id ?? currentItem.id;
         nextCandidateRef.current =
@@ -590,7 +588,6 @@ export function ReadingPage() {
       busy,
       currentItem,
       discriminationAttempt,
-      reviewDueSkillIds,
       sessionCandidates,
     ],
   );

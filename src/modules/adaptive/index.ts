@@ -7,5 +7,6 @@ export * from "./confusion";
 export * from "./discrimination";
 export * from "./prerequisites";
 export * from "./selector";
+export * from "./selectionConfig";
 export * from "./service";
 export * from "./reconciliation";

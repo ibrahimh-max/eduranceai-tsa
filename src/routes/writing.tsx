@@ -103,7 +103,6 @@ export function WritingPage() {
     loadCompleted,
   });
   const sessionCandidates = adaptiveCandidates;
-  const reviewDueSkillIds = useMemo<[]>(() => [], []);
   useEffect(() => {
     if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
     if (bannerTimerRef.current) window.clearTimeout(bannerTimerRef.current);
@@ -155,9 +154,9 @@ export function WritingPage() {
       try {
         await adaptiveService.recordAndSelect({
           attempt,
+          selectionMode: "SEQUENTIAL",
           candidates: sessionCandidates,
           currentActivityId: currentItem.id,
-          reviewDueSkillIds,
         });
         nextItemIdRef.current = fallback?.id ?? currentItem.id;
       } catch (error) {
@@ -165,7 +164,7 @@ export function WritingPage() {
         nextItemIdRef.current = fallback?.id ?? currentItem.id;
       }
     },
-    [currentItem, items, reviewDueSkillIds, sessionCandidates],
+    [currentItem, items, sessionCandidates],
   );
 
   const celebrateAndAdvance = useCallback(
@@ -293,9 +292,9 @@ export function WritingPage() {
             strokeCount: result.strokeCount,
             usedDemonstration,
           }),
+          selectionMode: "SEQUENTIAL",
           candidates: sessionCandidates,
           currentActivityId: currentItem.id,
-          reviewDueSkillIds,
         });
         tryAgain();
       }
@@ -308,7 +307,6 @@ export function WritingPage() {
       celebrateAndAdvance,
       tryAgain,
       finalRetryThenAdvance,
-      reviewDueSkillIds,
       sessionCandidates,
     ],
   );

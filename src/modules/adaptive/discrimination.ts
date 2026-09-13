@@ -89,6 +89,13 @@ export function discriminationCandidates(): AdaptiveCandidate[] {
     activityType: "reading_discrimination",
     order: activity.order,
     difficulty: 1,
+    conceptId: "reading.letter.lowercase.confusion",
+    contentType: "reading_discrimination",
+    sequenceIndex: activity.order,
+    prerequisiteIds: [],
+    reviewEligible: false,
+    remediationEligible: true,
+    sessionCompatibility: ["ADAPTIVE", "REMEDIATION", "MIXED"],
     kind: "discrimination",
     targetSkillIds: [...activity.targetSkillIds],
   }));

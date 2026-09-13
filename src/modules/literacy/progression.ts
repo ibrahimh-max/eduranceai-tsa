@@ -1,6 +1,7 @@
 import type { AdaptiveCandidate, CanonicalSkillId, StudentSkillMastery } from "../adaptive/types";
 import type { ChildMasteryModel } from "../mastery/types";
 import type { LiteracySession, ProgressionDecision, SessionIntent } from "./types";
+import { getDueSkills } from "../review/scheduler";
 
 export const MIN_PROGRESSION_EVIDENCE = 3;
 export const MIN_PROGRESSION_CONFIDENCE = 0.3;
@@ -19,14 +20,7 @@ export function evaluateProgression(
 }
 
 export function reviewDueSkillIds(model: ChildMasteryModel): CanonicalSkillId[] {
-  const ids = new Set<CanonicalSkillId>([
-    ...model.signals.lowEvidenceSkills,
-    ...model.signals.staleSkills,
-    ...model.signals.recentRegression,
-  ]);
-  for (const confusion of model.signals.unresolvedConfusions)
-    confusion.skillIds.forEach((skillId) => ids.add(skillId));
-  return [...ids].sort();
+  return getDueSkills(model.reviews).map((review) => review.skillId);
 }
 
 export function buildLiteracySession(input: {
@@ -76,6 +70,11 @@ export function buildLiteracySession(input: {
             : "new"
     : "new";
   add(anchor, anchorIntent);
+  // Reserve a slot for new learning even when review/remediation queues are large.
+  add(
+    practice.find((candidate) => !assessed.has(candidate.skillId)),
+    "new",
+  );
   ordered
     .filter(
       (candidate) =>

@@ -11,6 +11,7 @@ export function useLiteracyLesson(input: {
   domain: LearningDomain;
   candidates: AdaptiveCandidate[];
   prerequisites?: SkillPrerequisite[];
+  progression?: "adaptive" | "sequential";
   loadCompleted: (isCurrent: () => boolean) => Promise<string[]>;
 }): RestoredLiteracyLesson | null {
   const restored = useLessonRestoration(input);
