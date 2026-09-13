@@ -8,6 +8,9 @@ import {
   WEAK_MASTERY_SCORE,
 } from "./constants";
 import { detectConfusions } from "./confusion";
+import { deriveAdaptiveReviews, isReviewEvidence } from "../review/adaptive";
+import { getDueSkills } from "../review/scheduler";
+import { REVIEW_CONFIG } from "../review/config";
 import { unresolvedPrerequisites } from "./prerequisites";
 import type {
   AdaptiveCandidate,
@@ -27,6 +30,8 @@ export interface SelectNextActivityInput {
   recentHistory: LearningAttempt[];
   prerequisites?: SkillPrerequisite[];
   reviewDueSkillIds?: CanonicalSkillId[];
+  /** Clock is provided by the application boundary, never read in this selector. */
+  asOf?: string;
 }
 
 function orderedCandidates(candidates: AdaptiveCandidate[]): AdaptiveCandidate[] {
@@ -182,17 +187,6 @@ export function selectNextActivity(input: SelectNextActivityInput): AdaptiveSele
     );
   }
 
-  const dueReview = input.reviewDueSkillIds
-    ?.map((skillId) => input.candidates.find((candidate) => candidate.skillId === skillId))
-    .find((candidate) => candidate && candidate.skillId !== progressionSkillId);
-  if (dueReview) {
-    return selection(
-      dueReview,
-      "review_due",
-      "A previously learned skill was explicitly marked due for review.",
-    );
-  }
-
   const unresolvedForNext = unresolvedPrerequisites(
     fallback.skillId,
     input.prerequisites ?? [],
@@ -209,6 +203,109 @@ export function selectNextActivity(input: SelectNextActivityInput): AdaptiveSele
         `${fallback.skillId} remains locked until ${prerequisiteCandidate.skillId} has measured evidence.`,
       );
     }
+  }
+
+  const reviews =
+    input.asOf && input.masteries.length
+      ? deriveAdaptiveReviews({
+          studentId: input.masteries[0].studentId,
+          masteries: input.masteries,
+          attempts: input.recentHistory,
+          asOf: input.asOf,
+        })
+      : [];
+  const ranked = getDueSkills(reviews);
+  const lastReview = reviews
+    .flatMap((r) => r.history.filter((e) => e.wasReview))
+    .sort(
+      (a, b) =>
+        Date.parse(a.occurredAt) - Date.parse(b.occurredAt) ||
+        a.attemptId.localeCompare(b.attemptId),
+    )
+    .at(-1);
+  const learningSinceReview = lastReview
+    ? input.recentHistory.filter(
+        (a) => isReviewEvidence(a) && Date.parse(a.completedAt) > Date.parse(lastReview.occurredAt),
+      ).length
+    : Infinity;
+  const speedExpectation = lastAttempt ? SPEED_EXPECTATIONS[lastAttempt.activityType] : undefined;
+  const needsSlowReinforcement =
+    lastAttempt?.outcome === "independent_success" &&
+    lastAttempt.responseTimeMs != null &&
+    speedExpectation &&
+    lastAttempt.responseTimeMs > speedExpectation.slowAboveMs &&
+    !(
+      currentMastery &&
+      currentMastery.masteryScore >= ADVANCEMENT_MASTERY_SCORE &&
+      currentMastery.evidenceCount >= MIN_EVIDENCE_TO_ADVANCE_BY_MASTERY
+    );
+  const safeToReview =
+    !needsSlowReinforcement &&
+    (!lastAttempt ||
+      ![
+        "technical_failure",
+        "unmeasured",
+        "fallback_completed",
+        "assisted_success",
+        "retry_success",
+      ].includes(lastAttempt.outcome));
+  // Deprecated caller hints are used only by callers without an injected clock.
+  const reviewIds = input.asOf ? ranked.map((r) => r.skillId) : input.reviewDueSkillIds;
+  const dueReview = reviewIds
+    ?.filter((id) => input.asOf || id !== progressionSkillId)
+    .map((id) => {
+      const previous = input.recentHistory
+        .filter((a) => a.skillId === id && isReviewEvidence(a))
+        .at(-1);
+      const activityId =
+        previous && "activityId" in previous.metadata ? previous.metadata.activityId : undefined;
+      return (
+        standardCandidates.find((c) => c.skillId === id && c.activityId === activityId) ??
+        standardCandidates.find((c) => c.skillId === id)
+      );
+    })
+    .find(Boolean);
+  if (dueReview && safeToReview && learningSinceReview >= REVIEW_CONFIG.minLearningBetweenReviews) {
+    if (currentMastery && currentMastery.masteryScore < WEAK_MASTERY_SCORE) {
+      return selection(
+        currentCandidate,
+        "weak_current_skill_revisited",
+        "Current measured weakness precedes scheduled review.",
+      );
+    }
+    const reviewPrerequisite = unresolvedPrerequisites(
+      dueReview.skillId,
+      input.prerequisites ?? [],
+      input.masteries,
+    )
+      .map((id) => standardCandidates.find((c) => c.skillId === id))
+      .find(Boolean);
+    if (reviewPrerequisite)
+      return selection(
+        reviewPrerequisite,
+        "prerequisite_reinforcement",
+        "A scheduled review has an unresolved prerequisite; reinforce it first.",
+      );
+    return selection(
+      dueReview,
+      "review_due",
+      ranked.find((r) => r.skillId === dueReview.skillId)?.reasons.join(" ") ??
+        "A previously learned skill was explicitly marked due for review.",
+    );
+  }
+  if (lastReview && safeToReview && learningSinceReview < REVIEW_CONFIG.minLearningBetweenReviews) {
+    const newCandidate = orderedCandidates(standardCandidates).find(
+      (c) =>
+        !bySkill.get(c.skillId)?.evidenceCount &&
+        unresolvedPrerequisites(c.skillId, input.prerequisites ?? [], input.masteries ?? [])
+          .length === 0,
+    );
+    if (newCandidate)
+      return selection(
+        newCandidate,
+        "independent_success_progression",
+        "New learning is reserved between scheduled reviews.",
+      );
   }
 
   if (

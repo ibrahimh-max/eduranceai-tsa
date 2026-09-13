@@ -11,6 +11,7 @@ export async function restoreAdaptiveLesson(input: {
   prerequisites?: SkillPrerequisite[];
   loadCompleted: () => Promise<string[]>;
   isCurrent: () => boolean;
+  asOf?: string;
 }) {
   const hydration = await adaptiveService.hydrate(input.domain);
 
@@ -53,6 +54,7 @@ export async function restoreAdaptiveLesson(input: {
         masteries,
         recentHistory: history,
         prerequisites: input.prerequisites,
+        asOf: input.asOf ?? new Date().toISOString(),
       }).candidate
     : fallback;
 
