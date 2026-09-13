@@ -6,6 +6,7 @@ export * from "./mastery";
 export * from "./confusion";
 export * from "./discrimination";
 export * from "./prerequisites";
+export * from "./skillGraphRegistry";
 export * from "./selector";
 export * from "./selectionConfig";
 export * from "./service";

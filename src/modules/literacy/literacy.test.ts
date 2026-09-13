@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createReadingAttempt, finalizeLearningAttempt } from "../adaptive/attempts";
 import { discriminationCandidates } from "../adaptive/discrimination";
 import { updateMastery } from "../adaptive/mastery";
-import { buildReadingPrerequisites } from "../adaptive/prerequisites";
+import { buildReadingPrerequisites } from "../adaptive/skillGraphRegistry";
 import { selectNextActivity } from "../adaptive/selector";
 import { readingCandidates, writingCandidates } from "../adaptive/skills";
 import type { AdaptiveCandidate, LearningAttempt, StudentSkillMastery } from "../adaptive/types";

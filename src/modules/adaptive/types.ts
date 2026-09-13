@@ -292,6 +292,7 @@ export interface AdaptiveSelection {
   priorityScore: number;
   contributingSignals: SelectionSignal[];
   fallbackUsed: boolean;
+  validationErrors?: string[];
 }
 
 export interface AdaptiveDecision {
