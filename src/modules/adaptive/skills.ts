@@ -47,7 +47,7 @@ export function readingCandidates(
     activityType: item.activityType ?? "reading_pronunciation",
     order: item.order,
     difficulty: item.difficultyLevel,
-    conceptId: canonicalSkillGroup(item.skillId),
+    conceptId: canonicalConceptId(item.skillId),
     contentType: item.type ?? item.activityType ?? "reading_practice",
     sequenceIndex: item.order,
     prerequisiteIds: [...(item.prerequisiteSkillIds ?? [])],
@@ -77,7 +77,7 @@ export function writingCandidates(
     order: item.order,
     difficulty:
       item.difficultyLevel ?? (item.kind === "letter" ? 1 : item.kind === "number" ? 2 : 5),
-    conceptId: canonicalSkillGroup(item.skillId),
+    conceptId: canonicalConceptId(item.skillId),
     contentType: item.activityType ?? "writing_trace",
     sequenceIndex: item.order,
     prerequisiteIds: [...(item.prerequisiteSkillIds ?? [])],
@@ -93,4 +93,20 @@ export function canonicalSkillGroup(skillId: CanonicalSkillId): string {
   if (parts[0] === "reading" && parts[1] === "letter") return parts.slice(0, 3).join(".");
   if (parts[0] === "writing" && parts[1] === "letter") return parts.slice(0, 3).join(".");
   return parts.slice(0, 2).join(".");
+}
+
+/** Domain adapters own curriculum naming; graph algorithms remain domain-agnostic. */
+export function canonicalConceptId(skillId: CanonicalSkillId): string {
+  if (skillId.startsWith("reading.letter.uppercase.")) return "uppercase_letter_recognition";
+  if (skillId.startsWith("reading.letter.lowercase.")) return "lowercase_letter_recognition";
+  if (skillId.startsWith("reading.sound.")) return "letter_sound_knowledge";
+  if (skillId.startsWith("reading.number.")) return "number_recognition";
+  if (skillId.startsWith("reading.blend.")) return "simple_blending";
+  if (skillId.startsWith("reading.word.")) return "simple_word_reading";
+  if (skillId.startsWith("reading.fluency.")) return "early_reading_fluency";
+  if (skillId.startsWith("writing.letter.uppercase.")) return "uppercase_letter_formation";
+  if (skillId.startsWith("writing.letter.lowercase.")) return "lowercase_letter_formation";
+  if (skillId.startsWith("writing.number.")) return "number_formation";
+  if (skillId.startsWith("writing.word.")) return "simple_word_copying";
+  return canonicalSkillGroup(skillId);
 }

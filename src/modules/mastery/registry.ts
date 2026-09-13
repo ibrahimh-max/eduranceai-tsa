@@ -1,6 +1,4 @@
-import { getReadingItems } from "../reading";
-import { getWritingItems } from "../writing";
-import type { CanonicalSkillId } from "../adaptive/types";
+import { DEFAULT_SKILL_GRAPH } from "../adaptive/skillGraphRegistry";
 import type { ConceptDefinition, MasteryRegistry } from "./types";
 
 export function createMasteryRegistry(concepts: readonly ConceptDefinition[]): MasteryRegistry {
@@ -23,72 +21,18 @@ export function createMasteryRegistry(concepts: readonly ConceptDefinition[]): M
   return { concepts: [...concepts] };
 }
 
-const reading = getReadingItems();
-const writing = getWritingItems();
-const skills = <T extends { skillId: CanonicalSkillId }>(items: readonly T[]) => [
-  ...new Set(items.map((item) => item.skillId)),
-];
+const concepts = new Map<string, ConceptDefinition>();
+for (const skill of DEFAULT_SKILL_GRAPH.skills) {
+  const existing = concepts.get(skill.conceptId);
+  if (existing && existing.domain !== skill.domain) {
+    throw new Error(`Mastery concept ${skill.conceptId} spans multiple domains`);
+  }
+  concepts.set(skill.conceptId, {
+    conceptId: skill.conceptId,
+    domain: skill.domain,
+    skillIds: [...(existing?.skillIds ?? []), skill.skillId],
+  });
+}
 
-export const DEFAULT_MASTERY_REGISTRY = createMasteryRegistry([
-  {
-    conceptId: "uppercase_letter_recognition",
-    domain: "reading",
-    skillIds: skills(reading.filter((i) => i.skillId.startsWith("reading.letter.uppercase."))),
-  },
-  {
-    conceptId: "lowercase_letter_recognition",
-    domain: "reading",
-    skillIds: Array.from(
-      "abcdefghijklmnopqrstuvwxyz",
-      (letter) => `reading.letter.lowercase.${letter}` as CanonicalSkillId,
-    ),
-  },
-  {
-    conceptId: "letter_sound_knowledge",
-    domain: "reading",
-    skillIds: skills(reading.filter((i) => i.level === "letter_sound")),
-  },
-  {
-    conceptId: "number_recognition",
-    domain: "reading",
-    skillIds: skills(reading.filter((i) => i.type === "number")),
-  },
-  {
-    conceptId: "simple_blending",
-    domain: "reading",
-    skillIds: skills(reading.filter((i) => i.level === "simple_blending")),
-  },
-  {
-    conceptId: "simple_word_reading",
-    domain: "reading",
-    skillIds: skills(reading.filter((i) => i.type === "word")),
-  },
-  {
-    conceptId: "early_reading_fluency",
-    domain: "reading",
-    skillIds: skills(reading.filter((i) => i.level === "early_fluency")),
-  },
-  {
-    conceptId: "uppercase_letter_formation",
-    domain: "writing",
-    skillIds: skills(writing.filter((i) => i.kind === "letter")),
-  },
-  {
-    conceptId: "lowercase_letter_formation",
-    domain: "writing",
-    skillIds: Array.from(
-      "abcdefghijklmnopqrstuvwxyz",
-      (letter) => `writing.letter.lowercase.${letter}` as CanonicalSkillId,
-    ),
-  },
-  {
-    conceptId: "number_formation",
-    domain: "writing",
-    skillIds: skills(writing.filter((i) => i.kind === "number")),
-  },
-  {
-    conceptId: "simple_word_copying",
-    domain: "writing",
-    skillIds: skills(writing.filter((i) => i.kind === "word")),
-  },
-]);
+/** Mastery concepts are a projection of the canonical skill graph, not a second skill registry. */
+export const DEFAULT_MASTERY_REGISTRY = createMasteryRegistry([...concepts.values()]);
