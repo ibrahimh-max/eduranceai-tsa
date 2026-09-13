@@ -1,4 +1,5 @@
 import { EVIDENCE_FOR_FULL_CONFIDENCE, SPEED_EXPECTATIONS } from "../adaptive/constants";
+import { classifyAttemptEvidence } from "../adaptive/attempts";
 import { detectConfusions } from "../adaptive/confusion";
 import { deriveAdaptiveReviews } from "../review/adaptive";
 import type {
@@ -56,6 +57,7 @@ function responsePattern(attempts: readonly LearningAttempt[]): ResponseTimePatt
     (attempt) =>
       isMeasurableAttempt(attempt) &&
       attempt.responseTimeMs !== null &&
+      Number.isFinite(attempt.responseTimeMs) &&
       SPEED_EXPECTATIONS[attempt.activityType],
   );
   if (timed.length < 2) return "insufficient_evidence";
@@ -78,17 +80,7 @@ function effectiveConfidence(mastery: StudentSkillMastery, attempts: readonly Le
       clamp(Math.min(mastery.confidence, mastery.evidenceCount / EVIDENCE_FOR_FULL_CONFIDENCE)),
     );
   const quality = relevant.reduce(
-    (sum, attempt) =>
-      sum +
-      (attempt.outcome === "independent_success" || attempt.outcome === "incorrect"
-        ? 1
-        : attempt.outcome === "retry_success"
-          ? 0.75
-          : attempt.outcome === "assisted_success"
-            ? 0.5
-            : attempt.outcome === "fallback_completed"
-              ? 0.25
-              : 0),
+    (sum, attempt) => sum + classifyAttemptEvidence(attempt).weight,
     0,
   );
   return round(clamp(Math.min(mastery.confidence, quality / EVIDENCE_FOR_FULL_CONFIDENCE)));
@@ -248,7 +240,9 @@ function learningSignals(
   const bySkill = (id: CanonicalSkillId) => attempts.filter((attempt) => attempt.skillId === id);
   const repeatedIncorrect = ids
     .map((skillId) => {
-      const failures = bySkill(skillId).filter((attempt) => attempt.outcome === "incorrect");
+      const failures = bySkill(skillId).filter(
+        (attempt) => isMeasurableAttempt(attempt) && attempt.outcome === "incorrect",
+      );
       return failures.length >= 2
         ? { skillId, count: failures.length, lastObservedAt: failures.at(-1)!.completedAt }
         : null;

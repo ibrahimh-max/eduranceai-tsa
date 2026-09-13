@@ -1,23 +1,12 @@
 import { detectConfusions } from "../adaptive/confusion";
+import { classifyAttemptEvidence } from "../adaptive/attempts";
 import type { CanonicalSkillId, LearningAttempt, StudentSkillMastery } from "../adaptive/types";
 import { affectsSkill, getMasteryHistory, orderedUniqueAttempts } from "../mastery/history";
 import { deriveSkillReview, type SkillReview } from "./scheduler";
 
 /** Domain measurement rules stay at the evidence boundary, outside timing policy. */
 export function isReviewEvidence(a: LearningAttempt): boolean {
-  if (
-    a.success === null ||
-    !["independent_success", "retry_success", "assisted_success", "incorrect"].includes(a.outcome)
-  )
-    return false;
-  if (a.assistanceLevel === "full_support") return false;
-  if (a.domain === "reading" && a.metadata.kind === "reading")
-    return a.metadata.provider !== "manual" && a.metadata.matchType !== "unmeasured";
-  if (a.domain === "writing")
-    return (
-      Number.isFinite(a.metadata.containmentScore) && Number.isFinite(a.metadata.coverageScore)
-    );
-  return true;
+  return classifyAttemptEvidence(a).affectsReview;
 }
 
 export type AdaptiveSkillReview = SkillReview & { skillId: CanonicalSkillId };
@@ -49,15 +38,18 @@ export function deriveAdaptiveReviews(input: {
     .map((m) => {
       const events = attempts
         .filter((a) => affectsSkill(a, m.skillId))
-        .map((a) => ({
-          id: a.id,
-          occurredAt: a.completedAt,
-          outcome: a.success ? ("success" as const) : ("failure" as const),
-          independent: a.outcome === "independent_success" && a.assistanceLevel === "none",
-          previousMastery:
-            history.find((h) => h.attemptId === a.id && h.skillId === m.skillId)?.previousScore ??
-            0,
-        }));
+        .map((a) => {
+          const evidence = classifyAttemptEvidence(a);
+          return {
+            id: a.id,
+            occurredAt: a.completedAt,
+            outcome: a.success ? ("success" as const) : ("failure" as const),
+            independent: evidence.independent,
+            previousMastery:
+              history.find((h) => h.attemptId === a.id && h.skillId === m.skillId)?.previousScore ??
+              0,
+          };
+        });
       return {
         ...deriveSkillReview({
           skillId: m.skillId,

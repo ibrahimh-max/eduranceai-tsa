@@ -6,6 +6,7 @@ import {
   OUTCOME_BASE_DELTA,
   SPEED_EXPECTATIONS,
 } from "./constants";
+import { classifyAttemptEvidence } from "./attempts";
 import type {
   CanonicalSkillId,
   LearningAttempt,
@@ -49,7 +50,8 @@ export function createInitialMastery(attempt: LearningAttempt): StudentSkillMast
 function speedAdjustment(attempt: LearningAttempt): number {
   const expectation = SPEED_EXPECTATIONS[attempt.activityType];
   const duration = attempt.responseTimeMs;
-  if (!expectation || duration == null || attempt.success !== true) return 0;
+  if (!expectation || duration == null || !Number.isFinite(duration) || attempt.success !== true)
+    return 0;
   if (duration <= expectation.fastAtOrBelowMs) return expectation.maximumAdjustment;
   if (duration > expectation.slowAboveMs) return -expectation.maximumAdjustment;
   return 0;
@@ -59,7 +61,13 @@ function writingQualityAdjustment(attempt: LearningAttempt): number {
   if (attempt.domain !== "writing" || attempt.success !== true) return 0;
   const containment = attempt.metadata.containmentScore;
   const coverage = attempt.metadata.coverageScore;
-  if (containment == null || coverage == null) return 0;
+  if (
+    containment == null ||
+    coverage == null ||
+    !Number.isFinite(containment) ||
+    !Number.isFinite(coverage)
+  )
+    return 0;
   const quality = (containment + coverage) / 2;
   if (quality >= 92) return 2;
   if (quality >= 82) return 1;
@@ -67,29 +75,28 @@ function writingQualityAdjustment(attempt: LearningAttempt): number {
   return 0;
 }
 
-function isEvidence(attempt: LearningAttempt): boolean {
-  if (attempt.outcome === "technical_failure" || attempt.outcome === "unmeasured") return false;
-  return attempt.success !== null;
-}
-
 export function updateMastery(
   previous: StudentSkillMastery | null | undefined,
   attempt: LearningAttempt,
 ): StudentSkillMastery {
   const base = previous ?? createInitialMastery(attempt);
-  const rawDelta = OUTCOME_BASE_DELTA[attempt.outcome];
+  const evidence = classifyAttemptEvidence(attempt);
+  const rawDelta = evidence.affectsMastery ? OUTCOME_BASE_DELTA[attempt.outcome] : 0;
   const assistanceMultiplier = rawDelta > 0 ? ASSISTANCE_MULTIPLIER[attempt.assistanceLevel] : 1;
   let delta = rawDelta * assistanceMultiplier;
-  delta += speedAdjustment(attempt);
-  delta += writingQualityAdjustment(attempt) * assistanceMultiplier;
+  if (evidence.affectsMastery) {
+    delta += speedAdjustment(attempt);
+    delta += writingQualityAdjustment(attempt) * assistanceMultiplier;
+  }
 
   // Evidence near the top of the scale should move more slowly; negative
   // evidence remains modest and never erases substantial history at once.
   if (delta > 0) delta *= clamp(1 - base.masteryScore / 140, 0.25, 1);
   if (delta < 0) delta *= clamp(0.5 + base.masteryScore / 200, 0.5, 1);
 
-  const evidenceCount = base.evidenceCount + (isEvidence(attempt) ? 1 : 0);
-  const successfulAttemptCount = base.successfulAttemptCount + (attempt.success === true ? 1 : 0);
+  const evidenceCount = base.evidenceCount + (evidence.affectsMastery ? 1 : 0);
+  const successfulAttemptCount =
+    base.successfulAttemptCount + (evidence.affectsMastery && attempt.success === true ? 1 : 0);
   const masteryScore = roundScore(clamp(base.masteryScore + delta, 0, 100));
 
   return {
@@ -103,7 +110,10 @@ export function updateMastery(
     evidenceCount,
     confidence: roundScore(clamp(evidenceCount / EVIDENCE_FOR_FULL_CONFIDENCE, 0, 1)),
     lastAttemptAt: attempt.completedAt,
-    lastSuccessAt: attempt.success === true ? attempt.completedAt : base.lastSuccessAt,
+    lastSuccessAt:
+      evidence.affectsMastery && attempt.success === true
+        ? attempt.completedAt
+        : base.lastSuccessAt,
     updatedAt: attempt.completedAt,
   };
 }
