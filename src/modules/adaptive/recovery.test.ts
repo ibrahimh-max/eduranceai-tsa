@@ -208,6 +208,61 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("adaptive failure recovery", () => {
+  it.each(["reading", "writing"] as const)(
+    "restores sequential %s at R/S after refresh and logout/login",
+    async (domain) => {
+      const draft = domain === "reading" ? attempt() : writingAttempt();
+      const durable = {
+        ...draft,
+        skillId: `${domain}.letter.uppercase.R`,
+        metadata: { ...draft.metadata, activityId: "letter-r" },
+      } as LearningAttempt;
+      const candidates =
+        domain === "reading"
+          ? readingCandidates(getReadingItems())
+          : writingCandidates(getWritingItems().filter((item) => item.supportLevel === "trace"));
+      supabaseMock.from.mockImplementation((table: string) =>
+        queryResult(
+          table === "student_skill_mastery"
+            ? [remoteMasteryRow(updateMastery(null, durable))]
+            : [remoteAttemptRow(durable)],
+        ),
+      );
+      for (let login = 0; login < 2; login++) {
+        localStorage.clear();
+        const restored = await restoreAdaptiveLesson({
+          studentId: studentA,
+          domain,
+          candidates,
+          progression: "sequential",
+          loadCompleted: async () => [],
+          isCurrent: () => true,
+        });
+        expect(restored?.candidate.activityId).toBe("letter-s");
+      }
+      const failed = { ...durable, outcome: "technical_failure", success: null } as LearningAttempt;
+      localStorage.clear();
+      supabaseMock.from.mockImplementation((table: string) =>
+        queryResult(
+          table === "student_skill_mastery"
+            ? [remoteMasteryRow(updateMastery(null, failed))]
+            : [remoteAttemptRow(failed)],
+        ),
+      );
+      expect(
+        (
+          await restoreAdaptiveLesson({
+            studentId: studentA,
+            domain,
+            candidates,
+            progression: "sequential",
+            loadCompleted: async () => [],
+            isCurrent: () => true,
+          })
+        )?.candidate.activityId,
+      ).toBe("letter-r");
+    },
+  );
   it("rehydrates all review evidence after logout and paginates beyond the old history limit", async () => {
     const durable = Array.from({ length: 503 }, (_, i) =>
       attempt(

@@ -1,0 +1,13 @@
+# Sequential Reading and tracing-only Writing
+
+The active routes request `progression: "sequential"` from the existing hydration/restoration path. Reading uses the full fixed item order, and Writing exposes only trace variants of letters/numbers. The routes still submit normal evidence to AE but do not apply its proposed next candidate. CMM and review state remain derived and available; neither controls mid-session navigation here. Advanced Writing content and generic review/remediation infrastructure remain available for future use.
+
+Restoration waits for authenticated hydration and completion loading. It resumes the highest completed sequential frontier, or the latest relevant evidence item if that is farther ahead. A success, supported completion, or explicit unmeasured Next resumes at the following item; incorrect/technical attempts retain the item. Older advanced Writing activity IDs map back to the corresponding tracing skill. Navigation writes no mastery state and needs no schema change.
+
+Reading evaluates only nonempty letter/number-containing transcripts. Missing speech, recording failure, STT error and timeout stay neutral on the current item. They do not increment the genuine-incorrect counter or celebrate. Next/Continue without speech check is explicit and unmeasured. Two real incorrect responses retain the existing say-together/progression behavior.
+
+The microphone checks track availability, enabled/muted/live flags and sampled audio energy before accepting a clip. RMS must reach 0.01 in at least three 30ms samples; this is a conservative silence gate, not speech recognition. Very quiet speech or unavailable Web Audio may require retry/manual continuation. Permission and transcription waits are bounded, and late streams are stopped. Sarvam receives no silent clip accepted by this gate, and no credentials changed.
+
+Writing retains the canvas pass/retry/help behavior. Missing/nonfinite measurement results are technical failures and remain on the item. After two measured poor attempts, demonstration and sequential progression remain available.
+
+Automated coverage includes real route interactions with mocked microphone/STT/persistence, injected backward review recommendations, sequential refresh/login hydration, missing transcripts, timeouts, explicit Next, and tracing help. Final device checks: Reading R→S→T, mute mic and deny permission (no celebration or advance), two wrong spoken answers (help then next), Writing two poor traces (demo then next), and refresh/logout-login restoration on both screens. Production and deployment were not touched.

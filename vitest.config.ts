@@ -1,5 +1,6 @@
 import { defineConfig, type UserConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { fileURLToPath } from "node:url";
 import { TanStackRouterVite } from "@tanstack/router-plugin/vite";
 
 const vitestConfig = {
@@ -14,6 +15,7 @@ const vitestConfig = {
   },
   plugins: [TanStackRouterVite(), react()],
   resolve: {
+    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
     tsconfigPaths: true,
   },
   build: {

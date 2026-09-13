@@ -5,8 +5,11 @@
 
 import type { ReadingItem } from "./types";
 
-function normalize(s: string): string {
-  return s.toLowerCase().trim().replace(/[^a-z0-9]/g, "");
+export function normalizeTranscript(s: string): string {
+  return s
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]/g, "");
 }
 
 /** Standard Levenshtein edit distance. */
@@ -46,10 +49,10 @@ export type MatchOutcome = "match" | "close" | "no_match";
  *  this function has no opinion on attempts or advancing). */
 export function matchTranscript(item: ReadingItem, transcript: string | null): MatchOutcome {
   if (!transcript) return "no_match";
-  const t = normalize(transcript);
+  const t = normalizeTranscript(transcript);
   if (!t) return "no_match";
 
-  const aliases = item.acceptedTranscripts.map(normalize).filter(Boolean);
+  const aliases = item.acceptedTranscripts.map(normalizeTranscript).filter(Boolean);
   if (aliases.includes(t)) return "match";
 
   for (const alias of aliases) {

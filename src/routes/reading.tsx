@@ -4,8 +4,8 @@
 //
 // Speech recognition (Sarvam STT) is an ENHANCEMENT, never a dependency —
 // see src/lib/readingSpeech.functions.ts's header comment for the full
-// contract. Every interaction path here ends in celebrate-and-advance;
-// there is no failure state, no score, no timer.
+// contract. Only measured speech celebrates; technical failures stay neutral
+// and manual progression requires an explicit action.
 
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -23,7 +23,8 @@ import {
 import { readingProgress } from "@/modules/reading/progress";
 import { fetchReadingProgress } from "@/modules/reading/progressService";
 import { useLiteracyLesson } from "@/modules/literacy";
-import { matchTranscript } from "@/modules/reading/matching";
+import { evaluateSpeech, withSpeechTimeout } from "@/modules/reading/speechEvidence";
+import { matchTranscript, normalizeTranscript } from "@/modules/reading/matching";
 import { recordUnmatchedTranscript } from "@/modules/reading/transcriptLog";
 import { useMicRecorder } from "@/modules/reading/useMicRecorder";
 import { blobToBase64 } from "@/modules/reading/audioEncoding";
@@ -37,7 +38,6 @@ import {
   buildReadingPrerequisites,
   createReadingDiscriminationAttempt,
   createReadingAttempt,
-  discriminationCandidates,
   getDiscriminationActivity,
   readingCandidates,
   type AdaptiveCandidate,
@@ -63,6 +63,10 @@ export const Route = createFileRoute("/reading")({
 });
 
 const MAX_ATTEMPTS = 2;
+
+function debugReadingSpeech(event: string, details: Record<string, unknown> = {}) {
+  if (import.meta.env.DEV) console.debug(`[reading-speech:${event}]`, details);
+}
 
 const CELEBRATIONS = [
   "Great job! 🎉",
@@ -112,12 +116,9 @@ function readingAttemptContext(item: ReadingItem) {
   } as const;
 }
 
-function ReadingPage() {
+export function ReadingPage() {
   const items = useMemo(() => getReadingItems(), []);
-  const adaptiveCandidates = useMemo(
-    () => [...readingCandidates(items), ...discriminationCandidates()],
-    [items],
-  );
+  const adaptiveCandidates = useMemo(() => readingCandidates(items), [items]);
   const adaptivePrerequisites = useMemo(() => buildReadingPrerequisites(items), [items]);
   const transcribe = useServerFn(transcribeReadingAttempt);
   const mic = useMicRecorder();
@@ -132,6 +133,7 @@ function ReadingPage() {
   const [discriminationAttempt, setDiscriminationAttempt] = useState(0);
   const [discriminationMessage, setDiscriminationMessage] = useState<string | null>(null);
   const advanceTimerRef = useRef<number | null>(null);
+  const requestVersionRef = useRef(0);
   const nextCandidateRef = useRef<AdaptiveCandidate | null>(null);
   const discriminationStartedAtRef = useRef(Date.now());
 
@@ -143,13 +145,17 @@ function ReadingPage() {
   }, []);
   const restored = useLiteracyLesson({
     domain: "reading",
+    progression: "sequential",
     candidates: adaptiveCandidates,
     prerequisites: adaptivePrerequisites,
     loadCompleted,
   });
-  const sessionCandidates = restored?.sessionCandidates ?? adaptiveCandidates;
-  const reviewDueSkillIds = restored?.reviewDueSkillIds ?? [];
+  const sessionCandidates = adaptiveCandidates;
+  const reviewDueSkillIds = useMemo<ReadingSkillId[]>(() => [], []);
   useEffect(() => {
+    requestVersionRef.current++;
+    if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
+    setBusy(false);
     setCurrentId(
       restored
         ? restored.candidate.kind === "discrimination"
@@ -168,6 +174,7 @@ function ReadingPage() {
 
   useEffect(
     () => () => {
+      requestVersionRef.current++;
       if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
       if (typeof window !== "undefined") window.speechSynthesis?.cancel();
     },
@@ -221,7 +228,7 @@ function ReadingPage() {
       if (!currentItem) return;
       const fallback = getNextReadingItem(currentItem.id);
       try {
-        const decision = await adaptiveService.recordAndSelect({
+        await adaptiveService.recordAndSelect({
           attempt,
           candidates: sessionCandidates,
           prerequisites: adaptivePrerequisites,
@@ -229,11 +236,10 @@ function ReadingPage() {
           reviewDueSkillIds,
         });
         nextCandidateRef.current =
-          decision?.selection.candidate ??
+          /* Navigation remains sequential; AE selection is advisory here. */
           adaptiveCandidates.find(
             (candidate) => candidate.activityId === (fallback?.id ?? currentItem.id),
-          ) ??
-          null;
+          ) ?? null;
       } catch (error) {
         if (import.meta.env.DEV) console.warn("[adaptive-reading-failure]", error);
         nextCandidateRef.current =
@@ -271,6 +277,20 @@ function ReadingPage() {
     [currentItem, advance, prepareAdaptiveNext],
   );
 
+  const reportTechnicalFailure = useCallback(
+    async (attempt: LearningAttemptDraft) => {
+      await prepareAdaptiveNext(attempt);
+      nextCandidateRef.current = null;
+      setBanner({
+        kind: "together",
+        text: "I couldn't hear you. Try again, or choose Next without a speech check.",
+      });
+      setBusy(false);
+      setEduExpression("reading");
+    },
+    [prepareAdaptiveNext],
+  );
+
   const handleListen = useCallback(() => {
     if (!currentItem || busy) return;
     // Pre-generated ElevenLabs clip when it exists; playClip() itself
@@ -282,14 +302,16 @@ function ReadingPage() {
   const handleYourTurn = useCallback(async () => {
     if (!currentItem || busy || mic.recording) return;
     const startedAtMs = Date.now();
+    const requestVersion = requestVersionRef.current;
     setBusy(true);
     const clip = await mic.record();
+    if (requestVersion !== requestVersionRef.current) return;
     if (!clip) {
       // Recording itself failed (permission revoked mid-session, no audio
       // captured) — never block: same graceful fallback as an unreachable
       // transcription API.
       const completedAtMs = Date.now();
-      await sayItTogetherAndAdvance(
+      await reportTechnicalFailure(
         createReadingAttempt({
           skillId: currentItem.skillId,
           ...readingAttemptContext(currentItem),
@@ -307,10 +329,49 @@ function ReadingPage() {
     }
 
     try {
+      debugReadingSpeech("capture-ready", {
+        durationMs: clip.durationMs,
+        blobSize: clip.blob.size,
+        mimeType: clip.mimeType,
+        signalPeakRms: clip.signalPeakRms,
+        signalAnalysis: clip.signalAnalysis,
+      });
       const audioBase64 = await blobToBase64(clip.blob);
-      const { transcript } = await transcribe({ data: { audioBase64, mimeType: clip.mimeType } });
+      debugReadingSpeech("stt-request", {
+        blobSize: clip.blob.size,
+        mimeType: clip.mimeType,
+      });
+      const transcription = await withSpeechTimeout(
+        transcribe({ data: { audioBase64, mimeType: clip.mimeType } }),
+      );
+      const { transcript } = transcription;
+      debugReadingSpeech("stt-response", {
+        received: true,
+        rawTranscript: transcript,
+        normalizedTranscript: transcript ? normalizeTranscript(transcript) : null,
+        technicalErrorCategory: transcription.errorCategory,
+      });
+      if (requestVersion !== requestVersionRef.current) return;
       const completedAtMs = Date.now();
-      const outcome = matchTranscript(currentItem, transcript);
+      const evaluated = evaluateSpeech(currentItem, transcript);
+      if (evaluated.kind === "technical_failure") {
+        await reportTechnicalFailure(
+          createReadingAttempt({
+            skillId: currentItem.skillId,
+            ...readingAttemptContext(currentItem),
+            expectedText: currentItem.spokenText ?? currentItem.label,
+            transcript: null,
+            matchType: "no_match",
+            attemptNumber: attempts + 1,
+            startedAt: new Date(startedAtMs).toISOString(),
+            completedAt: new Date(completedAtMs).toISOString(),
+            responseTimeMs: completedAtMs - startedAtMs,
+            technicalFailureReason: "transcription",
+          }),
+        );
+        return;
+      }
+      const outcome = evaluated.match;
       const attemptNumber = attempts + 1;
 
       if (outcome !== "no_match") {
@@ -392,9 +453,15 @@ function ReadingPage() {
         setBanner(null);
       }
     } catch (error) {
-      if (import.meta.env.DEV) console.warn("[adaptive-technical-stt-failure]", error);
+      debugReadingSpeech("stt-failed", {
+        technicalErrorCategory:
+          error instanceof Error && error.message === "Speech timeout"
+            ? "client_timeout"
+            : "request_failed",
+      });
+      if (requestVersion !== requestVersionRef.current) return;
       const completedAtMs = Date.now();
-      await sayItTogetherAndAdvance(
+      await reportTechnicalFailure(
         createReadingAttempt({
           skillId: currentItem.skillId,
           ...readingAttemptContext(currentItem),
@@ -417,6 +484,7 @@ function ReadingPage() {
     transcribe,
     celebrateAndAdvance,
     sayItTogetherAndAdvance,
+    reportTechnicalFailure,
     items,
     sessionCandidates,
     adaptivePrerequisites,
@@ -426,7 +494,7 @@ function ReadingPage() {
   const handleISaidIt = useCallback(async () => {
     if (!currentItem || busy) return;
     const now = new Date().toISOString();
-    await celebrateAndAdvance(
+    await prepareAdaptiveNext(
       createReadingAttempt({
         skillId: currentItem.skillId,
         ...readingAttemptContext(currentItem),
@@ -440,10 +508,12 @@ function ReadingPage() {
         provider: "manual",
       }),
     );
-  }, [currentItem, busy, celebrateAndAdvance]);
+    advance();
+  }, [currentItem, busy, prepareAdaptiveNext, advance]);
 
   const handleNext = useCallback(async () => {
-    if (!currentItem) return;
+    if (!currentItem || busy) return;
+    setBusy(true);
     if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
     if (typeof window !== "undefined") window.speechSynthesis?.cancel();
     const now = new Date().toISOString();
@@ -465,7 +535,7 @@ function ReadingPage() {
     nextCandidateRef.current =
       adaptiveCandidates.find((candidate) => candidate.activityId === fallbackId) ?? null;
     advance();
-  }, [adaptiveCandidates, advance, attempts, currentItem, prepareAdaptiveNext]);
+  }, [adaptiveCandidates, advance, attempts, busy, currentItem, prepareAdaptiveNext]);
 
   const handleDiscriminationChoice = useCallback(
     async (choice: string) => {
@@ -599,7 +669,8 @@ function ReadingPage() {
                 className="flex h-24 items-center justify-center gap-2 rounded-full px-8 text-lg font-extrabold text-white shadow-xl transition-transform hover:scale-105 disabled:opacity-50 sm:h-28"
                 style={{ background: "var(--gradient-hero)" }}
               >
-                <Check className="h-8 w-8" />I Said It
+                <Check className="h-8 w-8" />
+                Continue without speech check
               </button>
             )}
 
@@ -607,6 +678,7 @@ function ReadingPage() {
               type="button"
               onClick={handleNext}
               aria-label="Next"
+              disabled={busy}
               className="flex h-20 w-20 items-center justify-center rounded-full bg-white/70 text-foreground shadow-lg transition-transform hover:scale-105 sm:h-24 sm:w-24"
             >
               <ArrowRight className="h-9 w-9 sm:h-10 sm:w-10" />

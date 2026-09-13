@@ -1,24 +1,6 @@
-// Reading Practice — pronunciation check via Sarvam's speech-to-text API.
-//
-// This integration is an ENHANCEMENT LAYERED ON TOP, never a dependency —
-// per the feature spec, a child must never be stuck on a letter because
-// this API is unreachable or unconfigured. Every path through this
-// handler resolves to `{ transcript: null }` rather than throwing:
-// missing SARVAM_API_KEY, a network failure, a non-OK response, or a
-// response shape that doesn't parse all degrade to the same "no usable
-// transcript" result. The caller (the /reading route) treats that
-// identically to "no API key configured" — replay the audio, celebrate,
-// advance anyway. This deliberately does NOT follow doubt.functions.ts's
-// hard-fail-on-missing-key pattern; it follows lesson.functions.ts's
-// always-degrade-gracefully one, because unlike a doubt answer, there is
-// no case where "show the child nothing" is an acceptable outcome here.
-//
-// API contract (docs.sarvam.ai/api/api-guides-tutorials/speech-to-text):
-// POST https://api.sarvam.ai/speech-to-text, multipart/form-data with
-// `file` + `model`, auth via `api-subscription-key` header, response
-// `{ request_id, transcript, language_code }`. Synchronous endpoint caps
-// audio at 30s — a single spoken letter/word is a couple of seconds, well
-// under that.
+// Reading speech transcription. Missing configuration, silence, network errors
+// and timeouts return null. The UI must offer retry or explicit unmeasured
+// progression; only usable measured transcripts can celebrate pronunciation.
 
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -35,6 +17,14 @@ const InputSchema = z.object({
 
 export interface ReadingTranscriptionResult {
   transcript: string | null;
+  errorCategory:
+    | "missing_configuration"
+    | "empty_audio"
+    | "upstream_rejected"
+    | "empty_transcript"
+    | "timeout"
+    | "request_failed"
+    | null;
 }
 
 function extensionFor(mimeType: string): string {
@@ -49,11 +39,11 @@ export const transcribeReadingAttempt = createServerFn({ method: "POST" })
   .validator((data: unknown) => InputSchema.parse(data))
   .handler(async ({ data }): Promise<ReadingTranscriptionResult> => {
     const key = process.env.SARVAM_API_KEY;
-    if (!key) return { transcript: null };
+    if (!key) return { transcript: null, errorCategory: "missing_configuration" };
 
     try {
       const binary = Buffer.from(data.audioBase64, "base64");
-      if (binary.byteLength === 0) return { transcript: null };
+      if (binary.byteLength === 0) return { transcript: null, errorCategory: "empty_audio" };
 
       const form = new FormData();
       form.append(
@@ -63,21 +53,32 @@ export const transcribeReadingAttempt = createServerFn({ method: "POST" })
       );
       form.append("model", "saaras:v3");
       form.append("mode", "transcribe");
+      // Reading content is English. Supplying the language avoids unreliable
+      // auto-detection on very short, single-letter clips.
+      form.append("language_code", "en-IN");
 
       const res = await fetch("https://api.sarvam.ai/speech-to-text", {
         method: "POST",
         headers: { "api-subscription-key": key },
         body: form,
+        signal: AbortSignal.timeout(12000),
       });
 
-      if (!res.ok) return { transcript: null };
+      if (!res.ok) return { transcript: null, errorCategory: "upstream_rejected" };
 
       const json = (await res.json()) as { transcript?: unknown };
       const transcript = typeof json.transcript === "string" ? json.transcript.trim() : "";
-      return { transcript: transcript || null };
-    } catch {
+      return transcript
+        ? { transcript, errorCategory: null }
+        : { transcript: null, errorCategory: "empty_transcript" };
+    } catch (error) {
       // Network error, Sarvam outage, malformed response — all degrade the
       // same way. Nothing here is worth surfacing to the child.
-      return { transcript: null };
+      const errorName = error instanceof Error ? error.name : "";
+      return {
+        transcript: null,
+        errorCategory:
+          errorName === "TimeoutError" || errorName === "AbortError" ? "timeout" : "request_failed",
+      };
     }
   });
