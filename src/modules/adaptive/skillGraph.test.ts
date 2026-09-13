@@ -98,6 +98,7 @@ function model(states: PrerequisiteMasteryState[], reviewMastery = new Map<strin
     history: [],
     signals: {
       unresolvedConfusions: [], repeatedIncorrect: [], retryDependence: [],
+      activeConfusions: [], recentlyResolvedConfusions: [], recurringConfusions: [],
       assistedSuccessDependence: [], technicalFailureCount: 0, unmeasuredAttemptCount: 0,
       recentImprovement: [], recentRegression: [], responseTimePatterns: [], lowEvidenceSkills: [],
       staleSkills: [], dueReviews: [], overdueReviews: [], retentionRisk: [],
@@ -378,7 +379,13 @@ describe("configured graph integrations", () => {
   it("keeps confusion signals separate from prerequisite edges", () => {
     const learner = model([state(A), state(B)]);
     learner.signals.unresolvedConfusions = [{
-      skillIds: [A, B], evidenceCount: 2, lastObservedAt: "2026-09-12T00:00:00.000Z", resolved: false,
+      sourceSkillId: A, confusedWithSkillId: B, domain: "math", state: "emerging",
+      severity: "low", confidence: 0.67, skillIds: [A, B], evidenceCount: 2,
+      incorrectCount: 2, recoveryCount: 0, firstObservedAt: "2026-09-12T00:00:00.000Z",
+      lastObservedAt: "2026-09-12T00:00:00.000Z", lastUpdatedAt: "2026-09-12T00:00:00.000Z",
+      resolvedAt: null, active: true, resolved: false, recurring: false, recurrenceCount: 0,
+      recentlyResolved: false, recentEvidence: [],
+      remediation: { targetSkillIds: [A, B], activityIds: [] }, reason: "Test confusion",
     }];
     expect(getDirectPrerequisites(chain(), A)).toEqual([]);
     expect(getReadiness(chain(), B, learner).status).toBe("READY");

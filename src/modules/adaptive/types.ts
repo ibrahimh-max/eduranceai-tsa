@@ -47,6 +47,12 @@ export interface AttemptTrackingMetadata {
   contentId?: string;
   sessionId?: string;
   technicalFailureReason?: string;
+  /** Canonical learner-response skill for domain-agnostic confusion evidence. */
+  confusedWithSkillId?: CanonicalSkillId;
+  /** Optional authored context; it does not alter evidence classification. */
+  confusionContext?: string;
+  /** Skills exercised by a generic discrimination/recovery activity. */
+  confusionTargetSkillIds?: readonly [CanonicalSkillId, CanonicalSkillId];
 }
 
 export type ReadingActivityType =
@@ -260,11 +266,43 @@ export interface SkillPrerequisite {
   prerequisiteSkillIds: CanonicalSkillId[];
 }
 
+export type ConfusionState = "isolated" | "emerging" | "confirmed" | "improving" | "resolved";
+export type ConfusionSeverity = "low" | "moderate" | "high";
+
+export interface ConfusionEvidenceReference {
+  attemptId: string;
+  occurredAt: string;
+  kind: "incorrect" | "recovery";
+}
+
 export interface ConfusionSignal {
+  sourceSkillId: CanonicalSkillId;
+  confusedWithSkillId: CanonicalSkillId;
+  domain: LearningDomain;
+  conceptId?: string;
+  context?: string;
+  state: ConfusionState;
+  severity: ConfusionSeverity;
+  confidence: number;
   skillIds: readonly [CanonicalSkillId, CanonicalSkillId];
   evidenceCount: number;
+  incorrectCount: number;
+  recoveryCount: number;
+  firstObservedAt: string;
   lastObservedAt: string;
+  lastUpdatedAt: string;
+  resolvedAt: string | null;
+  active: boolean;
   resolved: boolean;
+  recurring: boolean;
+  recurrenceCount: number;
+  recentlyResolved: boolean;
+  recentEvidence: readonly ConfusionEvidenceReference[];
+  remediation: {
+    targetSkillIds: readonly [CanonicalSkillId, CanonicalSkillId];
+    activityIds: readonly string[];
+  };
+  reason: string;
 }
 
 export type SelectionMode =

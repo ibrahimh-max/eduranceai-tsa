@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { finalizeLearningAttempt, normalizeAttempt } from "./attempts";
-import { detectConfusions } from "./confusion";
+import { detectConfusions, getActiveConfusions } from "./confusion";
 import { logAdaptiveDecision, logAdaptiveError, logAdaptivePersistence } from "./debug";
 import { discriminationCandidates, updateDiscriminationMasteries } from "./discrimination";
 import { updateMastery } from "./mastery";
@@ -447,9 +447,9 @@ export const adaptiveService = {
       mastery,
       masteryChanges,
       confusion:
-        detectConfusions(adaptiveStorage.readHistory(studentId, attempt.domain)).find(
-          (signal) => !signal.resolved,
-        ) ?? null,
+        getActiveConfusions(
+          detectConfusions(adaptiveStorage.readHistory(studentId, attempt.domain)),
+        )[0] ?? null,
       selection,
       persistence: "queued",
     };

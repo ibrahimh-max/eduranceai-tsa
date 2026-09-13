@@ -71,7 +71,7 @@ export function logAdaptiveDecision(decision: AdaptiveDecision): void {
     details: decision.selection.details,
     persistence: decision.persistence,
     detectedConfusion: decision.confusion
-      ? `${decision.confusion.skillIds[0]} ↔ ${decision.confusion.skillIds[1]}`
+      ? `${decision.confusion.sourceSkillId} → ${decision.confusion.confusedWithSkillId}`
       : "none",
     confusionEvidence: decision.confusion?.evidenceCount ?? 0,
     masteryChanges: decision.masteryChanges.map(({ previous, current }) => ({
