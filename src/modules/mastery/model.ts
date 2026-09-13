@@ -1,6 +1,5 @@
 import { EVIDENCE_FOR_FULL_CONFIDENCE, SPEED_EXPECTATIONS } from "../adaptive/constants";
 import { detectConfusions } from "../adaptive/confusion";
-import { deriveAdaptiveReviews } from "../review/adaptive";
 import type {
   CanonicalSkillId,
   LearningAttempt,
@@ -307,11 +306,6 @@ function learningSignals(
         return latest ? asOfMs - Date.parse(latest.completedAt) > STALE_AFTER_MS : false;
       })
       .map((skill) => skill.skillId),
-    dueReviews: [],
-    overdueReviews: [],
-    retentionRisk: [],
-    recentlyStrengthened: [],
-    relearning: [],
   };
 }
 
@@ -336,23 +330,13 @@ export function getChildMasteryModel(input: ChildMasteryInput): ChildMasteryMode
   const domains = [...new Set(skills.map((skill) => skill.domain))]
     .sort()
     .map((domain) => domainView(domain, skills, attempts));
-  const reviews = deriveAdaptiveReviews({ ...input, masteries, attempts });
-  const signals = learningSignals(skills, attempts, asOfMs);
-  signals.dueReviews = reviews.filter((r) => r.state === "due").map((r) => r.skillId);
-  signals.overdueReviews = reviews.filter((r) => r.state === "overdue").map((r) => r.skillId);
-  signals.retentionRisk = reviews.filter((r) => r.retentionRisk > 0).map((r) => r.skillId);
-  signals.recentlyStrengthened = reviews
-    .filter((r) => r.recentlyStrengthened)
-    .map((r) => r.skillId);
-  signals.relearning = reviews.filter((r) => r.state === "relearning").map((r) => r.skillId);
   return {
     studentId: input.studentId,
     generatedAt,
     skills,
     concepts,
     domains,
-    signals,
-    reviews,
+    signals: learningSignals(skills, attempts, asOfMs),
     history,
   };
 }

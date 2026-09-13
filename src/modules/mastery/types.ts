@@ -7,7 +7,6 @@ import type {
   LearningDomain,
   StudentSkillMastery,
 } from "../adaptive/types";
-import type { AdaptiveSkillReview } from "../review/adaptive";
 
 export type MasteryStatus = "not_assessed" | "emerging" | "developing" | "strong" | "mastered";
 export type MasteryTrend = "improving" | "stable" | "declining" | "insufficient_evidence";
@@ -113,11 +112,6 @@ export interface LearningSignals {
   responseTimePatterns: ResponseTimeSignal[];
   lowEvidenceSkills: CanonicalSkillId[];
   staleSkills: CanonicalSkillId[];
-  dueReviews: CanonicalSkillId[];
-  overdueReviews: CanonicalSkillId[];
-  retentionRisk: CanonicalSkillId[];
-  recentlyStrengthened: CanonicalSkillId[];
-  relearning: CanonicalSkillId[];
 }
 
 export interface ChildMasteryModel {
@@ -128,7 +122,6 @@ export interface ChildMasteryModel {
   domains: DomainMasteryView[];
   signals: LearningSignals;
   history: MasteryHistoryEvent[];
-  reviews: AdaptiveSkillReview[];
 }
 
 export interface ChildMasteryInput {
