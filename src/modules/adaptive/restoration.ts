@@ -49,10 +49,11 @@ export async function restoreAdaptiveLesson(input: {
     [...masteries].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]?.skillId;
 
   const candidate =
-    input.progression === "sequential"
+    input.progression !== "adaptive"
       ? (restoreSequentialCandidate(input.candidates, completedIds, history) ?? fallback)
       : anchor
         ? selectNextActivity({
+            mode: "ADAPTIVE",
             currentSkillId: anchor,
             currentActivityId: latestActivityId,
             candidates: input.candidates,

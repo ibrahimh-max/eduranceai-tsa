@@ -169,6 +169,8 @@ describe("Chapter 3 progression and sessions", () => {
       getWritingItems().filter((item) => item.skillId === "writing.letter.uppercase.A"),
     );
     const selection = selectNextActivity({
+      mode: "SEQUENTIAL",
+      asOf: "2026-09-13T00:00:00.000Z",
       currentSkillId: "writing.letter.uppercase.A",
       currentActivityId: "letter-a",
       candidates,

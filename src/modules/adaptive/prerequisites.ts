@@ -6,6 +6,10 @@ import type {
   StudentSkillMastery,
 } from "./types";
 
+export type PrerequisiteMasteryState = Pick<StudentSkillMastery, "skillId" | "evidenceCount"> & {
+  masteryScore: number | null;
+};
+
 export function buildReadingPrerequisites(
   items: ReadonlyArray<{
     type: string;
@@ -31,7 +35,7 @@ export function buildReadingPrerequisites(
 export function unresolvedPrerequisites(
   skillId: CanonicalSkillId,
   prerequisites: SkillPrerequisite[],
-  masteries: StudentSkillMastery[],
+  masteries: readonly PrerequisiteMasteryState[],
 ): CanonicalSkillId[] {
   const requirement = prerequisites.find((entry) => entry.skillId === skillId);
   if (!requirement) return [];
@@ -41,6 +45,7 @@ export function unresolvedPrerequisites(
     return (
       !mastery ||
       mastery.evidenceCount < MIN_PREREQUISITE_EVIDENCE ||
+      mastery.masteryScore === null ||
       mastery.masteryScore < PREREQUISITE_MASTERY_SCORE
     );
   });

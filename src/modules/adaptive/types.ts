@@ -195,6 +195,13 @@ export interface AdaptiveCandidate {
   activityType: AdaptiveActivityType;
   order: number;
   difficulty: number;
+  conceptId?: string;
+  contentType?: string;
+  sequenceIndex?: number;
+  prerequisiteIds?: CanonicalSkillId[];
+  reviewEligible?: boolean;
+  remediationEligible?: boolean;
+  sessionCompatibility?: SelectionMode[];
   kind?: "practice" | "discrimination";
   targetSkillIds?: CanonicalSkillId[];
 }
@@ -222,30 +229,69 @@ export interface ConfusionSignal {
   resolved: boolean;
 }
 
+export type SelectionMode =
+  "SEQUENTIAL" | "ADAPTIVE" | "REVIEW" | "REMEDIATION" | "PREREQUISITE" | "MIXED";
+
 export type SelectionReason =
-  | "confusion_activity_prioritized"
-  | "confusion_detected_no_activity_available"
-  | "weak_current_skill_revisited"
-  | "prerequisite_reinforcement"
-  | "review_due"
-  | "mastery_threshold_reached"
-  | "fast_independent_success"
-  | "independent_success_progression"
-  | "slow_success_reinforcement"
-  | "assisted_success_reinforcement"
-  | "fallback_completed_safe_progression"
-  | "technical_failure_safe_progression"
-  | "unmeasured_safe_progression"
-  | "no_progress_prerequisite_fallback"
-  | "no_progress_safe_progression"
-  | "remediation_attempt_limit_safe_progression"
-  | "adaptive_state_unavailable_static_fallback"
-  | "static_sequence_fallback";
+  | "sequential_next"
+  | "active_remediation"
+  | "prerequisite_gap"
+  | "overdue_review"
+  | "weak_mastery"
+  | "low_confidence"
+  | "new_learning_ready"
+  | "recent_failure"
+  | "fallback_static_order";
+
+export type SelectionSignal =
+  | "active_confusion"
+  | "unmet_prerequisite"
+  | "relearning_review"
+  | "overdue_review"
+  | "due_review"
+  | "due_soon_review"
+  | "weak_effective_mastery"
+  | "low_confidence"
+  | "declining_trend"
+  | "improving_trend"
+  | "repeated_recent_failure"
+  | "assisted_success"
+  | "slow_response"
+  | "recent_success"
+  | "session_progression"
+  | "new_learning"
+  | "recent_item_penalty"
+  | "same_skill_cooldown"
+  | "review_quota"
+  | "remediation_quota";
+
+export interface SelectionSessionPolicy {
+  preserveSequence: boolean;
+  allowReviewInterruptions: boolean;
+  allowRemediationInterruptions: boolean;
+  allowPrerequisiteInterruptions: boolean;
+  maxReviewFrequency: number;
+  maxRepeatFrequency: number;
+  maxRemediationFrequency: number;
+  historyWindow: number;
+  sameSkillCooldown: number;
+}
+
+export interface SelectionHistoryEntry {
+  activityId: string;
+  skillId: CanonicalSkillId;
+  mode: SelectionMode;
+  reason: SelectionReason;
+}
 
 export interface AdaptiveSelection {
   candidate: AdaptiveCandidate;
   reason: SelectionReason;
   details: string;
+  mode: SelectionMode;
+  priorityScore: number;
+  contributingSignals: SelectionSignal[];
+  fallbackUsed: boolean;
 }
 
 export interface AdaptiveDecision {

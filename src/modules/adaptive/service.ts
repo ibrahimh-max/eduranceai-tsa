@@ -13,6 +13,9 @@ import type {
   LearningAttempt,
   LearningAttemptDraft,
   LearningDomain,
+  SelectionHistoryEntry,
+  SelectionMode,
+  SelectionSessionPolicy,
   SkillPrerequisite,
   StudentSkillMastery,
 } from "./types";
@@ -256,11 +259,13 @@ export interface AdaptiveHydrationResult {
 
 export interface RecordAndSelectInput {
   attempt: LearningAttemptDraft;
+  selectionMode: SelectionMode;
   candidates: AdaptiveCandidate[];
   prerequisites?: SkillPrerequisite[];
   progressionSkillId?: StudentSkillMastery["skillId"];
   currentActivityId?: string;
-  reviewDueSkillIds?: StudentSkillMastery["skillId"][];
+  sessionHistory?: SelectionHistoryEntry[];
+  selectionPolicy?: Partial<SelectionSessionPolicy>;
 }
 
 export const adaptiveService = {
@@ -394,14 +399,16 @@ export const adaptiveService = {
     let selection;
     try {
       selection = selectNextActivity({
+        mode: input.selectionMode,
         currentSkillId: attempt.skillId,
         currentActivityId: input.currentActivityId,
         progressionSkillId: input.progressionSkillId,
         candidates: input.candidates,
         masteries: adaptiveStorage.readMasteries(studentId),
         recentHistory: adaptiveStorage.readHistory(studentId, attempt.domain),
+        sessionHistory: input.sessionHistory,
         prerequisites: input.prerequisites,
-        reviewDueSkillIds: input.reviewDueSkillIds,
+        policy: input.selectionPolicy,
         asOf: new Date().toISOString(),
       });
     } catch (error) {

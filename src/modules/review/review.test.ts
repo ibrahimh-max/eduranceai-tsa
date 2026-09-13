@@ -201,13 +201,15 @@ describe("AE and CMM shared review evidence", () => {
         { ...reading(10, "reading.letter.uppercase.B"), responseTimeMs: 12000 },
       ];
       const result = selectNextActivity({
+        mode: "ADAPTIVE",
         currentSkillId: "reading.letter.uppercase.B",
         candidates,
         masteries: masteries(history),
         recentHistory: history,
         asOf: day(10),
       });
-      expect(result.reason).toBe("slow_success_reinforcement");
+      expect(result.reason).toBe("weak_mastery");
+      expect(result.contributingSignals).toContain("slow_response");
       expect(result.candidate.activityId).toBe("B");
     },
   );
@@ -272,8 +274,9 @@ describe("AE and CMM shared review evidence", () => {
     expect(model.signals.overdueReviews).toEqual([attempts[0].skillId]);
     expect(model.skills[0].masteryScore).toBe(stored[0].masteryScore);
   });
-  it("selects overdue review and keeps prerequisite and incorrect remediation ahead", () => {
+  it("selects overdue review while prerequisite mode remains explicit", () => {
     const base = {
+      mode: "REVIEW" as const,
       currentSkillId: "reading.letter.uppercase.B" as const,
       candidates,
       masteries: masteries(attempts),
@@ -281,10 +284,11 @@ describe("AE and CMM shared review evidence", () => {
       asOf: day(10),
     };
     expect(selectNextActivity(base).candidate.activityId).toBe("A");
-    expect(selectNextActivity(base).reason).toBe("review_due");
+    expect(selectNextActivity(base).reason).toBe("overdue_review");
     expect(
       selectNextActivity({
         ...base,
+        mode: "PREREQUISITE",
         prerequisites: [
           {
             skillId: "reading.letter.uppercase.C",
@@ -292,27 +296,19 @@ describe("AE and CMM shared review evidence", () => {
           },
         ],
       }).reason,
-    ).toBe("prerequisite_reinforcement");
-    const failed = {
-      ...reading(9, "reading.letter.uppercase.B"),
-      outcome: "incorrect",
-      success: false,
-    } as LearningAttempt;
-    expect(selectNextActivity({ ...base, recentHistory: [...attempts, failed] }).reason).toBe(
-      "weak_current_skill_revisited",
-    );
+    ).toBe("prerequisite_gap");
   });
   it("allows new work between reviews and does not reuse stale caller hints", () => {
     const reviewed = [...attempts, reading(10)];
     const result = selectNextActivity({
+      mode: "MIXED",
       currentSkillId: "reading.letter.uppercase.A",
       candidates,
       masteries: masteries(reviewed),
       recentHistory: reviewed,
       asOf: day(10),
-      reviewDueSkillIds: [attempts[0].skillId],
     });
-    expect(result.reason).not.toBe("review_due");
+    expect(result.reason).not.toBe("overdue_review");
     expect(result.candidate.activityId).toBe("B");
   });
   it("restores the same schedule from serialized canonical evidence with late duplicate merges", () => {
@@ -392,13 +388,14 @@ describe("AE and CMM shared review evidence", () => {
     );
     expect(
       selectNextActivity({
+        mode: "ADAPTIVE",
         currentSkillId: "reading.letter.uppercase.B",
         candidates: [...candidates, ...discriminationCandidates()],
         masteries: masteries(attempts),
         recentHistory: [...attempts, ...confusions],
         asOf: day(10),
       }).reason,
-    ).toBe("confusion_activity_prioritized");
+    ).toBe("active_remediation");
   });
   it("retains new learning in sessions crowded with reviews", () => {
     const model = getChildMasteryModel({

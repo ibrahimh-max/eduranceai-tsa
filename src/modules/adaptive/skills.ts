@@ -35,6 +35,8 @@ export function readingCandidates(
     skillId: ReadingSkillId;
     order: number;
     difficultyLevel: number;
+    type?: string;
+    prerequisiteSkillIds?: ReadingSkillId[];
     activityType?: Exclude<import("./types").ReadingActivityType, "reading_discrimination">;
   }>,
 ): AdaptiveCandidate[] {
@@ -45,6 +47,13 @@ export function readingCandidates(
     activityType: item.activityType ?? "reading_pronunciation",
     order: item.order,
     difficulty: item.difficultyLevel,
+    conceptId: canonicalSkillGroup(item.skillId),
+    contentType: item.type ?? item.activityType ?? "reading_practice",
+    sequenceIndex: item.order,
+    prerequisiteIds: [...(item.prerequisiteSkillIds ?? [])],
+    reviewEligible: true,
+    remediationEligible: false,
+    sessionCompatibility: ["SEQUENTIAL", "ADAPTIVE", "REVIEW", "PREREQUISITE", "MIXED"],
     kind: "practice",
   }));
 }
@@ -57,6 +66,7 @@ export function writingCandidates(
     kind: "letter" | "number" | "word";
     activityType?: import("./types").WritingActivityType;
     difficultyLevel?: number;
+    prerequisiteSkillIds?: WritingSkillId[];
   }>,
 ): AdaptiveCandidate[] {
   return items.map((item) => ({
@@ -67,6 +77,13 @@ export function writingCandidates(
     order: item.order,
     difficulty:
       item.difficultyLevel ?? (item.kind === "letter" ? 1 : item.kind === "number" ? 2 : 5),
+    conceptId: canonicalSkillGroup(item.skillId),
+    contentType: item.activityType ?? "writing_trace",
+    sequenceIndex: item.order,
+    prerequisiteIds: [...(item.prerequisiteSkillIds ?? [])],
+    reviewEligible: true,
+    remediationEligible: false,
+    sessionCompatibility: ["SEQUENTIAL", "ADAPTIVE", "REVIEW", "PREREQUISITE", "MIXED"],
     kind: "practice",
   }));
 }

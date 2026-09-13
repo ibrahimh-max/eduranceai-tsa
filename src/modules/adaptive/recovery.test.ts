@@ -316,6 +316,7 @@ describe("adaptive failure recovery", () => {
 
     const decision = await adaptiveService.recordAndSelect({
       attempt: draft,
+      selectionMode: "SEQUENTIAL",
       candidates: [
         {
           activityId: "letter-a",

@@ -78,24 +78,28 @@ function attempt(
 describe("adaptive selector", () => {
   it("revisits a weak current skill after an incorrect attempt", () => {
     const result = selectNextActivity({
+      mode: "ADAPTIVE",
+      asOf: now,
       currentSkillId: "reading.letter.uppercase.A",
       candidates,
       masteries: [mastery("reading.letter.uppercase.A", 35)],
       recentHistory: [attempt("reading.letter.uppercase.A", "B", "reading.letter.uppercase.B")],
     });
     expect(result.candidate.skillId).toBe("reading.letter.uppercase.A");
-    expect(result.reason).toBe("weak_current_skill_revisited");
+    expect(result.reason).toBe("weak_mastery");
   });
 
   it("advances a strong skill with enough evidence", () => {
     const result = selectNextActivity({
+      mode: "ADAPTIVE",
+      asOf: now,
       currentSkillId: "reading.letter.uppercase.A",
       candidates,
       masteries: [mastery("reading.letter.uppercase.A", 84)],
       recentHistory: [],
     });
     expect(result.candidate.skillId).toBe("reading.letter.uppercase.B");
-    expect(result.reason).toBe("mastery_threshold_reached");
+    expect(result.reason).toBe("new_learning_ready");
   });
 
   it("reinforces an unresolved prerequisite before advancement", () => {
@@ -108,6 +112,8 @@ describe("adaptive selector", () => {
       difficulty: 3,
     };
     const result = selectNextActivity({
+      mode: "PREREQUISITE",
+      asOf: now,
       currentSkillId: "reading.letter.uppercase.A",
       candidates: [candidates[0], wordCandidate, candidates[2]],
       masteries: [mastery("reading.letter.uppercase.A", 84)],
@@ -120,7 +126,7 @@ describe("adaptive selector", () => {
       ],
     });
     expect(result.candidate.skillId).toBe("reading.letter.uppercase.D");
-    expect(result.reason).toBe("prerequisite_reinforcement");
+    expect(result.reason).toBe("prerequisite_gap");
   });
 
   it("prioritizes a real discrimination candidate after repeated confusion", () => {
@@ -129,6 +135,8 @@ describe("adaptive selector", () => {
       attempt("reading.letter.uppercase.B", "D", "reading.letter.uppercase.D"),
     ];
     const result = selectNextActivity({
+      mode: "REMEDIATION",
+      asOf: now,
       currentSkillId: "reading.letter.uppercase.B",
       candidates: [...candidates, ...discriminationCandidates()],
       masteries: [
@@ -139,7 +147,7 @@ describe("adaptive selector", () => {
       recentHistory: history,
     });
     expect(result.candidate.activityId).toBe("reading.discrimination.b_d.01");
-    expect(result.reason).toBe("confusion_activity_prioritized");
+    expect(result.reason).toBe("active_remediation");
   });
 
   it("uses stable progression when matching remediation content is unavailable", () => {
@@ -148,6 +156,8 @@ describe("adaptive selector", () => {
       attempt("reading.letter.uppercase.B", "D", "reading.letter.uppercase.D"),
     ];
     const result = selectNextActivity({
+      mode: "REMEDIATION",
+      asOf: now,
       currentSkillId: "reading.letter.uppercase.B",
       candidates,
       masteries: [
@@ -158,30 +168,33 @@ describe("adaptive selector", () => {
       recentHistory: history,
     });
     expect(result.candidate.skillId).toBe("reading.letter.uppercase.D");
-    expect(result.reason).toBe("confusion_detected_no_activity_available");
+    expect(result.reason).toBe("fallback_static_order");
   });
 
   it("uses stable static order when adaptive state is unavailable", () => {
     const result = selectNextActivity({
+      mode: "ADAPTIVE",
+      asOf: now,
       currentSkillId: "reading.letter.uppercase.A",
       candidates,
       masteries: null,
       recentHistory: [],
     });
     expect(result.candidate.skillId).toBe("reading.letter.uppercase.B");
-    expect(result.reason).toBe("adaptive_state_unavailable_static_fallback");
+    expect(result.reason).toBe("fallback_static_order");
   });
 
-  it("does not let a due-review signal override the activity currently progressing", () => {
+  it("does not let review state override explicit sequential progression", () => {
     const result = selectNextActivity({
+      mode: "SEQUENTIAL",
+      asOf: now,
       currentSkillId: "reading.letter.uppercase.A",
       currentActivityId: "letter-a",
       candidates,
       masteries: [mastery("reading.letter.uppercase.A", 48, 1)],
       recentHistory: [attempt("reading.letter.uppercase.A", "A")],
-      reviewDueSkillIds: ["reading.letter.uppercase.A"],
     });
     expect(result.candidate.activityId).toBe("letter-b");
-    expect(result.reason).toBe("fast_independent_success");
+    expect(result.reason).toBe("sequential_next");
   });
 });
