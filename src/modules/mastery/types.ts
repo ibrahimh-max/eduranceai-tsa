@@ -8,6 +8,7 @@ import type {
   StudentSkillMastery,
 } from "../adaptive/types";
 import type { AdaptiveSkillReview } from "../review/adaptive";
+import type { DetectConfusionsOptions } from "../adaptive/confusion";
 
 export type MasteryStatus = "not_assessed" | "emerging" | "developing" | "strong" | "mastered";
 export type MasteryTrend = "improving" | "stable" | "declining" | "insufficient_evidence";
@@ -103,6 +104,9 @@ export interface ResponseTimeSignal {
 
 export interface LearningSignals {
   unresolvedConfusions: ConfusionSignal[];
+  activeConfusions: ConfusionSignal[];
+  recentlyResolvedConfusions: ConfusionSignal[];
+  recurringConfusions: ConfusionSignal[];
   repeatedIncorrect: RepeatedIncorrectSignal[];
   retryDependence: DependenceSignal[];
   assistedSuccessDependence: DependenceSignal[];
@@ -138,4 +142,6 @@ export interface ChildMasteryInput {
   registry: MasteryRegistry;
   /** Explicit clock input keeps pure calculations reproducible. */
   asOf: string;
+  /** Optional domain registry; confusion remains derived from canonical attempts. */
+  confusionOptions?: Omit<DetectConfusionsOptions, "asOf">;
 }

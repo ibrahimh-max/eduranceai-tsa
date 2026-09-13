@@ -14,6 +14,7 @@ import {
   type SkillGraph,
 } from "./prerequisites";
 import { CONTENT_SELECTION_CONFIG, selectionPolicy } from "./selectionConfig";
+import { isActiveConfusion } from "./confusion";
 import type {
   AdaptiveCandidate,
   AdaptiveSelection,
@@ -377,7 +378,7 @@ function remediationAvailable(context: SelectionContext, candidate: AdaptiveCand
   return (
     context.model?.signals.unresolvedConfusions.some((confusion) => {
       if (
-        confusion.resolved ||
+        !isActiveConfusion(confusion) ||
         !confusion.skillIds.every((id) => candidate.targetSkillIds?.includes(id))
       )
         return false;
@@ -447,7 +448,8 @@ export function scoreCandidate(
     modeAllows(context.mode, "remediation") &&
     context.policy.allowRemediationInterruptions
   ) {
-    add(contributions, "active_confusion", S.activeConfusion, "active_remediation");
+    const severityBonus = confusion.severity === "high" ? 10 : confusion.severity === "moderate" ? 5 : 0;
+    add(contributions, "active_confusion", S.activeConfusion + severityBonus, "active_remediation");
   }
 
   if (

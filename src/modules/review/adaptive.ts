@@ -1,6 +1,6 @@
-import { detectConfusions } from "../adaptive/confusion";
+import { detectConfusions, getActiveConfusions } from "../adaptive/confusion";
 import { classifyAttemptEvidence } from "../adaptive/attempts";
-import type { CanonicalSkillId, LearningAttempt, StudentSkillMastery } from "../adaptive/types";
+import type { CanonicalSkillId, ConfusionSignal, LearningAttempt, StudentSkillMastery } from "../adaptive/types";
 import { affectsSkill, getMasteryHistory, orderedUniqueAttempts } from "../mastery/history";
 import { deriveSkillReview, type SkillReview } from "./scheduler";
 
@@ -15,6 +15,7 @@ export function deriveAdaptiveReviews(input: {
   masteries: readonly StudentSkillMastery[];
   attempts: readonly LearningAttempt[];
   asOf: string;
+  confusions?: readonly ConfusionSignal[];
 }): AdaptiveSkillReview[] {
   if (!Number.isFinite(Date.parse(input.asOf)))
     throw new Error("Review asOf must be a valid UTC instant");
@@ -29,8 +30,7 @@ export function deriveAdaptiveReviews(input: {
   );
   const history = getMasteryHistory(attempts);
   const confused = new Set(
-    detectConfusions(attempts)
-      .filter((c) => !c.resolved)
+    getActiveConfusions(input.confusions ?? detectConfusions(attempts, { asOf: input.asOf }))
       .flatMap((c) => [...c.skillIds]),
   );
   return input.masteries

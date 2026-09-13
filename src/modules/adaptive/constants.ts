@@ -19,6 +19,16 @@ export const MIN_PREREQUISITE_EVIDENCE = 1;
 export const REPEATED_NO_PROGRESS_COUNT = 3;
 export const CONFUSION_MIN_EVIDENCE = 2;
 export const CONFUSION_RESOLUTION_SUCCESSES = 3;
+export const CONFUSION_THRESHOLDS = Object.freeze({
+  minimumEvidence: CONFUSION_MIN_EVIDENCE,
+  confirmedEvidence: 3,
+  confidenceEvidence: 3,
+  recoveryConfidenceReduction: 0.25,
+  resolutionSuccesses: CONFUSION_RESOLUTION_SUCCESSES,
+  highSeverityEvidence: 5,
+  recentResolutionWindowMs: 30 * 24 * 60 * 60 * 1000,
+  recentEvidenceLimit: 8,
+});
 export const MAX_REMEDIATION_ATTEMPTS_PER_CONFUSION = 5;
 export const DISCRIMINATION_SUCCESS_DELTA = 2;
 export const DISCRIMINATION_INCORRECT_DELTA = -1;

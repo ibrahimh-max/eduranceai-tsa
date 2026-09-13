@@ -620,6 +620,8 @@ export interface WritingAttemptInput extends AttemptContextInput {
   activityId?: string;
   supportLevel?: "trace" | "faded" | "guided" | "independent" | "word_copy";
   copiedText?: string;
+  confusedWithSkillId?: WritingSkillId;
+  confusionContext?: string;
 }
 export function createWritingAttempt(input: WritingAttemptInput): WritingLearningAttemptDraft {
   const neutral = input.unmeasured || input.aborted;
@@ -673,6 +675,8 @@ export function createWritingAttempt(input: WritingAttemptInput): WritingLearnin
       activityId: input.activityId,
       supportLevel: input.supportLevel,
       copiedText: input.copiedText,
+      confusedWithSkillId: input.confusedWithSkillId,
+      confusionContext: input.confusionContext,
       category,
       conceptId: input.conceptId,
       contentId: input.contentId ?? input.activityId,
