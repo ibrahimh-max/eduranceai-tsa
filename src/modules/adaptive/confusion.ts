@@ -1,4 +1,5 @@
 import { CONFUSION_MIN_EVIDENCE, CONFUSION_RESOLUTION_SUCCESSES } from "./constants";
+import { classifyAttemptEvidence, sortAttempts } from "./attempts";
 import type { CanonicalSkillId, ConfusionSignal, LearningAttempt, ReadingSkillId } from "./types";
 
 export const KNOWN_READING_CONFUSION_PAIRS: ReadonlyArray<
@@ -36,6 +37,7 @@ export function detectConfusions(
 
   for (const attempt of history) {
     if (attempt.domain !== "reading" || attempt.activityType !== "reading_pronunciation") continue;
+    if (classifyAttemptEvidence(attempt).kind !== "negative") continue;
     const confusedWith = attempt.metadata.confusedWithSkillId;
     if (!confusedWith || attempt.metadata.matchType !== "no_match") continue;
     const key = pairKey(remediationSkillId(attempt.skillId), remediationSkillId(confusedWith));
@@ -48,20 +50,22 @@ export function detectConfusions(
   const signals: ConfusionSignal[] = [];
   for (const [key, attempts] of errors) {
     if (attempts.length < CONFUSION_MIN_EVIDENCE) continue;
-    attempts.sort((a, b) => a.completedAt.localeCompare(b.completedAt));
-    const lastObservedAt = attempts[attempts.length - 1].completedAt;
+    const orderedErrors = sortAttempts(attempts);
+    const lastObservedAt = orderedErrors[orderedErrors.length - 1].completedAt;
     const pair = allowed.get(key)!;
     const successesAfter = history.filter(
       (attempt) =>
-        attempt.completedAt > lastObservedAt &&
+        (Date.parse(attempt.completedAt) > Date.parse(lastObservedAt) ||
+          (Date.parse(attempt.completedAt) === Date.parse(lastObservedAt) &&
+            attempt.id > orderedErrors[orderedErrors.length - 1].id)) &&
         attempt.domain === "reading" &&
         attempt.activityType === "reading_discrimination" &&
         pair.includes(attempt.skillId) &&
-        attempt.outcome === "independent_success",
+        classifyAttemptEvidence(attempt).kind === "positive",
     ).length;
     signals.push({
       skillIds: pair,
-      evidenceCount: attempts.length,
+      evidenceCount: orderedErrors.length,
       lastObservedAt,
       resolved: successesAfter >= CONFUSION_RESOLUTION_SUCCESSES,
     });

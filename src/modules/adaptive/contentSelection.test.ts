@@ -302,9 +302,16 @@ describe("architecture review regressions", () => {
   it.each(["technical_failure", "unmeasured"] as const)(
     "%s cannot influence CMM derivation or break the repetition streak",
     (outcome) => {
-      const history = ["1", "2", "3"].map(
-        (id) => ({ ...evidence(id), outcome: "incorrect", success: false }) as LearningAttempt,
-      );
+      const history = ["1", "2", "3"].map((id) => {
+        const attempt = evidence(id);
+        if (attempt.metadata.kind !== "reading") throw new Error("fixture");
+        return {
+          ...attempt,
+          outcome: "incorrect",
+          success: false,
+          metadata: { ...attempt.metadata, matchType: "no_match", transcript: "B" },
+        } as LearningAttempt;
+      });
       const input = {
         ...baseInput([a, b, c], model({ skills: [skill(a.skillId, 35), skill(b.skillId, 55)] })),
         mode: "ADAPTIVE" as const,

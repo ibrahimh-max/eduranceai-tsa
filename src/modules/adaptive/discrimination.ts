@@ -4,6 +4,7 @@ import {
   EVIDENCE_FOR_FULL_CONFIDENCE,
   INITIAL_MASTERY_SCORE,
 } from "./constants";
+import { classifyAttemptEvidence } from "./attempts";
 import type {
   AdaptiveCandidate,
   DiscriminationActivity,
@@ -113,13 +114,18 @@ export function updateDiscriminationMasteries(
   previous: StudentSkillMastery[],
   attempt: ReadingDiscriminationLearningAttempt,
 ): StudentSkillMastery[] {
-  const delta = attempt.success ? DISCRIMINATION_SUCCESS_DELTA : DISCRIMINATION_INCORRECT_DELTA;
+  const evidence = classifyAttemptEvidence(attempt);
+  const delta = evidence.affectsMastery
+    ? attempt.success
+      ? DISCRIMINATION_SUCCESS_DELTA
+      : DISCRIMINATION_INCORRECT_DELTA
+    : 0;
 
   return attempt.metadata.targetSkillIds.map((skillId) => {
     const current = previous.find((mastery) => mastery.skillId === skillId);
-    const evidenceCount = (current?.evidenceCount ?? 0) + 1;
+    const evidenceCount = (current?.evidenceCount ?? 0) + (evidence.affectsMastery ? 1 : 0);
     const successfulAttemptCount =
-      (current?.successfulAttemptCount ?? 0) + (attempt.success ? 1 : 0);
+      (current?.successfulAttemptCount ?? 0) + (evidence.affectsMastery && attempt.success ? 1 : 0);
     return {
       studentId: attempt.studentId,
       skillId,
@@ -130,7 +136,10 @@ export function updateDiscriminationMasteries(
       evidenceCount,
       confidence: round(clamp(evidenceCount / EVIDENCE_FOR_FULL_CONFIDENCE, 0, 1)),
       lastAttemptAt: attempt.completedAt,
-      lastSuccessAt: attempt.success ? attempt.completedAt : (current?.lastSuccessAt ?? null),
+      lastSuccessAt:
+        evidence.affectsMastery && attempt.success
+          ? attempt.completedAt
+          : (current?.lastSuccessAt ?? null),
       updatedAt: attempt.completedAt,
     };
   });

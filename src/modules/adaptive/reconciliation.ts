@@ -1,4 +1,5 @@
 import type { AdaptiveOutboxEntry } from "./storage";
+import { dedupeAttempts, sortAttempts } from "./attempts";
 import type { LearningAttempt, StudentSkillMastery } from "./types";
 
 export function mergeMasteries(
@@ -19,13 +20,7 @@ export function mergeAttempts(
   local: LearningAttempt[],
   remote: LearningAttempt[],
 ): LearningAttempt[] {
-  const byId = new Map(local.map((attempt) => [attempt.id, attempt]));
-  for (const attempt of remote) byId.set(attempt.id, attempt);
-  return [...byId.values()].sort(
-    (a, b) =>
-      Date.parse(a.completedAt) - Date.parse(b.completedAt) ||
-      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-  );
+  return sortAttempts(dedupeAttempts([...local, ...remote]));
 }
 
 export interface CanonicalAdaptiveState {

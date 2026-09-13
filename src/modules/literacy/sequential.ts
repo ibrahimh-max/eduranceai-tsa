@@ -1,4 +1,5 @@
 import type { AdaptiveCandidate, LearningAttempt } from "../adaptive/types";
+import { getAttemptCategory, orderedUniqueAttempts } from "../adaptive/attempts";
 
 /** Navigation only: completion/evidence is read, never scored or rewritten here. */
 export function restoreSequentialCandidate(
@@ -13,24 +14,24 @@ export function restoreSequentialCandidate(
   let index = 0;
   for (let i = 0; i < ordered.length; i++)
     if (completedIds.includes(ordered[i].activityId)) index = Math.max(index, i + 1);
-  const latest = [...history]
-    .sort(
-      (a, b) => Date.parse(a.completedAt) - Date.parse(b.completedAt) || a.id.localeCompare(b.id),
-    )
-    .filter((a) => a.activityType !== "reading_discrimination")
-    .at(-1);
+  let canonicalHistory: LearningAttempt[] = [];
+  try {
+    canonicalHistory = orderedUniqueAttempts(
+      history.filter((attempt) => Number.isFinite(Date.parse(attempt.completedAt))),
+    );
+  } catch {
+    // Conflicting cached evidence is unavailable; completed content remains authoritative.
+  }
+  const latest = canonicalHistory.filter((a) => a.activityType !== "reading_discrimination").at(-1);
   if (latest) {
     const activityId = "activityId" in latest.metadata ? latest.metadata.activityId : undefined;
     let position = ordered.findIndex((c) => c.activityId === activityId);
     if (position < 0) position = ordered.findIndex((c) => c.skillId === latest.skillId);
     if (position >= 0) {
-      const finished = [
-        "independent_success",
-        "retry_success",
-        "assisted_success",
-        "fallback_completed",
-        "unmeasured",
-      ].includes(latest.outcome);
+      const finished =
+        ["independent_success", "retry_success", "assisted_success", "fallback_completed"].includes(
+          latest.outcome,
+        ) || getAttemptCategory(latest) === "manual_fallback";
       index = Math.max(index, position + (finished ? 1 : 0));
     }
   }
