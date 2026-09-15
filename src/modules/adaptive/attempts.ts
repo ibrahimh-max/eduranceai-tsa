@@ -107,7 +107,8 @@ export function getAttemptCategory(attempt: LearningAttempt): AttemptCategory {
     attempt.metadata.provider === "manual"
   )
     return "manual_fallback";
-  if (attempt.outcome === "unmeasured") return "aborted";
+  if (attempt.outcome === "unmeasured")
+    return attempt.metadata?.category === "manual_fallback" ? "manual_fallback" : "aborted";
   const authored = attempt.metadata?.category;
   if (authored && CATEGORIES.has(authored)) return authored;
   if (attempt.outcome === "fallback_completed" || attempt.activityType === "reading_discrimination")
