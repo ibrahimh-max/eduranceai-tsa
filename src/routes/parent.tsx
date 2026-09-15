@@ -25,11 +25,7 @@ import {
   type ParentSummary,
 } from "@/modules/parent/summary";
 import { buildParentInsights, type ParentInsights } from "@/modules/parent/insights";
-import { buildWeeklyReview, type WeeklyReview } from "@/modules/parent/weeklyReview";
-import { buildTeacherUpdate, type TeacherUpdate } from "@/modules/parent/teacherUpdate";
-import { loadLastTeacherShareAt, recordTeacherShareNow } from "@/modules/parent/shareTracking";
 import { ParentSummaryView } from "@/modules/parent/ParentSummaryView";
-import { WeeklyReviewView } from "@/modules/parent/WeeklyReviewView";
 import { ParentInsightsView } from "@/modules/parent/ParentInsightsView";
 import { TeacherShareSheet } from "@/modules/parent/TeacherShareSheet";
 
@@ -53,21 +49,8 @@ export const Route = createFileRoute("/parent")({
 
 type LoadState =
   | { status: "loading" }
-  | {
-      status: "ready";
-      summary: ParentSummary;
-      weeklyReview: WeeklyReview;
-      insights: ParentInsights;
-      teacherUpdate: TeacherUpdate;
-    }
+  | { status: "ready"; summary: ParentSummary; insights: ParentInsights }
   | { status: "error" };
-
-/** Which print-scope content is currently mounted. Only one of the two
- *  TeacherShareSheet variants may exist in the DOM at a time — both use
- *  the same print-scope id, so mounting both together would print both
- *  stacked on top of each other. `token` forces the print effect to fire
- *  again even when the parent clicks the same button twice in a row. */
-type PrintRequest = { mode: "snapshot" | "update"; token: number };
 
 function ParentDashboard() {
   const session = useSession();
@@ -85,21 +68,11 @@ function ParentDashboard() {
           loadLastTeacherShareAt(),
         ]);
         if (!active) return;
-        // The model's own clock, so none of these projections can straddle
-        // two instants.
-        const summary = buildParentSummary({ model, history, asOf: model.generatedAt });
+        // The model's own clock, so neither projection can straddle two instants.
         setState({
           status: "ready",
-          summary,
-          weeklyReview: buildWeeklyReview({ model, history, asOf: model.generatedAt }),
+          summary: buildParentSummary({ model, history, asOf: model.generatedAt }),
           insights: buildParentInsights({ model, history, asOf: model.generatedAt }),
-          teacherUpdate: buildTeacherUpdate({
-            model,
-            history,
-            summary,
-            asOf: model.generatedAt,
-            lastSharedAt,
-          }),
         });
       } catch {
         // A read that cannot be trusted shows nothing rather than a guess.
@@ -155,9 +128,7 @@ function ParentDashboard() {
         {state.status === "ready" && (
           <>
             <ParentSummaryView summary={state.summary} childName={childName} />
-            <WeeklyReviewView review={state.weeklyReview} />
             <ParentInsightsView insights={state.insights} childName={childName} />
-
             {/* Present in the DOM but only visible to the printer — the
                 parent already sees this content on screen above. Only one
                 of the two variants is ever mounted (see printRequest). */}
