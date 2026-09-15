@@ -11,14 +11,24 @@ import {
   BookOpen,
   PenLine,
   HeartHandshake,
+  Compass,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { session, useSession } from "@/modules/auth/session";
+import { NotificationBell } from "@/modules/notifications/NotificationBell";
 
 const navItems = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/diagnostic", label: "Diagnostic", icon: Stethoscope },
   { to: "/queue", label: "Roadmap", icon: Target },
+  // "Next Up" is the new Personalized Learning Roadmap — a pure consumer of
+  // the Reading/Writing canonical mastery systems (see
+  // modules/learningRoadmap/nextSteps.ts's header comment). Kept as a
+  // separate nav entry from the existing "Roadmap" above, which is the
+  // older Grades 6-10 diagnostic-driven system and stays exactly as-is —
+  // nothing that already worked (queue.tsx, roadmapProgress, the Weekly
+  // Pulse Check's question pool) changes.
+  { to: "/roadmap", label: "Next Up", icon: Compass },
   { to: "/reading", label: "Reading", icon: BookOpen },
   { to: "/writing", label: "Writing", icon: PenLine },
   { to: "/parent", label: "Parents", icon: HeartHandshake },
@@ -102,6 +112,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           </Link>
 
           <div className="relative ml-auto flex items-center gap-2" ref={menuRef}>
+            <NotificationBell />
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}

@@ -146,11 +146,23 @@ export async function loadChildMasteryModel(options?: {
 /** The Child Mastery Model and the Student Learning History for one owner,
  *  derived from a single consistent read. Consumers that need both (the
  *  parent dashboard) must use this rather than calling the two loaders in
- *  sequence, which would straddle two snapshots. */
+ *  sequence, which would straddle two snapshots.
+ *
+ *  Also returns the raw `attempts` this same read already fetched — the
+ *  Personalized Learning Roadmap needs them to call the Adaptive Content
+ *  Selection System's own `rankCandidates`/`selectNextContent` (which take
+ *  `recentHistory: LearningAttempt[]`) without a second Supabase round trip
+ *  or a second consistency check. This is the same evidence tuple
+ *  `loadChildMasteryModel` already uses internally; only its exposure is
+ *  new, not the read itself. */
 export async function loadChildLearningSnapshot(options?: {
   registry?: MasteryRegistry;
   asOf?: string;
-}): Promise<{ model: ChildMasteryModel; history: LearningHistoryEntry[] }> {
+}): Promise<{
+  model: ChildMasteryModel;
+  history: LearningHistoryEntry[];
+  attempts: LearningAttempt[];
+}> {
   const evidence = await hydrateCanonicalEvidence();
   const asOf = options?.asOf ?? new Date().toISOString();
   return {
@@ -163,5 +175,6 @@ export async function loadChildLearningSnapshot(options?: {
       studentId: evidence.studentId,
       attempts: evidence.attempts,
     }),
+    attempts: evidence.attempts,
   };
 }
