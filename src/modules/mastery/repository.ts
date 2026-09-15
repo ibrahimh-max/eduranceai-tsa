@@ -1,6 +1,7 @@
 import { supabase } from "../../integrations/supabase/client";
 import type { LearningAttempt, StudentSkillMastery } from "../adaptive/types";
 import { getChildMasteryModel } from "./model";
+import { getLearningHistory, type LearningHistoryEntry } from "./learningHistory";
 import { DEFAULT_MASTERY_REGISTRY } from "./registry";
 import type { ChildMasteryModel, MasteryRegistry } from "./types";
 
@@ -65,10 +66,16 @@ const attemptFromRow = (row: AttemptRow): LearningAttempt =>
     createdAt: row.created_at,
   }) as LearningAttempt;
 
-export async function loadChildMasteryModel(options?: {
-  registry?: MasteryRegistry;
-  asOf?: string;
-}): Promise<ChildMasteryModel> {
+interface CanonicalEvidence {
+  studentId: string;
+  masteries: StudentSkillMastery[];
+  attempts: LearningAttempt[];
+}
+
+/** Single owner-scoped read of the durable evidence both projections need.
+ *  Kept private so there is exactly one hydration path and one set of
+ *  consistency checks behind every canonical read below. */
+async function hydrateCanonicalEvidence(): Promise<CanonicalEvidence> {
   const { data: userData, error: userError } = await supabase.auth.getUser();
   if (userError) throw userError;
   const studentId = userData.user?.id;
@@ -117,11 +124,44 @@ export async function loadChildMasteryModel(options?: {
   if (currentError) throw currentError;
   if (current.user?.id !== studentId)
     throw new Error("Auth user changed during child mastery hydration");
-  return getChildMasteryModel({
+  return {
     studentId,
     masteries: masteryRows.map(masteryFromRow),
     attempts: attemptRows.map(attemptFromRow),
+  };
+}
+
+export async function loadChildMasteryModel(options?: {
+  registry?: MasteryRegistry;
+  asOf?: string;
+}): Promise<ChildMasteryModel> {
+  const evidence = await hydrateCanonicalEvidence();
+  return getChildMasteryModel({
+    ...evidence,
     registry: options?.registry ?? DEFAULT_MASTERY_REGISTRY,
     asOf: options?.asOf ?? new Date().toISOString(),
   });
+}
+
+/** The Child Mastery Model and the Student Learning History for one owner,
+ *  derived from a single consistent read. Consumers that need both (the
+ *  parent dashboard) must use this rather than calling the two loaders in
+ *  sequence, which would straddle two snapshots. */
+export async function loadChildLearningSnapshot(options?: {
+  registry?: MasteryRegistry;
+  asOf?: string;
+}): Promise<{ model: ChildMasteryModel; history: LearningHistoryEntry[] }> {
+  const evidence = await hydrateCanonicalEvidence();
+  const asOf = options?.asOf ?? new Date().toISOString();
+  return {
+    model: getChildMasteryModel({
+      ...evidence,
+      registry: options?.registry ?? DEFAULT_MASTERY_REGISTRY,
+      asOf,
+    }),
+    history: getLearningHistory({
+      studentId: evidence.studentId,
+      attempts: evidence.attempts,
+    }),
+  };
 }

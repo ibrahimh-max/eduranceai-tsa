@@ -37,6 +37,7 @@ import {
   fetchPreviousMRI,
   type MRIEnvelope,
 } from "@/modules/diagnostic/mriStorage";
+import { PrintScope } from "@/components/PrintScope";
 import { moderateText } from "@/modules/shared";
 import { moderateOrFallback } from "@/modules/shared/moderateOrFallback";
 import { firstNameOf } from "@/modules/shared/studentName";
@@ -1360,14 +1361,7 @@ function TeacherShareScope({
   if ((mri.chapter_analysis ?? []).length === 0) return null;
 
   return (
-    <div id="teacher-share-report" className="flex flex-col gap-6">
-      <style>{`
-        @media print {
-          body * { visibility: hidden !important; }
-          #teacher-share-report, #teacher-share-report * { visibility: visible !important; }
-          #teacher-share-report { position: absolute; inset: 0; margin: 0; padding: 24px; }
-        }
-      `}</style>
+    <PrintScope id="teacher-share-report" className="flex flex-col gap-6">
       <div className="text-xs text-muted-foreground">
         <span className="font-bold text-foreground">{studentName}</span>
         {" · "}
@@ -1381,7 +1375,7 @@ function TeacherShareScope({
       <ChapterBreakdown mri={mri} nameOfSubject={nameOfSubject} />
       <RootCauseSection mri={mri} />
       <PredictedRiskSection mri={mri} studentName={studentName} />
-    </div>
+    </PrintScope>
   );
 }
 

@@ -1,1 +1,2 @@
-// Module barrel — populated as features migrate here.
+// Module barrel — the parent-facing projection of the canonical systems.
+export * from "./summary";

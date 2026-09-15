@@ -10,6 +10,7 @@ import {
   LogOut,
   BookOpen,
   PenLine,
+  HeartHandshake,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { session, useSession } from "@/modules/auth/session";
@@ -20,13 +21,17 @@ const navItems = [
   { to: "/queue", label: "Roadmap", icon: Target },
   { to: "/reading", label: "Reading", icon: BookOpen },
   { to: "/writing", label: "Writing", icon: PenLine },
+  { to: "/parent", label: "Parents", icon: HeartHandshake },
 ] as const;
 
 function EduLogo() {
   return (
     <div className="relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-2xl text-white shadow-lg">
       <div className="absolute inset-0 gradient-mint" />
-      <div className="absolute inset-0 opacity-30" style={{ background: "radial-gradient(circle at 30% 20%, white, transparent 50%)" }} />
+      <div
+        className="absolute inset-0 opacity-30"
+        style={{ background: "radial-gradient(circle at 30% 20%, white, transparent 50%)" }}
+      />
       <Sparkles className="relative h-5 w-5" strokeWidth={2.5} />
     </div>
   );
@@ -69,9 +74,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   };
 
   const isActive = (to: string) =>
-    to === "/dashboard"
-      ? pathname === "/dashboard" || pathname === "/"
-      : pathname.startsWith(to);
+    to === "/dashboard" ? pathname === "/dashboard" || pathname === "/" : pathname.startsWith(to);
 
   return (
     <div className="min-h-screen">
@@ -122,9 +125,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                     {parentName}
                   </div>
                   {parentEmail && (
-                    <div className="truncate text-xs text-muted-foreground">
-                      {parentEmail}
-                    </div>
+                    <div className="truncate text-xs text-muted-foreground">{parentEmail}</div>
                   )}
                 </div>
                 <div className="my-1 h-px bg-white/50" />
@@ -141,7 +142,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
               </div>
             )}
           </div>
-
         </div>
       </header>
 
@@ -168,9 +168,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                     >
                       <Icon className="h-4.5 w-4.5" strokeWidth={2.5} />
                       {label}
-                      {active && (
-                        <span className="ml-auto h-2 w-2 rounded-full bg-white/90" />
-                      )}
+                      {active && <span className="ml-auto h-2 w-2 rounded-full bg-white/90" />}
                     </Link>
                   </li>
                 );
@@ -215,11 +213,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         )}
 
         {/* Main */}
-        <main
-          id="main-content"
-          key={pathname}
-          className="min-w-0 flex-1 animate-fade-up"
-        >
+        <main id="main-content" key={pathname} className="min-w-0 flex-1 animate-fade-up">
           <AuthGuard>{children}</AuthGuard>
         </main>
       </div>

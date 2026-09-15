@@ -38,24 +38,34 @@ const EDU_SIZE_PX: Record<EduSize, number> = {
   xl: 240,
 };
 
-const EDU_FALLBACK_FILE = "edu-happy.png";
+const EDU_FALLBACK_FILE = "edu-happy.png.jpg";
 
 /** expression -> filename under public/edu/. Data, not JSX — adding a new
  *  pose later never touches a screen that renders <EduAvatar />. */
+// Filenames are the literal names of the shipped artwork under public/edu/.
+// The supplied files carry a ".png.jpg" suffix; the registry must match what
+// is actually on disk, not what the pose is nominally called. There is no
+// "focused" artwork, so that pose borrows the studying image — warm and
+// concentrating. Nothing here may ever point at edu-sad.png.jpg.
 const EDU_REGISTRY: Record<EduExpression, string> = {
-  happy: "edu-happy.png",
-  thinking: "edu-thinking.png",
-  idea: "edu-idea.png",
-  focused: "edu-focused.png",
-  excited: "edu-excited.png",
-  greatjob: "edu-greatjob.png",
-  confused: "edu-confused.png",
-  awesome: "edu-awesome.png",
-  solve: "edu-solve.png",
-  wave: "edu-wave.png",
-  study: "edu-study.png",
-  reading: "edu-reading.png",
+  happy: "edu-happy.png.jpg",
+  thinking: "edu-thinking.png.jpg",
+  idea: "edu-idea.png.jpg",
+  focused: "edu-study.png.jpg",
+  excited: "edu-excited.png.jpg",
+  greatjob: "edu-greatjob.png.jpg",
+  confused: "edu-confused.png.jpg",
+  awesome: "edu-awesome.png.jpg",
+  solve: "edu-solving.png.jpg",
+  wave: "edu-wave.png.jpg",
+  study: "edu-study.png.jpg",
+  reading: "edu-reading.png.jpg",
 };
+
+/** Exported for the registry test, which asserts every pose resolves to a
+ *  file that actually ships. A missing file silently degrades to the fallback
+ *  at runtime, which is how the whole registry drifted out of sync before. */
+export const EDU_ARTWORK = { registry: EDU_REGISTRY, fallback: EDU_FALLBACK_FILE } as const;
 
 export interface EduAvatarProps {
   /** Which pose to show. Defaults to "happy". */
