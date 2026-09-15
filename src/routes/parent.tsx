@@ -19,7 +19,9 @@ import {
   teacherExportFrom,
   type ParentSummary,
 } from "@/modules/parent/summary";
+import { buildParentInsights, type ParentInsights } from "@/modules/parent/insights";
 import { ParentSummaryView } from "@/modules/parent/ParentSummaryView";
+import { ParentInsightsView } from "@/modules/parent/ParentInsightsView";
 import { TeacherShareSheet } from "@/modules/parent/TeacherShareSheet";
 
 export const Route = createFileRoute("/parent")({
@@ -41,7 +43,9 @@ export const Route = createFileRoute("/parent")({
 });
 
 type LoadState =
-  { status: "loading" } | { status: "ready"; summary: ParentSummary } | { status: "error" };
+  | { status: "loading" }
+  | { status: "ready"; summary: ParentSummary; insights: ParentInsights }
+  | { status: "error" };
 
 function ParentDashboard() {
   const session = useSession();
@@ -55,10 +59,11 @@ function ParentDashboard() {
       try {
         const { model, history } = await loadChildLearningSnapshot();
         if (!active) return;
-        // The model's own clock, so the projection cannot straddle two instants.
+        // The model's own clock, so neither projection can straddle two instants.
         setState({
           status: "ready",
           summary: buildParentSummary({ model, history, asOf: model.generatedAt }),
+          insights: buildParentInsights({ model, history, asOf: model.generatedAt }),
         });
       } catch {
         // A read that cannot be trusted shows nothing rather than a guess.
@@ -96,6 +101,7 @@ function ParentDashboard() {
         {state.status === "ready" && (
           <>
             <ParentSummaryView summary={state.summary} childName={childName} />
+            <ParentInsightsView insights={state.insights} childName={childName} />
             {/* Present in the DOM but only visible to the printer — the
                 parent already sees this content on screen above. */}
             <TeacherShareSheet

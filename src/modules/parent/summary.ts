@@ -49,7 +49,9 @@ export const TREND_LABEL: Record<ParentTrend, string> = {
   too_early: "Just getting started",
 };
 
-const DOMAIN_LABEL: Record<LearningDomain, string> = {
+/** Exported for modules/parent/insights.ts (Learning Analytics & Insight
+ *  System) — the same domain vocabulary, never a second copy. */
+export const DOMAIN_LABEL: Record<LearningDomain, string> = {
   reading: "Reading",
   writing: "Writing",
   math: "Maths",
@@ -145,7 +147,11 @@ export function teacherExportFrom(summary: ParentSummary): TeacherExport {
   };
 }
 
-function weeklyActivity(
+/** Already window-generic (`fromMs` is an arbitrary lower bound, not
+ *  hardcoded to 7 days) — exported so modules/parent/insights.ts can call it
+ *  again over a 4-week window instead of reimplementing the same session/
+ *  day/minute counting. */
+export function weeklyActivity(
   history: readonly LearningHistoryEntry[],
   asOfMs: number,
   fromMs: number,
