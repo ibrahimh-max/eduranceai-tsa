@@ -11,6 +11,50 @@ export type AttemptOutcome =
   | "unmeasured"
   | "technical_failure";
 
+export type AttemptCategory =
+  | "learning"
+  | "review"
+  | "remediation"
+  | "prerequisite"
+  | "assessment"
+  | "manual_fallback"
+  | "technical_failure"
+  | "aborted";
+
+export type AttemptEvidenceKind = "positive" | "assisted_positive" | "negative" | "neutral";
+
+export interface AttemptEvidenceClassification {
+  kind: AttemptEvidenceKind;
+  /** Relative evidence quality used for confidence, not a mastery-score delta. */
+  weight: number;
+  independent: boolean;
+  measurable: boolean;
+  affectsMastery: boolean;
+  affectsConfusion: boolean;
+  affectsReview: boolean;
+  valid: boolean;
+  reason: string;
+}
+
+/**
+ * Context common to every domain. It is stored inside the existing metadata
+ * JSON so persisted V1 rows remain backwards-compatible.
+ */
+export interface AttemptTrackingMetadata {
+  category?: AttemptCategory;
+  conceptId?: string;
+  activityId?: string;
+  contentId?: string;
+  sessionId?: string;
+  technicalFailureReason?: string;
+  /** Canonical learner-response skill for domain-agnostic confusion evidence. */
+  confusedWithSkillId?: CanonicalSkillId;
+  /** Optional authored context; it does not alter evidence classification. */
+  confusionContext?: string;
+  /** Skills exercised by a generic discrimination/recovery activity. */
+  confusionTargetSkillIds?: readonly [CanonicalSkillId, CanonicalSkillId];
+}
+
 export type ReadingActivityType =
   | "reading_pronunciation"
   | "reading_discrimination"
@@ -50,7 +94,7 @@ export type WritingSkillId =
 export type MathSkillId = `math.${string}`;
 export type CanonicalSkillId = ReadingSkillId | WritingSkillId | MathSkillId;
 
-export interface ReadingPronunciationAttemptMetadata {
+export interface ReadingPronunciationAttemptMetadata extends AttemptTrackingMetadata {
   kind: "reading";
   expectedText: string;
   transcript: string | null;
@@ -67,7 +111,7 @@ export interface ReadingPronunciationAttemptMetadata {
     | "early_fluency";
 }
 
-export interface ReadingDiscriminationAttemptMetadata {
+export interface ReadingDiscriminationAttemptMetadata extends AttemptTrackingMetadata {
   kind: "reading_discrimination";
   activityId: string;
   prompt: string;
@@ -80,7 +124,7 @@ export interface ReadingDiscriminationAttemptMetadata {
 export type ReadingAttemptMetadata =
   ReadingPronunciationAttemptMetadata | ReadingDiscriminationAttemptMetadata;
 
-export interface WritingAttemptMetadata {
+export interface WritingAttemptMetadata extends AttemptTrackingMetadata {
   kind: "writing";
   containmentScore: number | null;
   coverageScore: number | null;
@@ -91,14 +135,14 @@ export interface WritingAttemptMetadata {
   copiedText?: string;
 }
 
-export interface MathAttemptMetadata {
+export interface MathAttemptMetadata extends AttemptTrackingMetadata {
   kind: "math";
   selectedAnswer?: string;
   scaffoldLevel?: number;
   mistakeType?: string;
 }
 
-interface LearningAttemptBase {
+export interface LearningAttemptBase {
   id: string;
   studentId: string;
   skillId: CanonicalSkillId;
@@ -222,11 +266,43 @@ export interface SkillPrerequisite {
   prerequisiteSkillIds: CanonicalSkillId[];
 }
 
+export type ConfusionState = "isolated" | "emerging" | "confirmed" | "improving" | "resolved";
+export type ConfusionSeverity = "low" | "moderate" | "high";
+
+export interface ConfusionEvidenceReference {
+  attemptId: string;
+  occurredAt: string;
+  kind: "incorrect" | "recovery";
+}
+
 export interface ConfusionSignal {
+  sourceSkillId: CanonicalSkillId;
+  confusedWithSkillId: CanonicalSkillId;
+  domain: LearningDomain;
+  conceptId?: string;
+  context?: string;
+  state: ConfusionState;
+  severity: ConfusionSeverity;
+  confidence: number;
   skillIds: readonly [CanonicalSkillId, CanonicalSkillId];
   evidenceCount: number;
+  incorrectCount: number;
+  recoveryCount: number;
+  firstObservedAt: string;
   lastObservedAt: string;
+  lastUpdatedAt: string;
+  resolvedAt: string | null;
+  active: boolean;
   resolved: boolean;
+  recurring: boolean;
+  recurrenceCount: number;
+  recentlyResolved: boolean;
+  recentEvidence: readonly ConfusionEvidenceReference[];
+  remediation: {
+    targetSkillIds: readonly [CanonicalSkillId, CanonicalSkillId];
+    activityIds: readonly string[];
+  };
+  reason: string;
 }
 
 export type SelectionMode =
@@ -292,6 +368,7 @@ export interface AdaptiveSelection {
   priorityScore: number;
   contributingSignals: SelectionSignal[];
   fallbackUsed: boolean;
+  validationErrors?: string[];
 }
 
 export interface AdaptiveDecision {

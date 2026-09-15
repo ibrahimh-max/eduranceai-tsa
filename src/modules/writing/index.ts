@@ -63,6 +63,7 @@ function wordItem(word: string, order: number): WritingItem {
   return {
     id: `word-${word.toLowerCase()}`,
     skillId: `writing.word.${word.toLowerCase()}`,
+    prerequisiteSkillIds: [...new Set(parts.map((part) => part.skillId))],
     kind: "word",
     label: word,
     order,

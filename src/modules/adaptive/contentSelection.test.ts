@@ -11,6 +11,7 @@ import { rankCandidates, selectNextContent } from "./selector";
 import type {
   AdaptiveCandidate,
   CanonicalSkillId,
+  ConfusionSignal,
   LearningAttempt,
   LearningDomain,
   SelectionHistoryEntry,
@@ -19,6 +20,35 @@ import type {
 
 const AS_OF = "2026-09-13T12:00:00.000Z";
 const STUDENT = "00000000-0000-4000-8000-000000000001";
+
+function activeConfusion(lastObservedAt: string, incorrectCount = 2): ConfusionSignal {
+  const sourceSkillId = "reading.letter.lowercase.b";
+  const confusedWithSkillId = "reading.letter.lowercase.d";
+  return {
+    sourceSkillId,
+    confusedWithSkillId,
+    domain: "reading",
+    state: incorrectCount >= 3 ? "confirmed" : "emerging",
+    severity: incorrectCount >= 3 ? "moderate" : "low",
+    confidence: incorrectCount >= 3 ? 1 : 0.67,
+    skillIds: [sourceSkillId, confusedWithSkillId],
+    evidenceCount: incorrectCount,
+    incorrectCount,
+    recoveryCount: 0,
+    firstObservedAt: lastObservedAt,
+    lastObservedAt,
+    lastUpdatedAt: lastObservedAt,
+    resolvedAt: null,
+    active: true,
+    resolved: false,
+    recurring: false,
+    recurrenceCount: 0,
+    recentlyResolved: false,
+    recentEvidence: [],
+    remediation: { targetSkillIds: [sourceSkillId, confusedWithSkillId], activityIds: [] },
+    reason: "Test active confusion",
+  };
+}
 
 function domainOf(skillId: CanonicalSkillId): LearningDomain {
   return skillId.split(".")[0] as LearningDomain;
@@ -101,6 +131,9 @@ function review(
 
 const emptySignals = (): LearningSignals => ({
   unresolvedConfusions: [],
+  activeConfusions: [],
+  recentlyResolvedConfusions: [],
+  recurringConfusions: [],
   repeatedIncorrect: [],
   retryDependence: [],
   assistedSuccessDependence: [],
@@ -302,9 +335,16 @@ describe("architecture review regressions", () => {
   it.each(["technical_failure", "unmeasured"] as const)(
     "%s cannot influence CMM derivation or break the repetition streak",
     (outcome) => {
-      const history = ["1", "2", "3"].map(
-        (id) => ({ ...evidence(id), outcome: "incorrect", success: false }) as LearningAttempt,
-      );
+      const history = ["1", "2", "3"].map((id) => {
+        const attempt = evidence(id);
+        if (attempt.metadata.kind !== "reading") throw new Error("fixture");
+        return {
+          ...attempt,
+          outcome: "incorrect",
+          success: false,
+          metadata: { ...attempt.metadata, matchType: "no_match", transcript: "B" },
+        } as LearningAttempt;
+      });
       const input = {
         ...baseInput([a, b, c], model({ skills: [skill(a.skillId, 35), skill(b.skillId, 55)] })),
         mode: "ADAPTIVE" as const,
@@ -390,14 +430,7 @@ describe("architecture review regressions", () => {
     const masteryModel = model({
       skills: [skill(a.skillId, 80)],
       signals: {
-        unresolvedConfusions: [
-          {
-            skillIds: ["reading.letter.lowercase.b", "reading.letter.lowercase.d"],
-            evidenceCount: 2,
-            lastObservedAt: AS_OF,
-            resolved: false,
-          },
-        ],
+        unresolvedConfusions: [activeConfusion(AS_OF)],
       },
     });
     const sessionHistory: SelectionHistoryEntry[] = [];
@@ -491,14 +524,7 @@ describe("adaptive content selection modes", () => {
     const masteryModel = model({
       skills: [skill(a.skillId, 55, 2)],
       signals: {
-        unresolvedConfusions: [
-          {
-            skillIds: ["reading.letter.lowercase.b", "reading.letter.lowercase.d"],
-            evidenceCount: 2,
-            lastObservedAt: "2026-09-12T12:00:00.000Z",
-            resolved: false,
-          },
-        ],
+        unresolvedConfusions: [activeConfusion("2026-09-12T12:00:00.000Z")],
       },
     });
     const result = selectNextContent({
@@ -805,14 +831,7 @@ describe("domain integration and remediation escape", () => {
     const masteryModel = model({
       skills: [skill(start.skillId, 45, 3)],
       signals: {
-        unresolvedConfusions: [
-          {
-            skillIds: ["reading.letter.lowercase.b", "reading.letter.lowercase.d"],
-            evidenceCount: 3,
-            lastObservedAt: AS_OF,
-            resolved: false,
-          },
-        ],
+        unresolvedConfusions: [activeConfusion(AS_OF, 3)],
       },
     });
     const sessionHistory: SelectionHistoryEntry[] = [repairOne, repairTwo].map((item) => ({

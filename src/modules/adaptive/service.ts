@@ -1,10 +1,11 @@
 import { supabase } from "@/integrations/supabase/client";
-import { finalizeLearningAttempt } from "./attempts";
-import { detectConfusions } from "./confusion";
+import { finalizeLearningAttempt, normalizeAttempt } from "./attempts";
+import { detectConfusions, getActiveConfusions } from "./confusion";
 import { logAdaptiveDecision, logAdaptiveError, logAdaptivePersistence } from "./debug";
-import { updateDiscriminationMasteries } from "./discrimination";
+import { discriminationCandidates, updateDiscriminationMasteries } from "./discrimination";
 import { updateMastery } from "./mastery";
 import { reconcileAdaptiveState } from "./reconciliation";
+import { skillGraphFromCandidates } from "./prerequisites";
 import { selectNextActivity } from "./selector";
 import { adaptiveStorage, type AdaptiveOutboxEntry } from "./storage";
 import type {
@@ -68,7 +69,7 @@ function rowToMastery(row: MasteryRow): StudentSkillMastery {
 }
 
 function rowToAttempt(row: AttemptRow): LearningAttempt {
-  return {
+  return normalizeAttempt({
     id: row.id,
     studentId: row.student_id,
     skillId: row.skill_id,
@@ -83,7 +84,7 @@ function rowToAttempt(row: AttemptRow): LearningAttempt {
     outcome: row.outcome,
     metadata: row.metadata_json,
     createdAt: row.created_at,
-  } as LearningAttempt;
+  } as LearningAttempt);
 }
 
 async function getStudentId(): Promise<string | null> {
@@ -358,7 +359,31 @@ export const adaptiveService = {
       return null;
     }
 
-    const attempt = finalizeLearningAttempt(input.attempt, studentId);
+    let attempt: LearningAttempt;
+    try {
+      const draft = finalizeLearningAttempt(input.attempt, studentId);
+      const candidates =
+        draft.activityType === "reading_discrimination"
+          ? [
+              ...input.candidates,
+              ...discriminationCandidates().filter(
+                (candidate) =>
+                  !input.candidates.some(
+                    (existing) => existing.activityId === candidate.activityId,
+                  ),
+              ),
+            ]
+          : input.candidates;
+      const graph = skillGraphFromCandidates(candidates, input.prerequisites);
+      attempt = normalizeAttempt(draft, {
+        graph,
+        requireKnownActivity: Boolean(draft.metadata.activityId),
+        asOf: new Date().toISOString(),
+      });
+    } catch (error) {
+      logAdaptiveError("persistence", error);
+      return null;
+    }
     const masteries = adaptiveStorage.readMasteries(studentId);
     const previousMastery = masteries.find((entry) => entry.skillId === attempt.skillId) ?? null;
     let mastery: StudentSkillMastery;
@@ -422,9 +447,9 @@ export const adaptiveService = {
       mastery,
       masteryChanges,
       confusion:
-        detectConfusions(adaptiveStorage.readHistory(studentId, attempt.domain)).find(
-          (signal) => !signal.resolved,
-        ) ?? null,
+        getActiveConfusions(
+          detectConfusions(adaptiveStorage.readHistory(studentId, attempt.domain)),
+        )[0] ?? null,
       selection,
       persistence: "queued",
     };

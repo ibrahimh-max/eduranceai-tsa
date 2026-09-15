@@ -30,6 +30,7 @@ export interface WritingItem {
 
   /** Canonical adaptive-learning identity used by attempts and mastery. */
   skillId: WritingSkillId;
+  prerequisiteSkillIds?: WritingSkillId[];
 
   kind: CharacterKind;
 

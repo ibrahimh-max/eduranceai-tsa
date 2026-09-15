@@ -6,8 +6,15 @@ import {
   REPEATED_NO_PROGRESS_COUNT,
   SPEED_EXPECTATIONS,
 } from "./constants";
-import { unresolvedPrerequisites } from "./prerequisites";
+import {
+  getPrerequisiteGaps,
+  getReadiness,
+  skillGraphFromCandidates,
+  validateSkillGraph,
+  type SkillGraph,
+} from "./prerequisites";
 import { CONTENT_SELECTION_CONFIG, selectionPolicy } from "./selectionConfig";
+import { isActiveConfusion } from "./confusion";
 import type {
   AdaptiveCandidate,
   AdaptiveSelection,
@@ -34,6 +41,8 @@ export interface SelectNextActivityInput {
   recentHistory: LearningAttempt[];
   sessionHistory?: SelectionHistoryEntry[];
   prerequisites?: SkillPrerequisite[];
+  /** Optional canonical graph. Candidate metadata is adapted only for legacy callers. */
+  skillGraph?: SkillGraph;
   masteryRegistry?: MasteryRegistry;
   policy?: Partial<SelectionSessionPolicy>;
   /** Clock is injected by the application boundary and never read internally. */
@@ -78,7 +87,8 @@ export interface SelectionContext {
   model: ChildMasteryModel | null;
   measurableHistory: LearningAttempt[];
   sessionHistory: SelectionHistoryEntry[];
-  prerequisites: SkillPrerequisite[];
+  skillGraph: SkillGraph | null;
+  graphValidationErrors: string[];
   policy: SelectionSessionPolicy;
 }
 
@@ -192,22 +202,6 @@ function validMasteryModel(model: ChildMasteryModel): boolean {
   );
 }
 
-function mergePrerequisites(
-  candidates: readonly AdaptiveCandidate[],
-  graph: readonly SkillPrerequisite[],
-): SkillPrerequisite[] {
-  const result = new Map(graph.map((entry) => [entry.skillId, { ...entry }]));
-  for (const candidate of candidates) {
-    if (!result.has(candidate.skillId) && candidate.prerequisiteIds?.length) {
-      result.set(candidate.skillId, {
-        skillId: candidate.skillId,
-        prerequisiteSkillIds: [...candidate.prerequisiteIds],
-      });
-    }
-  }
-  return [...result.values()].sort((a, b) => a.skillId.localeCompare(b.skillId));
-}
-
 export function buildSelectionContext(input: SelectNextActivityInput): SelectionContext {
   if (!Number.isFinite(Date.parse(input.asOf))) {
     throw new Error("Adaptive selection asOf must be a valid timestamp");
@@ -229,13 +223,28 @@ export function buildSelectionContext(input: SelectNextActivityInput): Selection
     (candidate) =>
       !candidate.sessionCompatibility || candidate.sessionCompatibility.includes(compatibilityMode),
   );
-  const fallbackForced = compatible.length === 0 || valid.length !== input.candidates.length;
+  let fallbackForced = compatible.length === 0 || valid.length !== input.candidates.length;
   const candidates = compatible.length ? compatible : sameDomain.length ? sameDomain : valid;
   const standard = candidates.filter((candidate) => !isRemediation(candidate));
   const fallbackPool = standard.length ? standard : candidates;
   const progressionSkillId = input.progressionSkillId ?? input.currentSkillId;
 
   const policy = selectionPolicy(input.mode, input.policy);
+  let skillGraph: SkillGraph | null = null;
+  let graphValidationErrors: string[] = [];
+  if (input.mode !== "SEQUENTIAL" && !policy.preserveSequence) {
+    try {
+      const proposed = input.skillGraph ?? skillGraphFromCandidates(candidates, input.prerequisites);
+      const validation = validateSkillGraph(proposed);
+      if (!validation.valid) {
+        graphValidationErrors = validation.errors.map((error) => error.message);
+        fallbackForced = true;
+      } else skillGraph = proposed;
+    } catch (error) {
+      graphValidationErrors = [error instanceof Error ? error.message : "Invalid skill graph"];
+      fallbackForced = true;
+    }
+  }
   let model: ChildMasteryModel | null = null;
   let measurableHistory: LearningAttempt[] = [];
   // Navigation never depends on successful evidence/model derivation.
@@ -273,7 +282,8 @@ export function buildSelectionContext(input: SelectNextActivityInput): Selection
     model,
     measurableHistory,
     sessionHistory: [...(input.sessionHistory ?? [])],
-    prerequisites: mergePrerequisites(candidates, input.prerequisites ?? []),
+    skillGraph,
+    graphValidationErrors,
     policy,
   };
 }
@@ -368,7 +378,7 @@ function remediationAvailable(context: SelectionContext, candidate: AdaptiveCand
   return (
     context.model?.signals.unresolvedConfusions.some((confusion) => {
       if (
-        confusion.resolved ||
+        !isActiveConfusion(confusion) ||
         !confusion.skillIds.every((id) => candidate.targetSkillIds?.includes(id))
       )
         return false;
@@ -396,19 +406,11 @@ function remediationAvailable(context: SelectionContext, candidate: AdaptiveCand
 // Walk the existing graph, including chains, without creating another readiness rule.
 function prerequisiteGaps(context: SelectionContext): Set<CanonicalSkillId> {
   const gaps = new Set<CanonicalSkillId>();
-  const visited = new Set<CanonicalSkillId>();
-  const visit = (id: CanonicalSkillId) => {
-    if (visited.has(id) || !context.model) return;
-    visited.add(id);
-    for (const required of unresolvedPrerequisites(
-      id,
-      context.prerequisites,
-      context.model.skills,
-    )) {
-      gaps.add(required);
-      visit(required);
-    }
-  };
+  if (!context.model || !context.skillGraph) return gaps;
+  const visit = (id: CanonicalSkillId) =>
+    getPrerequisiteGaps(context.skillGraph!, id, context.model!).forEach((gap) =>
+      gaps.add(gap.skillId),
+    );
   visit(context.fallback.skillId);
   for (const candidate of context.candidates)
     if (needsReview(context, candidate)) visit(candidate.skillId);
@@ -446,7 +448,8 @@ export function scoreCandidate(
     modeAllows(context.mode, "remediation") &&
     context.policy.allowRemediationInterruptions
   ) {
-    add(contributions, "active_confusion", S.activeConfusion, "active_remediation");
+    const severityBonus = confusion.severity === "high" ? 10 : confusion.severity === "moderate" ? 5 : 0;
+    add(contributions, "active_confusion", S.activeConfusion + severityBonus, "active_remediation");
   }
 
   if (
@@ -531,13 +534,14 @@ export function scoreCandidate(
     add(contributions, "session_progression", S.sessionProgression, "new_learning_ready");
   }
 
-  const candidatePrerequisites = context.model
-    ? unresolvedPrerequisites(candidate.skillId, context.prerequisites, context.model.skills)
-    : [];
+  const candidateReadiness =
+    context.model && context.skillGraph
+      ? getReadiness(context.skillGraph, candidate.skillId, context.model)
+      : null;
   if (
     context.model &&
     !skill?.evidenceCount &&
-    candidatePrerequisites.length === 0 &&
+    candidateReadiness?.status === "READY" &&
     ["ADAPTIVE", "MIXED"].includes(context.mode)
   ) {
     add(contributions, "new_learning", S.newLearning, "new_learning_ready");
@@ -618,8 +622,9 @@ function rankSelectionContext(context: SelectionContext): CandidateSelectionScor
         !context.model ||
         !modeAllows(context.mode, "prerequisite") ||
         !context.policy.allowPrerequisiteInterruptions ||
-        unresolvedPrerequisites(candidate.skillId, context.prerequisites, context.model.skills)
-          .length === 0,
+        (context.skillGraph
+          ? getReadiness(context.skillGraph, candidate.skillId, context.model).status === "READY"
+          : false),
     )
     .map((candidate) => scoreCandidate(context, candidate))
     .sort(
@@ -645,6 +650,7 @@ function result(
   priorityScore: number,
   contributingSignals: SelectionSignal[],
   fallbackUsed: boolean,
+  validationErrors: string[] = [],
 ): AdaptiveSelection {
   const selection: AdaptiveSelection = {
     candidate,
@@ -656,6 +662,10 @@ function result(
     details: "",
   };
   selection.details = explainSelection(selection);
+  if (validationErrors.length) {
+    selection.validationErrors = [...validationErrors];
+    selection.details += ` Skill graph unavailable: ${validationErrors.join("; ")}.`;
+  }
   return selection;
 }
 
@@ -678,6 +688,7 @@ function fixedSelection(context: SelectionContext): AdaptiveSelection | null {
       0,
       ["session_progression"],
       true,
+      context.graphValidationErrors,
     );
   }
 

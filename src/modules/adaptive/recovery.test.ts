@@ -63,6 +63,7 @@ function attempt(
   id = attemptId,
   completedAt = "2026-09-10T10:00:04.000Z",
 ): LearningAttempt {
+  const startedAt = new Date(Date.parse(completedAt) - 4_000).toISOString();
   return finalizeLearningAttempt(
     createReadingAttempt({
       skillId: "reading.letter.uppercase.A",
@@ -70,7 +71,7 @@ function attempt(
       transcript: "A",
       matchType: "match",
       attemptNumber: 1,
-      startedAt: "2026-09-10T10:00:00.000Z",
+      startedAt,
       completedAt,
       responseTimeMs: 4_000,
     }),

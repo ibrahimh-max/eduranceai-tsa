@@ -1,11 +1,16 @@
 import { INITIAL_MASTERY_SCORE } from "../adaptive/constants";
+import {
+  classifyAttemptEvidence,
+  isMeasuredAttempt,
+  orderedUniqueAttempts as canonicalOrderedUniqueAttempts,
+} from "../adaptive/attempts";
 import { updateDiscriminationMasteries } from "../adaptive/discrimination";
 import { updateMastery } from "../adaptive/mastery";
 import type { LearningAttempt, StudentSkillMastery } from "../adaptive/types";
 import type { MasteryHistoryEvent } from "./types";
 
 export function isMeasurableAttempt(attempt: LearningAttempt): boolean {
-  return !["technical_failure", "unmeasured"].includes(attempt.outcome) && attempt.success !== null;
+  return isMeasuredAttempt(attempt);
 }
 
 export function affectsSkill(attempt: LearningAttempt, skillId: string): boolean {
@@ -17,24 +22,13 @@ export function affectsSkill(attempt: LearningAttempt, skillId: string): boolean
 }
 
 export function orderedUniqueAttempts(attempts: readonly LearningAttempt[]): LearningAttempt[] {
-  if (new Set(attempts.map((attempt) => attempt.studentId)).size > 1) {
-    throw new Error("Mastery history requires evidence for one student");
+  try {
+    return canonicalOrderedUniqueAttempts(attempts);
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("one student"))
+      throw new Error("Mastery history requires evidence for one student");
+    throw error;
   }
-  const unique = new Map<string, LearningAttempt>();
-  for (const attempt of attempts) {
-    if (!Number.isFinite(Date.parse(attempt.completedAt)))
-      throw new Error("Invalid evidence timestamp");
-    const previous = unique.get(attempt.id);
-    if (previous && JSON.stringify(previous) !== JSON.stringify(attempt)) {
-      throw new Error("Conflicting duplicate attempt evidence");
-    }
-    unique.set(attempt.id, attempt);
-  }
-  return [...unique.values()].sort(
-    (a, b) =>
-      Date.parse(a.completedAt) - Date.parse(b.completedAt) ||
-      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-  );
 }
 
 function eventReason(attempt: LearningAttempt, delta: number): string {
@@ -79,7 +73,7 @@ export function getMasteryHistory(attempts: readonly LearningAttempt[]): Mastery
         change: delta > 0 ? "improved" : delta < 0 ? "regressed" : "stable",
         outcome: attempt.outcome,
         assistanceLevel: attempt.assistanceLevel,
-        evidenceIncluded: isMeasurableAttempt(attempt),
+        evidenceIncluded: classifyAttemptEvidence(attempt).affectsMastery,
         reason: eventReason(attempt, delta),
       });
       if (index >= 0) state[index] = updated;

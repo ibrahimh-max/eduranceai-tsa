@@ -60,8 +60,12 @@ export const adaptiveStorage = {
   },
 
   mergeHistory(studentId: string, attempts: LearningAttempt[]): boolean {
-    const merged = mergeAttempts(this.readHistory(studentId), attempts);
-    return writeJson(key(studentId, "history"), merged);
+    try {
+      const merged = mergeAttempts(this.readHistory(studentId), attempts);
+      return writeJson(key(studentId, "history"), merged);
+    } catch {
+      return false;
+    }
   },
 
   readOutbox(studentId: string): AdaptiveOutboxEntry[] {
@@ -70,7 +74,14 @@ export const adaptiveStorage = {
 
   enqueue(studentId: string, entry: AdaptiveOutboxEntry): boolean {
     const outbox = this.readOutbox(studentId);
-    if (!outbox.some((queued) => queued.attempt.id === entry.attempt.id)) outbox.push(entry);
+    const existing = outbox.find((queued) => queued.attempt.id === entry.attempt.id);
+    if (existing) {
+      try {
+        mergeAttempts([existing.attempt], [entry.attempt]);
+      } catch {
+        return false;
+      }
+    } else outbox.push(entry);
     return writeJson(key(studentId, "outbox"), outbox);
   },
 

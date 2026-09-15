@@ -1,10 +1,12 @@
 import { EVIDENCE_FOR_FULL_CONFIDENCE, SPEED_EXPECTATIONS } from "../adaptive/constants";
-import { detectConfusions } from "../adaptive/confusion";
+import { classifyAttemptEvidence } from "../adaptive/attempts";
+import { detectConfusions, getActiveConfusions } from "../adaptive/confusion";
 import { deriveAdaptiveReviews } from "../review/adaptive";
 import type {
   CanonicalSkillId,
   LearningAttempt,
   LearningDomain,
+  ConfusionSignal,
   StudentSkillMastery,
 } from "../adaptive/types";
 import {
@@ -56,6 +58,7 @@ function responsePattern(attempts: readonly LearningAttempt[]): ResponseTimePatt
     (attempt) =>
       isMeasurableAttempt(attempt) &&
       attempt.responseTimeMs !== null &&
+      Number.isFinite(attempt.responseTimeMs) &&
       SPEED_EXPECTATIONS[attempt.activityType],
   );
   if (timed.length < 2) return "insufficient_evidence";
@@ -78,17 +81,7 @@ function effectiveConfidence(mastery: StudentSkillMastery, attempts: readonly Le
       clamp(Math.min(mastery.confidence, mastery.evidenceCount / EVIDENCE_FOR_FULL_CONFIDENCE)),
     );
   const quality = relevant.reduce(
-    (sum, attempt) =>
-      sum +
-      (attempt.outcome === "independent_success" || attempt.outcome === "incorrect"
-        ? 1
-        : attempt.outcome === "retry_success"
-          ? 0.75
-          : attempt.outcome === "assisted_success"
-            ? 0.5
-            : attempt.outcome === "fallback_completed"
-              ? 0.25
-              : 0),
+    (sum, attempt) => sum + classifyAttemptEvidence(attempt).weight,
     0,
   );
   return round(clamp(Math.min(mastery.confidence, quality / EVIDENCE_FOR_FULL_CONFIDENCE)));
@@ -197,7 +190,7 @@ function conceptView(
 function domainView(
   domain: LearningDomain,
   skills: readonly SkillMasteryView[],
-  attempts: readonly LearningAttempt[],
+  confusions: readonly ConfusionSignal[],
 ): DomainMasteryView {
   const known = skills.filter((skill) => skill.domain === domain);
   const assessed = known.filter((skill) => skill.masteryScore !== null && skill.evidenceCount > 0);
@@ -229,12 +222,9 @@ function domainView(
       assessed.filter((skill) => skill.masteryScore! < 60),
       "weak",
     ),
-    unresolvedConfusions:
-      domain === "reading"
-        ? detectConfusions([
-            ...attempts.filter((a) => a.domain === domain && isMeasurableAttempt(a)),
-          ]).filter((c) => !c.resolved)
-        : [],
+    unresolvedConfusions: getActiveConfusions(confusions).filter(
+      (confusion) => confusion.domain === domain,
+    ),
     trend: aggregateTrend(assessed.map((skill) => skill.trend)),
   };
 }
@@ -243,12 +233,15 @@ function learningSignals(
   skills: readonly SkillMasteryView[],
   attempts: readonly LearningAttempt[],
   asOfMs: number,
+  confusions: readonly ConfusionSignal[],
 ): LearningSignals {
   const ids = [...new Set(attempts.map((attempt) => attempt.skillId))];
   const bySkill = (id: CanonicalSkillId) => attempts.filter((attempt) => attempt.skillId === id);
   const repeatedIncorrect = ids
     .map((skillId) => {
-      const failures = bySkill(skillId).filter((attempt) => attempt.outcome === "incorrect");
+      const failures = bySkill(skillId).filter(
+        (attempt) => isMeasurableAttempt(attempt) && attempt.outcome === "incorrect",
+      );
       return failures.length >= 2
         ? { skillId, count: failures.length, lastObservedAt: failures.at(-1)!.completedAt }
         : null;
@@ -280,9 +273,10 @@ function learningSignals(
     };
   });
   return {
-    unresolvedConfusions: detectConfusions(attempts.filter(isMeasurableAttempt)).filter(
-      (signal) => !signal.resolved,
-    ),
+    unresolvedConfusions: getActiveConfusions(confusions),
+    activeConfusions: getActiveConfusions(confusions),
+    recentlyResolvedConfusions: confusions.filter((signal) => signal.recentlyResolved),
+    recurringConfusions: confusions.filter((signal) => signal.recurring),
     repeatedIncorrect,
     retryDependence: dependence((attempt) => attempt.outcome === "retry_success"),
     assistedSuccessDependence: dependence((attempt) => attempt.outcome === "assisted_success"),
@@ -333,11 +327,15 @@ export function getChildMasteryModel(input: ChildMasteryInput): ChildMasteryMode
     .sort()
     .map((id) => skillView(id, masteryMap.get(id), attempts, history, asOfMs));
   const concepts = input.registry.concepts.map((definition) => conceptView(definition, skills));
+  const confusions = detectConfusions(attempts, {
+    ...input.confusionOptions,
+    asOf: input.asOf,
+  });
   const domains = [...new Set(skills.map((skill) => skill.domain))]
     .sort()
-    .map((domain) => domainView(domain, skills, attempts));
-  const reviews = deriveAdaptiveReviews({ ...input, masteries, attempts });
-  const signals = learningSignals(skills, attempts, asOfMs);
+    .map((domain) => domainView(domain, skills, confusions));
+  const reviews = deriveAdaptiveReviews({ ...input, masteries, attempts, confusions });
+  const signals = learningSignals(skills, attempts, asOfMs, confusions);
   signals.dueReviews = reviews.filter((r) => r.state === "due").map((r) => r.skillId);
   signals.overdueReviews = reviews.filter((r) => r.state === "overdue").map((r) => r.skillId);
   signals.retentionRisk = reviews.filter((r) => r.retentionRisk > 0).map((r) => r.skillId);
