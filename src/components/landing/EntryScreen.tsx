@@ -29,10 +29,12 @@ export function EntryScreen({ onEnter }: { onEnter: (withMusic: boolean) => void
       </div>
       <img
         className="edu-entry-logo"
-        src="/edurance-official-logo-dark.png"
+        src="/edurance-official-logo-dark.webp"
         alt="Edurance AI"
         width="220"
         height="74"
+        decoding="async"
+        fetchPriority="high"
       />
       <div className="edu-entry-center">
         <div className="edu-entry-portrait">

@@ -7,7 +7,13 @@ export function LandingNav() {
     <header className="edu-nav-wrap">
       <nav className="edu-nav" aria-label="Main navigation">
         <Link to="/welcome" className="edu-brand edu-brand--official" aria-label="Edurance AI home">
-          <img src="/edurance-official-logo-dark.png" alt="Edurance AI" width="200" height="58" />
+          <img
+            src="/edurance-official-logo-dark.webp"
+            alt="Edurance AI"
+            width="200"
+            height="58"
+            decoding="async"
+          />
         </Link>
         <div className="edu-nav-links">
           <a href="#how-it-works" data-edu-sound="action">

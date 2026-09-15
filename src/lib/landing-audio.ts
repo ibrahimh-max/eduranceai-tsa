@@ -25,7 +25,7 @@ export function createLandingAudio({ createAudio, storage, changed }: Dependenci
   };
   const action = createAudio("/audio/action.wav");
   const welcome = createAudio("/audio/welcome.mp3");
-  action.preload = "auto";
+  action.preload = "none";
   welcome.preload = "auto";
   welcome.loop = false;
   action.volume = 0.65;

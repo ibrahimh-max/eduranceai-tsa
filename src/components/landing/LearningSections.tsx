@@ -529,7 +529,14 @@ export function LandingFinale() {
       </section>
       <footer className="lab-footer">
         <Link to="/welcome" className="edu-brand edu-brand--official" aria-label="Edurance AI home">
-          <img src="/edurance-official-logo-dark.png" alt="Edurance AI" width="200" height="58" />
+          <img
+            src="/edurance-official-logo-dark.webp"
+            alt="Edurance AI"
+            width="200"
+            height="58"
+            loading="lazy"
+            decoding="async"
+          />
         </Link>
         <p>
           A personal path to confident learning.

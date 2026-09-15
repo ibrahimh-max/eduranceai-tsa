@@ -1,7 +1,18 @@
 "use client";
 import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Application } from "@splinetool/runtime";
-const Spline = lazy(() => import("@splinetool/react-spline"));
+const loadSpline = () => import("@splinetool/react-spline");
+const Spline = lazy(loadSpline);
+
+/** Warm the large renderer and scene only after the lightweight page is interactive. */
+export function preloadSplineScene(scene: string) {
+  void loadSpline().catch(() => {
+    /* The component keeps its normal error state. */
+  });
+  void fetch(scene, { cache: "force-cache" }).catch(() => {
+    /* The component keeps its normal error state. */
+  });
+}
 class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {

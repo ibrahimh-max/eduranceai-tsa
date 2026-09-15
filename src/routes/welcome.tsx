@@ -23,10 +23,7 @@ export const Route = createFileRoute("/welcome")({
           "A personal path to confident learning. Explore the Edurance learning lab, from first words to Grade 10.",
       },
     ],
-    links: [
-      { rel: "icon", type: "image/png", sizes: "128x128", href: "/favicon.png?v=cap-only" },
-      { rel: "preload", as: "image", href: "/robot-violin-sprites.png" },
-    ],
+    links: [{ rel: "icon", type: "image/png", sizes: "128x128", href: "/favicon.png?v=cap-only" }],
   }),
   component: Welcome,
 });

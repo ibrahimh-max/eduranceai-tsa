@@ -46,12 +46,13 @@ export function ViolinRobot({ playing }: { playing: boolean }) {
         >
           <img
             className="edu-violin-sheet"
-            src="/robot-violin-sprites.png"
+            src="/robot-violin-sprites.webp"
             alt=""
             aria-hidden="true"
             width="1024"
             height="1536"
             decoding="async"
+            fetchPriority="high"
             draggable={false}
             onLoad={() => setLoaded(true)}
             onError={() => setFailed(true)}

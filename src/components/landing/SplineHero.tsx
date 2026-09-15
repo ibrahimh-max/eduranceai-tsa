@@ -1,8 +1,8 @@
-import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { ArrowUpRight, ArrowDown, Pause, Play } from "lucide-react";
 import { HoverAction } from "./HoverAction";
 import { ViolinRobot } from "./ViolinRobot";
-import { SplineScene } from "@/components/ui/splite";
+import { preloadSplineScene, SplineScene } from "@/components/ui/splite";
 import { landingAudio, subscribeAudio } from "@/lib/landing-audio";
 
 const WORLDS = [
@@ -35,17 +35,62 @@ const WORLDS = [
 export function SplineHero() {
   const [world, setWorld] = useState(0);
   const [moving, setMoving] = useState(true);
+  const [splineRequested, setSplineRequested] = useState(false);
+  const [heroVisible, setHeroVisible] = useState(true);
+  const hero = useRef<HTMLElement>(null);
   const musicPlaying = useSyncExternalStore(
     subscribeAudio,
-    () => landingAudio().status().welcomeState === "playing",
+    () => {
+      const state = landingAudio().status().welcomeState;
+      return state === "starting" || state === "playing";
+    },
     () => false,
   );
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setMoving(false);
   }, []);
+  useEffect(() => {
+    const target = hero.current;
+    if (!target || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(([entry]) => setHeroVisible(entry.isIntersecting), {
+      rootMargin: "200px 0px",
+    });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    if (splineRequested) return;
+    let delay = 0;
+    let idle = 0;
+    const browser = window as Window &
+      typeof globalThis & {
+        requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+        cancelIdleCallback?: (id: number) => void;
+      };
+    const schedule = (callback: () => void, timeout: number) => {
+      if (browser.requestIdleCallback) {
+        idle = browser.requestIdleCallback(callback, { timeout });
+        return;
+      }
+      delay = window.setTimeout(callback, Math.min(timeout, 350));
+    };
+    if (musicPlaying) {
+      delay = window.setTimeout(
+        () => schedule(() => preloadSplineScene("/edu-hero.splinecode"), 4000),
+        2500,
+      );
+    } else {
+      schedule(() => setSplineRequested(true), 500);
+    }
+    return () => {
+      window.clearTimeout(delay);
+      if (idle && browser.cancelIdleCallback) browser.cancelIdleCallback(idle);
+    };
+  }, [musicPlaying, splineRequested]);
   const selected = WORLDS[world];
   return (
     <section
+      ref={hero}
       className={`lab-hero ${moving ? "is-moving" : "is-still"}`}
       style={{ "--world": selected.color } as CSSProperties}
       aria-labelledby="hero-title"
@@ -88,24 +133,20 @@ export function SplineHero() {
             {selected.notation}
           </span>
           <div className="lab-robot" data-robot-mode={musicPlaying ? "violin" : "cursor"}>
-            {/* Load the original scene during the music so it is ready when the recording ends. */}
-            <div
-              aria-hidden={musicPlaying}
-              style={{
-                position: "absolute",
-                inset: 0,
-                visibility: musicPlaying ? "hidden" : "visible",
-                pointerEvents: musicPlaying ? "none" : "auto",
-              }}
-            >
+            {!musicPlaying && splineRequested && (
               <SplineScene
                 scene="/edu-hero.splinecode"
                 className="lab-robot-inner"
-                playing={moving && !musicPlaying}
+                playing={moving && heroVisible}
                 globalEvents
                 zoom={0.8}
               />
-            </div>
+            )}
+            {!musicPlaying && !splineRequested && (
+              <div className="lab-robot-placeholder" aria-label="Preparing the interactive robot">
+                <span className="edu-loader" />
+              </div>
+            )}
             {musicPlaying && <ViolinRobot playing={moving} />}
           </div>
           <div className="lab-orbit-nodes" aria-hidden="true">
