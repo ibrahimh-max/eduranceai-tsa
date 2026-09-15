@@ -10,8 +10,10 @@ const MAX_RECORD_MS = 4500;
 const ANALYSER_START_TIMEOUT_MS = 750;
 const MAX_UNOBSERVED_AUDIO_MS = 100;
 
+// No Chromium browser can record audio/wav, so it never won this list and is
+// left out. Sarvam accepts every container below (the server function strips
+// the `;codecs=...` parameter it cannot match — see lib/readingSpeech.functions.ts).
 const MIME_PREFERENCE = [
-  "audio/wav",
   "audio/ogg;codecs=opus",
   "audio/mp4",
   "audio/webm;codecs=opus",
