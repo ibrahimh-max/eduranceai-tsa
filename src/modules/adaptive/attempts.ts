@@ -6,6 +6,9 @@ import type {
   AttemptOutcome,
   LearningAttempt,
   LearningAttemptDraft,
+  MathActivityType,
+  MathLearningAttemptDraft,
+  MathSkillId,
   ReadingActivityType,
   ReadingDiscriminationAttemptMetadata,
   ReadingDiscriminationLearningAttemptDraft,
@@ -203,8 +206,24 @@ function measurementIssue(attempt: LearningAttempt): string | null {
         return "Measured writing requires finite bounded scores and a non-negative stroke count";
     }
   }
-  if (attempt.domain === "math" && attempt.metadata.kind !== "math")
-    return "Math evidence metadata is malformed";
+  if (attempt.domain === "math") {
+    if (attempt.metadata.kind !== "math") return "Math evidence metadata is malformed";
+    // Deliberately as permissive as the pre-existing generic contract:
+    // MathAttemptMetadata covers any future Math sub-domain, not just
+    // Number Recognition & Counting, so only responseMode-tagged attempts
+    // (this feature's own createMathSpokenAttempt/createMathTapAttempt)
+    // get the stricter, mode-specific checks below.
+    const { responseMode, selectedAnswer, expectedAnswer, transcript } = attempt.metadata;
+    const neutral = ["technical_failure", "unmeasured"].includes(attempt.outcome);
+    if (!neutral && responseMode === "tap") {
+      if (!nonEmpty(selectedAnswer) || !nonEmpty(expectedAnswer))
+        return "Measured tap response requires a selected and expected answer";
+      if ((selectedAnswer === expectedAnswer) !== (attempt.success === true))
+        return "Tap selection and correctness disagree";
+    } else if (!neutral && responseMode === "spoken") {
+      if (!nonEmpty(transcript)) return "Measured spoken response requires a transcript";
+    }
+  }
   return null;
 }
 
@@ -685,6 +704,155 @@ export function createWritingAttempt(input: WritingAttemptInput): WritingLearnin
       technicalFailureReason: input.technicalFailure
         ? (input.technicalFailureReason ?? "unknown")
         : undefined,
+    },
+  };
+}
+
+export interface MathSpokenAttemptInput extends AttemptContextInput {
+  skillId: MathSkillId;
+  expectedAnswer: string;
+  transcript: string | null;
+  matchType: "match" | "close" | "no_match" | "unmeasured";
+  attemptNumber: number;
+  startedAt: string;
+  completedAt: string;
+  responseTimeMs: number | null;
+  provider?: "sarvam" | "manual";
+  finalFallback?: boolean;
+  technicalFailureReason?: "microphone" | "transcription" | "encoding" | "unknown";
+  confusedWithSkillId?: MathSkillId;
+  activityType?: MathActivityType;
+  activityId?: string;
+}
+/** "What number is this?" / "How many are there?" answered aloud — same
+ *  technical/manual/measured branching as createReadingAttempt, since both
+ *  reuse the identical Sarvam pipeline via useVoiceTutor(). */
+export function createMathSpokenAttempt(input: MathSpokenAttemptInput): MathLearningAttemptDraft {
+  const manual = input.matchType === "unmeasured" || input.provider === "manual";
+  const usableTranscript =
+    typeof input.transcript === "string" && /[\p{L}\p{N}]/u.test(input.transcript);
+  const technical =
+    !input.aborted && (Boolean(input.technicalFailureReason) || (!manual && !usableTranscript));
+  const measuredMatch =
+    !technical &&
+    !manual &&
+    !input.aborted &&
+    usableTranscript &&
+    (input.matchType === "match" || input.matchType === "close");
+  const outcome: AttemptOutcome = technical
+    ? "technical_failure"
+    : manual || input.aborted
+      ? "unmeasured"
+      : measuredMatch
+        ? input.attemptNumber > 1
+          ? "retry_success"
+          : "independent_success"
+        : input.finalFallback
+          ? "fallback_completed"
+          : "incorrect";
+  const assistanceLevel: AssistanceLevel =
+    outcome === "fallback_completed"
+      ? "full_support"
+      : outcome === "retry_success"
+        ? "retry"
+        : "none";
+  const category: AttemptCategory = technical
+    ? "technical_failure"
+    : manual
+      ? "manual_fallback"
+      : input.aborted
+        ? "aborted"
+        : (input.category ?? (outcome === "fallback_completed" ? "remediation" : "learning"));
+  return {
+    skillId: input.skillId,
+    domain: "math",
+    activityType: input.activityType ?? "math_speak_number",
+    startedAt: input.startedAt,
+    completedAt: input.completedAt,
+    responseTimeMs: input.responseTimeMs,
+    success: technical || manual || input.aborted ? null : measuredMatch,
+    attemptNumber: input.attemptNumber,
+    assistanceLevel,
+    outcome,
+    metadata: {
+      kind: "math",
+      responseMode: "spoken",
+      expectedAnswer: input.expectedAnswer,
+      transcript: usableTranscript ? input.transcript : null,
+      matchType: technical ? "no_match" : manual || input.aborted ? "unmeasured" : input.matchType,
+      provider: input.provider ?? "sarvam",
+      confusedWithSkillId: input.confusedWithSkillId,
+      technicalFailureReason: technical
+        ? (input.technicalFailureReason ?? "transcription")
+        : undefined,
+      activityId: input.activityId,
+      category,
+      conceptId: input.conceptId,
+      contentId: input.contentId ?? input.activityId,
+      sessionId: input.sessionId,
+    },
+  };
+}
+
+export interface MathTapAttemptInput extends AttemptContextInput {
+  skillId: MathSkillId;
+  selectedAnswer: string;
+  expectedAnswer: string;
+  attemptNumber: number;
+  startedAt: string;
+  completedAt: string;
+  responseTimeMs: number | null;
+  finalFallback?: boolean;
+  /** Set when the tapped (wrong) numeral is itself a registered Math
+   *  skill — the same domain-agnostic confusion-evidence field Reading
+   *  and Writing already use (AttemptTrackingMetadata.confusedWithSkillId). */
+  confusedWithSkillId?: MathSkillId;
+  activityType?: MathActivityType;
+  activityId?: string;
+}
+/** Counting-to-quantity tap response — the one genuinely new interaction
+ *  primitive. A mis-tap is never a technical failure; it's always a
+ *  measured, gentle "incorrect" (or a fallback-completed after the limit),
+ *  same neutral-failure philosophy as everywhere else. */
+export function createMathTapAttempt(input: MathTapAttemptInput): MathLearningAttemptDraft {
+  const success = input.selectedAnswer === input.expectedAnswer;
+  const outcome: AttemptOutcome = success
+    ? input.attemptNumber > 1
+      ? "retry_success"
+      : "independent_success"
+    : input.finalFallback
+      ? "fallback_completed"
+      : "incorrect";
+  const assistanceLevel: AssistanceLevel =
+    outcome === "fallback_completed"
+      ? "full_support"
+      : outcome === "retry_success"
+        ? "retry"
+        : "none";
+  const category: AttemptCategory =
+    input.category ?? (outcome === "fallback_completed" ? "remediation" : "learning");
+  return {
+    skillId: input.skillId,
+    domain: "math",
+    activityType: input.activityType ?? "math_count_quantity",
+    startedAt: input.startedAt,
+    completedAt: input.completedAt,
+    responseTimeMs: input.responseTimeMs,
+    success,
+    attemptNumber: input.attemptNumber,
+    assistanceLevel,
+    outcome,
+    metadata: {
+      kind: "math",
+      responseMode: "tap",
+      expectedAnswer: input.expectedAnswer,
+      selectedAnswer: input.selectedAnswer,
+      confusedWithSkillId: input.confusedWithSkillId,
+      activityId: input.activityId,
+      category,
+      conceptId: input.conceptId,
+      contentId: input.contentId ?? input.activityId,
+      sessionId: input.sessionId,
     },
   };
 }

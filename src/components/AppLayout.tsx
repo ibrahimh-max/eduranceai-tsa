@@ -10,6 +10,7 @@ import {
   LogOut,
   BookOpen,
   PenLine,
+  Calculator,
   HeartHandshake,
   Compass,
 } from "lucide-react";
@@ -31,6 +32,7 @@ const navItems = [
   { to: "/roadmap", label: "Next Up", icon: Compass },
   { to: "/reading", label: "Reading", icon: BookOpen },
   { to: "/writing", label: "Writing", icon: PenLine },
+  { to: "/math", label: "Numbers", icon: Calculator },
   { to: "/parent", label: "Parents", icon: HeartHandshake },
 ] as const;
 

@@ -1,7 +1,8 @@
 import { getReadingItems } from "../reading";
 import { getWritingItems } from "../writing";
+import { getMathItems } from "../math";
 import { createSkillGraph, skillGraphFromCandidates, type SkillGraph } from "./prerequisites";
-import { readingCandidates, writingCandidates } from "./skills";
+import { mathCandidates, readingCandidates, writingCandidates } from "./skills";
 import type { ReadingSkillId, SkillPrerequisite, WritingSkillId } from "./types";
 
 export function buildReadingPrerequisites(
@@ -33,9 +34,11 @@ export function buildReadingPrerequisites(
 export function createDefaultSkillGraph(): SkillGraph {
   const reading = getReadingItems();
   const writing = getWritingItems();
+  const math = getMathItems();
   const candidates = [
     ...readingCandidates(reading),
     ...writingCandidates(writing),
+    ...mathCandidates(math),
   ];
   const configured = skillGraphFromCandidates(candidates).skills;
   // Preserve the existing mastery registry's configured-but-not-yet-visualized

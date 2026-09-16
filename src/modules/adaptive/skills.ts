@@ -1,6 +1,7 @@
 import type {
   AdaptiveCandidate,
   CanonicalSkillId,
+  MathSkillId,
   ReadingSkillId,
   WritingSkillId,
 } from "./types.ts";
@@ -88,6 +89,39 @@ export function writingCandidates(
   }));
 }
 
+export function mathSkillIdForItem(item: { value: number }): MathSkillId {
+  return `math.number.${item.value}`;
+}
+
+export function mathCandidates(
+  items: ReadonlyArray<{
+    id: string;
+    skillId: MathSkillId;
+    order: number;
+    difficultyLevel: number;
+    kind: "recognize" | "count";
+    responseMode: "spoken" | "tap";
+    activityType: import("./types").MathActivityType;
+  }>,
+): AdaptiveCandidate[] {
+  return items.map((item) => ({
+    activityId: item.id,
+    skillId: item.skillId,
+    domain: "math",
+    activityType: item.activityType,
+    order: item.order,
+    difficulty: item.difficultyLevel,
+    conceptId: canonicalConceptId(item.skillId),
+    contentType: item.kind === "count" ? "math_counting" : "math_recognition",
+    sequenceIndex: item.order,
+    prerequisiteIds: [],
+    reviewEligible: true,
+    remediationEligible: false,
+    sessionCompatibility: ["SEQUENTIAL", "ADAPTIVE", "REVIEW", "PREREQUISITE", "MIXED"],
+    kind: "practice",
+  }));
+}
+
 export function canonicalSkillGroup(skillId: CanonicalSkillId): string {
   const parts = skillId.split(".");
   if (parts[0] === "reading" && parts[1] === "letter") return parts.slice(0, 3).join(".");
@@ -108,5 +142,6 @@ export function canonicalConceptId(skillId: CanonicalSkillId): string {
   if (skillId.startsWith("writing.letter.lowercase.")) return "lowercase_letter_formation";
   if (skillId.startsWith("writing.number.")) return "number_formation";
   if (skillId.startsWith("writing.word.")) return "simple_word_copying";
+  if (skillId.startsWith("math.number.")) return "number_recognition_and_counting";
   return canonicalSkillGroup(skillId);
 }

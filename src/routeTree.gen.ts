@@ -20,6 +20,7 @@ import { Route as ReadingRouteImport } from './routes/reading'
 import { Route as QueueRouteImport } from './routes/queue'
 import { Route as PulseRouteImport } from './routes/pulse'
 import { Route as ParentRouteImport } from './routes/parent'
+import { Route as MathRouteImport } from './routes/math'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LearnRouteImport } from './routes/learn'
 import { Route as DiagnosticRouteImport } from './routes/diagnostic'
@@ -101,6 +102,11 @@ const PulseRoute = PulseRouteImport.update({
 const ParentRoute = ParentRouteImport.update({
   id: '/parent',
   path: '/parent',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MathRoute = MathRouteImport.update({
+  id: '/math',
+  path: '/math',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -247,6 +253,7 @@ export interface FileRoutesByFullPath {
   '/diagnostic': typeof DiagnosticRoute
   '/learn': typeof LearnRouteWithChildren
   '/login': typeof LoginRoute
+  '/math': typeof MathRoute
   '/parent': typeof ParentRouteWithChildren
   '/pulse': typeof PulseRoute
   '/queue': typeof QueueRoute
@@ -286,6 +293,7 @@ export interface FileRoutesByTo {
   '/diagnostic': typeof DiagnosticRoute
   '/learn': typeof LearnRouteWithChildren
   '/login': typeof LoginRoute
+  '/math': typeof MathRoute
   '/parent': typeof ParentRouteWithChildren
   '/pulse': typeof PulseRoute
   '/queue': typeof QueueRoute
@@ -327,6 +335,7 @@ export interface FileRoutesById {
   '/diagnostic': typeof DiagnosticRoute
   '/learn': typeof LearnRouteWithChildren
   '/login': typeof LoginRoute
+  '/math': typeof MathRoute
   '/parent': typeof ParentRouteWithChildren
   '/pulse': typeof PulseRoute
   '/queue': typeof QueueRoute
@@ -369,6 +378,7 @@ export interface FileRouteTypes {
     | '/diagnostic'
     | '/learn'
     | '/login'
+    | '/math'
     | '/parent'
     | '/pulse'
     | '/queue'
@@ -408,6 +418,7 @@ export interface FileRouteTypes {
     | '/diagnostic'
     | '/learn'
     | '/login'
+    | '/math'
     | '/parent'
     | '/pulse'
     | '/queue'
@@ -448,6 +459,7 @@ export interface FileRouteTypes {
     | '/diagnostic'
     | '/learn'
     | '/login'
+    | '/math'
     | '/parent'
     | '/pulse'
     | '/queue'
@@ -489,6 +501,7 @@ export interface RootRouteChildren {
   DiagnosticRoute: typeof DiagnosticRoute
   LearnRoute: typeof LearnRouteWithChildren
   LoginRoute: typeof LoginRoute
+  MathRoute: typeof MathRoute
   ParentRoute: typeof ParentRouteWithChildren
   PulseRoute: typeof PulseRoute
   QueueRoute: typeof QueueRoute
@@ -582,6 +595,13 @@ declare module '@tanstack/react-router' {
       path: '/parent'
       fullPath: '/parent'
       preLoaderRoute: typeof ParentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/math': {
+      id: '/math'
+      path: '/math'
+      fullPath: '/math'
+      preLoaderRoute: typeof MathRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -843,6 +863,7 @@ const rootRouteChildren: RootRouteChildren = {
   DiagnosticRoute: DiagnosticRoute,
   LearnRoute: LearnRouteWithChildren,
   LoginRoute: LoginRoute,
+  MathRoute: MathRoute,
   ParentRoute: ParentRouteWithChildren,
   PulseRoute: PulseRoute,
   QueueRoute: QueueRoute,
