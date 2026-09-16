@@ -25,6 +25,7 @@ import type { LearningHistoryEntry } from "../mastery/learningHistory";
 import type { AdaptiveSkillReview } from "../review/adaptive";
 import type { CanonicalSkillId, ConfusionSignal, LearningDomain } from "../adaptive/types";
 import type { EduExpression } from "../../components/EduAvatar";
+import { expressionForStanding, type StandingLevel } from "../eduTutor";
 
 /** Wall-clock gap that separates one sitting from the next. */
 export const SESSION_GAP_MS = 30 * 60 * 1000;
@@ -227,10 +228,11 @@ export function struggleMessage(signal: ConfusionSignal): string {
 }
 
 function eduExpressionFor(standings: readonly DomainStanding[]): EduExpression {
-  // Edu is never sad here; the warmest honest pose wins.
-  if (standings.some((standing) => standing.band === "confident")) return "greatjob";
-  if (standings.some((standing) => standing.trend === "needs_practice")) return "focused";
-  return "happy";
+  const levels: StandingLevel[] = [];
+  if (standings.some((standing) => standing.band === "confident")) levels.push("confident");
+  if (standings.some((standing) => standing.trend === "needs_practice"))
+    levels.push("needs_practice");
+  return expressionForStanding(levels, "happy");
 }
 
 export function buildParentSummary(input: ParentSummaryInput): ParentSummary {

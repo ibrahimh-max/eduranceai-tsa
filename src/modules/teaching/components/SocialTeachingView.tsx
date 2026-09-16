@@ -8,6 +8,7 @@
 import { useState } from "react";
 import { ArrowDown, CheckCircle2, Landmark } from "lucide-react";
 import type { EduExpression } from "@/components/EduAvatar";
+import { expressionForOutcome } from "@/modules/eduTutor";
 import type { SocialConceptContent } from "../social/socialContent";
 
 export function SocialTeachingView({
@@ -30,7 +31,9 @@ export function SocialTeachingView({
     if (answered && selectedOption?.correct) return;
     setSelected(idx);
     setAnswered(true);
-    onExpressionChange?.(content.inference.options[idx].correct ? "excited" : "confused");
+    onExpressionChange?.(
+      expressionForOutcome(content.inference.options[idx].correct ? "correct" : "incorrect"),
+    );
   };
 
   return (

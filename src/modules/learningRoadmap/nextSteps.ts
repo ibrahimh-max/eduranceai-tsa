@@ -40,6 +40,7 @@ import { getReadingItems } from "../reading";
 import { getWritingItems } from "../writing";
 import { skillDisplayName, struggleMessage, type StruggleFlag } from "../parent/summary";
 import type { EduExpression } from "../../components/EduAvatar";
+import { expressionForStanding } from "../eduTutor";
 
 /** Parent-facing translation of the selector's own reason codes. The codes
  *  themselves (`SelectionReason`) are never shown raw — same rule as
@@ -178,8 +179,8 @@ function toRecommendation(
  *  framing this app already uses for a roadmap screen. */
 function eduExpressionForRoadmap(recommendations: readonly RoadmapRecommendation[]): EduExpression {
   if (recommendations.length === 0) return "happy";
-  if (recommendations.some((item) => item.struggle)) return "focused";
-  return "idea";
+  const levels = recommendations.some((item) => item.struggle) ? (["needs_practice"] as const) : [];
+  return expressionForStanding(levels, "idea");
 }
 
 export function buildLearningRoadmap(input: LearningRoadmapInput): LearningRoadmap {

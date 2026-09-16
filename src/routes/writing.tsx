@@ -18,6 +18,7 @@ import { writingProgress } from "@/modules/writing/progress";
 import { fetchWritingProgress } from "@/modules/writing/progressService";
 import { nextSequentialItem } from "@/modules/literacy/sequential";
 import { useLiteracyLesson } from "@/modules/literacy";
+import { expressionForOutcome } from "@/modules/eduTutor";
 import { recordWritingFailedAttempt } from "@/modules/writing/attemptLog";
 import {
   WritingCanvas,
@@ -174,7 +175,7 @@ export function WritingPage() {
         text: CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)],
       });
       setBusy(true);
-      setEduExpression("greatjob");
+      setEduExpression(expressionForOutcome("celebrate"));
       await prepareAdaptiveNext(attempt);
       advanceTimerRef.current = window.setTimeout(advance, 1600);
     },
