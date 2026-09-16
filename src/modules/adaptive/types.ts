@@ -137,7 +137,25 @@ export interface WritingAttemptMetadata extends AttemptTrackingMetadata {
 
 export interface MathAttemptMetadata extends AttemptTrackingMetadata {
   kind: "math";
+  /** Which of the two Number Recognition & Counting interaction modes
+   *  produced this attempt. Optional (unlike Reading/Writing's discriminant
+   *  fields) because MathAttemptMetadata is deliberately kept generic for
+   *  any future Math sub-domain, not just Number Recognition & Counting —
+   *  see mastery/model.test.ts's "replays Math attempt history using the
+   *  existing generic scoring rules" and confusion.test.ts's "domain-agnostic
+   *  integration" tests, both of which construct valid math attempts with
+   *  no fields beyond `kind: "math"`. */
+  responseMode?: "spoken" | "tap";
+  /** The canonical correct answer as a plain numeral string, either mode. */
+  expectedAnswer?: string;
+  /** Tap mode: the numeral the child tapped. */
   selectedAnswer?: string;
+  /** Spoken mode: same evidentiary shape as ReadingPronunciationAttemptMetadata. */
+  transcript?: string | null;
+  matchType?: "match" | "close" | "no_match" | "unmeasured";
+  provider?: "sarvam" | "manual";
+  technicalFailureReason?: "microphone" | "transcription" | "encoding" | "unknown";
+  activityId?: string;
   scaffoldLevel?: number;
   mistakeType?: string;
 }

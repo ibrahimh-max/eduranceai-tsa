@@ -9,6 +9,7 @@ import type {
   ConfusionState,
   LearningAttempt,
   LearningDomain,
+  MathSkillId,
   ReadingSkillId,
 } from "./types";
 
@@ -79,6 +80,40 @@ export const KNOWN_READING_CONFUSION_RELATIONSHIPS: readonly ConfusionRelationsh
       { ...shared, sourceSkillId: right, confusedWithSkillId: left },
     ];
   });
+
+/** Number Recognition & Counting's known confusable pairs — visual
+ *  (digit-shape) and verbal (word-similarity) confusions, same idea as
+ *  KNOWN_READING_CONFUSION_PAIRS. "13"/"30" is registered even though "30"
+ *  is outside this round's 0-20 content range — same "configured but not
+ *  yet content-backed" precedent as skillGraphRegistry.ts's
+ *  futureLowercaseWriting: inert today (no attempt can ever reference
+ *  math.number.30), ready the moment content extends past 20. */
+export const KNOWN_MATH_CONFUSION_PAIRS: ReadonlyArray<readonly [MathSkillId, MathSkillId]> = [
+  ["math.number.6", "math.number.9"],
+  ["math.number.7", "math.number.17"],
+  ["math.number.13", "math.number.30"],
+];
+
+export const KNOWN_MATH_CONFUSION_RELATIONSHIPS: readonly ConfusionRelationship[] =
+  KNOWN_MATH_CONFUSION_PAIRS.flatMap(([left, right]) => {
+    const shared = {
+      domain: "math" as const,
+      conceptId: "math.number.confusion",
+      context: "number recognition",
+    };
+    return [
+      { ...shared, sourceSkillId: left, confusedWithSkillId: right },
+      { ...shared, sourceSkillId: right, confusedWithSkillId: left },
+    ];
+  });
+
+/** The full known-confusion set every production call site defaults to
+ *  when it doesn't supply its own `relationships` (see deriveAll below).
+ *  Reading and Math currently the only domains with authored pairs. */
+export const KNOWN_CONFUSION_RELATIONSHIPS: readonly ConfusionRelationship[] = [
+  ...KNOWN_READING_CONFUSION_RELATIONSHIPS,
+  ...KNOWN_MATH_CONFUSION_RELATIONSHIPS,
+];
 
 function configuredThresholds(overrides?: Partial<ConfusionThresholds>): ConfusionThresholds {
   const value = { ...CONFUSION_THRESHOLDS, ...overrides };
@@ -197,7 +232,7 @@ function deriveAll(
   if (settings.asOf !== undefined && !Number.isFinite(Date.parse(settings.asOf)))
     throw new Error("Confusion asOf must be a valid timestamp");
   const relationships = validRelationships(
-    settings.relationships ?? KNOWN_READING_CONFUSION_RELATIONSHIPS,
+    settings.relationships ?? KNOWN_CONFUSION_RELATIONSHIPS,
     settings.skillGraph,
   );
   const aggregates = new Map<string, Aggregate>();
@@ -278,8 +313,7 @@ function deriveAll(
           : baseConfidence * Math.max(0, 1 - recoveryCount * limit.recoveryConfidenceReduction),
       );
       let severity: ConfusionSeverity = "low";
-      if (active && incorrectCount >= limit.highSeverityEvidence)
-        severity = "high";
+      if (active && incorrectCount >= limit.highSeverityEvidence) severity = "high";
       else if (active && (state === "confirmed" || state === "improving")) severity = "moderate";
       const combined = [...aggregate.errors, ...aggregate.recoveries].sort(
         (a, b) =>
@@ -290,10 +324,10 @@ function deriveAll(
       const lastUpdatedAt = combined.at(-1)!.occurredAt;
       const recentlyResolved = Boolean(
         resolved &&
-          aggregate.resolvedAt &&
-          asOfMs !== null &&
-          asOfMs >= Date.parse(aggregate.resolvedAt) &&
-          asOfMs - Date.parse(aggregate.resolvedAt) <= limit.recentResolutionWindowMs,
+        aggregate.resolvedAt &&
+        asOfMs !== null &&
+        asOfMs >= Date.parse(aggregate.resolvedAt) &&
+        asOfMs - Date.parse(aggregate.resolvedAt) <= limit.recentResolutionWindowMs,
       );
       const { relationship } = aggregate;
       const reason =
