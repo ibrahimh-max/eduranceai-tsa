@@ -8,6 +8,7 @@
 import { useState } from "react";
 import { ArrowRight, CheckCircle2, Sparkles } from "lucide-react";
 import type { EduExpression } from "@/components/EduAvatar";
+import { expressionForOutcome } from "@/modules/eduTutor";
 import type { ScienceConceptContent } from "../science/scienceContent";
 
 function ConceptVisualCard({ visual }: { visual: ScienceConceptContent["visual"] }) {
@@ -80,7 +81,9 @@ export function ScienceTeachingView({
     if (answered && selectedOption?.correct) return; // locked in once correct
     setSelected(idx);
     setAnswered(true);
-    onExpressionChange?.(content.application.options[idx].correct ? "excited" : "confused");
+    onExpressionChange?.(
+      expressionForOutcome(content.application.options[idx].correct ? "correct" : "incorrect"),
+    );
   };
 
   return (

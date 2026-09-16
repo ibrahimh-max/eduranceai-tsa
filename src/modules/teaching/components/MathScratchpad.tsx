@@ -11,6 +11,7 @@ import { useState } from "react";
 import { CheckCircle2, HelpCircle, Lightbulb, Sparkles } from "lucide-react";
 import { Katex } from "./Katex";
 import type { EduExpression } from "@/components/EduAvatar";
+import { expressionForOutcome } from "@/modules/eduTutor";
 import {
   classifyStep,
   normalizeStep,
@@ -84,7 +85,7 @@ export function MathScratchpad({ problems, onExpressionChange }: MathScratchpadP
       setLines((l) => [...l, { id, text, kind: "error", feedback: result.feedback }]);
       setActiveErrors((e) => [...e, result.errorType]);
       setDraft("");
-      onExpressionChange?.("confused");
+      onExpressionChange?.(expressionForOutcome("incorrect"));
       // Keep the input open so the student can try again immediately.
       return;
     }
@@ -103,7 +104,7 @@ export function MathScratchpad({ problems, onExpressionChange }: MathScratchpadP
       setStepIndex((i) => i + 1);
       setDraft("");
       setShowInput(false);
-      onExpressionChange?.("excited");
+      onExpressionChange?.(expressionForOutcome("correct"));
       return;
     }
 
@@ -121,7 +122,7 @@ export function MathScratchpad({ problems, onExpressionChange }: MathScratchpadP
       setCompleted(true);
       setShowInput(false);
       setDraft("");
-      onExpressionChange?.("excited");
+      onExpressionChange?.(expressionForOutcome("correct"));
       return;
     }
 

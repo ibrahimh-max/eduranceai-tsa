@@ -27,6 +27,7 @@ import { evaluateSpeech } from "@/modules/reading/speechEvidence";
 import { matchTranscript, normalizeTranscript } from "@/modules/reading/matching";
 import { recordUnmatchedTranscript } from "@/modules/reading/transcriptLog";
 import { cancelSpeech, useVoiceTutor } from "@/modules/voiceTutor";
+import { expressionForOutcome } from "@/modules/eduTutor";
 import { transcribeReadingAttempt } from "@/lib/readingSpeech.functions";
 import { ReadingCard, type ReadingCardBanner } from "@/modules/reading/components/ReadingCard";
 import { DiscriminationCard } from "@/modules/reading/components/DiscriminationCard";
@@ -223,7 +224,7 @@ export function ReadingPage() {
         text: CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)],
       });
       setBusy(true);
-      setEduExpression("excited");
+      setEduExpression(expressionForOutcome("correct"));
       await prepareAdaptiveNext(attempt);
       advanceTimerRef.current = window.setTimeout(advance, 1600);
     },
@@ -358,7 +359,7 @@ export function ReadingPage() {
       // not a mis-transcription.
       if (transcript) {
         void recordUnmatchedTranscript({ itemId: currentItem.id, transcript });
-        setEduExpression("confused"); // curious, not upset — never "sad"
+        setEduExpression(expressionForOutcome("incorrect"));
       }
 
       setAttempts(attemptNumber);
@@ -520,7 +521,11 @@ export function ReadingPage() {
           ? "Great looking! ⭐"
           : "Let's try another one!",
       );
-      setEduExpression(choice === activeDiscrimination.correctChoice ? "excited" : "confused");
+      setEduExpression(
+        expressionForOutcome(
+          choice === activeDiscrimination.correctChoice ? "correct" : "incorrect",
+        ),
+      );
       try {
         const decision = await adaptiveService.recordAndSelect({
           attempt: draft,

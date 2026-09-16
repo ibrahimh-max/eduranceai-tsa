@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
 import { EduAvatar, type EduExpression } from "@/components/EduAvatar";
+import { expressionForOutcome } from "@/modules/eduTutor";
 import { DoubtBox } from "@/modules/teaching/components/DoubtBox";
 import { LessonPlayer } from "@/modules/teaching/components/LessonPlayer";
 import { MathScratchpad } from "@/modules/teaching/components/MathScratchpad";
@@ -407,7 +408,7 @@ function TeachingView({ conceptId }: { conceptId: string }) {
     <AppLayout>
       <div className="animate-fade-in flex flex-col gap-6">
         <EduAvatar
-          expression={understood ? "greatjob" : eduExpression}
+          expression={understood ? expressionForOutcome("celebrate") : eduExpression}
           size="sm"
           position="corner"
         />
