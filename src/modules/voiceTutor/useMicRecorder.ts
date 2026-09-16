@@ -1,10 +1,15 @@
-// Reading Practice — short-clip mic recorder. Feature-detected and SSR-safe.
+// Voice Tutor — short-clip mic recorder. Feature-detected and SSR-safe.
 // Recording starts as soon as getUserMedia resolves; optional Web Audio
 // analysis must never delay or prevent capture.
+//
+// Moved verbatim from modules/reading/useMicRecorder.ts as part of the
+// Voice Tutor consolidation (Feature: Voice Tutor System) — nothing here
+// was ever reading-specific; it's plain Web Audio/MediaRecorder capture,
+// reusable by any domain that needs a short recorded clip.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { classifyRecordingSignal, hasAudibleSignal, signalRms } from "./audioSignal";
-import { withSpeechTimeout } from "./speechEvidence";
+import { withSpeechTimeout } from "./speechTimeout";
 
 const MAX_RECORD_MS = 4500;
 const ANALYSER_START_TIMEOUT_MS = 750;
@@ -21,6 +26,9 @@ const MIME_PREFERENCE = [
 ];
 
 function debugMicrophone(event: string, details: Record<string, unknown> = {}) {
+  // Log tag kept exactly as it was in modules/reading/useMicRecorder.ts —
+  // this move is a consolidation, not a behavior change, and that includes
+  // dev-console output a developer might be watching during verification.
   if (import.meta.env.DEV) console.debug(`[reading-microphone:${event}]`, details);
 }
 

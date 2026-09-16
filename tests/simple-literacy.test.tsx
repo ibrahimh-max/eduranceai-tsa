@@ -9,7 +9,7 @@ import { createReadingAttempt, finalizeLearningAttempt } from "../src/modules/ad
 import { updateMastery } from "../src/modules/adaptive/mastery";
 import { restoreSequentialCandidate } from "../src/modules/literacy/sequential";
 import { readingCandidates, writingCandidates } from "../src/modules/adaptive/skills";
-import { classifyRecordingSignal, hasAudibleSignal } from "../src/modules/reading/audioSignal";
+import { classifyRecordingSignal, hasAudibleSignal } from "../src/modules/voiceTutor/audioSignal";
 
 const mocks = vi.hoisted(() => ({
   record: vi.fn(),
@@ -30,10 +30,14 @@ vi.mock("@/modules/literacy", () => ({
   useLiteracyLesson: () => mocks.restored,
   nextWritingSupport: () => "trace",
 }));
-vi.mock("@/modules/reading/useMicRecorder", () => ({
+// useMicRecorder/audioEncoding moved to modules/voiceTutor/ (Voice Tutor
+// consolidation) — useVoiceTutor() imports them internally by relative
+// path, so mocking them at their new location still intercepts what
+// routes/reading.tsx sees through the hook.
+vi.mock("@/modules/voiceTutor/useMicRecorder", () => ({
   useMicRecorder: () => ({ supported: true, recording: false, record: mocks.record }),
 }));
-vi.mock("@/modules/reading/audioEncoding", () => ({ blobToBase64: async () => "fake" }));
+vi.mock("@/modules/voiceTutor/audioEncoding", () => ({ blobToBase64: async () => "fake" }));
 vi.mock("@/modules/audio/player", () => ({ playClip: vi.fn() }));
 vi.mock("@/modules/reading/progress", () => ({
   readingProgress: { markCompleted: mocks.complete },

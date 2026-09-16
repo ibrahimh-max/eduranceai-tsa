@@ -1,3 +1,10 @@
+// Reading-specific speech evaluation: turns a raw transcript into a
+// match/no-match verdict against one ReadingItem. `withSpeechTimeout` used
+// to live here too but was domain-agnostic — it moved to
+// modules/voiceTutor/speechTimeout.ts as part of the Voice Tutor
+// consolidation; this file keeps only the part that actually knows about
+// ReadingItem.
+
 import { matchTranscript } from "./matching";
 import type { ReadingItem } from "./types";
 export function evaluateSpeech(item: ReadingItem, transcript: unknown) {
@@ -9,20 +16,4 @@ export function evaluateSpeech(item: ReadingItem, transcript: unknown) {
     match,
     transcript: transcript.trim(),
   };
-}
-export async function withSpeechTimeout<T>(
-  operation: Promise<T>,
-  milliseconds = 15000,
-): Promise<T> {
-  let timer: ReturnType<typeof setTimeout>;
-  try {
-    return await Promise.race([
-      operation,
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error("Speech timeout")), milliseconds);
-      }),
-    ]);
-  } finally {
-    clearTimeout(timer!);
-  }
 }

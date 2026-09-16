@@ -11,25 +11,7 @@
 // API key — only scripts/generate-audio.ts does that, offline.
 
 import { getAudioClip } from "@/data/audio/manifest";
-
-function speak(text: string) {
-  if (typeof window === "undefined" || !window.speechSynthesis) return;
-  try {
-    window.speechSynthesis.cancel();
-    // Deferred by a tick — an immediate speak() right after cancel() can be
-    // silently dropped in Chromium, same race reading.tsx's own speak()
-    // already works around.
-    window.setTimeout(() => {
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = "en-IN";
-      u.rate = 0.85;
-      u.pitch = 1.05;
-      window.speechSynthesis?.speak(u);
-    }, 0);
-  } catch {
-    /* no-op */
-  }
-}
+import { speak } from "@/modules/voiceTutor/speak";
 
 /** Plays the clip registered under `id` in the audio manifest: the
  *  pre-generated MP3 if `public/audio/<file>` exists, otherwise
