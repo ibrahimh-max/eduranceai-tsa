@@ -23,13 +23,11 @@ import {
 import { readingProgress } from "@/modules/reading/progress";
 import { fetchReadingProgress } from "@/modules/reading/progressService";
 import { useLiteracyLesson } from "@/modules/literacy";
-import { evaluateSpeech, withSpeechTimeout } from "@/modules/reading/speechEvidence";
+import { evaluateSpeech } from "@/modules/reading/speechEvidence";
 import { matchTranscript, normalizeTranscript } from "@/modules/reading/matching";
 import { recordUnmatchedTranscript } from "@/modules/reading/transcriptLog";
-import { useMicRecorder } from "@/modules/reading/useMicRecorder";
-import { blobToBase64 } from "@/modules/reading/audioEncoding";
+import { cancelSpeech, useVoiceTutor } from "@/modules/voiceTutor";
 import { transcribeReadingAttempt } from "@/lib/readingSpeech.functions";
-import { playClip } from "@/modules/audio/player";
 import { ReadingCard, type ReadingCardBanner } from "@/modules/reading/components/ReadingCard";
 import { DiscriminationCard } from "@/modules/reading/components/DiscriminationCard";
 import { StageProgress } from "@/modules/reading/components/StageProgress";
@@ -76,38 +74,6 @@ const CELEBRATIONS = [
   "Nicely done! 🥳",
 ];
 
-function speak(text: string) {
-  if (typeof window === "undefined" || !window.speechSynthesis) return;
-  try {
-    window.speechSynthesis.cancel();
-    // Deferred by a tick — an immediate speak() right after cancel() can be
-    // silently dropped in Chromium, same race LessonPlayer.tsx works around.
-    window.setTimeout(() => {
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = "en-IN";
-      u.rate = 0.85;
-      u.pitch = 1.05;
-      window.speechSynthesis?.speak(u);
-    }, 0);
-  } catch {
-    /* no-op */
-  }
-}
-
-function playItemAudio(item: ReadingItem) {
-  if (item.audio.src) {
-    try {
-      const audio = new Audio(item.audio.src);
-      audio.onerror = () => speak(item.spokenText ?? item.label);
-      void audio.play().catch(() => speak(item.spokenText ?? item.label));
-      return;
-    } catch {
-      /* fall through to TTS */
-    }
-  }
-  speak(item.spokenText ?? item.label);
-}
-
 function readingAttemptContext(item: ReadingItem) {
   return {
     activityType: item.activityType,
@@ -121,7 +87,7 @@ export function ReadingPage() {
   const adaptiveCandidates = useMemo(() => readingCandidates(items), [items]);
   const adaptivePrerequisites = useMemo(() => buildReadingPrerequisites(items), [items]);
   const transcribe = useServerFn(transcribeReadingAttempt);
-  const mic = useMicRecorder();
+  const voice = useVoiceTutor();
 
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
@@ -175,7 +141,7 @@ export function ReadingPage() {
     () => () => {
       requestVersionRef.current++;
       if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
-      if (typeof window !== "undefined") window.speechSynthesis?.cancel();
+      cancelSpeech();
     },
     [],
   );
@@ -269,11 +235,11 @@ export function ReadingPage() {
       if (!currentItem) return;
       setBanner({ kind: "together", text: "Let's say it together!" });
       setBusy(true);
-      playItemAudio(currentItem);
+      voice.speakWithFallback(currentItem.audio.src, currentItem.spokenText ?? currentItem.label);
       await prepareAdaptiveNext(attempt);
       advanceTimerRef.current = window.setTimeout(advance, 2600);
     },
-    [currentItem, advance, prepareAdaptiveNext],
+    [currentItem, advance, prepareAdaptiveNext, voice],
   );
 
   const reportTechnicalFailure = useCallback(
@@ -292,18 +258,18 @@ export function ReadingPage() {
 
   const handleListen = useCallback(() => {
     if (!currentItem || busy) return;
-    // Pre-generated ElevenLabs clip when it exists; playClip() itself
+    // Pre-generated ElevenLabs clip when it exists; speakClip() itself
     // falls back to speechSynthesis (via the manifest's `text`) when the
     // MP3 hasn't been generated yet — see modules/audio/player.ts.
-    playClip(currentItem.id);
-  }, [currentItem, busy]);
+    voice.speakClip(currentItem.id);
+  }, [currentItem, busy, voice]);
 
   const handleYourTurn = useCallback(async () => {
-    if (!currentItem || busy || mic.recording) return;
+    if (!currentItem || busy || voice.recording) return;
     const startedAtMs = Date.now();
     const requestVersion = requestVersionRef.current;
     setBusy(true);
-    const clip = await mic.record();
+    const clip = await voice.record();
     if (requestVersion !== requestVersionRef.current) return;
     if (!clip) {
       // Recording itself failed (permission revoked mid-session, no audio
@@ -335,14 +301,11 @@ export function ReadingPage() {
         signalPeakRms: clip.signalPeakRms,
         signalAnalysis: clip.signalAnalysis,
       });
-      const audioBase64 = await blobToBase64(clip.blob);
       debugReadingSpeech("stt-request", {
         blobSize: clip.blob.size,
         mimeType: clip.mimeType,
       });
-      const transcription = await withSpeechTimeout(
-        transcribe({ data: { audioBase64, mimeType: clip.mimeType } }),
-      );
+      const transcription = await voice.transcribe(clip, (input) => transcribe({ data: input }));
       const { transcript } = transcription;
       debugReadingSpeech("stt-response", {
         received: true,
@@ -478,7 +441,7 @@ export function ReadingPage() {
   }, [
     currentItem,
     busy,
-    mic,
+    voice,
     attempts,
     transcribe,
     celebrateAndAdvance,
@@ -513,7 +476,7 @@ export function ReadingPage() {
     if (!currentItem || busy) return;
     setBusy(true);
     if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
-    if (typeof window !== "undefined") window.speechSynthesis?.cancel();
+    cancelSpeech();
     const now = new Date().toISOString();
     await prepareAdaptiveNext(
       createReadingAttempt({
@@ -645,14 +608,14 @@ export function ReadingPage() {
               <Volume2 className="h-9 w-9 sm:h-10 sm:w-10" />
             </button>
 
-            {mic.supported ? (
+            {voice.supported ? (
               <button
                 type="button"
                 onClick={handleYourTurn}
                 disabled={busy}
                 aria-label="Your turn"
                 className={`flex h-24 w-24 items-center justify-center rounded-full text-white shadow-xl transition-transform disabled:opacity-50 sm:h-28 sm:w-28 ${
-                  mic.recording ? "animate-pulse-ring scale-105" : "hover:scale-105"
+                  voice.recording ? "animate-pulse-ring scale-105" : "hover:scale-105"
                 }`}
                 style={{ background: "var(--gradient-hero)" }}
               >
@@ -686,7 +649,7 @@ export function ReadingPage() {
         {!activeDiscrimination && (
           <div className="flex gap-6 text-xs font-bold uppercase tracking-wider text-muted-foreground">
             <span>Listen</span>
-            <span>{mic.supported ? "Your Turn" : "I Said It"}</span>
+            <span>{voice.supported ? "Your Turn" : "I Said It"}</span>
             <span>Next</span>
           </div>
         )}

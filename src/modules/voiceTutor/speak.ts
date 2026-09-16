@@ -1,0 +1,56 @@
+// The single canonical speechSynthesis wrapper. Previously duplicated
+// verbatim in src/routes/reading.tsx and src/modules/audio/player.ts —
+// both now import this instead of keeping their own copy. Byte-identical
+// to both prior implementations (same lang/rate/pitch), so consolidating
+// them changes nothing either caller says or sounds like.
+
+export function speak(text: string): void {
+  if (typeof window === "undefined" || !window.speechSynthesis) return;
+  try {
+    window.speechSynthesis.cancel();
+    // Deferred by a tick — an immediate speak() right after cancel() can be
+    // silently dropped in Chromium.
+    window.setTimeout(() => {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "en-IN";
+      u.rate = 0.85;
+      u.pitch = 1.05;
+      window.speechSynthesis?.speak(u);
+    }, 0);
+  } catch {
+    /* no-op */
+  }
+}
+
+/** Stops any in-progress narration. A plain top-level function (not a hook
+ *  return value) so it stays referentially stable — safe to call from a
+ *  cleanup effect's stale closure without needing it in a dependency array. */
+export function cancelSpeech(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.speechSynthesis?.cancel();
+  } catch {
+    /* no-op */
+  }
+}
+
+/** Plays `src` if given, falling back to speechSynthesis reading
+ *  `fallbackText` on any failure (missing src, load error, play()
+ *  rejection). Generalizes what was routes/reading.tsx's private
+ *  `playItemAudio(item)` — same precedence and same fallback text
+ *  callers already computed (`item.spokenText ?? item.label`), just
+ *  taking that text as a parameter instead of a ReadingItem so a
+ *  non-reading caller can use it too. */
+export function speakWithFallback(src: string | undefined, fallbackText: string): void {
+  if (src) {
+    try {
+      const audio = new Audio(src);
+      audio.onerror = () => speak(fallbackText);
+      void audio.play().catch(() => speak(fallbackText));
+      return;
+    } catch {
+      /* fall through to TTS */
+    }
+  }
+  speak(fallbackText);
+}

@@ -1,0 +1,120 @@
+// Voice Tutor — the reusable orchestration layer for "speak this
+// text/clip," "listen for a response," and "what is voice I/O doing right
+// now." Built by extracting what was already implemented inside
+// routes/reading.tsx and its sibling modules; every primitive here is a
+// straight move (or, for `speak`, a de-duplication of two byte-identical
+// copies), not a new implementation. See docs/VOICE_TUTOR_SYSTEM.md for
+// the full before/after map.
+//
+// Deliberately NOT included here: anything that judges a response
+// (transcript matching, mastery, confusion) — that's reading-specific (or
+// future-domain-specific) content logic, not voice I/O orchestration, and
+// stays in the calling domain. `transcribe()` below takes the actual
+// transcription call as a parameter for exactly this reason: this module
+// has no opinion on Sarvam, ElevenLabs, or any other vendor — it only
+// orchestrates recording, encoding, and timing out the call the caller
+// supplies.
+
+import { useCallback, useMemo, useState } from "react";
+import { blobToBase64 } from "./audioEncoding";
+import { cancelSpeech, speak, speakWithFallback } from "./speak";
+import { withSpeechTimeout } from "./speechTimeout";
+import { useMicRecorder, type RecordedClip } from "./useMicRecorder";
+import { playClip } from "@/modules/audio/player";
+
+export type VoiceTutorState = "idle" | "speaking" | "listening" | "processing";
+
+export interface VoiceTranscription {
+  transcript: string | null;
+  errorCategory?: string | null;
+}
+
+export interface UseVoiceTutorResult {
+  /** "speaking"/"listening" reflect calls made through this hook only —
+   *  see the header note on why there is no true "speaking" duration
+   *  tracked (nothing in the app instruments playback completion today,
+   *  and adding that would be new capability, not a move of existing
+   *  behavior). */
+  state: VoiceTutorState;
+  recording: boolean;
+  supported: boolean;
+  /** Records one short clip — a direct passthrough to useMicRecorder's own
+   *  `record()`, unchanged. Kept separate from `transcribe()` (rather than
+   *  one combined "listen" call) so a caller can still check for a stale
+   *  request between the two steps, exactly as routes/reading.tsx already
+   *  does. */
+  record: () => Promise<RecordedClip | null>;
+  /** Plays a manifest-registered clip (pre-generated audio, falling back
+   *  to speechSynthesis) — routes/reading.tsx's "Listen" button. */
+  speakClip: (id: string) => void;
+  /** Plays `src` if given, else speechSynthesis of `fallbackText` — the
+   *  "let's say it together" fallback's playback. */
+  speakWithFallback: (src: string | undefined, fallbackText: string) => void;
+  cancelSpeech: () => void;
+  /** Encodes the clip and calls `transcribeFn`, racing it against the same
+   *  15s default timeout routes/reading.tsx already used. `transcribeFn`
+   *  is supplied by the caller (e.g. `useServerFn(transcribeReadingAttempt)`)
+   *  — this module never knows which vendor or server function is behind it. */
+  transcribe: (
+    clip: RecordedClip,
+    transcribeFn: (input: { audioBase64: string; mimeType: string }) => Promise<VoiceTranscription>,
+    timeoutMs?: number,
+  ) => Promise<VoiceTranscription>;
+}
+
+export function useVoiceTutor(): UseVoiceTutorResult {
+  const mic = useMicRecorder();
+  const [state, setState] = useState<VoiceTutorState>("idle");
+
+  const record = useCallback(async () => {
+    setState("listening");
+    try {
+      return await mic.record();
+    } finally {
+      setState("idle");
+    }
+  }, [mic]);
+
+  const speakClip = useCallback((id: string) => {
+    playClip(id);
+  }, []);
+
+  const transcribe = useCallback(
+    async (
+      clip: RecordedClip,
+      transcribeFn: (input: {
+        audioBase64: string;
+        mimeType: string;
+      }) => Promise<VoiceTranscription>,
+      timeoutMs?: number,
+    ) => {
+      setState("processing");
+      try {
+        const audioBase64 = await blobToBase64(clip.blob);
+        return await withSpeechTimeout(
+          transcribeFn({ audioBase64, mimeType: clip.mimeType }),
+          timeoutMs,
+        );
+      } finally {
+        setState("idle");
+      }
+    },
+    [],
+  );
+
+  return useMemo(
+    () => ({
+      state,
+      recording: mic.recording,
+      supported: mic.supported,
+      record,
+      speakClip,
+      speakWithFallback,
+      cancelSpeech,
+      transcribe,
+    }),
+    [state, mic.recording, mic.supported, record, speakClip, transcribe],
+  );
+}
+
+export { speak, cancelSpeech, speakWithFallback };

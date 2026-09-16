@@ -98,43 +98,37 @@ export interface ParentInsightsInput {
 }
 
 /** Warm phrasing for a confusion the detector has already decided is
- *  resolved. Mirrors struggleMessage()'s tone rules but for good news. */
-function resolvedPatternMessage(skillIds: readonly [CanonicalSkillId, CanonicalSkillId]): string {
+ *  resolved. Mirrors struggleMessage()'s tone rules but for good news.
+ *  Exported so modules/parent/teacherUpdate.ts can reuse the exact same
+ *  wording rather than writing a second version of it. */
+export function resolvedPatternMessage(
+  skillIds: readonly [CanonicalSkillId, CanonicalSkillId],
+): string {
   const [first, second] = skillIds;
   const a = skillDisplayName(first);
   const b = skillDisplayName(second);
   return `Used to mix up ${a} and ${b} — that's resolved now.`;
 }
 
-export function buildParentInsights(input: ParentInsightsInput): ParentInsights {
-  const asOfMs = Date.parse(input.asOf);
-  if (!Number.isFinite(asOfMs)) throw new Error("Parent insights asOf must be a valid timestamp");
-  const windowWeeks = input.windowWeeks ?? DEFAULT_WINDOW_WEEKS;
-  if (!Number.isInteger(windowWeeks) || windowWeeks < 1) {
-    throw new Error("Parent insights windowWeeks must be a positive integer");
-  }
-  const windowStartMs = asOfMs - windowWeeks * WEEK_MS;
-
-  // Oldest to newest weekly buckets, each computed by the exact same
-  // function Parent Dashboard's 1-week view already uses.
-  const weeks: WeeklyBucket[] = [];
-  for (let i = windowWeeks - 1; i >= 0; i--) {
-    const to = asOfMs - i * WEEK_MS;
-    const from = to - WEEK_MS;
-    weeks.push({
-      from: new Date(from).toISOString(),
-      to: new Date(to).toISOString(),
-      activity: weeklyActivity(input.history, to, from),
-    });
-  }
-
-  const inWindow = input.history.filter((entry) => {
+/** Earliest-vs-latest mastery-band comparison for every skill touched
+ *  within [fromMs, toMs], grouped by domain. This is the one piece of
+ *  "movement" logic in the app — buildParentInsights() below calls it for
+ *  a 4-week window, and modules/parent/teacherUpdate.ts (Parent-Teacher
+ *  Update System) calls it again for the since-last-share window. Neither
+ *  caller reimplements it. */
+export function bandMovementsInWindow(
+  history: readonly LearningHistoryEntry[],
+  model: ChildMasteryModel,
+  fromMs: number,
+  toMs: number,
+): BandMovement[] {
+  const inWindow = history.filter((entry) => {
     const at = Date.parse(entry.occurredAt);
-    return Number.isFinite(at) && at >= windowStartMs && at <= asOfMs;
+    return Number.isFinite(at) && at >= fromMs && at <= toMs;
   });
 
   const domainBySkill = new Map<CanonicalSkillId, LearningDomain>(
-    input.model.skills.map((skill) => [skill.skillId, skill.domain]),
+    model.skills.map((skill) => [skill.skillId, skill.domain]),
   );
 
   // Earliest and latest mastery-change event per skill within the window —
@@ -163,9 +157,34 @@ export function buildParentInsights(input: ParentInsightsInput): ParentInsights 
     else bucket.declined.push(name);
     movementsByDomain.set(domain, bucket);
   }
-  const bandMovements: BandMovement[] = [...movementsByDomain.entries()]
+  return [...movementsByDomain.entries()]
     .map(([domain, movement]) => ({ domain, domainLabel: DOMAIN_LABEL[domain], ...movement }))
     .sort((a, b) => a.domain.localeCompare(b.domain));
+}
+
+export function buildParentInsights(input: ParentInsightsInput): ParentInsights {
+  const asOfMs = Date.parse(input.asOf);
+  if (!Number.isFinite(asOfMs)) throw new Error("Parent insights asOf must be a valid timestamp");
+  const windowWeeks = input.windowWeeks ?? DEFAULT_WINDOW_WEEKS;
+  if (!Number.isInteger(windowWeeks) || windowWeeks < 1) {
+    throw new Error("Parent insights windowWeeks must be a positive integer");
+  }
+  const windowStartMs = asOfMs - windowWeeks * WEEK_MS;
+
+  // Oldest to newest weekly buckets, each computed by the exact same
+  // function Parent Dashboard's 1-week view already uses.
+  const weeks: WeeklyBucket[] = [];
+  for (let i = windowWeeks - 1; i >= 0; i--) {
+    const to = asOfMs - i * WEEK_MS;
+    const from = to - WEEK_MS;
+    weeks.push({
+      from: new Date(from).toISOString(),
+      to: new Date(to).toISOString(),
+      activity: weeklyActivity(input.history, to, from),
+    });
+  }
+
+  const bandMovements = bandMovementsInWindow(input.history, input.model, windowStartMs, asOfMs);
 
   // Confusion Detection already decides what counts as resolved — this
   // only picks the wording, never the state.

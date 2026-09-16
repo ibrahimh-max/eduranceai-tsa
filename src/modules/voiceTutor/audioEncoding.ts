@@ -1,7 +1,9 @@
-// Converts a recorded audio Blob to a base64 string for the
-// transcribeReadingAttempt server function's JSON input — createServerFn
-// validators expect plain JSON-serializable data, not multipart bodies, so
-// the multipart request only happens once, server-side, against Sarvam.
+// Converts a recorded audio Blob to a base64 string for a server function's
+// JSON input — createServerFn validators expect plain JSON-serializable
+// data, not multipart bodies, so a multipart request only happens once,
+// server-side, against whatever transcription vendor is configured.
+// Moved from modules/reading/audioEncoding.ts — nothing here is
+// reading-specific; it's used by useVoiceTutor.transcribe() for any domain.
 
 export function blobToBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
