@@ -1,6 +1,18 @@
-// Reading speech transcription. Missing configuration, silence, network errors
-// and timeouts return null. The UI must offer retry or explicit unmeasured
-// progression; only usable measured transcripts can celebrate pronunciation.
+// Speech transcription for Reading and Math (Number Recognition &
+// Counting) — both domains reuse this single server function via
+// useVoiceTutor().transcribe(), per modules/voiceTutor/'s design (it takes
+// a transcribe function as a parameter rather than owning one, so any
+// domain can plug in its own vendor call without Voice Tutor changing).
+// Kept under its original "readingSpeech" name/export deliberately: this
+// is a createServerFn, and relocating or renaming one risks changing its
+// RPC identity for no benefit — see docs/VOICE_TUTOR_SYSTEM.md.
+//
+// Provider: Groq's hosted Whisper (whisper-large-v3-turbo), swapped in
+// from Sarvam 2026-09-21. This is a provider swap only — the neutral-
+// failure contract is unchanged: missing configuration, silence, network
+// errors, and timeouts all return { transcript: null, errorCategory }.
+// The UI must offer retry or explicit unmeasured progression; only a
+// usable measured transcript can celebrate.
 
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -8,10 +20,7 @@ import { z } from "zod";
 const InputSchema = z.object({
   /** Base64-encoded audio, no data: URL prefix. */
   audioBase64: z.string().min(1),
-  /** The MediaRecorder mimeType the clip was actually recorded with —
-   *  used only to pick a sane filename extension for the multipart upload
-   *  and to pass through as the Blob's content type; Sarvam infers format
-   *  from the file itself. */
+  /** The MediaRecorder mimeType the clip was actually recorded with. */
   mimeType: z.string().default("audio/webm"),
 });
 
@@ -27,6 +36,19 @@ export interface ReadingTranscriptionResult {
     | null;
 }
 
+// Groq's Whisper endpoint validates the audio FORMAT by the multipart
+// file part's FILENAME EXTENSION, not its Content-Type header — a
+// different failure mode than Sarvam's exact-Content-Type matching (see
+// the MIME bug this project already hit once with Sarvam). Confirmed
+// against Groq's own docs and reported issues: an unrecognized or missing
+// filename extension is rejected with `unsupported_audio_format`/
+// `invalid_request_error` even when the Content-Type header is fine, and
+// conversely a correct extension is accepted regardless of the header's
+// exact string. Accepted extensions: flac, mp3, mp4, mpeg, mpga, m4a,
+// ogg, opus, wav, webm — MediaRecorder's actual outputs (webm, mp4/m4a)
+// are all covered, so extensionFor()'s existing mapping (unchanged from
+// the Sarvam version) is already correct for Groq; no upload-content-type
+// allow-list/fallback dance is needed here the way Sarvam required.
 function extensionFor(mimeType: string): string {
   if (mimeType.includes("wav")) return "wav";
   if (mimeType.includes("ogg")) return "ogg";
@@ -35,52 +57,18 @@ function extensionFor(mimeType: string): string {
   return "webm";
 }
 
-/** Content types Sarvam accepts, verbatim from its own 400 response. It matches
- *  the upload's content type against this list by exact string, so the
- *  `;codecs=...` parameter MediaRecorder always appends — Chromium reports
- *  "audio/mp4;codecs=opus" — is rejected outright even though the bare
- *  "audio/mp4" is allowed and the bytes decode fine. */
-const SARVAM_ACCEPTED_CONTENT_TYPES = new Set([
-  "audio/mpeg",
-  "audio/mp3",
-  "audio/mpeg3",
-  "audio/x-mpeg-3",
-  "audio/x-mp3",
-  "audio/wav",
-  "audio/x-wav",
-  "audio/wave",
-  "audio/pcm_s16le",
-  "audio/l16",
-  "audio/raw",
-  "application/octet-stream",
-  "audio/aac",
-  "audio/x-aac",
-  "audio/aiff",
-  "audio/x-aiff",
-  "audio/ogg",
-  "audio/opus",
-  "audio/flac",
-  "audio/x-flac",
-  "audio/mp4",
-  "audio/x-m4a",
-  "audio/amr",
-  "audio/x-ms-wma",
-  "audio/webm",
-  "video/webm",
-]);
-
-/** Drops the codec parameter and falls back to the generic type — itself on
- *  Sarvam's list — for anything it would not recognise. Sarvam infers the real
- *  format from the file contents, so the generic type stays safe. */
-function uploadContentType(mimeType: string): string {
-  const base = mimeType.split(";")[0].trim().toLowerCase();
-  return SARVAM_ACCEPTED_CONTENT_TYPES.has(base) ? base : "application/octet-stream";
+/** Strips the `;codecs=...` parameter for a clean Content-Type header on
+ *  the multipart part. Groq doesn't key format detection off this (see
+ *  extensionFor's comment above), but a bare base type is still the
+ *  correct thing to send. */
+function baseContentType(mimeType: string): string {
+  return mimeType.split(";")[0].trim().toLowerCase() || "audio/webm";
 }
 
 export const transcribeReadingAttempt = createServerFn({ method: "POST" })
   .validator((data: unknown) => InputSchema.parse(data))
   .handler(async ({ data }): Promise<ReadingTranscriptionResult> => {
-    const key = process.env.SARVAM_API_KEY;
+    const key = process.env.GROQ_API_KEY;
     if (!key) return { transcript: null, errorCategory: "missing_configuration" };
 
     try {
@@ -90,31 +78,32 @@ export const transcribeReadingAttempt = createServerFn({ method: "POST" })
       const form = new FormData();
       form.append(
         "file",
-        new Blob([binary], { type: uploadContentType(data.mimeType) }),
+        new Blob([binary], { type: baseContentType(data.mimeType) }),
         `attempt.${extensionFor(data.mimeType)}`,
       );
-      form.append("model", "saaras:v3");
-      form.append("mode", "transcribe");
-      // Reading content is English. Supplying the language avoids unreliable
-      // auto-detection on very short, single-letter clips.
-      form.append("language_code", "en-IN");
+      form.append("model", "whisper-large-v3-turbo");
+      form.append("response_format", "json");
+      // Reading/Math content is English. Supplying the language avoids
+      // unreliable auto-detection on very short, single-word clips.
+      // Groq expects bare ISO-639-1 ("en"), unlike Sarvam's "en-IN".
+      form.append("language", "en");
 
-      const res = await fetch("https://api.sarvam.ai/speech-to-text", {
+      const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
         method: "POST",
-        headers: { "api-subscription-key": key },
+        headers: { Authorization: `Bearer ${key}` },
         body: form,
         signal: AbortSignal.timeout(12000),
       });
 
       if (!res.ok) return { transcript: null, errorCategory: "upstream_rejected" };
 
-      const json = (await res.json()) as { transcript?: unknown };
-      const transcript = typeof json.transcript === "string" ? json.transcript.trim() : "";
+      const json = (await res.json()) as { text?: unknown };
+      const transcript = typeof json.text === "string" ? json.text.trim() : "";
       return transcript
         ? { transcript, errorCategory: null }
         : { transcript: null, errorCategory: "empty_transcript" };
     } catch (error) {
-      // Network error, Sarvam outage, malformed response — all degrade the
+      // Network error, Groq outage, malformed response — all degrade the
       // same way. Nothing here is worth surfacing to the child.
       const errorName = error instanceof Error ? error.name : "";
       return {

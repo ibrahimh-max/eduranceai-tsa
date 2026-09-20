@@ -7,7 +7,7 @@
 //
 // Why this exists: modules/reading/data/*.ts's `acceptedTranscripts` lists
 // are a starting guess, not measured data — nobody knows in advance every
-// way Sarvam will transcribe a 5-year-old saying "cat". Every transcript
+// way Groq will transcribe a 5-year-old saying "cat". Every transcript
 // that fails to match (after the fuzzy check in matching.ts) gets logged
 // here with the item it was attempted against, so real variants can be
 // added to the registry later from actual data instead of invented ahead
@@ -21,7 +21,7 @@ const TABLE = "reading_unmatched_transcript_log";
 
 export interface UnmatchedTranscriptEvent {
   itemId: string;
-  /** The raw transcript Sarvam returned, exactly as received (already
+  /** The raw transcript Groq returned, exactly as received (already
    *  known non-null and non-empty by the time this is called — a null/
    *  empty transcript is a "call failed" case, not a mismatch worth
    *  logging as a mis-transcription). */

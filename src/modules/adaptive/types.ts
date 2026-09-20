@@ -99,7 +99,9 @@ export interface ReadingPronunciationAttemptMetadata extends AttemptTrackingMeta
   expectedText: string;
   transcript: string | null;
   matchType: "match" | "close" | "no_match" | "unmeasured";
-  provider: "sarvam" | "manual";
+  /** "sarvam" is kept for historical rows recorded before the 2026-09-21
+   *  Groq migration — never write it for a new attempt. */
+  provider: "groq" | "sarvam" | "manual";
   confusedWithSkillId?: ReadingSkillId;
   technicalFailureReason?: "microphone" | "transcription" | "encoding" | "unknown";
   activityId?: string;
@@ -153,7 +155,9 @@ export interface MathAttemptMetadata extends AttemptTrackingMetadata {
   /** Spoken mode: same evidentiary shape as ReadingPronunciationAttemptMetadata. */
   transcript?: string | null;
   matchType?: "match" | "close" | "no_match" | "unmeasured";
-  provider?: "sarvam" | "manual";
+  /** "sarvam" is kept for historical rows recorded before the 2026-09-21
+   *  Groq migration — never write it for a new attempt. */
+  provider?: "groq" | "sarvam" | "manual";
   technicalFailureReason?: "microphone" | "transcription" | "encoding" | "unknown";
   activityId?: string;
   scaffoldLevel?: number;

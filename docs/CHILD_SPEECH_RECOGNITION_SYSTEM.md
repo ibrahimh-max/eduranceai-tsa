@@ -5,14 +5,25 @@ what's actually true today: what's proven, what's measured, and what's
 still unknown. It is not a reliability rating, and it makes no claim this
 system doesn't earn.
 
-## What's proven
+> **2026-09-21 update**: the STT provider changed from Sarvam to Groq
+> (Whisper). The MIME-bug section below is kept as an accurate historical
+> record of what actually happened under Sarvam — it is not a claim about
+> Groq, which has its own different content-negotiation behavior (see
+> `src/lib/readingSpeech.functions.ts`'s current header comment). The
+> "proven end-to-end" and real-speech verification claims were re-checked
+> against Groq this round; see `docs/VOICE_GROQ_MIGRATION.md` for that
+> round's findings rather than assuming this section still applies
+> verbatim to the current provider.
 
-- **The Sarvam integration works end-to-end.** Record → encode → upload →
-  transcribe → match against the target letter/word is a real, complete
+## What's proven (as of the original Sarvam integration)
+
+- **The Sarvam integration worked end-to-end.** Record → encode → upload →
+  transcribe → match against the target letter/word was a real, complete
   path (`modules/voiceTutor/`, `src/lib/readingSpeech.functions.ts`,
   `modules/reading/matching.ts`), exercised by 23 passing UI tests in
   `tests/simple-literacy.test.tsx` and confirmed live in earlier manual
-  testing this project.
+  testing this project. See `docs/VOICE_GROQ_MIGRATION.md` for the current
+  provider's equivalent verification.
 - **Neutral-failure handling is correct.** No path in this system can make
   a child feel like they got something "wrong" because of a technical
   problem: missing API key, empty/silent audio, upstream rejection, empty
@@ -83,8 +94,10 @@ or anywhere parent/teacher-facing.
 - **No confidence score or reliability rating UI.** This system's job
   right now is honest documentation of state, not a new user-facing
   capability. Nothing here changes what a parent, teacher, or child sees.
-- **No new speech vendor evaluation.** Whether to move off Sarvam (e.g. to
-  Speechace or Groq) is a separate, later decision — out of scope here.
+- **No new speech vendor evaluation beyond the 2026-09-21 Groq migration.**
+  That move (see `docs/VOICE_GROQ_MIGRATION.md`) was an explicit, separate
+  request, not a comparative vendor evaluation — no accuracy comparison
+  between Sarvam and Groq was performed.
 - **No claim of coverage beyond Reading.** Writing has no speech
   recognition today; nothing in this document should be read as describing
   Writing.

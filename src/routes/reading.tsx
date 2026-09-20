@@ -2,7 +2,7 @@
 // learners. A new section alongside the existing diagnostic/report/
 // roadmap product, not a replacement for any of it.
 //
-// Speech recognition (Sarvam STT) is an ENHANCEMENT, never a dependency —
+// Speech recognition (Groq Whisper STT) is an ENHANCEMENT, never a dependency —
 // see src/lib/readingSpeech.functions.ts's header comment for the full
 // contract. Only measured speech celebrates; technical failures stay neutral
 // and manual progression requires an explicit action.
@@ -11,7 +11,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { AppLayout } from "@/components/AppLayout";
-import { EduAvatar, type EduExpression } from "@/components/EduAvatar";
+import { type EduExpression } from "@/components/EduAvatar";
+import { PracticeBackdrop } from "@/modules/practice/PracticeBackdrop";
+import { PracticeEduStage } from "@/modules/practice/PracticeEduStage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, Mic, Volume2 } from "lucide-react";
 import {
@@ -563,6 +565,7 @@ export function ReadingPage() {
   if (!restored || !currentItem) {
     return (
       <AppLayout>
+        <PracticeBackdrop symbols={["A", "B", "C", "1", "2", "3"]} />
         <div className="grid min-h-[50vh] place-items-center text-muted-foreground">
           Preparing reading practice…
         </div>
@@ -575,6 +578,7 @@ export function ReadingPage() {
 
   return (
     <AppLayout>
+      <PracticeBackdrop symbols={["A", "B", "C", "1", "2", "3"]} />
       <div className="flex animate-fade-in flex-col items-center gap-8 pb-10">
         <StageProgress
           stage={currentItem.type}
@@ -582,7 +586,7 @@ export function ReadingPage() {
           total={stageItems.length}
         />
 
-        <EduAvatar expression={eduExpression} size="lg" />
+        <PracticeEduStage expression={eduExpression} celebrate={banner?.kind === "celebrate"} />
 
         {activeDiscrimination ? (
           <DiscriminationCard

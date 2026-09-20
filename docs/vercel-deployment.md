@@ -146,7 +146,7 @@ Settings > Environment Variables, with **Production** selected:
 | Name | Purpose / requirement |
 | --- | --- |
 | `LOVABLE_API_KEY` | Server secret for AI doubt answers and generated lessons. Doubt answers require it; lessons have a fallback. |
-| `SARVAM_API_KEY` | Server secret for reading speech transcription. Without it the app intentionally skips transcription. |
+| `GROQ_API_KEY` | Server secret for Reading/Math speech transcription (Groq Whisper, replaced Sarvam 2026-09-21). Without it the app intentionally skips transcription. |
 | `VITE_SUPABASE_URL` | Public, build-time Supabase project URL. Set explicitly for production; code currently has a public fallback. |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Public, build-time Supabase publishable key. Set explicitly for production; code currently has a public fallback. |
 

@@ -141,6 +141,29 @@
   --gradient-button: linear-gradient(135deg, var(--mint), var(--lime));
   --gradient-hero: linear-gradient(135deg, #0d1b2a 0%, #12314a 45%, #1b4332 100%);
 
+  /* Warm accent pair for Reading/Writing/Math practice screens — reuses
+     the existing --streak (fire orange) / --coin (gold) tokens already
+     defined above for gamification elsewhere, rather than inventing new
+     colors. See docs/PRACTICE_SCREEN_REDESIGN.md. */
+  --gradient-warm: linear-gradient(135deg, var(--coin), var(--streak));
+  --gradient-practice-bg:
+    radial-gradient(
+      900px 600px at 12% -8%,
+      color-mix(in oklab, var(--coin) 20%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      800px 560px at 105% 8%,
+      color-mix(in oklab, var(--streak) 14%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      1000px 700px at 50% 105%,
+      color-mix(in oklab, var(--mint) 20%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(180deg, #fff9f0, #fef6ec 55%, #f4fbf6);
+
   --shadow-soft: 0 6px 22px -8px color-mix(in oklab, var(--forest) 30%, transparent);
   --shadow-glow:
     0 10px 44px -12px color-mix(in oklab, var(--mint) 55%, transparent),
@@ -490,6 +513,21 @@
   }
 }
 
+/* Reading/Writing/Math practice screens — the shared warm, playful chrome
+   these three screens deliberately look like siblings through (see
+   docs/PRACTICE_SCREEN_REDESIGN.md). Scoped to these screens only via
+   PracticeBackdrop/PracticeEduStage (modules/practice/), never applied to
+   `body` or AppLayout — every other screen is untouched. */
+@utility practice-card {
+  position: relative;
+  background: var(--gradient-warm);
+  box-shadow: var(--shadow-glow);
+}
+@utility practice-card-inner {
+  background: color-mix(in oklab, white 88%, transparent);
+  backdrop-filter: blur(6px);
+}
+
 /* Page transitions & keyframes */
 @keyframes edu-fade-up {
   from {
@@ -542,6 +580,27 @@
     transform: translateY(-6px);
   }
 }
+/* One completed-item celebration: a warm ring pulse (same shape as
+   edu-pulse-ring, recolored) plus a small bounce — composed from the two
+   motion primitives already used elsewhere in the app rather than a new
+   invented gesture. Used by Reading/Writing/Math's practice cards on a
+   correct/celebrate outcome; see docs/PRACTICE_SCREEN_REDESIGN.md. */
+@keyframes edu-celebrate {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--streak) 55%, transparent);
+  }
+  40% {
+    transform: scale(1.035);
+  }
+  70% {
+    box-shadow: 0 0 0 18px color-mix(in oklab, var(--streak) 0%, transparent);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--streak) 0%, transparent);
+  }
+}
 
 @utility animate-fade-up {
   animation: edu-fade-up 0.5s cubic-bezier(0.22, 0.9, 0.3, 1) both;
@@ -551,6 +610,9 @@
 }
 @utility animate-pulse-ring {
   animation: edu-pulse-ring 2s ease-out infinite;
+}
+@utility animate-celebrate {
+  animation: edu-celebrate 0.7s cubic-bezier(0.22, 0.9, 0.3, 1.3) both;
 }
 @utility animate-float-slow {
   animation: edu-float 4s ease-in-out infinite;
