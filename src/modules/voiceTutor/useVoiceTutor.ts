@@ -11,7 +11,7 @@
 // future-domain-specific) content logic, not voice I/O orchestration, and
 // stays in the calling domain. `transcribe()` below takes the actual
 // transcription call as a parameter for exactly this reason: this module
-// has no opinion on Sarvam, ElevenLabs, or any other vendor — it only
+// has no opinion on Groq, ElevenLabs, or any other vendor — it only
 // orchestrates recording, encoding, and timing out the call the caller
 // supplies.
 

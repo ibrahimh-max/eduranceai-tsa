@@ -10,7 +10,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { AppLayout } from "@/components/AppLayout";
-import { EduAvatar, type EduExpression } from "@/components/EduAvatar";
+import { type EduExpression } from "@/components/EduAvatar";
+import { PracticeBackdrop } from "@/modules/practice/PracticeBackdrop";
+import { PracticeEduStage } from "@/modules/practice/PracticeEduStage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Eraser, ArrowRight, Sparkles } from "lucide-react";
 import { getWritingItems, type WritingItem } from "@/modules/writing";
@@ -353,6 +355,7 @@ export function WritingPage() {
   if (!restored || !currentItem) {
     return (
       <AppLayout>
+        <PracticeBackdrop symbols={["A", "B", "3", "7", "S", "9"]} />
         <div className="grid min-h-[50vh] place-items-center text-muted-foreground">
           Preparing writing practice…
         </div>
@@ -360,25 +363,32 @@ export function WritingPage() {
     );
   }
 
+  const celebrating = banner?.kind === "celebrate";
+
   return (
     <AppLayout>
+      <PracticeBackdrop symbols={["A", "B", "3", "7", "S", "9"]} />
       <div className="flex animate-fade-in flex-col items-center gap-6 pb-10">
         <WritingProgress completed={completedIds.size} total={items.length} />
 
-        <EduAvatar expression={eduExpression} size="lg" />
+        <PracticeEduStage expression={eduExpression} celebrate={celebrating} />
 
         {/* Solid reference glyph, shown above the canvas. */}
-        <div className="glass flex min-h-24 min-w-24 items-center justify-center rounded-3xl px-5">
-          <span className="font-display text-5xl font-extrabold text-foreground sm:text-6xl">
-            {currentItem.label}
-          </span>
+        <div className="practice-card overflow-hidden rounded-3xl p-1.5">
+          <div className="practice-card-inner flex min-h-24 min-w-24 items-center justify-center rounded-[20px] px-5">
+            <span className="font-display text-5xl font-extrabold text-foreground sm:text-6xl">
+              {currentItem.label}
+            </span>
+          </div>
         </div>
 
         <p className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
           {(currentItem.supportLevel ?? "trace").replaceAll("_", " ")}
         </p>
 
-        <div className="relative">
+        <div
+          className={`practice-card relative rounded-[40px] p-2 ${celebrating ? "animate-celebrate" : ""}`}
+        >
           <WritingCanvas
             key={currentItem.id}
             ref={canvasRef}
@@ -387,8 +397,20 @@ export function WritingPage() {
             onAttempt={handleAttempt}
           />
           {banner && (
-            <div className="glass-deep absolute inset-0 grid animate-fade-in place-items-center rounded-[32px] px-6 text-center">
-              <span className="font-display text-2xl font-extrabold text-white sm:text-3xl">
+            <div
+              className={`absolute inset-0 grid animate-fade-in place-items-center rounded-[40px] px-6 text-center ${
+                celebrating ? "" : "glass-deep"
+              }`}
+              style={celebrating ? { background: "var(--gradient-warm)" } : undefined}
+            >
+              {/* --heading, not white: white-on-warm-gradient measures ~1.8-2.8:1,
+                  below WCAG AA even for large text — --heading clears 5-8:1. */}
+              <span
+                className={`font-display text-2xl font-extrabold sm:text-3xl ${
+                  celebrating ? "" : "text-white"
+                }`}
+                style={celebrating ? { color: "var(--heading)" } : undefined}
+              >
                 {banner.text}
               </span>
             </div>

@@ -97,7 +97,7 @@ async function main() {
   console.log("");
   console.log(`Total reading-pronunciation attempts: ${total}`);
   console.log(
-    `  Technical failures (mic/upload/Sarvam call itself): ${technicalFailure}` +
+    `  Technical failures (mic/upload/STT call itself): ${technicalFailure}` +
       (total ? ` (${((technicalFailure / total) * 100).toFixed(1)}%)` : ""),
   );
   console.log(

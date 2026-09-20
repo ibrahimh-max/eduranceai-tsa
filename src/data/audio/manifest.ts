@@ -8,7 +8,10 @@
 // The letter/number/word entries are derived from the reading practice
 // registry's own data files (src/modules/reading/data/) so the two stay
 // in sync automatically — a new item added there appears here with no
-// separate edit.
+// separate edit. Math (modules/math/data/numbers.ts) is included the same
+// way, one clip per numeral value rather than per item — see
+// MATH_NUMBER_CLIPS below. Writing has no manifest entries: it has no
+// "Listen" affordance or any other spoken content in its UI.
 //
 // Imports those data files directly with explicit .ts extensions rather
 // than going through reading/index.ts's barrel export: scripts/generate-
@@ -24,8 +27,9 @@ import { letterItems } from "../../modules/reading/data/letters.ts";
 import { numberItems } from "../../modules/reading/data/numbers.ts";
 import { wordItems } from "../../modules/reading/data/words.ts";
 import type { ReadingItemType } from "../../modules/reading/types.ts";
+import { numberItems as mathNumberItems } from "../../modules/math/data/numbers.ts";
 
-export type AudioClipCategory = ReadingItemType | "phrase";
+export type AudioClipCategory = ReadingItemType | "phrase" | "math_number";
 
 export interface AudioClip {
   /** Stable id — also the progress/lookup key player.ts and any caller
@@ -70,7 +74,26 @@ const PHRASE_CLIPS: AudioClip[] = Object.entries(EDU_PHRASE_TEXT).map(([id, text
   category: "phrase",
 }));
 
-export const AUDIO_MANIFEST: AudioClip[] = [...READING_CLIPS, ...PHRASE_CLIPS];
+// Number Recognition & Counting (modules/math/) speaks the same word for
+// every item that shares a numeral — "recognize", "count-spoken", and
+// "count-tap" items for 6 all say "six". One clip per numeral value,
+// keyed by `math-number-${label}` (routes/math.tsx calls
+// voice.speakClip() with this id, not the item's own id, for exactly this
+// reason), not one per item — three redundant identical MP3s per number
+// would be wasted ElevenLabs usage for zero benefit.
+const seenMathNumbers = new Set<string>();
+const MATH_NUMBER_CLIPS: AudioClip[] = mathNumberItems.flatMap((item) => {
+  if (seenMathNumbers.has(item.label)) return [];
+  seenMathNumbers.add(item.label);
+  const id = `math-number-${item.label}`;
+  return [{ id, text: item.spokenText, file: `${id}.mp3`, category: "math_number" as const }];
+});
+
+export const AUDIO_MANIFEST: AudioClip[] = [
+  ...READING_CLIPS,
+  ...PHRASE_CLIPS,
+  ...MATH_NUMBER_CLIPS,
+];
 
 export function getAudioClip(id: string): AudioClip | null {
   return AUDIO_MANIFEST.find((c) => c.id === id) ?? null;

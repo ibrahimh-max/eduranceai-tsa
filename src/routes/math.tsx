@@ -4,17 +4,22 @@
 // the same voiceTutor for spoken response), with one new primitive: a
 // tap response for counting-to-quantity matching.
 //
-// "Listen" uses voice.speakWithFallback (never speakClip) because no
-// item here has a pre-generated ElevenLabs clip in the audio manifest —
-// authoring one is a content task (scripts/generate-audio.ts), out of
-// scope here; this always falls through to the browser's speechSynthesis,
-// same as every ReadingItem does today (see docs/VOICE_TUTOR_SYSTEM.md).
+// "Listen" and the reveal-and-advance fallback both call
+// voice.speakClip(`math-number-${label}`) — one manifest entry per
+// numeral value (src/data/audio/manifest.ts's MATH_NUMBER_CLIPS), not per
+// item id, since every item for a given number speaks the same word.
+// Falls through to the browser's speechSynthesis exactly like every
+// ReadingItem until scripts/generate-audio.ts has actually been run with
+// a real ElevenLabs key (see docs/ELEVENLABS_AUDIO_PIPELINE.md) — no MP3s
+// exist yet for any domain, Math included.
 
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { AppLayout } from "@/components/AppLayout";
-import { EduAvatar, type EduExpression } from "@/components/EduAvatar";
+import { type EduExpression } from "@/components/EduAvatar";
+import { PracticeBackdrop } from "@/modules/practice/PracticeBackdrop";
+import { PracticeEduStage } from "@/modules/practice/PracticeEduStage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, Mic, Volume2 } from "lucide-react";
 import { getMathItems, getNextMathItem, type MathItem } from "@/modules/math";
@@ -194,7 +199,7 @@ export function MathPage() {
       if (!currentItem) return;
       setBanner({ kind: "together", text: `It's ${currentItem.label} — let's count together!` });
       setBusy(true);
-      voice.speakWithFallback(undefined, currentItem.spokenText);
+      voice.speakClip(`math-number-${currentItem.label}`);
       await prepareAdaptiveNext(attempt);
       advanceTimerRef.current = window.setTimeout(advance, 2600);
     },
@@ -217,7 +222,7 @@ export function MathPage() {
 
   const handleListen = useCallback(() => {
     if (!currentItem || busy) return;
-    voice.speakWithFallback(undefined, currentItem.spokenText);
+    voice.speakClip(`math-number-${currentItem.label}`);
   }, [currentItem, busy, voice]);
 
   const handleYourTurn = useCallback(async () => {
@@ -510,6 +515,7 @@ export function MathPage() {
   if (!restored || !currentItem) {
     return (
       <AppLayout>
+        <PracticeBackdrop symbols={["1", "2", "3", "7", "9", "10"]} />
         <div className="grid min-h-[50vh] place-items-center text-muted-foreground">
           Preparing number practice…
         </div>
@@ -519,8 +525,9 @@ export function MathPage() {
 
   return (
     <AppLayout>
+      <PracticeBackdrop symbols={["1", "2", "3", "7", "9", "10"]} />
       <div className="flex animate-fade-in flex-col items-center gap-8 pb-10">
-        <EduAvatar expression={eduExpression} size="lg" />
+        <PracticeEduStage expression={eduExpression} celebrate={banner?.kind === "celebrate"} />
 
         <div className="flex flex-col items-center gap-3">
           <p className="max-w-xl text-center text-lg font-bold text-muted-foreground">

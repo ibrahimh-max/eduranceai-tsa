@@ -544,7 +544,7 @@ export interface ReadingAttemptInput extends AttemptContextInput {
   startedAt: string;
   completedAt: string;
   responseTimeMs: number | null;
-  provider?: "sarvam" | "manual";
+  provider?: "groq" | "sarvam" | "manual";
   finalFallback?: boolean;
   technicalFailureReason?: "microphone" | "transcription" | "encoding" | "unknown";
   confusedWithSkillId?: ReadingSkillId;
@@ -606,7 +606,7 @@ export function createReadingAttempt(
       expectedText: input.expectedText,
       transcript: usableTranscript ? input.transcript : null,
       matchType: technical ? "no_match" : manual || input.aborted ? "unmeasured" : input.matchType,
-      provider: input.provider ?? "sarvam",
+      provider: input.provider ?? "groq",
       confusedWithSkillId: input.confusedWithSkillId,
       technicalFailureReason: technical
         ? (input.technicalFailureReason ?? "transcription")
@@ -717,7 +717,7 @@ export interface MathSpokenAttemptInput extends AttemptContextInput {
   startedAt: string;
   completedAt: string;
   responseTimeMs: number | null;
-  provider?: "sarvam" | "manual";
+  provider?: "groq" | "sarvam" | "manual";
   finalFallback?: boolean;
   technicalFailureReason?: "microphone" | "transcription" | "encoding" | "unknown";
   confusedWithSkillId?: MathSkillId;
@@ -726,7 +726,7 @@ export interface MathSpokenAttemptInput extends AttemptContextInput {
 }
 /** "What number is this?" / "How many are there?" answered aloud — same
  *  technical/manual/measured branching as createReadingAttempt, since both
- *  reuse the identical Sarvam pipeline via useVoiceTutor(). */
+ *  reuse the identical Groq transcription pipeline via useVoiceTutor(). */
 export function createMathSpokenAttempt(input: MathSpokenAttemptInput): MathLearningAttemptDraft {
   const manual = input.matchType === "unmeasured" || input.provider === "manual";
   const usableTranscript =
@@ -780,7 +780,7 @@ export function createMathSpokenAttempt(input: MathSpokenAttemptInput): MathLear
       expectedAnswer: input.expectedAnswer,
       transcript: usableTranscript ? input.transcript : null,
       matchType: technical ? "no_match" : manual || input.aborted ? "unmeasured" : input.matchType,
-      provider: input.provider ?? "sarvam",
+      provider: input.provider ?? "groq",
       confusedWithSkillId: input.confusedWithSkillId,
       technicalFailureReason: technical
         ? (input.technicalFailureReason ?? "transcription")

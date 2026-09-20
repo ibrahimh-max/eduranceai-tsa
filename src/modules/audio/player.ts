@@ -2,7 +2,7 @@
 // as static files under public/audio/, falling back to the browser's
 // speechSynthesis when a clip hasn't been generated yet (or fails to
 // load). Same "enhancement, never a dependency" contract as
-// modules/reading's Sarvam STT integration (see
+// modules/reading's Groq STT integration (see
 // src/lib/readingSpeech.functions.ts's header comment): the app works
 // identically with zero MP3s present, and gets quietly better the moment
 // scripts/generate-audio.ts has produced them.

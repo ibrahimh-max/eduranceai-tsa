@@ -27,7 +27,7 @@ export function TapChoices({
           type="button"
           onClick={() => onChoose(choice)}
           disabled={disabled}
-          className="flex h-20 w-20 items-center justify-center rounded-3xl bg-white/80 font-display text-4xl font-extrabold text-foreground shadow-md transition-transform hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 sm:h-24 sm:w-24 sm:text-5xl"
+          className="flex h-20 w-20 items-center justify-center rounded-3xl border-2 border-transparent bg-white/85 font-display text-4xl font-extrabold text-foreground shadow-md transition-all hover:scale-105 hover:border-[color-mix(in_oklab,var(--coin)_60%,transparent)] hover:shadow-[var(--shadow-glow)] disabled:opacity-50 disabled:hover:scale-100 sm:h-24 sm:w-24 sm:text-5xl"
         >
           {choice}
         </button>

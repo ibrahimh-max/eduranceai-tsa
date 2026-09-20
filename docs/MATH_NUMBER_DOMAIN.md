@@ -57,8 +57,9 @@ recognition covers the full 0-20 asked for.
 
 - **Spoken** — `useVoiceTutor()` (the same hook Reading and Writing use)
   for mic capture and playback, and the same `transcribeReadingAttempt`
-  server function for Sarvam transcription — reused verbatim, not
-  duplicated, exactly as `useVoiceTutor.transcribe()` was designed last
+  server function for transcription (Groq Whisper as of 2026-09-21, see
+  `docs/VOICE_GROQ_MIGRATION.md`) — reused verbatim, not duplicated,
+  exactly as `useVoiceTutor.transcribe()` was designed last
   round to accept any transcribe function as a parameter. Not renamed:
   relocating or renaming a `createServerFn`-backed export risks changing
   its RPC identity, the same caution documented in
