@@ -86,6 +86,14 @@
 
   --primary: oklch(0.78 0.16 165); /* mint */
   --primary-foreground: oklch(0.18 0.05 220); /* deep teal on mint for contrast */
+  /* Same mint hue, darkened for small text set directly on a light/white
+     surface — --primary itself measures ~1.5:1 there, well under WCAG AA.
+     5.65:1 against a near-white card. Not a drop-in replacement for
+     --primary everywhere (large mint UI elements like buttons/badges use
+     --primary-foreground for their own text, which is a different,
+     already-correct pairing) — only for small mint-colored text that
+     would otherwise sit directly on white/near-white. */
+  --primary-on-light: oklch(0.46 0.14 165);
 
   --secondary: oklch(0.94 0.03 175);
   --secondary-foreground: oklch(0.22 0.045 220);
@@ -189,6 +197,7 @@
   --popover-foreground: oklch(0.22 0.045 220);
   --primary: oklch(0.82 0.16 165);
   --primary-foreground: oklch(0.18 0.05 220);
+  --primary-on-light: oklch(0.46 0.14 165);
   --secondary: oklch(0.94 0.03 175);
   --secondary-foreground: oklch(0.22 0.045 220);
   --muted: oklch(0.95 0.02 175);

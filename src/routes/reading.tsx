@@ -12,8 +12,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { AppLayout } from "@/components/AppLayout";
 import { type EduExpression } from "@/components/EduAvatar";
-import { PracticeBackdrop } from "@/modules/practice/PracticeBackdrop";
-import { PracticeEduStage } from "@/modules/practice/PracticeEduStage";
+import { ReadingSceneBackground } from "@/modules/reading/components/ReadingSceneBackground";
+import { EduWithBubble } from "@/modules/reading/components/EduWithBubble";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, Mic, Volume2 } from "lucide-react";
 import {
@@ -565,9 +565,11 @@ export function ReadingPage() {
   if (!restored || !currentItem) {
     return (
       <AppLayout>
-        <PracticeBackdrop symbols={["A", "B", "C", "1", "2", "3"]} />
-        <div className="grid min-h-[50vh] place-items-center text-muted-foreground">
-          Preparing reading practice…
+        <ReadingSceneBackground />
+        <div className="grid min-h-[50vh] place-items-center">
+          <span className="rounded-full bg-white/92 px-6 py-3 font-semibold text-foreground shadow-lg">
+            Preparing reading practice…
+          </span>
         </div>
       </AppLayout>
     );
@@ -578,15 +580,19 @@ export function ReadingPage() {
 
   return (
     <AppLayout>
-      <PracticeBackdrop symbols={["A", "B", "C", "1", "2", "3"]} />
-      <div className="flex animate-fade-in flex-col items-center gap-8 pb-10">
+      <ReadingSceneBackground />
+      <div className="relative z-10 flex animate-fade-in flex-col items-center gap-8 pb-32 pt-2">
         <StageProgress
           stage={currentItem.type}
           completed={stageCompleted}
           total={stageItems.length}
         />
 
-        <PracticeEduStage expression={eduExpression} celebrate={banner?.kind === "celebrate"} />
+        <EduWithBubble
+          expression={eduExpression}
+          message={voice.recording ? "Your turn!" : undefined}
+          celebrate={banner?.kind === "celebrate"}
+        />
 
         {activeDiscrimination ? (
           <DiscriminationCard
@@ -597,7 +603,7 @@ export function ReadingPage() {
           />
         ) : (
           <div className="flex flex-col items-center gap-3">
-            <p className="max-w-xl text-center text-lg font-bold text-muted-foreground">
+            <p className="max-w-xl rounded-full bg-white/85 px-5 py-1.5 text-center text-lg font-bold text-foreground shadow-sm">
               {currentItem.prompt}
             </p>
             <ReadingCard item={currentItem} banner={banner} />
@@ -648,7 +654,7 @@ export function ReadingPage() {
               onClick={handleNext}
               aria-label="Next"
               disabled={busy}
-              className="flex h-20 w-20 items-center justify-center rounded-full bg-white/70 text-foreground shadow-lg transition-transform hover:scale-105 sm:h-24 sm:w-24"
+              className="flex h-20 w-20 items-center justify-center rounded-full bg-white/90 text-foreground shadow-lg transition-transform hover:scale-105 sm:h-24 sm:w-24"
             >
               <ArrowRight className="h-9 w-9 sm:h-10 sm:w-10" />
             </button>
@@ -656,7 +662,7 @@ export function ReadingPage() {
         )}
 
         {!activeDiscrimination && (
-          <div className="flex gap-6 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+          <div className="flex gap-4 rounded-full bg-white/85 px-5 py-2 text-xs font-bold uppercase tracking-wider text-foreground shadow-sm">
             <span>Listen</span>
             <span>{voice.supported ? "Your Turn" : "I Said It"}</span>
             <span>Next</span>
