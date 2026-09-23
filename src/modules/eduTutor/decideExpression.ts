@@ -45,3 +45,29 @@ export function expressionForStanding(
   if (levels.includes("needs_practice")) return "focused";
   return neutralFallback;
 }
+
+/** A short line for Edu's speech bubble, keyed by the same EduExpression
+ *  a screen already has on hand — no separate state to track. One entry
+ *  per pose so any future consumer (not just Reading) gets a sensible
+ *  default; a screen with a more specific moment (e.g. "the mic is
+ *  listening right now") layers its own override on top rather than this
+ *  module inventing states it has no way to know about (recording status
+ *  is Voice Tutor's concern, not an expression). */
+const SPEECH_BUBBLE_MESSAGE: Record<EduExpression, string> = {
+  happy: "Nice and easy!",
+  thinking: "Take your time.",
+  idea: "Here's an idea!",
+  focused: "Let's focus in.",
+  excited: "Great job!",
+  greatjob: "Great job!",
+  confused: "Let's try that again!",
+  awesome: "Awesome work!",
+  solve: "Let's figure this out!",
+  wave: "Hi there!",
+  study: "Let's study this.",
+  reading: "Let's read together!",
+};
+
+export function speechBubbleMessage(expression: EduExpression): string {
+  return SPEECH_BUBBLE_MESSAGE[expression];
+}

@@ -2,6 +2,11 @@
 // whichever stage (letters/numbers/words) the child is currently in.
 // Deliberately NOT a percentage or score: "12 of 26 letters done", never
 // "46%" and never any pass/fail framing. This is practice, not assessment.
+//
+// Visual-only restyle for the illustrated /reading background: a near-
+// opaque pill so the count/dots stay legible over any part of the photo
+// (measured contrast in docs/READING_SCENE_REDESIGN.md) — same props,
+// same data, same "X of Y done" wording as before this round.
 
 import type { ReadingItemType } from "../types";
 
@@ -24,7 +29,7 @@ export function StageProgress({
   total: number;
 }) {
   return (
-    <div className="glass flex flex-col items-center gap-2 rounded-3xl px-6 py-3">
+    <div className="flex flex-col items-center gap-2 rounded-full bg-white/92 px-6 py-3 shadow-lg backdrop-blur-sm">
       <span className="text-sm font-bold text-foreground">
         {completed} of {total} {STAGE_NOUN[stage]} done
       </span>

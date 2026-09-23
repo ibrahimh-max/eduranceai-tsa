@@ -17,7 +17,13 @@ export function DiscriminationCard({
         className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-25 blur-3xl"
         style={{ background: "var(--gradient-hero)" }}
       />
-      <span className="relative text-sm font-bold uppercase tracking-[0.3em] text-primary">
+      {/* --primary-on-light, not text-primary: the same low-contrast issue
+          measured and fixed in ReadingCard.tsx applies here too — see
+          docs/READING_SCENE_REDESIGN.md. */}
+      <span
+        className="relative text-sm font-bold uppercase tracking-[0.3em]"
+        style={{ color: "var(--primary-on-light)" }}
+      >
         Letter practice
       </span>
       <h2 className="relative font-display text-3xl font-extrabold text-foreground sm:text-4xl">
