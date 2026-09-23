@@ -42,12 +42,14 @@ export function ReadingSceneBackground() {
       {!failed && (
         <img src="/reading-bg.png" alt="" className="hidden" onError={() => setFailed(true)} />
       )}
-      {/* A light scrim keeps every surface on top readable without
-          hiding the artwork — see the measured contrast ratios in
-          docs/READING_SCENE_REDESIGN.md for why this alone isn't
-          relied on for text contrast (every text element sits on its
-          own near-opaque card/pill/bubble regardless). */}
-      {!failed && <div className="absolute inset-0 bg-white/10" />}
+      {/* A light scrim + very slight blur softens the scene behind the
+          foreground elements (card, Edu, buttons) per this round's Part 4,
+          without rebuilding the background as CSS shapes — still the same
+          photo, just slightly quieter behind the UI. See the measured
+          contrast ratios in docs/READING_SCENE_REDESIGN.md for why this
+          alone isn't relied on for text contrast (every text element sits
+          on its own near-opaque card/pill/bubble regardless). */}
+      {!failed && <div className="absolute inset-0 bg-white/15 backdrop-blur-[1.5px]" />}
     </div>
   );
 }
