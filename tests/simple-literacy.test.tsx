@@ -102,6 +102,7 @@ describe("sequential Reading UI", () => {
     mocks.transcribe.mockResolvedValue({ transcript: "R", errorCategory: null });
     await mountReading();
 
+    await click("Listen");
     let interaction!: Promise<void>;
     await act(async () => {
       interaction = root.root.findByProps({ "aria-label": "Your turn" }).props.onClick();
@@ -124,6 +125,7 @@ describe("sequential Reading UI", () => {
   it("STT timeout stays neutral and never advances", async () => {
     mocks.transcribe.mockImplementation(() => new Promise(() => {}));
     await mountReading();
+    await click("Listen");
     let pending: Promise<void>;
     await act(async () => {
       pending = root.root.findByProps({ "aria-label": "Your turn" }).props.onClick();
@@ -143,6 +145,7 @@ describe("sequential Reading UI", () => {
     async (transcript) => {
       mocks.transcribe.mockResolvedValue({ transcript });
       await mountReading();
+      await click("Listen");
       await click("Your turn");
       await act(async () => vi.advanceTimersByTime(3000));
       expect(mocks.complete).not.toHaveBeenCalled();
@@ -151,7 +154,11 @@ describe("sequential Reading UI", () => {
         outcome: "technical_failure",
         success: null,
       });
-      await click("Next");
+      // The manual fallback only appears after a *repeated* technical
+      // failure (never on the first one) — see ReadingActionArea's
+      // technical-failure state and docs/READING_STATE_DRIVEN_UI.md.
+      await click("Try again");
+      await click("Continue without speech check");
       expect(mocks.complete).toHaveBeenCalledWith("letter-r", "letter");
       expect(mocks.persist.mock.calls.at(-1)![0].attempt).toMatchObject({
         outcome: "unmeasured",
@@ -163,6 +170,7 @@ describe("sequential Reading UI", () => {
     if (kind === "microphone") mocks.record.mockResolvedValue(null);
     else mocks.transcribe.mockRejectedValue(new Error("STT failed"));
     await mountReading();
+    await click("Listen");
     await click("Your turn");
     expect(mocks.complete).not.toHaveBeenCalled();
     expect(mocks.persist.mock.calls[0][0].attempt.success).toBeNull();
@@ -170,8 +178,10 @@ describe("sequential Reading UI", () => {
   it("manual fallback advances explicitly and remains unmeasured", async () => {
     mocks.record.mockResolvedValue(null);
     await mountReading();
+    await click("Listen");
     await click("Your turn");
-    await click("Next");
+    await click("Try again");
+    await click("Continue without speech check");
     expect(mocks.complete).toHaveBeenCalledWith("letter-r", "letter");
     expect(mocks.persist.mock.calls.at(-1)![0].attempt).toMatchObject({
       outcome: "unmeasured",
@@ -181,9 +191,11 @@ describe("sequential Reading UI", () => {
   it("R progresses to S then T despite injected A review recommendations", async () => {
     mocks.transcribe.mockResolvedValue({ transcript: "R" });
     await mountReading();
+    await click("Listen");
     await click("Your turn");
     await act(async () => vi.advanceTimersByTime(1700));
     mocks.transcribe.mockResolvedValue({ transcript: "S" });
+    await click("Listen");
     await click("Your turn");
     await act(async () => vi.advanceTimersByTime(1700));
     expect(mocks.complete.mock.calls.map((c) => c[0])).toEqual(["letter-r", "letter-s"]);
@@ -191,11 +203,12 @@ describe("sequential Reading UI", () => {
   it("two genuine errors provide help and progress; technical failures do not consume retries", async () => {
     mocks.record.mockResolvedValueOnce(null);
     await mountReading();
+    await click("Listen");
     await click("Your turn");
     mocks.transcribe.mockResolvedValue({ transcript: "wrong" });
-    await click("Your turn");
+    await click("Try again");
     expect(mocks.complete).not.toHaveBeenCalled();
-    await click("Your turn");
+    await click("Try again");
     await act(async () => vi.advanceTimersByTime(2700));
     expect(mocks.complete).toHaveBeenCalledWith("letter-r", "letter");
     expect(mocks.persist.mock.calls.at(-1)![0].attempt.attemptNumber).toBe(2);

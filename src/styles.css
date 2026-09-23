@@ -626,6 +626,23 @@
 @utility animate-float-slow {
   animation: edu-float 4s ease-in-out infinite;
 }
+/* Edu's idle "breathing" on /reading's state-driven scene — a very small,
+   slow scale so he reads as alive while waiting, not distracting. Plain
+   CSS so the app-wide prefers-reduced-motion rule above (which zeroes
+   every animation-duration) covers it automatically without a separate
+   JS guard. */
+@keyframes edu-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.025);
+  }
+}
+@utility animate-breathe {
+  animation: edu-breathe 3.2s ease-in-out infinite;
+}
 
 @utility shimmer-loading {
   background: linear-gradient(

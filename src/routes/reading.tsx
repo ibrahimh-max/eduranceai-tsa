@@ -13,9 +13,12 @@ import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { AppLayout } from "@/components/AppLayout";
 import { type EduExpression } from "@/components/EduAvatar";
 import { ReadingSceneBackground } from "@/modules/reading/components/ReadingSceneBackground";
-import { EduWithBubble } from "@/modules/reading/components/EduWithBubble";
+import { EduGuide } from "@/modules/reading/components/EduGuide";
+import {
+  ReadingActionArea,
+  type ReadingUiState,
+} from "@/modules/reading/components/ReadingActionArea";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Check, Mic, Volume2 } from "lucide-react";
 import {
   getNextReadingItem,
   getReadingItems,
@@ -98,6 +101,17 @@ export function ReadingPage() {
   const [banner, setBanner] = useState<ReadingCardBanner>(null);
   const [busy, setBusy] = useState(false);
   const [eduExpression, setEduExpression] = useState<EduExpression>("reading");
+  // Whether Listen has been played at least once for the current item —
+  // the one genuinely new piece of state this round adds (nothing existing
+  // already tracked "has the learner heard this yet"). Drives the
+  // idle -> ready-to-speak transition below.
+  const [hasListened, setHasListened] = useState(false);
+  // Consecutive technical (no-transcript/API/timeout) failures on the
+  // current item — resets the moment a real transcript comes back, or a
+  // new item loads. Drives when the secondary manual fallback appears
+  // inside the technical-failure state (only after it's happened more
+  // than once in a row, never on the very first hiccup).
+  const [technicalFailureStreak, setTechnicalFailureStreak] = useState(0);
   const [activeDiscriminationId, setActiveDiscriminationId] = useState<string | null>(null);
   const [discriminationAttempt, setDiscriminationAttempt] = useState(0);
   const [discriminationMessage, setDiscriminationMessage] = useState<string | null>(null);
@@ -137,6 +151,8 @@ export function ReadingPage() {
     setCompletedIds(new Set(restored?.completedIds ?? []));
     setAttempts(0);
     setBanner(null);
+    setHasListened(false);
+    setTechnicalFailureStreak(0);
     nextCandidateRef.current = null;
   }, [restored]);
 
@@ -181,6 +197,8 @@ export function ReadingPage() {
     setDiscriminationMessage(null);
     setBusy(false);
     setEduExpression("reading");
+    setHasListened(false);
+    setTechnicalFailureStreak(0);
     if (selected?.kind === "discrimination") {
       setActiveDiscriminationId(selected.activityId);
       setDiscriminationAttempt((count) => (activeDiscriminationId ? count + 1 : 0));
@@ -249,18 +267,17 @@ export function ReadingPage() {
     async (attempt: LearningAttemptDraft) => {
       await prepareAdaptiveNext(attempt);
       nextCandidateRef.current = null;
-      setBanner({
-        kind: "together",
-        text: "I couldn't hear you. Try again, or choose Next without a speech check.",
-      });
+      setBanner({ kind: "together", text: "I couldn't hear you. Let's try again." });
       setBusy(false);
       setEduExpression("reading");
+      setTechnicalFailureStreak((n) => n + 1);
     },
     [prepareAdaptiveNext],
   );
 
   const handleListen = useCallback(() => {
     if (!currentItem || busy) return;
+    setHasListened(true);
     // Pre-generated ElevenLabs clip when it exists; speakClip() itself
     // falls back to speechSynthesis (via the manifest's `text`) when the
     // MP3 hasn't been generated yet — see modules/audio/player.ts.
@@ -336,6 +353,11 @@ export function ReadingPage() {
         );
         return;
       }
+      // A real transcript came back — whether it matched or not, the mic/STT
+      // pipeline itself is clearly working, so the technical-failure streak
+      // (which only exists to escalate the manual fallback's visibility) no
+      // longer applies.
+      setTechnicalFailureStreak(0);
       const outcome = evaluated.match;
       const attemptNumber = attempts + 1;
 
@@ -475,31 +497,20 @@ export function ReadingPage() {
     advance();
   }, [currentItem, busy, prepareAdaptiveNext, advance]);
 
-  const handleNext = useCallback(async () => {
-    if (!currentItem || busy) return;
-    setBusy(true);
-    if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
+  // Fast-forwards the already-scheduled advance for the "correct" and
+  // "remediation" states — the attempt itself was already recorded when
+  // celebrateAndAdvance/sayItTogetherAndAdvance ran; this just lets the
+  // learner skip the rest of the timed wait instead of the screen doing
+  // nothing until it elapses. Only reachable from those two states' own
+  // Continue button (see ReadingActionArea).
+  const handleContinueNow = useCallback(() => {
+    if (advanceTimerRef.current) {
+      window.clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
     cancelSpeech();
-    const now = new Date().toISOString();
-    await prepareAdaptiveNext(
-      createReadingAttempt({
-        skillId: currentItem.skillId,
-        ...readingAttemptContext(currentItem),
-        expectedText: currentItem.spokenText ?? currentItem.label,
-        transcript: null,
-        matchType: "unmeasured",
-        attemptNumber: Math.max(1, attempts + 1),
-        startedAt: now,
-        completedAt: now,
-        responseTimeMs: null,
-        provider: "manual",
-      }),
-    );
-    const fallbackId = getNextReadingItem(currentItem.id)?.id ?? currentItem.id;
-    nextCandidateRef.current =
-      adaptiveCandidates.find((candidate) => candidate.activityId === fallbackId) ?? null;
     advance();
-  }, [adaptiveCandidates, advance, attempts, busy, currentItem, prepareAdaptiveNext]);
+  }, [advance]);
 
   const handleDiscriminationChoice = useCallback(
     async (choice: string) => {
@@ -562,6 +573,38 @@ export function ReadingPage() {
     ],
   );
 
+  // The single source of truth for what the action area (and Edu's bubble)
+  // show — derived from state that already existed (voice.state/
+  // voice.recording from useVoiceTutor, banner/busy/attempts from the
+  // existing reading flow) plus the one new flag this round adds
+  // (hasListened). Nothing here invents a second copy of any existing
+  // state; it's a pure read of what's already tracked.
+  //
+  // Precedence, top to bottom: an active banner always wins (it's the
+  // most specific signal — celebrate = correct, together = either
+  // technical-failure or the repeated-failure "say it together" fallback,
+  // distinguished by `busy` since only the latter auto-advances); then the
+  // voice pipeline's own listening/processing phases; then a completed
+  // wrong attempt; then whether Listen has played yet for this item.
+  const uiState: ReadingUiState = useMemo(() => {
+    if (banner?.kind === "celebrate") return "correct";
+    if (banner?.kind === "together") return busy ? "remediation" : "technical-failure";
+    if (voice.state === "listening") return "listening";
+    if (voice.state === "processing" || busy) return "processing";
+    if (attempts > 0) return "incorrect";
+    if (hasListened) return "ready-to-speak";
+    return "idle";
+  }, [banner, busy, voice.state, attempts, hasListened]);
+
+  const eduMessage =
+    uiState === "listening"
+      ? "I'm listening…"
+      : uiState === "processing"
+        ? "Let's see…"
+        : uiState === "ready-to-speak"
+          ? "Your turn!"
+          : undefined;
+
   if (!restored || !currentItem) {
     return (
       <AppLayout>
@@ -579,19 +622,13 @@ export function ReadingPage() {
   const stageCompleted = stageItems.filter((i) => completedIds.has(i.id)).length;
 
   return (
-    <AppLayout>
+    <AppLayout sidebarCollapsed>
       <ReadingSceneBackground />
-      <div className="relative z-10 flex animate-fade-in flex-col items-center gap-8 pb-32 pt-2">
+      <div className="relative z-10 flex animate-fade-in flex-col items-center gap-6 px-4 pb-10 pt-2 sm:gap-8">
         <StageProgress
           stage={currentItem.type}
           completed={stageCompleted}
           total={stageItems.length}
-        />
-
-        <EduWithBubble
-          expression={eduExpression}
-          message={voice.recording ? "Your turn!" : undefined}
-          celebrate={banner?.kind === "celebrate"}
         />
 
         {activeDiscrimination ? (
@@ -602,71 +639,30 @@ export function ReadingPage() {
             onSelect={handleDiscriminationChoice}
           />
         ) : (
-          <div className="flex flex-col items-center gap-3">
-            <p className="max-w-xl rounded-full bg-white/85 px-5 py-1.5 text-center text-lg font-bold text-foreground shadow-sm">
-              {currentItem.prompt}
-            </p>
-            <ReadingCard item={currentItem} banner={banner} />
-          </div>
-        )}
+          <>
+            <div className="flex flex-col items-center gap-3">
+              <p className="max-w-xl rounded-full bg-white/85 px-5 py-1.5 text-center text-lg font-bold text-foreground shadow-sm">
+                {currentItem.prompt}
+              </p>
+              <ReadingCard item={currentItem} banner={banner} />
+            </div>
 
-        {!activeDiscrimination && (
-          <div className="flex w-full max-w-xl flex-col items-center gap-5 sm:flex-row sm:justify-center sm:gap-6">
-            <button
-              type="button"
-              onClick={handleListen}
-              disabled={busy}
-              aria-label="Listen"
-              className="flex h-20 w-20 items-center justify-center rounded-full text-white shadow-lg transition-transform hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 sm:h-24 sm:w-24"
-              style={{ background: "var(--gradient-button)" }}
-            >
-              <Volume2 className="h-9 w-9 sm:h-10 sm:w-10" />
-            </button>
+            <EduGuide
+              expression={eduExpression}
+              message={eduMessage}
+              celebrate={uiState === "correct"}
+            />
 
-            {voice.supported ? (
-              <button
-                type="button"
-                onClick={handleYourTurn}
-                disabled={busy}
-                aria-label="Your turn"
-                className={`flex h-24 w-24 items-center justify-center rounded-full text-white shadow-xl transition-transform disabled:opacity-50 sm:h-28 sm:w-28 ${
-                  voice.recording ? "animate-pulse-ring scale-105" : "hover:scale-105"
-                }`}
-                style={{ background: "var(--gradient-hero)" }}
-              >
-                <Mic className="h-11 w-11 sm:h-12 sm:w-12" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleISaidIt}
-                disabled={busy}
-                className="flex h-24 items-center justify-center gap-2 rounded-full px-8 text-lg font-extrabold text-white shadow-xl transition-transform hover:scale-105 disabled:opacity-50 sm:h-28"
-                style={{ background: "var(--gradient-hero)" }}
-              >
-                <Check className="h-8 w-8" />
-                Continue without speech check
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={handleNext}
-              aria-label="Next"
-              disabled={busy}
-              className="flex h-20 w-20 items-center justify-center rounded-full bg-white/90 text-foreground shadow-lg transition-transform hover:scale-105 sm:h-24 sm:w-24"
-            >
-              <ArrowRight className="h-9 w-9 sm:h-10 sm:w-10" />
-            </button>
-          </div>
-        )}
-
-        {!activeDiscrimination && (
-          <div className="flex gap-4 rounded-full bg-white/85 px-5 py-2 text-xs font-bold uppercase tracking-wider text-foreground shadow-sm">
-            <span>Listen</span>
-            <span>{voice.supported ? "Your Turn" : "I Said It"}</span>
-            <span>Next</span>
-          </div>
+            <ReadingActionArea
+              uiState={uiState}
+              micSupported={voice.supported}
+              onListen={handleListen}
+              onSpeak={handleYourTurn}
+              onContinue={handleContinueNow}
+              onManualContinue={handleISaidIt}
+              showManualFallback={technicalFailureStreak >= 2 || !voice.supported}
+            />
+          </>
         )}
       </div>
     </AppLayout>

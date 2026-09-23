@@ -49,7 +49,17 @@ function EduLogo() {
   );
 }
 
-export function AppLayout({ children }: { children: ReactNode }) {
+export function AppLayout({
+  children,
+  sidebarCollapsed = false,
+}: {
+  children: ReactNode;
+  /** Shrinks the desktop sidebar to an icon-only rail — nav stays reachable,
+   *  just smaller, so an active practice session (e.g. /reading) can occupy
+   *  the clear majority of the screen. Mobile's bottom nav is already
+   *  compact and is unaffected. */
+  sidebarCollapsed?: boolean;
+}) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -159,12 +169,16 @@ export function AppLayout({ children }: { children: ReactNode }) {
       </header>
 
       <div className="mx-auto flex max-w-7xl gap-6 px-3 pb-28 pt-5 sm:px-6 sm:pt-6 lg:pb-10">
-        {/* Sidebar (desktop) */}
-        <aside className="hidden w-60 shrink-0 lg:block">
+        {/* Sidebar (desktop) — an icon-only rail during an active practice
+            session (sidebarCollapsed), full labels otherwise. Nav stays
+            reachable either way; only the footprint changes. */}
+        <aside className={`hidden shrink-0 lg:block ${sidebarCollapsed ? "w-[4.5rem]" : "w-60"}`}>
           <nav className="glass floating sticky top-24 rounded-3xl p-3">
-            <div className="px-3 pb-2 pt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
-              Explore
-            </div>
+            {!sidebarCollapsed && (
+              <div className="px-3 pb-2 pt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                Explore
+              </div>
+            )}
             <ul className="flex flex-col gap-1">
               {navItems.map(({ to, label, icon: Icon }) => {
                 const active = isActive(to);
@@ -172,16 +186,22 @@ export function AppLayout({ children }: { children: ReactNode }) {
                   <li key={to}>
                     <Link
                       to={to}
-                      className={`group relative flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-semibold transition-all ${
+                      title={sidebarCollapsed ? label : undefined}
+                      aria-label={sidebarCollapsed ? label : undefined}
+                      className={`group relative flex items-center gap-3 rounded-2xl text-sm font-semibold transition-all ${
+                        sidebarCollapsed ? "justify-center px-0 py-3" : "px-3 py-2.5"
+                      } ${
                         active
                           ? "text-primary-foreground shadow-lg"
                           : "text-foreground hover:bg-white/60"
                       }`}
                       style={active ? { background: "var(--gradient-button)" } : undefined}
                     >
-                      <Icon className="h-4.5 w-4.5" strokeWidth={2.5} />
-                      {label}
-                      {active && <span className="ml-auto h-2 w-2 rounded-full bg-white/90" />}
+                      <Icon className="h-4.5 w-4.5 shrink-0" strokeWidth={2.5} />
+                      {!sidebarCollapsed && label}
+                      {active && !sidebarCollapsed && (
+                        <span className="ml-auto h-2 w-2 rounded-full bg-white/90" />
+                      )}
                     </Link>
                   </li>
                 );
