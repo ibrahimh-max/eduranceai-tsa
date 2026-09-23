@@ -11,9 +11,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { AuthGuard } from "@/modules/auth/AuthGuard";
 import { AppLayout } from "@/components/AppLayout";
-import { type EduExpression } from "@/components/EduAvatar";
-import { ReadingSceneBackground } from "@/modules/reading/components/ReadingSceneBackground";
-import { EduGuide } from "@/modules/reading/components/EduGuide";
+import {
+  ReadingSceneBackground,
+  type ReadingScene,
+} from "@/modules/reading/components/ReadingSceneBackground";
 import {
   ReadingActionArea,
   type ReadingUiState,
@@ -32,7 +33,6 @@ import { evaluateSpeech } from "@/modules/reading/speechEvidence";
 import { matchTranscript, normalizeTranscript } from "@/modules/reading/matching";
 import { recordUnmatchedTranscript } from "@/modules/reading/transcriptLog";
 import { cancelSpeech, useVoiceTutor } from "@/modules/voiceTutor";
-import { expressionForOutcome } from "@/modules/eduTutor";
 import { transcribeReadingAttempt } from "@/lib/readingSpeech.functions";
 import { ReadingCard, type ReadingCardBanner } from "@/modules/reading/components/ReadingCard";
 import { DiscriminationCard } from "@/modules/reading/components/DiscriminationCard";
@@ -57,6 +57,18 @@ export const Route = createFileRoute("/reading")({
         name: "description",
         content: "Letters, numbers, and first words — simple reading practice for early learners.",
       },
+    ],
+    // Preload all three scene images up front — the crossfade in
+    // ReadingSceneBackground only looks smooth if the browser has already
+    // fetched/decoded the target image before a state change makes it the
+    // active layer; without this hint, the (~1.3MB each) PNGs can still be
+    // mid-decode the first time a given scene is revealed, which shows as
+    // the old scene holding a beat past the CSS transition before the new
+    // one snaps in — verified in-browser during this round.
+    links: [
+      { rel: "preload", as: "image", href: "/scenes/reading-idle.png" },
+      { rel: "preload", as: "image", href: "/scenes/reading-listening.png" },
+      { rel: "preload", as: "image", href: "/scenes/reading-correct.png" },
     ],
   }),
   component: () => (
@@ -100,7 +112,6 @@ export function ReadingPage() {
   const [attempts, setAttempts] = useState(0);
   const [banner, setBanner] = useState<ReadingCardBanner>(null);
   const [busy, setBusy] = useState(false);
-  const [eduExpression, setEduExpression] = useState<EduExpression>("reading");
   // Whether Listen has been played at least once for the current item —
   // the one genuinely new piece of state this round adds (nothing existing
   // already tracked "has the learner heard this yet"). Drives the
@@ -196,7 +207,6 @@ export function ReadingPage() {
     setBanner(null);
     setDiscriminationMessage(null);
     setBusy(false);
-    setEduExpression("reading");
     setHasListened(false);
     setTechnicalFailureStreak(0);
     if (selected?.kind === "discrimination") {
@@ -244,7 +254,6 @@ export function ReadingPage() {
         text: CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)],
       });
       setBusy(true);
-      setEduExpression(expressionForOutcome("correct"));
       await prepareAdaptiveNext(attempt);
       advanceTimerRef.current = window.setTimeout(advance, 1600);
     },
@@ -269,7 +278,6 @@ export function ReadingPage() {
       nextCandidateRef.current = null;
       setBanner({ kind: "together", text: "I couldn't hear you. Let's try again." });
       setBusy(false);
-      setEduExpression("reading");
       setTechnicalFailureStreak((n) => n + 1);
     },
     [prepareAdaptiveNext],
@@ -383,7 +391,6 @@ export function ReadingPage() {
       // not a mis-transcription.
       if (transcript) {
         void recordUnmatchedTranscript({ itemId: currentItem.id, transcript });
-        setEduExpression(expressionForOutcome("incorrect"));
       }
 
       setAttempts(attemptNumber);
@@ -534,11 +541,6 @@ export function ReadingPage() {
           ? "Great looking! ⭐"
           : "Let's try another one!",
       );
-      setEduExpression(
-        expressionForOutcome(
-          choice === activeDiscrimination.correctChoice ? "correct" : "incorrect",
-        ),
-      );
       try {
         const decision = await adaptiveService.recordAndSelect({
           attempt: draft,
@@ -573,12 +575,12 @@ export function ReadingPage() {
     ],
   );
 
-  // The single source of truth for what the action area (and Edu's bubble)
-  // show — derived from state that already existed (voice.state/
-  // voice.recording from useVoiceTutor, banner/busy/attempts from the
-  // existing reading flow) plus the one new flag this round adds
-  // (hasListened). Nothing here invents a second copy of any existing
-  // state; it's a pure read of what's already tracked.
+  // The single source of truth for what the action area shows — derived
+  // from state that already existed (voice.state/voice.recording from
+  // useVoiceTutor, banner/busy/attempts from the existing reading flow)
+  // plus the one new flag from the previous round (hasListened). Nothing
+  // here invents a second copy of any existing state; it's a pure read of
+  // what's already tracked.
   //
   // Precedence, top to bottom: an active banner always wins (it's the
   // most specific signal — celebrate = correct, together = either
@@ -596,19 +598,22 @@ export function ReadingPage() {
     return "idle";
   }, [banner, busy, voice.state, attempts, hasListened]);
 
-  const eduMessage =
-    uiState === "listening"
-      ? "I'm listening…"
-      : uiState === "processing"
-        ? "Let's see…"
-        : uiState === "ready-to-speak"
-          ? "Your turn!"
-          : undefined;
+  // Maps the same eight interaction states onto the three painted scenes.
+  // Only "listening" and "correct" have dedicated art; every other state
+  // (including the transitional "processing" and the neutral incorrect/
+  // technical-failure/remediation states) reuses the idle scene, per this
+  // round's explicit instruction rather than inventing more art.
+  const scene: ReadingScene =
+    uiState === "listening" || uiState === "processing"
+      ? "listening"
+      : uiState === "correct"
+        ? "correct"
+        : "idle";
 
   if (!restored || !currentItem) {
     return (
       <AppLayout>
-        <ReadingSceneBackground />
+        <ReadingSceneBackground scene="idle" />
         <div className="grid min-h-[50vh] place-items-center">
           <span className="rounded-full bg-white/92 px-6 py-3 font-semibold text-foreground shadow-lg">
             Preparing reading practice…
@@ -623,7 +628,7 @@ export function ReadingPage() {
 
   return (
     <AppLayout sidebarCollapsed>
-      <ReadingSceneBackground />
+      <ReadingSceneBackground scene={scene} />
       <div className="relative z-10 flex animate-fade-in flex-col items-center gap-6 px-4 pb-10 pt-2 sm:gap-8">
         <StageProgress
           stage={currentItem.type}
@@ -646,12 +651,6 @@ export function ReadingPage() {
               </p>
               <ReadingCard item={currentItem} banner={banner} />
             </div>
-
-            <EduGuide
-              expression={eduExpression}
-              message={eduMessage}
-              celebrate={uiState === "correct"}
-            />
 
             <ReadingActionArea
               uiState={uiState}
