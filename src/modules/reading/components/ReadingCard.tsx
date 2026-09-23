@@ -5,14 +5,14 @@
 // by construction: the parent only ever passes banner.kind "celebrate" or
 // "together", never anything red.
 //
-// No "WORD"/"LETTER" eyebrow label — removed per this round's feedback as
-// redundant (the prompt above the card already says e.g. "Read this
-// word"). A small colorful icon replaces it as the card's secondary
-// element when one exists for this word/letter (modules/reading/wordIcons
-// — a checked, honest set: no icon shown at all when none is a good fit,
-// never a wrong/misleading one). Card padding/type sizes are slightly
-// reduced from the previous round, which was oversized without adding
-// learning value.
+// No "WORD"/"LETTER" eyebrow label — removed per a previous round's
+// feedback as redundant (the prompt above the card already says e.g.
+// "Read this word"). The per-word/letter icon set from that same round is
+// gone too: Edu and all his reactions are now baked directly into the
+// full-scene background art (see ReadingSceneBackground), and this round
+// explicitly scoped itself to that swap only — no separate icon layer on
+// top of the new scenes. Card padding/type sizes stay as reduced in the
+// previous round, which was oversized without adding learning value.
 //
 // The entrance transition (fade + slight scale on a new item) uses
 // framer-motion, already a dependency in this project (see
@@ -24,14 +24,12 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import type { ReadingItem } from "../types";
-import { iconForReadingItem } from "../wordIcons";
 
 export type ReadingCardBanner = null | { kind: "celebrate" | "together"; text: string };
 
 export function ReadingCard({ item, banner }: { item: ReadingItem; banner: ReadingCardBanner }) {
   const celebrating = banner?.kind === "celebrate";
   const reduceMotion = useReducedMotion();
-  const Icon = iconForReadingItem(item);
   return (
     <div
       className={`practice-card relative w-full max-w-lg rounded-[36px] p-2 ${
@@ -60,16 +58,6 @@ export function ReadingCard({ item, banner }: { item: ReadingItem; banner: Readi
         >
           {item.label}
         </motion.span>
-
-        {Icon && (
-          <span
-            className="relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-white shadow-md sm:h-14 sm:w-14"
-            style={{ background: "var(--gradient-hero)" }}
-            aria-hidden="true"
-          >
-            <Icon className="h-6 w-6 sm:h-7 sm:w-7" />
-          </span>
-        )}
 
         {banner && (
           <div
