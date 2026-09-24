@@ -23,14 +23,14 @@ describe("interaction sound effects", () => {
   });
 
   it("plays a supplied effect well below spoken-word volume", () => {
-    SFX.correct = { file: "sfx/correct.mp3", volume: 0.35 };
+    SFX.correct = { file: "sfx/correct.mp3", volume: 0.35, source: "confirmation_001.ogg" };
     playSfx("correct");
     expect(playAudioFile).toHaveBeenCalledWith("/audio/sfx/correct.mp3", { volume: 0.35 });
     for (const effect of Object.values(SFX)) expect(effect.volume).toBeLessThan(0.5);
   });
 
   it("is silent while the learner has effects switched off", () => {
-    SFX.correct = { file: "sfx/correct.mp3", volume: 0.35 };
+    SFX.correct = { file: "sfx/correct.mp3", volume: 0.35, source: "confirmation_001.ogg" };
     setSfxEnabled(false);
     expect(isSfxEnabled()).toBe(false);
     playSfx("correct");
@@ -38,7 +38,7 @@ describe("interaction sound effects", () => {
   });
 
   it("never throws when a file fails to load", async () => {
-    SFX.correct = { file: "sfx/missing.mp3", volume: 0.35 };
+    SFX.correct = { file: "sfx/missing.mp3", volume: 0.35, source: "confirmation_001.ogg" };
     playAudioFile.mockResolvedValueOnce(false);
     expect(() => playSfx("correct")).not.toThrow();
   });
