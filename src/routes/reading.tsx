@@ -18,6 +18,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { AuthGuard } from "@/modules/auth/AuthGuard";
 import {
   EduCharacter,
+  effectForPhase,
   FeedbackLayer,
   LearnerScene,
   ListenAndRepeatGame,
@@ -672,6 +673,16 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     if (hasListened) return "ready";
     return "intro";
   }, [lessonComplete, banner, busy, voice.state, promptPlaying, attempts, hasListened]);
+
+  // Short effects that reinforce a moment. Only on a phase *transition*
+  // (never on mount or re-render), so every sound follows something the
+  // learner just did. Skipped silently when effects are off or unsupplied.
+  const previousPhaseRef = useRef<LearnerPhase | null>(null);
+  useEffect(() => {
+    const effect = effectForPhase(previousPhaseRef.current, phase);
+    previousPhaseRef.current = phase;
+    if (effect) voice.playEffect(effect);
+  }, [phase, voice]);
 
   const lessonProgress = {
     completed: finishedThisSession % LESSON_LENGTH,

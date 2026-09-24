@@ -21,6 +21,8 @@ import { cancelSpeech, speak, speakWithFallback } from "./speak";
 import { withSpeechTimeout } from "./speechTimeout";
 import { useMicRecorder, type RecordedClip } from "./useMicRecorder";
 import { playClip } from "@/modules/audio/player";
+import { playSfx } from "@/modules/audio/sfx";
+import type { SfxId } from "@/data/audio/sfx";
 
 export type VoiceTutorState = "idle" | "speaking" | "listening" | "processing";
 
@@ -52,6 +54,9 @@ export interface UseVoiceTutorResult {
    *  "let's say it together" fallback's playback. */
   speakWithFallback: (src: string | undefined, fallbackText: string) => void;
   cancelSpeech: () => void;
+  /** Plays a short interaction effect (correct / gentle / milestone) at low
+   *  volume, if effects are on and its file is supplied. Never blocks. */
+  playEffect: (id: SfxId) => void;
   /** Encodes the clip and calls `transcribeFn`, racing it against the same
    *  15s default timeout routes/reading.tsx already used. `transcribeFn`
    *  is supplied by the caller (e.g. `useServerFn(transcribeReadingAttempt)`)
@@ -111,6 +116,7 @@ export function useVoiceTutor(): UseVoiceTutorResult {
       record,
       speakClip,
       speakWithFallback,
+      playEffect: playSfx,
       cancelSpeech,
       transcribe,
     }),
