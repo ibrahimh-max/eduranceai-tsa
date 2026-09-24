@@ -4,6 +4,22 @@ Base Adaptive Engine status: applied and verified on 2026-09-12; see `20260912_a
 
 Chapter 3 status: applied and verified on 2026-09-13. See `20260913_chapter3_application_record.md`. Final browser verification remains required; the application was not deployed.
 
+Reading provider patch status: **prepared, NOT applied.** `202609250001_reading_provider_groq.sql` awaits explicit production authorization.
+
+## Reading provider allowlist patch (2026-09-25)
+
+`record_learning_attempt_v1` validates reading metadata with `metadata->>'provider' in ('sarvam','manual')`. STT migrated from Sarvam to Groq on 2026-09-21 (commit `f486a99`), and `createReadingAttempt` has stamped `provider: "groq"` ever since, so the RPC rejects **every** measured reading attempt — letters, words and sentences identically — with `invalid reading metadata`, SQLSTATE `22023`. Only the manual "I said it" fallback (`provider: "manual"`) still persists.
+
+The forward artifact is a byte-exact copy of the applied Chapter 3 function with exactly one line changed, the allowlist widened to `('groq','sarvam','manual')`. Its preflight refuses to run unless the live function is the known Chapter 3 revision (comment marker `edurance-adaptive-chapter3-20260912` and `md5(prosrc)=929025e21d02a0e0b4e7983b4d9455af`), and a post-application check inside the same transaction asserts the resulting fingerprint is `6d478d92e931261a1203c1100411e4b8` before committing.
+
+Apply exactly one file, in one SQL session, only after explicit production authorization:
+
+`supabase db query --linked --file supabase/production/202609250001_reading_provider_groq.sql`
+
+Backward compatible: `sarvam` and `manual` stay accepted, no stored row is read or rewritten, and the signature, ownership, `security definer`, `search_path` and grants are unchanged. Every other validation rule still rejects exactly what it rejected before.
+
+The paired rollback is `202609250001_reading_provider_groq_rollback.sql`. Note that reverting re-narrows the allowlist, which immediately resumes rejecting every measured reading attempt; rows written while the patch was live remain valid.
+
 ## Chapter 3 controlled application
 
 Apply exactly one file, in one SQL session, only after explicit production authorization:

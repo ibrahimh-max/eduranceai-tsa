@@ -5,13 +5,18 @@
 // those static files. See that script's and that player's header
 // comments for the full contract.
 //
-// The letter/number/word entries are derived from the reading practice
-// registry's own data files (src/modules/reading/data/) so the two stay
-// in sync automatically — a new item added there appears here with no
-// separate edit. Math (modules/math/data/numbers.ts) is included the same
-// way, one clip per numeral value rather than per item — see
-// MATH_NUMBER_CLIPS below. Writing has no manifest entries: it has no
-// "Listen" affordance or any other spoken content in its UI.
+// The reading entries are derived from the reading practice registry's own
+// data files (src/modules/reading/data/) so the two stay in sync
+// automatically — a new item added there appears here with no separate
+// edit. Every one of the registry's seven data files must be listed below:
+// a file that is imported by modules/reading/index.ts but not here produces
+// items with no clip at all, which playClip treats as "unknown id" and
+// silently skips (no MP3, and no speechSynthesis either). manifest.test.ts
+// asserts full coverage so that can't regress. Math
+// (modules/math/data/numbers.ts) is included the same way, one clip per
+// numeral value rather than per item — see MATH_NUMBER_CLIPS below.
+// Writing has no manifest entries: it has no "Listen" affordance or any
+// other spoken content in its UI.
 //
 // Imports those data files directly with explicit .ts extensions rather
 // than going through reading/index.ts's barrel export: scripts/generate-
@@ -20,11 +25,16 @@
 // resolves at runtime. reading/index.ts's own internal imports (e.g.
 // "./data/letters") omit the extension — fine for Vite, but it means
 // Node can't load index.ts directly, so this file reaches past it to the
-// three data files instead, each of which only has a type-only import of
-// its own (erased entirely, nothing left for Node to resolve).
+// data files instead. Their own imports stay Node-resolvable: most are
+// type-only (erased entirely), and letters.ts/words.ts reach for
+// readingSkillIdForItem with an explicit .ts extension.
 
+import { blendItems } from "../../modules/reading/data/blends.ts";
 import { letterItems } from "../../modules/reading/data/letters.ts";
+import { lowercaseItems } from "../../modules/reading/data/lowercase.ts";
 import { numberItems } from "../../modules/reading/data/numbers.ts";
+import { sentenceItems } from "../../modules/reading/data/sentences.ts";
+import { soundItems } from "../../modules/reading/data/sounds.ts";
 import { wordItems } from "../../modules/reading/data/words.ts";
 import type { ReadingItemType } from "../../modules/reading/types.ts";
 import { numberItems as mathNumberItems } from "../../modules/math/data/numbers.ts";
@@ -38,19 +48,45 @@ export interface AudioClip {
   id: string;
   /** Exactly what ElevenLabs is asked to speak for this clip. */
   text: string;
-  /** Filename under public/audio/ — always `${id}.mp3`. */
+  /** Filename under public/audio/. Normally `${id}.mp3`, but two items that
+   *  are read aloud identically share one file rather than shipping byte-
+   *  identical duplicates — see READING_CLIPS below. */
   file: string;
   category: AudioClipCategory;
 }
 
-// Order doesn't matter for a lookup registry, but this mirrors reading/
-// index.ts's own letters -> numbers -> words progression for readability.
-const READING_CLIPS: AudioClip[] = [...letterItems, ...numberItems, ...wordItems].map((item) => ({
-  id: item.id,
-  text: item.spokenText ?? item.label,
-  file: `${item.id}.mp3`,
-  category: item.type,
-}));
+// Order is not cosmetic here: where two items are read aloud identically the
+// first one listed owns the filename (see the dedupe below). Letters,
+// numbers and words come first because their MP3s already ship, so adding
+// the remaining stages can never re-point an existing generated file onto a
+// new name. Everything after them is new and unshipped, so its relative
+// order is free and follows reading/index.ts's stage progression.
+const READING_ITEMS = [
+  ...letterItems,
+  ...numberItems,
+  ...wordItems,
+  ...lowercaseItems,
+  ...soundItems,
+  ...blendItems,
+  ...sentenceItems,
+];
+
+// Every item gets its own entry (playClip looks up by the item's id), but
+// items that are read aloud identically share one MP3: uppercase "A" and
+// lowercase "a" are both spoken as the letter name, and the blend
+// "c · a · t" and the word "cat" are both spoken as "cat". Generating those
+// twice would be byte-identical audio at double the ElevenLabs cost, the
+// same reasoning MATH_NUMBER_CLIPS below applies to numerals. Case is
+// folded for the comparison only — each entry keeps its own `text`, which
+// is what the speechSynthesis fallback reads when the file is absent.
+const fileForSpokenText = new Map<string, string>();
+const READING_CLIPS: AudioClip[] = READING_ITEMS.map((item) => {
+  const text = item.spokenText ?? item.label;
+  const key = text.toLowerCase();
+  const file = fileForSpokenText.get(key) ?? `${item.id}.mp3`;
+  fileForSpokenText.set(key, file);
+  return { id: item.id, text, file, category: item.type };
+});
 
 // Edu's spoken encouragement lines — one clip per phrase, reused by
 // whichever screen shows Edu rather than authored per-screen.
