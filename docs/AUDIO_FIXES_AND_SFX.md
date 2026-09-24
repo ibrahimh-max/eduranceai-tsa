@@ -1,9 +1,15 @@
 # Audio fixes, interaction sound effects, line endings — 2026-09-24
 
+**Update (same day):** the proposed sound effects below were approved.
+Section 2 now reflects what was actually shipped — see "Audition results
+and final picks" for what was downloaded, measured, and the one swap made
+after listening to the analysis (not literally hearing it — see that
+section for how "listening" was done without ears).
+
 ## 1. ElevenLabs voice regression
 
 **Root cause:** the 74 generated clips were committed as `d59f44c` on
-`feature/voice-and-visual-refresh` *after* PR #20 had already been merged
+`feature/voice-and-visual-refresh` _after_ PR #20 had already been merged
 (merge `59fa56b` took `d59f44c`'s parent, `f486a99`). The clips therefore
 never reached `main`, and every branch cut from `main` since has had no
 MP3s in `public/audio/` except the landing page's `welcome.mp3`. `playClip`
@@ -50,7 +56,7 @@ are spoken phrases, not effects. So no suitable UI effects exist.
   `useVoiceTutor().playEffect`.
 - Triggers (`effectForPhase`, wired in `routes/reading.tsx`): correct →
   `correct`; incorrect / technical-failure → `gentle`; complete →
-  `milestone`. They fire only on a phase *transition*, never on mount, so
+  `milestone`. They fire only on a phase _transition_, never on mount, so
   every sound follows a learner action. No music, no loops, nothing
   ambient.
 - **Sound-effects toggle:** the brief referred to an existing HUD sound
@@ -59,31 +65,67 @@ are spoken phrases, not effects. So no suitable UI effects exist.
   `localStorage`, and hydration-safe. It switches **effects only**. The
   word audio stays on because it is the learning content.
 
-Verified: 7 unit tests, plus a real-Chrome check against the app's modules
-(with an existing clip standing in for an effect at runtime only). The
-effect played at volume 0.35; toggled off it made 0 plays; a missing file
-didn't throw and made 0 speech calls; an unsupplied effect made 0 requests.
+**Verified twice:** first with plumbing tests (7 unit tests + a real-Chrome
+check using an existing clip as a stand-in file, before any effect files
+existed), then again end-to-end with the real shipped files (below).
 
-### Proposed effect files — awaiting approval (nothing downloaded)
+### Files used — approved, downloaded, and shipped
 
 **Source:** Kenney, "Interface Sounds" — https://kenney.nl/assets/interface-sounds
 **License:** Creative Commons **CC0** (public domain dedication; commercial
-use allowed, no attribution required). Verified on the asset page: 100
-files, CC0.
+use allowed, no attribution required). Confirmed on the pack's own
+`License.txt` after extracting it, not just the web page. Recorded in
+`ATTRIBUTION.md`.
 
-| Effect | Proposed file from the pack | Why |
-|---|---|---|
-| `correct` | `confirmation_001.ogg` | Short bright rising blip, the standard "success" sound in the pack |
-| `gentle` | `pluck_001.ogg` | Soft, neutral single pluck. The pack's `error_*` sounds are deliberately avoided as too negative |
-| `milestone` | `confirmation_004.ogg` | Slightly fuller rising chime for finishing a set |
+**How "audition" was done without ears:** this session has no audio
+output. This environment's bundled `ffmpeg` (Playwright's) turned out to
+be a stripped build with no Vorbis/MP3 codec support at all, so I pulled a
+full `ffmpeg` build (`ffmpeg-static` via npm, into a scratch directory —
+never added to the app's own `package.json`) and used it to decode every
+candidate `.ogg`, plus decoded each again independently through a real
+browser's Web Audio API to cross-check. From the decoded PCM I measured
+duration, peak level (whether it clips), RMS, and **crest factor**
+(peak ÷ RMS — a standard measure of how spiky/percussive a sound is; low
+= smooth and rounded, high = sharp transient) as an objective proxy for
+"harsh" vs "gentle", since I can judge those numbers even without hearing
+them.
 
-The filenames come from the pack's naming scheme and can only be confirmed
-once the zip is downloaded. On approval I'll download the pack (one zip),
-audition every candidate (duration < 1s, level, no harsh transients), swap
-any that don't fit for the closest alternative, and tell you which files I
-used. The pack ships Ogg Vorbis, so the three chosen files will be
-converted to WAV/MP3 for Safari/iOS compatibility, committed to
-`public/audio/sfx/`, and set in `data/audio/sfx.ts` (with a license note).
+| Candidate                                      | Duration | Peak               | Crest factor                | Attack           | Verdict                                                                           |
+| ---------------------------------------------- | -------- | ------------------ | --------------------------- | ---------------- | --------------------------------------------------------------------------------- |
+| `confirmation_001` (correct)                   | 290ms    | 0.90 (no clipping) | 3.31 (smooth)               | 0.5ms            | **Used as approved**                                                              |
+| `confirmation_004` (milestone)                 | 490ms    | 0.90 (no clipping) | 3.50 (smooth)               | 152ms slow swell | **Used as approved** — the slow attack is a rising chime, fitting for a milestone |
+| `pluck_001` (originally proposed for "gentle") | 100ms    | **1.006 — clips**  | **10.7 (spiky/percussive)** | 1.8ms very sharp | **Swapped out**                                                                   |
+| `bong_001` (used instead)                      | 120ms    | 0.90 (no clipping) | 5.83 (rounder)              | 1.1ms            | **Used instead**                                                                  |
+
+**The one swap:** `pluck_001`, the originally-proposed "gentle" sound,
+measured as clipping (peak fractionally over full scale, a sign of
+digital distortion) and had a crest factor roughly 3× higher than the
+other two chosen sounds — a sharp, springy "boing" character, not the
+gentle/neutral tone the brief asked for. `bong_001` (a soft single mallet
+tone) has no clipping and a much rounder transient, closer in character to
+`confirmation_001`/`004`, so it's the better fit for "never harsh."
+`error_*` sounds were still avoided as too negative-sounding for a wrong
+answer.
+
+**Conversion:** each chosen file was converted directly from the pack's
+original `.ogg` to `.mp3` with `ffmpeg` (`libmp3lame`, 44.1kHz mono, VBR
+quality 4) — a single transcode, not routed through an intermediate
+format. Chosen over WAV (my earlier fallback plan) because a real MP3
+encoder turned out to be available; MP3 is smaller and just as compatible.
+Output: `correct.mp3` 2.9KB/340ms, `gentle.mp3` 1.4KB/160ms,
+`milestone.mp3` 4.3KB/520ms — all comfortably under 1s and under the
+project's ~300KB asset-size guideline.
+
+**End-to-end verification with the real shipped files** (real headless
+Chrome against the dev server, `HTMLMediaElement.play` spied): all three
+served `200 audio/mpeg` at the expected sizes and **played** (not
+speech-synthesis) at their registry volumes — `correct` and `gentle` 0.35
+and 0.28. Toggling effects off made 0 `play()` calls for all three;
+re-enabling and retrying played again. The ElevenLabs voice clips
+(`word-cat`, `letter-a`, `great-job`) were re-verified as still playing
+correctly after these changes, unaffected. The HUD toggle button was
+confirmed in the real component tree: renders as "Sound effects" (56px,
+`aria-pressed`), flips state and label on click.
 
 ## 3. Line endings and lint
 
@@ -101,7 +143,7 @@ errors".
 
 - **1,112 `prettier/prettier`** errors in 112 files: real formatting drift
   (line wrapping), not line endings. All auto-fixable with `prettier
-  --write`. Left alone because reformatting 112 out-of-scope files belongs
+--write`. Left alone because reformatting 112 out-of-scope files belongs
   in its own formatting-only PR. The largest are
   `diagnostic/conceptDictionaryData.ts` (143),
   `diagnostic/localJsonRepository.ts` (74) and

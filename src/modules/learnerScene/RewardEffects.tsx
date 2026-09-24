@@ -1,8 +1,10 @@
 // The success burst: stars fly out from the learning object on a measured
 // correct answer (and a bigger one on lesson completion). Pure SVG + Framer
-// Motion — no sound (no suitable success sound asset exists in the project,
-// and this round adds none). With reduced motion it becomes a single soft
-// glow pulse instead of flying particles.
+// Motion — this component is visual only. The matching sound (a short SFX
+// on the same correct/complete transitions) is triggered separately, from
+// routes/reading.tsx's phase effect via modules/audio/sfx.ts, so this purely
+// decorative burst never depends on audio loading or playing. With reduced
+// motion it becomes a single soft glow pulse instead of flying particles.
 
 import { motion, useReducedMotion } from "framer-motion";
 
