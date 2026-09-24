@@ -9,6 +9,11 @@
 @import "@fontsource/manrope/500.css";
 @import "@fontsource/manrope/600.css";
 @import "@fontsource/manrope/700.css";
+/* Rounded, child-friendly face for the learner scene only (see the
+   "Learner scene" section at the end of this file). */
+@import "@fontsource/fredoka/500.css";
+@import "@fontsource/fredoka/600.css";
+@import "@fontsource/fredoka/700.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -58,6 +63,7 @@
 
   --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-learner: "Fredoka", "Manrope", ui-rounded, system-ui, sans-serif;
 }
 
 :root {
@@ -4796,4 +4802,710 @@
 .lab-robot-placeholder .edu-loader {
   width: 20px;
   height: 20px;
+}
+
+/* ─── Learner scene ─────────────────────────────────────────────────────
+   The full-screen, game-like lesson shell (modules/learnerScene/). Scoped
+   entirely under .learner-scene — nothing here affects any other screen.
+
+   STACKING RULE — read before editing: until transparent Edu artwork is
+   supplied, Edu's flat-backdrop JPEG poses are composited with
+   `mix-blend-mode: multiply` (see EduCharacter.tsx). A blend mode only
+   blends with what is painted before it *inside the same stacking
+   context*, so NO element between .learner-scene and .edu-character may
+   create one: no z-index on a positioned element, no transform, filter,
+   opacity < 1, will-change, isolation, or backdrop-filter on .ls-content,
+   .ls-stage, .ls-edu-cell or .ls-edu-slot. Anything that must sit above
+   Edu (UI, foreground light) gets its own z-index instead. This exact
+   mistake is why blending looked "broken" in an earlier round. */
+
+.learner-scene {
+  --ls-gutter: max(16px, 3vw);
+  --ls-hud-h: clamp(64px, 9vh, 88px);
+  --ls-actions-h: clamp(148px, 25vh, 212px);
+  --ls-ink: var(--heading);
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  font-family: var(--font-learner);
+  color: var(--ls-ink);
+  background: var(--gradient-practice-bg);
+}
+
+/* ── Scene layers ── */
+.ls-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}
+/* Depth: the back layer is very slightly defocused (and over-scaled so the
+   blur never shows a soft edge), which keeps Edu and the learning object
+   visibly in front of it. */
+.ls-layer--back {
+  filter: blur(1.5px) saturate(1.05);
+  transform: scale(1.04);
+}
+.ls-layer--mid {
+  filter: blur(0.6px);
+}
+.ls-layer--drift {
+  animation: ls-drift 22s ease-in-out infinite alternate;
+}
+.ls-foreground {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+/* Ambient layer: a slow warm sunbeam from the window side. One of at most
+   two drifting layers per scene. */
+.ls-sunbeam {
+  position: absolute;
+  inset: -12%;
+  background: linear-gradient(
+    112deg,
+    transparent 38%,
+    rgb(255 236 200 / 0.32) 52%,
+    rgb(255 244 222 / 0.18) 58%,
+    transparent 72%
+  );
+  mix-blend-mode: soft-light;
+  animation: ls-sunbeam 16s ease-in-out infinite alternate;
+}
+.ls-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 85% 80% at 55% 45%,
+    transparent 55%,
+    rgb(92 46 16 / 0.2) 100%
+  );
+}
+@keyframes ls-drift {
+  from {
+    transform: translate3d(-0.6%, 0, 0);
+  }
+  to {
+    transform: translate3d(0.6%, -0.4%, 0);
+  }
+}
+@keyframes ls-sunbeam {
+  from {
+    transform: translateX(-3%);
+    opacity: 0.65;
+  }
+  to {
+    transform: translateX(3%);
+    opacity: 1;
+  }
+}
+
+/* ── Layout ── */
+.ls-content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ls-hud {
+  position: relative;
+  z-index: 20;
+  flex: none;
+  height: var(--ls-hud-h);
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: 12px;
+  padding: max(10px, env(safe-area-inset-top)) var(--ls-gutter) 0;
+}
+.ls-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr);
+  grid-template-rows: minmax(0, 1fr) var(--ls-actions-h);
+  grid-template-areas:
+    "edu object"
+    "edu actions";
+  column-gap: clamp(8px, 2vw, 40px);
+  padding: 8px var(--ls-gutter) max(14px, env(safe-area-inset-bottom));
+}
+.ls-edu-cell {
+  grid-area: edu;
+  position: relative;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+.ls-object-cell {
+  grid-area: object;
+  position: relative;
+  z-index: 20;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+.ls-actions-cell {
+  grid-area: actions;
+  position: relative;
+  z-index: 20;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+@media (orientation: portrait) {
+  .learner-scene {
+    /* Tall enough for the stacked mic + caption + one secondary action
+       (the tallest phase) on a 568px-tall phone. */
+    --ls-actions-h: clamp(204px, 31vh, 252px);
+  }
+  .ls-stage {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.2fr);
+    grid-template-rows: minmax(0, 1fr) var(--ls-actions-h);
+    grid-template-areas:
+      "object object"
+      "edu actions";
+  }
+  /* The speech bubble floats above Edu, over the bottom of the object row;
+     reserve that strip so it can never cover the learning object. */
+  .ls-object-cell {
+    padding-bottom: clamp(62px, 9vh, 84px);
+  }
+}
+
+/* ── Edu ── */
+.ls-edu-slot {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  height: min(100%, 62vh);
+  max-height: 100%;
+}
+@media (orientation: portrait) {
+  .ls-edu-slot {
+    height: 100%;
+  }
+}
+.edu-character {
+  position: relative;
+  height: 100%;
+  aspect-ratio: 490 / 509;
+  max-width: 100%;
+}
+.edu-character__art {
+  position: absolute;
+  inset: 0;
+}
+.edu-character__art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+/* Lifts the flat JPEG backdrop (~rgb 235 236 238) to pure white so
+   `multiply` makes it disappear completely instead of leaving a faint box. */
+.edu-character[data-treatment="flat-backdrop"] .edu-character__art img {
+  filter: brightness(1.09);
+}
+.edu-character[data-treatment="cutout"] .edu-character__art img {
+  filter: drop-shadow(0 10px 12px rgb(80 40 10 / 0.18));
+}
+/* A soft pool of warm window light where Edu stands. Scene lighting, and
+   also what keeps a multiplied flat-backdrop pose true to colour: multiply
+   gives "Edu × what's behind him", so near-white light behind him preserves
+   his grey fur and navy hoodie instead of tinting them brown. */
+.ls-edu-light {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 120%;
+  height: 100%;
+  translate: -50% 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 42% 46% at 50% 56%,
+    rgb(255 251 243 / 0.9) 0%,
+    rgb(255 248 236 / 0.75) 45%,
+    rgb(255 244 228 / 0) 100%
+  );
+}
+.ls-edu-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 1%;
+  width: 62%;
+  height: 7%;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgb(88 44 14 / 0.34), transparent 70%);
+  pointer-events: none;
+}
+
+/* ── Speech bubble ── */
+.ls-bubble {
+  position: relative;
+  z-index: 20;
+  max-width: min(100%, 22rem);
+  margin-bottom: 10px;
+  padding: 12px 20px;
+  border-radius: 22px;
+  background: rgb(255 255 255 / 0.96);
+  color: var(--ls-ink);
+  font-size: clamp(1.05rem, 1.1vw + 0.8rem, 1.45rem);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  box-shadow:
+    0 10px 28px rgb(92 46 16 / 0.18),
+    0 2px 6px rgb(92 46 16 / 0.1);
+}
+.ls-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  width: 20px;
+  height: 20px;
+  translate: -50% 0;
+  rotate: 45deg;
+  background: inherit;
+  border-radius: 0 0 6px 0;
+}
+@media (orientation: portrait) {
+  .ls-bubble {
+    position: absolute;
+    bottom: calc(100% + 4px);
+    left: 4px;
+    max-width: min(78vw, 20rem);
+    margin: 0;
+    text-align: left;
+  }
+  .ls-bubble::after {
+    left: 44px;
+  }
+}
+
+/* ── Learning object: a hanging reading board ── */
+.learning-object {
+  --lo-ratio: 1.45;
+  /* Share of its cell the board may use. Under 100% so the brass clips, the
+     wooden lip and the shadow stay inside the cell and the room stays
+     visible around the board. */
+  --lo-fill: 0.92;
+  position: relative;
+  width: min(calc(100cqw * var(--lo-fill)), calc(100cqh * var(--lo-fill) * var(--lo-ratio)));
+  aspect-ratio: var(--lo-ratio);
+  container-type: size;
+}
+.learning-object[data-layout="with-illustration"] {
+  --lo-ratio: 1.75;
+}
+@media (orientation: portrait) {
+  .learning-object {
+    --lo-ratio: 1.3;
+    --lo-fill: 0.84;
+  }
+  .learning-object[data-layout="with-illustration"] {
+    --lo-ratio: 0.95;
+  }
+}
+.learning-object__frame {
+  position: absolute;
+  inset: 0;
+  border-radius: 6cqmin;
+  padding: 3.4cqmin;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.16), transparent 30%),
+    linear-gradient(135deg, #c98a52, #a8683a 55%, #8f5630);
+  box-shadow:
+    0 2.4cqmin 0 #7a4526,
+    0 5cqmin 7cqmin rgb(92 46 16 / 0.32),
+    inset 0 0.6cqmin 0 rgb(255 255 255 / 0.25);
+  transform-origin: 50% 0%;
+}
+.learning-object[data-glow="true"] .learning-object__frame {
+  box-shadow:
+    0 2.4cqmin 0 #7a4526,
+    0 0 0 1.6cqmin rgb(255 210 90 / 0.55),
+    0 0 9cqmin 3cqmin rgb(255 196 64 / 0.6),
+    inset 0 0.6cqmin 0 rgb(255 255 255 / 0.25);
+}
+.learning-object__paper {
+  position: relative;
+  height: 100%;
+  border-radius: 4cqmin;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgb(255 255 255 / 0.7), transparent 60%),
+    linear-gradient(180deg, #fffdf6, #fbf3e2);
+  box-shadow: inset 0 0.5cqmin 1.4cqmin rgb(120 72 30 / 0.16);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+}
+.learning-object[data-layout="with-illustration"] .learning-object__paper {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+}
+@media (orientation: portrait) {
+  .learning-object[data-layout="with-illustration"] .learning-object__paper {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.learning-object__clip {
+  position: absolute;
+  top: -2.2cqmin;
+  width: 9cqmin;
+  height: 6cqmin;
+  border-radius: 1.6cqmin;
+  background: linear-gradient(180deg, #f3d48a, #c9a24a);
+  box-shadow: 0 0.8cqmin 1.4cqmin rgb(92 46 16 / 0.3);
+  z-index: 1;
+}
+.learning-object__illustration {
+  width: 82%;
+  height: 82%;
+  object-fit: contain;
+}
+.learning-object__text {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: 0.28em;
+  padding: 0 6cqmin;
+  font-family: var(--font-learner);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ls-ink);
+  letter-spacing: 0.01em;
+}
+/* Handwriting guide lines (top, dashed midline, baseline) — the familiar
+   early-reader writing paper, drawn relative to the word's own font size so
+   they always sit under the letters at any scale. */
+.learning-object {
+  /* Offsets measured in-browser against Fredoka 600 in a 1.3em line box:
+     baseline at 1.016em from the box top, x-height 0.503em, cap 0.693em. */
+  --lo-guides:
+    linear-gradient(rgb(143 86 48 / 0.18), rgb(143 86 48 / 0.18)) 0 0.32em / 100% 2px no-repeat,
+    repeating-linear-gradient(90deg, rgb(143 86 48 / 0.22) 0 10px, transparent 10px 18px) 0 0.51em /
+      100% 2px no-repeat,
+    linear-gradient(rgb(143 86 48 / 0.32), rgb(143 86 48 / 0.32)) 0 1.01em / 100% 3px no-repeat;
+}
+/* Single word/letter: one set of guides across the whole paper. */
+.learning-object__guides {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  top: 50%;
+  height: 1.3em;
+  translate: 0 -50%;
+  pointer-events: none;
+  background: var(--lo-guides);
+}
+/* Multi-word content can wrap, so the guides follow each word (bridging the
+   gap to its neighbour) and therefore every line. */
+.learning-object__text[data-multiword="true"] .lo-word::after {
+  content: "";
+  position: absolute;
+  left: -0.15em;
+  right: -0.15em;
+  top: 0;
+  height: 1.3em;
+  z-index: -2;
+  pointer-events: none;
+  background: var(--lo-guides);
+}
+.lo-word {
+  position: relative;
+  /* Own stacking context so the z-index:-1 marker sits behind the letters
+     but still above the paper. */
+  isolation: isolate;
+  display: inline-flex;
+  border-radius: 0.18em;
+  padding: 0 0.08em;
+}
+.lo-letter {
+  display: inline-block;
+}
+/* The "follow along" marker while audio plays — whole word only, since no
+   per-word/letter timing data exists yet. */
+.lo-marker {
+  position: absolute;
+  inset: 0.14em -0.1em 0.06em;
+  border-radius: 0.2em;
+  background: linear-gradient(180deg, rgb(255 226 128 / 0.55), rgb(255 206 84 / 0.7));
+  transform-origin: 0% 50%;
+  z-index: -1;
+}
+
+/* ── Primary interaction ── */
+.ls-mic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(96px, 15vh, 132px);
+  height: clamp(96px, 15vh, 132px);
+  border-radius: 9999px;
+  background: var(--gradient-button);
+  color: var(--primary-foreground);
+  box-shadow:
+    0 0 0 8px rgb(45 212 168 / 0.18),
+    0 14px 34px rgb(22 120 96 / 0.35);
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+.ls-mic:hover:not([aria-disabled="true"]) {
+  transform: scale(1.04);
+}
+.ls-mic:active:not([aria-disabled="true"]) {
+  transform: scale(0.97);
+}
+.ls-mic[aria-disabled="true"] {
+  cursor: default;
+}
+.ls-mic__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 3px solid rgb(45 212 168 / 0.7);
+  pointer-events: none;
+}
+.ls-actions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: clamp(12px, 2.5vw, 28px);
+}
+.ls-actions__primary {
+  grid-column: 2;
+}
+.ls-actions__secondary {
+  grid-column: 3;
+  justify-self: start;
+  display: flex;
+  align-items: center;
+}
+@media (orientation: portrait) {
+  .ls-actions {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 10px;
+    justify-items: center;
+  }
+  .ls-actions__primary,
+  .ls-actions__secondary {
+    grid-column: 1;
+    justify-self: center;
+  }
+  .ls-actions__secondary {
+    min-height: 56px;
+  }
+}
+/* Audio "playing" / "checking" wave inside the round control. */
+.ls-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 7%;
+  height: 38%;
+  width: 46%;
+}
+.ls-bars > span {
+  flex: 1;
+  height: 100%;
+  border-radius: 9999px;
+  background: currentColor;
+  transform-origin: 50% 50%;
+  animation: ls-bar 0.9s ease-in-out infinite;
+}
+.ls-bars > span:nth-child(2) {
+  animation-delay: -0.3s;
+}
+.ls-bars > span:nth-child(3) {
+  animation-delay: -0.6s;
+}
+.ls-bars > span:nth-child(4) {
+  animation-delay: -0.15s;
+}
+.ls-bars[data-label="processing"] > span {
+  animation-duration: 1.4s;
+}
+@keyframes ls-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.ls-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 68px;
+  min-width: 200px;
+  padding: 0 34px;
+  border-radius: 9999px;
+  background: var(--gradient-button);
+  color: var(--primary-foreground);
+  font-size: 1.35rem;
+  font-weight: 600;
+  box-shadow:
+    0 0 0 6px rgb(45 212 168 / 0.16),
+    0 12px 28px rgb(22 120 96 / 0.32);
+  transition: transform 160ms ease;
+}
+.ls-primary:hover {
+  transform: translateY(-1px) scale(1.02);
+}
+.ls-primary:active {
+  transform: scale(0.98);
+}
+.ls-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 0 22px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.9);
+  color: var(--ls-ink);
+  font-size: 1.05rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgb(92 46 16 / 0.16);
+}
+.ls-fallback {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 56px;
+  padding: 0 16px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.72);
+  color: var(--ls-ink);
+  max-width: 15rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+}
+.ls-caption {
+  margin-top: 10px;
+  padding: 4px 14px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.9);
+  color: var(--ls-ink);
+  font-size: 1rem;
+  font-weight: 600;
+  box-shadow: 0 3px 10px rgb(92 46 16 / 0.12);
+}
+.learner-scene :is(button, [role="button"]):focus-visible {
+  outline: 4px solid var(--ls-ink);
+  outline-offset: 4px;
+}
+
+/* ── HUD ── */
+.ls-hud-button {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.9);
+  color: var(--ls-ink);
+  box-shadow: 0 6px 16px rgb(92 46 16 / 0.16);
+}
+.ls-progress {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 20px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.9);
+  box-shadow: 0 6px 16px rgb(92 46 16 / 0.14);
+  font-weight: 600;
+  font-size: 1.05rem;
+  white-space: nowrap;
+}
+.ls-progress__dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: rgb(143 86 48 / 0.18);
+  overflow: hidden;
+}
+.ls-progress__fill {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gradient-button);
+  transform-origin: 0 50%;
+}
+
+/* Short landscape screens (phones on their side): there is no vertical room
+   for an actions row under the board, so the actions move to a third column
+   and the board gets the full stage height. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .learner-scene {
+    --ls-hud-h: 58px;
+  }
+  .ls-stage {
+    grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.6fr) auto;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "edu object actions";
+  }
+  .ls-actions {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 8px;
+    justify-items: center;
+  }
+  .ls-actions__primary,
+  .ls-actions__secondary {
+    grid-column: 1;
+    justify-self: center;
+  }
+  .ls-mic {
+    width: 84px;
+    height: 84px;
+  }
+  .ls-caption {
+    margin-top: 6px;
+  }
+  .ls-secondary {
+    padding: 0 16px;
+    font-size: 0.95rem;
+  }
+  .ls-bubble {
+    padding: 8px 12px;
+    font-size: 0.95rem;
+    border-radius: 16px;
+  }
 }

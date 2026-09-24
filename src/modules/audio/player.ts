@@ -17,16 +17,29 @@ import { speak } from "@/modules/voiceTutor/speak";
  *  pre-generated MP3 if `public/audio/<file>` exists, otherwise
  *  speechSynthesis reading the manifest's `text` for that id. No-ops
  *  silently for an id the manifest doesn't know — nothing to play, and
- *  nothing meaningful to fall back to either. */
-export function playClip(id: string): void {
+ *  nothing meaningful to fall back to either.
+ *
+ *  The returned promise settles when playback (or its TTS fallback)
+ *  finishes, and never rejects. It carries no timing data — a caller that
+ *  wants to highlight along with the audio gets "started"/"finished" only. */
+export function playClip(id: string): Promise<void> {
   const clip = getAudioClip(id);
-  if (!clip) return;
+  if (!clip) return Promise.resolve();
 
-  try {
-    const audio = new Audio(`/audio/${clip.file}`);
-    audio.onerror = () => speak(clip.text);
-    void audio.play().catch(() => speak(clip.text));
-  } catch {
-    speak(clip.text);
-  }
+  return new Promise((resolve) => {
+    let fellBack = false;
+    const fallback = () => {
+      if (fellBack) return;
+      fellBack = true;
+      void speak(clip.text).then(resolve);
+    };
+    try {
+      const audio = new Audio(`/audio/${clip.file}`);
+      audio.onended = () => resolve();
+      audio.onerror = fallback;
+      void audio.play().catch(fallback);
+    } catch {
+      fallback();
+    }
+  });
 }

@@ -1,7 +1,7 @@
 // Edu — the app's mascot (a friendly rhino in a navy hoodie). One
 // reusable component renders every pose across the app; adding a new
-// expression later is a change to EDU_REGISTRY below, never to any
-// screen's JSX.
+// expression later is a change to EDU_REGISTRY (components/eduArtwork.ts),
+// never to any screen's JSX.
 //
 // Edu is always decorative: the image itself is alt="" + aria-hidden
 // regardless of whether a message is shown. When `message` is set, the
@@ -13,20 +13,9 @@
 // upset) everywhere Edu is used in this app.
 
 import { useState } from "react";
+import { EDU_ARTWORK, EDU_FALLBACK_FILE, EDU_REGISTRY, type EduExpression } from "./eduArtwork";
 
-export type EduExpression =
-  | "happy"
-  | "thinking"
-  | "idea"
-  | "focused"
-  | "excited"
-  | "greatjob"
-  | "confused"
-  | "awesome"
-  | "solve"
-  | "wave"
-  | "study"
-  | "reading";
+export { EDU_ARTWORK, type EduExpression };
 
 export type EduSize = "sm" | "md" | "lg" | "xl";
 export type EduPosition = "inline" | "corner";
@@ -37,35 +26,6 @@ const EDU_SIZE_PX: Record<EduSize, number> = {
   lg: 160,
   xl: 240,
 };
-
-const EDU_FALLBACK_FILE = "edu-happy.png.jpg";
-
-/** expression -> filename under public/edu/. Data, not JSX — adding a new
- *  pose later never touches a screen that renders <EduAvatar />. */
-// Filenames are the literal names of the shipped artwork under public/edu/.
-// The supplied files carry a ".png.jpg" suffix; the registry must match what
-// is actually on disk, not what the pose is nominally called. There is no
-// "focused" artwork, so that pose borrows the studying image — warm and
-// concentrating. Nothing here may ever point at edu-sad.png.jpg.
-const EDU_REGISTRY: Record<EduExpression, string> = {
-  happy: "edu-happy.png.jpg",
-  thinking: "edu-thinking.png.jpg",
-  idea: "edu-idea.png.jpg",
-  focused: "edu-study.png.jpg",
-  excited: "edu-excited.png.jpg",
-  greatjob: "edu-greatjob.png.jpg",
-  confused: "edu-confused.png.jpg",
-  awesome: "edu-awesome.png.jpg",
-  solve: "edu-solving.png.jpg",
-  wave: "edu-wave.png.jpg",
-  study: "edu-study.png.jpg",
-  reading: "edu-reading.png.jpg",
-};
-
-/** Exported for the registry test, which asserts every pose resolves to a
- *  file that actually ships. A missing file silently degrades to the fallback
- *  at runtime, which is how the whole registry drifted out of sync before. */
-export const EDU_ARTWORK = { registry: EDU_REGISTRY, fallback: EDU_FALLBACK_FILE } as const;
 
 export interface EduAvatarProps {
   /** Which pose to show. Defaults to "happy". */

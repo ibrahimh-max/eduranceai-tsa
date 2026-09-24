@@ -1,0 +1,29 @@
+// What Edu says — the one place feedback text appears. A polite live region,
+// so every phase change is announced to screen readers as real text (Edu's
+// artwork itself is decorative and hidden from assistive tech).
+//
+// Reduced motion is handled by LearnerScene's MotionConfig: the pop-in's
+// movement becomes instant and only the fade remains.
+
+import { motion } from "framer-motion";
+
+export function FeedbackLayer({ message }: { message: string }) {
+  return (
+    // The live region itself must persist across messages (only its child is
+    // re-keyed) or screen readers won't announce the change.
+    <div role="status" aria-live="polite" aria-atomic="true" className="flex w-full justify-center">
+      <motion.p
+        key={message}
+        className="ls-bubble"
+        initial={{ opacity: 0, y: 10, scale: 0.92 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{
+          opacity: { duration: 0.2 },
+          default: { type: "spring", stiffness: 420, damping: 26 },
+        }}
+      >
+        {message}
+      </motion.p>
+    </div>
+  );
+}

@@ -8,7 +8,39 @@
 // "sad" pose in EduAvatar's registry at all, on purpose. Nothing in this
 // module may ever select one.
 
-import type { EduExpression } from "@/components/EduAvatar";
+import type { EduExpression } from "@/components/eduArtwork";
+import type { LearnerPhase } from "@/modules/learnerScene/types";
+
+/** Edu's character state inside the learner scene — what he is *doing*,
+ *  independent of how he is drawn. This is the stable interface a renderer
+ *  consumes: the current image renderer maps each state to a pose image,
+ *  and a future Rive renderer would map each one to a state-machine input
+ *  of the same name. A subset of EduExpression so the image renderer can
+ *  look the pose up in the one existing registry. */
+export type EduState = Extract<
+  EduExpression,
+  "talking" | "encouraging" | "listening" | "thinking" | "celebrating" | "waiting" | "helping"
+>;
+
+const EDU_STATE_FOR_PHASE: Record<LearnerPhase, EduState> = {
+  intro: "talking",
+  listen: "talking",
+  ready: "encouraging",
+  listening: "listening",
+  processing: "thinking",
+  correct: "celebrating",
+  // A wrong answer is met with encouragement, never disappointment.
+  incorrect: "encouraging",
+  // A technical failure is not the learner's fault — Edu just waits calmly.
+  "technical-failure": "waiting",
+  remediation: "helping",
+  complete: "celebrating",
+};
+
+/** What Edu is doing during each learner-scene phase. */
+export function eduStateForPhase(phase: LearnerPhase): EduState {
+  return EDU_STATE_FOR_PHASE[phase];
+}
 
 export type PracticeOutcome = "correct" | "incorrect" | "celebrate";
 
@@ -66,6 +98,12 @@ const SPEECH_BUBBLE_MESSAGE: Record<EduExpression, string> = {
   wave: "Hi there!",
   study: "Let's study this.",
   reading: "Let's read together!",
+  talking: "Let's read this together!",
+  encouraging: "You can do it!",
+  listening: "I'm listening…",
+  celebrating: "Great job!",
+  waiting: "Let's try again.",
+  helping: "Let's say it together.",
 };
 
 export function speechBubbleMessage(expression: EduExpression): string {

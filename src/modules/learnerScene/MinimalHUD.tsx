@@ -1,0 +1,62 @@
+// The only chrome during a lesson: Back (top-left) and compact lesson
+// progress (top-center). No Dashboard/Diagnostic/Roadmap/Parents nav — it
+// returns when the learner exits.
+//
+// No sound toggle: the activity *is* listen-and-repeat, so muting it would
+// break the task rather than serve the learner; the spec only asked for one
+// if genuinely needed.
+
+import { motion, useReducedMotion } from "framer-motion";
+import { ArrowLeft } from "lucide-react";
+import type { LessonProgress } from "./types";
+
+export function MinimalHUD({
+  progress,
+  onBack,
+  /** Show the current item's dot as filled (a measured success just landed). */
+  currentDone = false,
+}: {
+  progress: LessonProgress;
+  onBack: () => void;
+  currentDone?: boolean;
+}) {
+  const reduceMotion = useReducedMotion();
+  const filled = Math.min(progress.total, progress.completed + (currentDone ? 1 : 0));
+  const position = Math.min(progress.total, progress.completed + 1);
+
+  return (
+    <header className="ls-hud">
+      <button type="button" className="ls-hud-button" aria-label="Back" onClick={onBack}>
+        <ArrowLeft className="h-6 w-6" strokeWidth={2.6} aria-hidden="true" />
+      </button>
+      <div
+        className="ls-progress"
+        role="progressbar"
+        aria-label="Lesson progress"
+        aria-valuemin={0}
+        aria-valuemax={progress.total}
+        aria-valuenow={filled}
+        aria-valuetext={`${position} of ${progress.total}`}
+      >
+        <span>
+          {position} of {progress.total}
+        </span>
+        <span className="flex items-center gap-2" aria-hidden="true">
+          {Array.from({ length: progress.total }, (_, i) => (
+            <span key={i} className="ls-progress__dot">
+              <motion.span
+                className="ls-progress__fill block"
+                initial={false}
+                animate={{ scaleX: i < filled ? 1 : 0 }}
+                transition={
+                  reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 300, damping: 24 }
+                }
+              />
+            </span>
+          ))}
+        </span>
+      </div>
+      <span aria-hidden="true" />
+    </header>
+  );
+}
