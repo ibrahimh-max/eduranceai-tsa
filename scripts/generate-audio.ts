@@ -66,13 +66,18 @@ async function main() {
   const generated: string[] = [];
   const skipped: string[] = [];
   const failed: Array<{ id: string; reason: string }> = [];
+  // Several clips deliberately share one file when they are read aloud
+  // identically (see manifest.ts) — generate each file once, not once per
+  // clip that points at it, so --force doesn't pay for the same audio twice.
+  const done = new Set<string>();
 
   for (const clip of AUDIO_MANIFEST) {
     const path = join(AUDIO_DIR, clip.file);
-    if (!FORCE && existsSync(path)) {
+    if (done.has(clip.file) || (!FORCE && existsSync(path))) {
       skipped.push(clip.id);
       continue;
     }
+    done.add(clip.file);
 
     try {
       await generateClip(clip);
