@@ -1,13 +1,14 @@
-// The only chrome during a lesson: Back (top-left) and compact lesson
-// progress (top-center). No Dashboard/Diagnostic/Roadmap/Parents nav — it
-// returns when the learner exits.
+// The only chrome during a lesson: Back (top-left), compact lesson progress
+// (top-center) and a sound-effects toggle (top-right). No Dashboard/
+// Diagnostic/Roadmap/Parents nav — it returns when the learner exits.
 //
-// No sound toggle: the activity *is* listen-and-repeat, so muting it would
-// break the task rather than serve the learner; the spec only asked for one
-// if genuinely needed.
+// The toggle switches the short interaction effects only. It deliberately
+// does not mute the word audio: the activity *is* listen-and-repeat, so
+// silencing it would break the task rather than serve the learner.
 
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Volume2, VolumeX } from "lucide-react";
+import { useSfxEnabled } from "@/modules/audio/sfx";
 import type { LessonProgress } from "./types";
 
 export function MinimalHUD({
@@ -21,6 +22,7 @@ export function MinimalHUD({
   currentDone?: boolean;
 }) {
   const reduceMotion = useReducedMotion();
+  const [sfxEnabled, setSfxEnabled] = useSfxEnabled();
   const filled = Math.min(progress.total, progress.completed + (currentDone ? 1 : 0));
   const position = Math.min(progress.total, progress.completed + 1);
 
@@ -56,7 +58,20 @@ export function MinimalHUD({
           ))}
         </span>
       </div>
-      <span aria-hidden="true" />
+      <button
+        type="button"
+        className="ls-hud-button"
+        aria-label="Sound effects"
+        aria-pressed={sfxEnabled}
+        title={sfxEnabled ? "Sound effects on" : "Sound effects off"}
+        onClick={() => setSfxEnabled(!sfxEnabled)}
+      >
+        {sfxEnabled ? (
+          <Volume2 className="h-6 w-6" strokeWidth={2.4} aria-hidden="true" />
+        ) : (
+          <VolumeX className="h-6 w-6" strokeWidth={2.4} aria-hidden="true" />
+        )}
+      </button>
     </header>
   );
 }

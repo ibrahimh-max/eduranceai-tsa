@@ -1,0 +1,23 @@
+# Normalize line endings: every text file is stored and checked out with LF on
+# every OS, so Prettier/ESLint see the same bytes on Windows as on CI.
+# (Without this, core.autocrlf=true Windows checkouts get CRLF and
+# `npm run lint` reports ~30k prettier "Delete ␍" errors that aren't real.)
+* text=auto eol=lf
+
+# Binary assets — never normalized or diffed as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.avif binary
+*.gif binary
+*.ico binary
+*.mp3 binary
+*.wav binary
+*.ogg binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
+*.zip binary
+*.riv binary
+*.splinecode binary
