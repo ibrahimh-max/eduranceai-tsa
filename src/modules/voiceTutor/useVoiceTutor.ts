@@ -45,8 +45,9 @@ export interface UseVoiceTutorResult {
    *  does. */
   record: () => Promise<RecordedClip | null>;
   /** Plays a manifest-registered clip (pre-generated audio, falling back
-   *  to speechSynthesis) — routes/reading.tsx's "Listen" button. */
-  speakClip: (id: string) => void;
+   *  to speechSynthesis) — routes/reading.tsx's "Listen" button. Resolves
+   *  when playback finishes; never rejects. */
+  speakClip: (id: string) => Promise<void>;
   /** Plays `src` if given, else speechSynthesis of `fallbackText` — the
    *  "let's say it together" fallback's playback. */
   speakWithFallback: (src: string | undefined, fallbackText: string) => void;
@@ -75,9 +76,9 @@ export function useVoiceTutor(): UseVoiceTutorResult {
     }
   }, [mic]);
 
-  const speakClip = useCallback((id: string) => {
-    playClip(id);
-  }, []);
+  // Promise.resolve() also absorbs a playClip that returns nothing (e.g. a
+  // test double), so callers can always await this.
+  const speakClip = useCallback((id: string) => Promise.resolve(playClip(id)), []);
 
   const transcribe = useCallback(
     async (

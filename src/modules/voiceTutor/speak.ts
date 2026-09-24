@@ -4,22 +4,34 @@
 // to both prior implementations (same lang/rate/pitch), so consolidating
 // them changes nothing either caller says or sounds like.
 
-export function speak(text: string): void {
-  if (typeof window === "undefined" || !window.speechSynthesis) return;
-  try {
-    window.speechSynthesis.cancel();
-    // Deferred by a tick — an immediate speak() right after cancel() can be
-    // silently dropped in Chromium.
-    window.setTimeout(() => {
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = "en-IN";
-      u.rate = 0.85;
-      u.pitch = 1.05;
-      window.speechSynthesis?.speak(u);
-    }, 0);
-  } catch {
-    /* no-op */
-  }
+/** Speaks `text`. The returned promise settles when the utterance ends,
+ *  errors, or can't be started at all — it never rejects, so a caller
+ *  awaiting "narration finished" can't be stranded by a TTS failure.
+ *  Existing fire-and-forget callers can keep ignoring it. */
+export function speak(text: string): Promise<void> {
+  if (typeof window === "undefined" || !window.speechSynthesis) return Promise.resolve();
+  return new Promise((resolve) => {
+    try {
+      window.speechSynthesis.cancel();
+      // Deferred by a tick — an immediate speak() right after cancel() can be
+      // silently dropped in Chromium.
+      window.setTimeout(() => {
+        try {
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = "en-IN";
+          u.rate = 0.85;
+          u.pitch = 1.05;
+          u.onend = () => resolve();
+          u.onerror = () => resolve();
+          window.speechSynthesis?.speak(u);
+        } catch {
+          resolve();
+        }
+      }, 0);
+    } catch {
+      resolve();
+    }
+  });
 }
 
 /** Stops any in-progress narration. A plain top-level function (not a hook

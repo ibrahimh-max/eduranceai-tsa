@@ -1,0 +1,54 @@
+// Shared vocabulary for the learner scene — the full-screen, game-like
+// lesson shell. Domain-agnostic: Reading is the first consumer, Writing's
+// "Magic Drawing Board" is intended to be the second, and neither should
+// need to change these types to plug in.
+
+/** The interaction phase of one listen-and-repeat item. Derived by the
+ *  consuming route from state its learning logic already tracks (see
+ *  routes/reading.tsx's `phase` computation) — the scene never owns or
+ *  advances this itself. */
+export type LearnerPhase =
+  | "intro"
+  | "listen"
+  | "ready"
+  | "listening"
+  | "processing"
+  | "correct"
+  | "incorrect"
+  | "technical-failure"
+  | "remediation"
+  | "complete";
+
+/** One image layer of a scene. `src: null` means the slot is declared but no
+ *  asset has been supplied yet — the layer is simply omitted. Declaring
+ *  slots explicitly (rather than probing for files) means an unfilled slot
+ *  costs zero network requests and zero console 404s. */
+export interface SceneLayerSlot {
+  /** Path under public/, or null while the slot is unfilled. */
+  src: string | null;
+  /** Optional lower-bandwidth source tried first (e.g. an AVIF next to a WebP). */
+  avif?: string | null;
+  /** CSS object-position for the layer's `object-fit: cover`. */
+  position?: string;
+  /** Gentle ambient drift. At most two layers per scene may set this. */
+  drift?: boolean;
+}
+
+export interface SceneDefinition {
+  id: string;
+  layers: {
+    background: SceneLayerSlot;
+    midground: SceneLayerSlot;
+    foreground: SceneLayerSlot;
+  };
+  /** Tried in order when the background slot is unfilled or fails to load.
+   *  After the last one, the scene falls back to a pure CSS gradient. */
+  fallbackBackgrounds: Array<{ src: string; webp?: string; position?: string }>;
+}
+
+/** Progress through the current short lesson (not the whole curriculum). */
+export interface LessonProgress {
+  /** Items finished in this lesson so far. */
+  completed: number;
+  total: number;
+}

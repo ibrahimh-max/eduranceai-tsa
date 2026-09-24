@@ -6,19 +6,25 @@
 // see src/lib/readingSpeech.functions.ts's header comment for the full
 // contract. Only measured speech celebrates; technical failures stay neutral
 // and manual progression requires an explicit action.
+//
+// Presentation is the full-screen learner scene (modules/learnerScene): no
+// dashboard chrome during a lesson. This file still owns ALL of the reading
+// logic — speech evaluation, attempt recording, adaptive selection,
+// sequential progression — exactly as before; ListenAndRepeatGame only
+// renders the phase derived below and calls back into these handlers.
 
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { AuthGuard } from "@/modules/auth/AuthGuard";
-import { AppLayout } from "@/components/AppLayout";
 import {
-  ReadingSceneBackground,
-  type ReadingScene,
-} from "@/modules/reading/components/ReadingSceneBackground";
-import {
-  ReadingActionArea,
-  type ReadingUiState,
-} from "@/modules/reading/components/ReadingActionArea";
+  EduCharacter,
+  FeedbackLayer,
+  LearnerScene,
+  ListenAndRepeatGame,
+  MinimalHUD,
+  READING_ROOM,
+  type LearnerPhase,
+} from "@/modules/learnerScene";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   getNextReadingItem,
@@ -34,9 +40,7 @@ import { matchTranscript, normalizeTranscript } from "@/modules/reading/matching
 import { recordUnmatchedTranscript } from "@/modules/reading/transcriptLog";
 import { cancelSpeech, useVoiceTutor } from "@/modules/voiceTutor";
 import { transcribeReadingAttempt } from "@/lib/readingSpeech.functions";
-import { ReadingCard, type ReadingCardBanner } from "@/modules/reading/components/ReadingCard";
 import { DiscriminationCard } from "@/modules/reading/components/DiscriminationCard";
-import { StageProgress } from "@/modules/reading/components/StageProgress";
 import {
   adaptiveService,
   buildReadingPrerequisites,
@@ -58,27 +62,53 @@ export const Route = createFileRoute("/reading")({
         content: "Letters, numbers, and first words — simple reading practice for early learners.",
       },
     ],
-    // Preload all three scene images up front — the crossfade in
-    // ReadingSceneBackground only looks smooth if the browser has already
-    // fetched/decoded the target image before a state change makes it the
-    // active layer; without this hint, the (~1.3MB each) PNGs can still be
-    // mid-decode the first time a given scene is revealed, which shows as
-    // the old scene holding a beat past the CSS transition before the new
-    // one snaps in — verified in-browser during this round.
+    // Preload only what the first frame needs — the room's background plate
+    // and Edu's intro pose. Every other pose is warmed in idle time by
+    // ListenAndRepeatGame, so the lesson starts fast and no phase change
+    // waits on a download.
     links: [
-      { rel: "preload", as: "image", href: "/scenes/reading-idle.png" },
-      { rel: "preload", as: "image", href: "/scenes/reading-listening.png" },
-      { rel: "preload", as: "image", href: "/scenes/reading-correct.png" },
+      { rel: "preload", as: "image", href: "/reading-bg.webp", fetchPriority: "high" },
+      { rel: "preload", as: "image", href: "/edu/greeting.jpeg" },
     ],
   }),
-  component: () => (
-    <AuthGuard>
-      <ReadingPage />
-    </AuthGuard>
-  ),
+  component: ReadingRoute,
 });
 
+function ReadingRoute() {
+  const router = useRouter();
+  // Back leaves the lesson the way the learner came in. Progress is already
+  // persisted per completed item (readingProgress + Supabase) and restored
+  // by useLiteracyLesson on return, so exiting loses nothing.
+  const exit = useCallback(() => {
+    if (router.history.canGoBack()) router.history.back();
+    else void router.navigate({ to: "/dashboard" });
+  }, [router]);
+  return (
+    <AuthGuard>
+      <ReadingPage onExit={exit} />
+    </AuthGuard>
+  );
+}
+
+type ReadingBanner = null | { kind: "celebrate" | "together"; text: string };
+
 const MAX_ATTEMPTS = 2;
+/** Items per short lesson. A presentation grouping only — the sequential
+ *  order and adaptive selection underneath are unchanged; every N finished
+ *  items the learner gets a "lesson complete" moment, then carries on. */
+const LESSON_LENGTH = 4;
+/** Never strand the learner on "listen" if playback's end event never fires
+ *  (a known speechSynthesis quirk): move on to their turn regardless. */
+const LISTEN_MAX_MS = 6000;
+
+const STAGE_NOUN: Record<ReadingItem["type"], string> = {
+  letter: "letters",
+  number: "numbers",
+  sound: "sounds",
+  blend: "blends",
+  word: "words",
+  sentence: "sentences",
+};
 
 function debugReadingSpeech(event: string, details: Record<string, unknown> = {}) {
   if (import.meta.env.DEV) console.debug(`[reading-speech:${event}]`, details);
@@ -100,7 +130,11 @@ function readingAttemptContext(item: ReadingItem) {
   } as const;
 }
 
-export function ReadingPage() {
+function defaultExit() {
+  if (typeof window !== "undefined") window.history.back();
+}
+
+export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
   const items = useMemo(() => getReadingItems(), []);
   const adaptiveCandidates = useMemo(() => readingCandidates(items), [items]);
   const adaptivePrerequisites = useMemo(() => buildReadingPrerequisites(items), [items]);
@@ -110,8 +144,20 @@ export function ReadingPage() {
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
   const [attempts, setAttempts] = useState(0);
-  const [banner, setBanner] = useState<ReadingCardBanner>(null);
+  const [banner, setBanner] = useState<ReadingBanner>(null);
   const [busy, setBusy] = useState(false);
+  // True while the item's audio is playing after Listen — the "listen" phase
+  // (and the follow-along highlight). Presentation only.
+  const [promptPlaying, setPromptPlaying] = useState(false);
+  // Labels of items finished this session, in order. Drives the short-lesson
+  // grouping (progress "2 of 4", the lesson-complete summary) — it is read
+  // from `advance()`, never fed back into progression or selection.
+  const [sessionLog, setSessionLog] = useState<Array<{ label: string; type: ReadingItem["type"] }>>(
+    [],
+  );
+  // How many finished items the learner has already seen the lesson-complete
+  // summary for, so it shows exactly once per lesson.
+  const [acknowledgedSteps, setAcknowledgedSteps] = useState(0);
   // Whether Listen has been played at least once for the current item —
   // the one genuinely new piece of state this round adds (nothing existing
   // already tracked "has the learner heard this yet"). Drives the
@@ -163,6 +209,7 @@ export function ReadingPage() {
     setAttempts(0);
     setBanner(null);
     setHasListened(false);
+    setPromptPlaying(false);
     setTechnicalFailureStreak(0);
     nextCandidateRef.current = null;
   }, [restored]);
@@ -199,6 +246,7 @@ export function ReadingPage() {
         next.add(currentItem.id);
         return next;
       });
+      setSessionLog((log) => [...log, { label: currentItem.label, type: currentItem.type }]);
     }
     const fallbackItem = getNextReadingItem(currentItem.id);
     const selected = nextCandidateRef.current;
@@ -208,6 +256,7 @@ export function ReadingPage() {
     setDiscriminationMessage(null);
     setBusy(false);
     setHasListened(false);
+    setPromptPlaying(false);
     setTechnicalFailureStreak(0);
     if (selected?.kind === "discrimination") {
       setActiveDiscriminationId(selected.activityId);
@@ -283,13 +332,27 @@ export function ReadingPage() {
     [prepareAdaptiveNext],
   );
 
-  const handleListen = useCallback(() => {
+  const handleListen = useCallback(async () => {
     if (!currentItem || busy) return;
     setHasListened(true);
+    setPromptPlaying(true);
     // Pre-generated ElevenLabs clip when it exists; speakClip() itself
     // falls back to speechSynthesis (via the manifest's `text`) when the
-    // MP3 hasn't been generated yet — see modules/audio/player.ts.
-    voice.speakClip(currentItem.id);
+    // MP3 hasn't been generated yet — see modules/audio/player.ts. It
+    // resolves when playback ends; the timeout guarantees "listen" always
+    // hands over to the learner's turn even if no end event ever arrives.
+    let timer: number | undefined;
+    try {
+      await Promise.race([
+        voice.speakClip(currentItem.id),
+        new Promise<void>((resolve) => {
+          timer = window.setTimeout(resolve, LISTEN_MAX_MS);
+        }),
+      ]);
+    } finally {
+      window.clearTimeout(timer);
+      setPromptPlaying(false);
+    }
   }, [currentItem, busy, voice]);
 
   const handleYourTurn = useCallback(async () => {
@@ -575,95 +638,113 @@ export function ReadingPage() {
     ],
   );
 
-  // The single source of truth for what the action area shows — derived
-  // from state that already existed (voice.state/voice.recording from
-  // useVoiceTutor, banner/busy/attempts from the existing reading flow)
-  // plus the one new flag from the previous round (hasListened). Nothing
-  // here invents a second copy of any existing state; it's a pure read of
-  // what's already tracked.
+  // Short-lesson grouping, derived purely from the session log.
+  const finishedThisSession = sessionLog.length;
+  const lessonComplete =
+    finishedThisSession > 0 &&
+    finishedThisSession % LESSON_LENGTH === 0 &&
+    acknowledgedSteps !== finishedThisSession;
+  const handleLessonContinue = useCallback(() => {
+    setAcknowledgedSteps(finishedThisSession);
+  }, [finishedThisSession]);
+
+  // The single source of truth for the learner-scene phase — the derived
+  // states from the previous round (see docs/READING_STATE_DRIVEN_UI.md),
+  // renamed to the scene vocabulary (idle→intro, ready-to-speak→ready) and
+  // extended with only what was missing: "listen" (item audio playing) and
+  // "complete" (end of a short lesson). Every input is state the reading
+  // flow already tracks; nothing here is a second state machine.
   //
-  // Precedence, top to bottom: an active banner always wins (it's the
-  // most specific signal — celebrate = correct, together = either
-  // technical-failure or the repeated-failure "say it together" fallback,
-  // distinguished by `busy` since only the latter auto-advances); then the
-  // voice pipeline's own listening/processing phases; then a completed
-  // wrong attempt; then whether Listen has played yet for this item.
-  const uiState: ReadingUiState = useMemo(() => {
+  // Precedence, top to bottom: the lesson-complete moment; then an active
+  // banner (celebrate = correct; together = technical-failure, or the
+  // repeated-failure "say it together" remediation, distinguished by `busy`
+  // since only the latter auto-advances); then the voice pipeline's own
+  // listening/processing; then item audio playing; then a completed wrong
+  // attempt; then whether Listen has played yet for this item.
+  const phase: LearnerPhase = useMemo(() => {
+    if (lessonComplete) return "complete";
     if (banner?.kind === "celebrate") return "correct";
     if (banner?.kind === "together") return busy ? "remediation" : "technical-failure";
     if (voice.state === "listening") return "listening";
     if (voice.state === "processing" || busy) return "processing";
+    if (promptPlaying) return "listen";
     if (attempts > 0) return "incorrect";
-    if (hasListened) return "ready-to-speak";
-    return "idle";
-  }, [banner, busy, voice.state, attempts, hasListened]);
+    if (hasListened) return "ready";
+    return "intro";
+  }, [lessonComplete, banner, busy, voice.state, promptPlaying, attempts, hasListened]);
 
-  // Maps the same eight interaction states onto the three painted scenes.
-  // Only "listening" and "correct" have dedicated art; every other state
-  // (including the transitional "processing" and the neutral incorrect/
-  // technical-failure/remediation states) reuses the idle scene, per this
-  // round's explicit instruction rather than inventing more art.
-  const scene: ReadingScene =
-    uiState === "listening" || uiState === "processing"
-      ? "listening"
-      : uiState === "correct"
-        ? "correct"
-        : "idle";
+  const lessonProgress = {
+    completed: finishedThisSession % LESSON_LENGTH,
+    total: LESSON_LENGTH,
+  };
 
   if (!restored || !currentItem) {
     return (
-      <AppLayout>
-        <ReadingSceneBackground scene="idle" />
-        <div className="grid min-h-[50vh] place-items-center">
-          <span className="rounded-full bg-white/92 px-6 py-3 font-semibold text-foreground shadow-lg">
-            Preparing reading practice…
-          </span>
-        </div>
-      </AppLayout>
+      <LearnerScene
+        scene={READING_ROOM}
+        label="Reading practice"
+        hud={<MinimalHUD progress={{ completed: 0, total: LESSON_LENGTH }} onBack={onExit} />}
+        feedback={<FeedbackLayer message="Getting the reading room ready…" />}
+        character={<EduCharacter eduState="waiting" />}
+      />
     );
   }
 
-  const stageItems = getReadingItemsByType(currentItem.type);
-  const stageCompleted = stageItems.filter((i) => completedIds.has(i.id)).length;
+  if (activeDiscrimination) {
+    return (
+      <LearnerScene
+        scene={READING_ROOM}
+        label="Reading practice"
+        hud={<MinimalHUD progress={lessonProgress} onBack={onExit} />}
+        feedback={<FeedbackLayer message={discriminationMessage ?? "Look closely!"} />}
+        character={
+          <EduCharacter eduState={discriminationMessage ? "celebrating" : "encouraging"} />
+        }
+        object={
+          <div className="w-full max-w-xl">
+            <DiscriminationCard
+              activity={activeDiscrimination}
+              disabled={busy}
+              message={discriminationMessage}
+              onSelect={handleDiscriminationChoice}
+            />
+          </div>
+        }
+      />
+    );
+  }
+
+  const lastFinished = sessionLog[sessionLog.length - 1];
+  const summaryStageType = lastFinished?.type ?? currentItem.type;
+  const summaryStage = getReadingItemsByType(summaryStageType);
+  const summaryStageDone = summaryStage.filter((i) => completedIds.has(i.id)).length;
+  const isWordLike =
+    currentItem.type === "word" || currentItem.type === "blend" || currentItem.type === "sentence";
 
   return (
-    <AppLayout sidebarCollapsed>
-      <ReadingSceneBackground scene={scene} />
-      <div className="relative z-10 flex animate-fade-in flex-col items-center gap-6 px-4 pb-10 pt-2 sm:gap-8">
-        <StageProgress
-          stage={currentItem.type}
-          completed={stageCompleted}
-          total={stageItems.length}
-        />
-
-        {activeDiscrimination ? (
-          <DiscriminationCard
-            activity={activeDiscrimination}
-            disabled={busy}
-            message={discriminationMessage}
-            onSelect={handleDiscriminationChoice}
-          />
-        ) : (
-          <>
-            <div className="flex flex-col items-center gap-3">
-              <p className="max-w-xl rounded-full bg-white/85 px-5 py-1.5 text-center text-lg font-bold text-foreground shadow-sm">
-                {currentItem.prompt}
-              </p>
-              <ReadingCard item={currentItem} banner={banner} />
-            </div>
-
-            <ReadingActionArea
-              uiState={uiState}
-              micSupported={voice.supported}
-              onListen={handleListen}
-              onSpeak={handleYourTurn}
-              onContinue={handleContinueNow}
-              onManualContinue={handleISaidIt}
-              showManualFallback={technicalFailureStreak >= 2 || !voice.supported}
-            />
-          </>
-        )}
-      </div>
-    </AppLayout>
+    <ListenAndRepeatGame
+      content={currentItem.label}
+      expectedAnswer={currentItem.spokenText ?? currentItem.label}
+      skillId={currentItem.skillId}
+      audio={currentItem.id}
+      illustration={isWordLike ? currentItem.label : undefined}
+      mascotPrompt={isWordLike ? "Let's read this together!" : currentItem.prompt}
+      phase={phase}
+      feedbackText={banner?.text ?? null}
+      audioPlaying={promptPlaying}
+      progress={lessonProgress}
+      summary={{
+        items: sessionLog.slice(-LESSON_LENGTH).map((entry) => entry.label),
+        overall: `${summaryStageDone} of ${summaryStage.length} ${STAGE_NOUN[summaryStageType]} read so far`,
+      }}
+      micSupported={voice.supported}
+      showManualFallback={technicalFailureStreak >= 2 || !voice.supported}
+      onListen={handleListen}
+      onAttempt={handleYourTurn}
+      onContinue={handleContinueNow}
+      onComplete={handleLessonContinue}
+      onManualContinue={handleISaidIt}
+      onExit={onExit}
+    />
   );
 }
