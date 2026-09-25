@@ -11,6 +11,9 @@ export interface DialogueContentEntry {
   id: string;
   text: string;
   audio: string;
+  contexts?: readonly string[];
+  contextOnly?: boolean;
+  available?: boolean;
 }
 
 export type DialogueContentByEvent = Record<TeacherEventType, readonly DialogueContentEntry[]>;
@@ -52,6 +55,9 @@ export function validateDialogueData(value: unknown): DialogueContentByEvent {
       const id = typeof entry.id === "string" ? entry.id : "";
       const text = typeof entry.text === "string" ? entry.text : "";
       const audio = typeof entry.audio === "string" ? entry.audio : "";
+      const contexts = entry.contexts;
+      const contextOnly = entry.contextOnly;
+      const available = entry.available;
 
       if (!id.trim()) invalid(`${event}[${index}] has an empty id`);
       if (!id.startsWith(`edu.${event}.`)) {
@@ -62,10 +68,38 @@ export function validateDialogueData(value: unknown): DialogueContentByEvent {
       if (!audio.trim()) invalid(`${id} has an empty audio filename`);
       if (!AUDIO_FILENAME.test(audio)) invalid(`${id} has invalid audio filename \"${audio}\"`);
       if (audioFiles.has(audio)) invalid(`duplicate audio filename \"${audio}\"`);
+      if (contexts !== undefined) {
+        if (
+          !Array.isArray(contexts) ||
+          contexts.length === 0 ||
+          contexts.some((context) => typeof context !== "string" || !context.trim())
+        ) {
+          invalid(`${id} has invalid contexts`);
+        }
+        if (new Set(contexts).size !== contexts.length) {
+          invalid(`${id} has duplicate contexts`);
+        }
+      }
+      if (available !== undefined && typeof available !== "boolean") {
+        invalid(`${id} has a non-boolean available flag`);
+      }
+      if (contextOnly !== undefined && typeof contextOnly !== "boolean") {
+        invalid(`${id} has a non-boolean contextOnly flag`);
+      }
+      if (contextOnly !== undefined && contexts === undefined) {
+        invalid(`${id} has contextOnly without contexts`);
+      }
 
       ids.add(id);
       audioFiles.add(audio);
-      return { id, text, audio };
+      return {
+        id,
+        text,
+        audio,
+        ...(contexts === undefined ? {} : { contexts: contexts as string[] }),
+        ...(contextOnly === undefined ? {} : { contextOnly }),
+        ...(available === undefined ? {} : { available }),
+      };
     });
   }
 
@@ -117,12 +151,13 @@ export const DIALOGUE_BANK: readonly DialogueLine[] = TEACHER_EVENT_TYPES.flatMa
     event,
     text: entry.text,
     filename: entry.audio,
-    // The reviewed ElevenLabs dialogue batch ships under these exact names.
-    // player.ts still falls back safely if a deployed file cannot be loaded.
-    clipExists: true,
+    // Missing reviewed clips use the existing browser-speech fallback until
+    // their exact JSON filenames are generated in a separate audio task.
+    clipExists: entry.available !== false,
     priority: DIALOGUE_POLICY[event].priority,
     behavior: behaviorFor(event, entry.id),
-    contexts: contextsFor(event, entry.id),
+    contexts: entry.contexts ?? contextsFor(event, entry.id),
+    contextOnly: entry.contextOnly,
   })),
 );
 

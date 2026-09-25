@@ -23,3 +23,19 @@ export const READING_ROOM: SceneDefinition = {
     { src: "/reading-bg.png", position: "22% 72%" },
   ],
 };
+
+/** Writing currently shares the warm room plate with Reading, but has its
+ * own scene identity and empty layer slots so dedicated art can be supplied
+ * later without changing the Writing interaction. */
+export const WRITING_STUDIO: SceneDefinition = {
+  id: "writing-studio",
+  layers: {
+    background: { src: null, position: "22% 72%" },
+    midground: { src: null },
+    foreground: { src: null },
+  },
+  fallbackBackgrounds: [
+    { src: "/reading-bg.webp", position: "22% 72%" },
+    { src: "/reading-bg.png", position: "22% 72%" },
+  ],
+};

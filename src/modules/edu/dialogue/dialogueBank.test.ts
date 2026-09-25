@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { AUDIO_MANIFEST } from "@/data/audio/manifest";
 import {
@@ -6,18 +8,26 @@ import {
   validateDialogueData,
   type DialogueContentByEvent,
 } from "./dialogueBank";
+import { selectDialogue } from "./selectDialogue";
 import { TEACHER_EVENT_TYPES } from "./types";
 
-function mutableContent(): Record<string, Array<{ id: string; text: string; audio: string }>> {
-  return JSON.parse(JSON.stringify(DIALOGUE_CONTENT)) as Record<
-    string,
-    Array<{ id: string; text: string; audio: string }>
-  >;
+type MutableDialogueEntry = {
+  id: string;
+  text: string;
+  audio: string;
+  contexts?: string[];
+  contextOnly?: boolean;
+  available?: boolean;
+};
+
+function mutableContent(): Record<string, MutableDialogueEntry[]> {
+  return JSON.parse(JSON.stringify(DIALOGUE_CONTENT)) as Record<string, MutableDialogueEntry[]>;
 }
 
 describe("Edu teacher dialogue bank", () => {
-  it("loads and validates all 60 preserved JSON phrases", () => {
-    expect(DIALOGUE_BANK).toHaveLength(60);
+  it("loads all 60 preserved phrases plus the scoped Writing demonstration", () => {
+    expect(DIALOGUE_BANK).toHaveLength(61);
+    expect(DIALOGUE_BANK.filter((entry) => entry.clipExists)).toHaveLength(60);
     expect(Object.keys(DIALOGUE_CONTENT)).toEqual([...TEACHER_EVENT_TYPES]);
     expect(DIALOGUE_CONTENT.lesson_started[0]).toMatchObject({
       id: "edu.lesson_started.01",
@@ -26,6 +36,13 @@ describe("Edu teacher dialogue bank", () => {
     expect(DIALOGUE_CONTENT.recovery[1]).toMatchObject({
       id: "edu.recovery.02",
       audio: "edu-recovery-02.mp3",
+    });
+    expect(DIALOGUE_CONTENT.demonstration.at(-1)).toMatchObject({
+      id: "edu.demonstration.writing.01",
+      text: "Watch me trace it first.",
+      audio: "edu-demonstration-writing-01.mp3",
+      contexts: ["writing"],
+      available: false,
     });
   });
 
@@ -53,17 +70,47 @@ describe("Edu teacher dialogue bank", () => {
     );
   });
 
-  it("registers every reviewed line as a generated MP3", () => {
+  it("prefers shared Writing-safe lines without changing Reading selection", () => {
+    const state = { recentIds: [], eventCounts: { lesson_started: 1, first_error: 1 } };
+    expect(selectDialogue({ type: "lesson_started", context: "writing" }, state)?.id).toBe(
+      "edu.lesson_started.01",
+    );
+    expect(selectDialogue({ type: "first_error", context: "writing" }, state)?.id).toBe(
+      "edu.first_error.01",
+    );
+    expect(selectDialogue({ type: "lesson_started", context: "letter" }, state)?.id).toBe(
+      "edu.lesson_started.02",
+    );
+    expect(
+      selectDialogue(
+        { type: "demonstration", context: "writing" },
+        { recentIds: [], eventCounts: { demonstration: 1 } },
+      )?.id,
+    ).toBe("edu.demonstration.writing.01");
+    expect(
+      selectDialogue(
+        { type: "demonstration", context: "letter" },
+        { recentIds: [], eventCounts: { demonstration: 1 } },
+      )?.id,
+    ).toBe("edu.demonstration.02");
+  });
+
+  it("registers all dialogue in the manifest and marks only the new Writing MP3 missing", () => {
     for (const entry of DIALOGUE_BANK) {
-      expect(entry.clipExists).toBe(true);
       expect(AUDIO_MANIFEST).toContainEqual({
         id: entry.id,
         text: entry.text,
         file: entry.filename,
         category: "edu_dialogue",
-        available: true,
+        available: entry.clipExists,
       });
+      expect(existsSync(join(process.cwd(), "public", "audio", entry.filename))).toBe(
+        entry.clipExists,
+      );
     }
+    expect(DIALOGUE_BANK.filter((entry) => !entry.clipExists).map((entry) => entry.id)).toEqual([
+      "edu.demonstration.writing.01",
+    ]);
   });
 
   it("never frames a technical retry as a student mistake", () => {
@@ -99,6 +146,18 @@ describe("Edu teacher dialogue bank", () => {
     const unknownEvent = mutableContent();
     unknownEvent.surprise = [{ id: "edu.surprise.01", text: "Boo", audio: "boo.mp3" }];
     expect(() => validateDialogueData(unknownEvent)).toThrow(/unknown event category/);
+
+    const invalidContexts = mutableContent();
+    invalidContexts.demonstration[0]!.contexts = [];
+    expect(() => validateDialogueData(invalidContexts)).toThrow(/invalid contexts/);
+
+    const invalidAvailability = mutableContent();
+    (invalidAvailability.demonstration[0] as unknown as Record<string, unknown>).available = "no";
+    expect(() => validateDialogueData(invalidAvailability)).toThrow(/non-boolean available flag/);
+
+    const orphanedContextOnly = mutableContent();
+    orphanedContextOnly.demonstration[0]!.contextOnly = false;
+    expect(() => validateDialogueData(orphanedContextOnly)).toThrow(/contextOnly without contexts/);
   });
 
   it("accepts the validated content without changing any runtime fields", () => {

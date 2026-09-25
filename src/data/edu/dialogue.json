@@ -3,7 +3,9 @@
     {
       "id": "edu.lesson_started.01",
       "text": "Hey there! Welcome back. How are you doing today?",
-      "audio": "edu-lesson-started-01.mp3"
+      "audio": "edu-lesson-started-01.mp3",
+      "contexts": ["writing"],
+      "contextOnly": false
     },
     {
       "id": "edu.lesson_started.02",
@@ -181,7 +183,9 @@
     {
       "id": "edu.first_error.01",
       "text": "Almost. Let's try that once more.",
-      "audio": "edu-first-error-01.mp3"
+      "audio": "edu-first-error-01.mp3",
+      "contexts": ["writing"],
+      "contextOnly": false
     },
     {
       "id": "edu.first_error.02",
@@ -239,6 +243,13 @@
       "id": "edu.demonstration.03",
       "text": "I'll say it first.",
       "audio": "edu-demonstration-03.mp3"
+    },
+    {
+      "id": "edu.demonstration.writing.01",
+      "text": "Watch me trace it first.",
+      "audio": "edu-demonstration-writing-01.mp3",
+      "contexts": ["writing"],
+      "available": false
     }
   ],
   "recovery": [

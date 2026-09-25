@@ -16,6 +16,11 @@ const mocks = vi.hoisted(() => ({
   transcribe: vi.fn(),
   persist: vi.fn(),
   complete: vi.fn(),
+  clearTrace: vi.fn(),
+  showTrace: vi.fn(),
+  teacherHandle: vi.fn(),
+  teacherCancel: vi.fn(),
+  teacherInput: vi.fn(),
   restored: null as any,
 }));
 vi.mock("@tanstack/react-router", () => ({ createFileRoute: () => () => ({}) }));
@@ -24,6 +29,26 @@ vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => ({ validator: () => ({ handler: () => ({}) }) }),
 }));
 vi.mock("@/modules/auth/AuthGuard", () => ({ AuthGuard: ({ children }: any) => children }));
+vi.mock("@/modules/edu/dialogue", async () => {
+  const actual = await vi.importActual<any>("../src/modules/edu/dialogue");
+  const controller = {
+    handle: mocks.teacherHandle,
+    cancel: mocks.teacherCancel,
+    setInputBehavior: mocks.teacherInput,
+  };
+  return {
+    ...actual,
+    useTeacherDialogue: () => ({
+      controller,
+      snapshot: {
+        behavior: "idle",
+        currentDialogue: null,
+        isSpeaking: false,
+        recentDialogueIds: [],
+      },
+    }),
+  };
+});
 vi.mock("@/components/AppLayout", () => ({ AppLayout: ({ children }: any) => children }));
 vi.mock("@/components/EduAvatar", () => ({ EduAvatar: () => null }));
 vi.mock("@/modules/literacy", () => ({
@@ -52,10 +77,19 @@ vi.mock("@/modules/reading/progressService", () => ({ fetchReadingProgress: vi.f
 vi.mock("@/modules/writing/progressService", () => ({ fetchWritingProgress: vi.fn() }));
 vi.mock("@/modules/reading/transcriptLog", () => ({ recordUnmatchedTranscript: vi.fn() }));
 vi.mock("@/modules/writing/attemptLog", () => ({ recordWritingFailedAttempt: vi.fn() }));
-vi.mock("@/modules/writing/components/WritingCanvas", () => ({
-  SHOW_ME_DURATION_MS: 100,
-  WritingCanvas: (props: any) => <div data-canvas={true} {...props} />,
-}));
+vi.mock("@/modules/writing/components/WritingCanvas", async () => {
+  const React = await vi.importActual<typeof import("react")>("react");
+  return {
+    SHOW_ME_DURATION_MS: 100,
+    WritingCanvas: React.forwardRef((props: any, ref) => {
+      React.useImperativeHandle(ref, () => ({
+        clear: mocks.clearTrace,
+        playShowMe: mocks.showTrace,
+      }));
+      return <div data-canvas={true} {...props} />;
+    }),
+  };
+});
 vi.mock("@/modules/adaptive", async () => {
   const actual = await vi.importActual<any>("../src/modules/adaptive");
   return { ...actual, adaptiveService: { recordAndSelect: mocks.persist } };
@@ -77,6 +111,7 @@ beforeEach(() => {
   mocks.persist.mockResolvedValue({
     selection: { candidate: { activityId: "letter-a", kind: "practice" } },
   });
+  mocks.teacherHandle.mockResolvedValue(null);
   mocks.record.mockResolvedValue({ blob: new Blob(["clip"]), mimeType: "audio/webm" });
 });
 afterEach(async () => {
@@ -218,6 +253,44 @@ describe("sequential Reading UI", () => {
   });
 });
 describe("tracing-only Writing UI", () => {
+  it("renders in the shared learner scene and exposes presentation-only Edu states", async () => {
+    const c = writingCandidates(getWritingItems()).find(
+      (candidate) => candidate.activityId === "letter-r",
+    )!;
+    mocks.restored = { candidate: c, fallback: c, completedIds: [] };
+    await act(async () => {
+      root = create(<WritingPage />);
+    });
+
+    expect(root.root.findByProps({ "aria-label": "Writing practice" }).props["data-scene"]).toBe(
+      "writing-studio",
+    );
+    expect(root.root.findByProps({ "data-writing-state": "intro" })).toBeTruthy();
+    expect(root.root.findByProps({ "data-edu-state": "idle" })).toBeTruthy();
+    expect(mocks.teacherHandle).toHaveBeenCalledWith({
+      type: "lesson_started",
+      context: "writing",
+    });
+
+    await click("Show me");
+    expect(mocks.showTrace).toHaveBeenCalledTimes(1);
+    expect(root.root.findByProps({ "data-writing-state": "demonstration" })).toBeTruthy();
+    expect(root.root.findByProps({ "data-edu-state": "pointing" })).toBeTruthy();
+    expect(mocks.teacherHandle).toHaveBeenCalledWith({
+      type: "demonstration",
+      context: "writing",
+    });
+    await act(async () => vi.advanceTimersByTime(100));
+    expect(root.root.findByProps({ "data-writing-state": "ready_to_trace" })).toBeTruthy();
+
+    await act(async () => {
+      root.root.findByProps({ "data-canvas": true }).props.onTraceStart();
+    });
+    expect(root.root.findByProps({ "data-writing-state": "tracing" })).toBeTruthy();
+    await click("Clear");
+    expect(mocks.clearTrace).toHaveBeenCalledTimes(1);
+  });
+
   it("two poor traces provide help then advance, while invalid measurements stay neutral", async () => {
     const c = writingCandidates(getWritingItems()).find((c) => c.activityId === "letter-r")!;
     mocks.restored = { candidate: c, fallback: c, completedIds: [] };
@@ -242,13 +315,35 @@ describe("tracing-only Writing UI", () => {
       outcome: "technical_failure",
       success: null,
     });
+    expect(mocks.teacherHandle).toHaveBeenCalledWith({
+      type: "technical_retry",
+      context: "writing",
+    });
+    expect(mocks.teacherHandle).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: "first_error" }),
+    );
+    expect(root.root.findByProps({ "data-writing-state": "recovery" })).toBeTruthy();
     expect(mocks.complete).not.toHaveBeenCalled();
-    for (let i = 0; i < 2; i++) {
-      await act(async () => {
-        await root.root.findByProps({ "data-canvas": true }).props.onAttempt(result);
-      });
-      await act(async () => vi.advanceTimersByTime(500));
-    }
+    await act(async () => {
+      await root.root.findByProps({ "data-canvas": true }).props.onAttempt(result);
+    });
+    expect(root.root.findByProps({ "data-writing-state": "retry" })).toBeTruthy();
+    expect(mocks.teacherHandle).toHaveBeenCalledWith({
+      type: "first_error",
+      context: "writing",
+    });
+    expect(mocks.showTrace).toHaveBeenCalledTimes(1);
+    await act(async () => vi.advanceTimersByTime(500));
+    await act(async () => {
+      await root.root.findByProps({ "data-canvas": true }).props.onAttempt(result);
+    });
+    expect(root.root.findByProps({ "data-writing-state": "help" })).toBeTruthy();
+    expect(mocks.teacherHandle).toHaveBeenCalledWith({
+      type: "repeated_error",
+      context: "writing",
+    });
+    expect(mocks.showTrace).toHaveBeenCalledTimes(2);
+    await act(async () => vi.advanceTimersByTime(500));
     expect(mocks.complete).toHaveBeenCalledWith("letter-r", "letter");
     expect(root.root.findByProps({ "data-canvas": true }).props.item).toMatchObject({
       id: "letter-s",
@@ -274,9 +369,104 @@ describe("tracing-only Writing UI", () => {
       });
     });
     await act(async () => vi.advanceTimersByTime(1700));
+    expect(mocks.persist.mock.calls[0][0].attempt).toMatchObject({
+      outcome: "independent_success",
+      success: true,
+    });
+    expect(mocks.teacherHandle).toHaveBeenCalledWith({
+      type: "first_success",
+      context: "writing",
+    });
     expect(root.root.findByProps({ "data-canvas": true }).props.item).toMatchObject({
       id: "letter-b",
       supportLevel: "trace",
+    });
+  });
+
+  it("maps a successful trace after Show me to recovery", async () => {
+    const c = writingCandidates(getWritingItems()).find(
+      (candidate) => candidate.activityId === "letter-r",
+    )!;
+    mocks.restored = { candidate: c, fallback: c, completedIds: [] };
+    await act(async () => {
+      root = create(<WritingPage />);
+    });
+    await click("Show me");
+    await act(async () => vi.advanceTimersByTime(100));
+    await act(async () => {
+      await root.root.findByProps({ "data-canvas": true }).props.onAttempt({
+        passed: true,
+        containmentScore: 94,
+        coverageScore: 95,
+        strokeCount: 3,
+        startedAt: "2026-09-01T00:00:00Z",
+        completedAt: "2026-09-01T00:00:04Z",
+        responseTimeMs: 4000,
+      });
+    });
+    expect(mocks.teacherHandle).toHaveBeenCalledWith({ type: "recovery", context: "writing" });
+  });
+
+  it("announces lesson completion after the final remaining Writing item", async () => {
+    const writingItems = getWritingItems().filter(
+      (item) => item.supportLevel === "trace" && item.kind !== "word",
+    );
+    const finalItem = writingItems.at(-1)!;
+    const c = writingCandidates(getWritingItems()).find(
+      (candidate) => candidate.activityId === finalItem.id,
+    )!;
+    mocks.restored = {
+      candidate: c,
+      fallback: c,
+      completedIds: writingItems.slice(0, -1).map((item) => item.id),
+    };
+    await act(async () => {
+      root = create(<WritingPage />);
+    });
+    await act(async () => {
+      await root.root.findByProps({ "data-canvas": true }).props.onAttempt({
+        passed: true,
+        containmentScore: 94,
+        coverageScore: 95,
+        strokeCount: 3,
+        startedAt: "2026-09-01T00:00:00Z",
+        completedAt: "2026-09-01T00:00:04Z",
+        responseTimeMs: 4000,
+      });
+    });
+    expect(mocks.teacherHandle).toHaveBeenCalledWith({
+      type: "lesson_completed",
+      context: "writing",
+    });
+  });
+
+  it("announces the letter-to-number activity transition without narrating every item", async () => {
+    const c = writingCandidates(getWritingItems()).find(
+      (candidate) => candidate.activityId === "letter-z",
+    )!;
+    mocks.restored = { candidate: c, fallback: c, completedIds: [] };
+    await act(async () => {
+      root = create(<WritingPage />);
+    });
+    await act(async () => {
+      await root.root.findByProps({ "data-canvas": true }).props.onAttempt({
+        passed: true,
+        containmentScore: 94,
+        coverageScore: 95,
+        strokeCount: 3,
+        startedAt: "2026-09-01T00:00:00Z",
+        completedAt: "2026-09-01T00:00:04Z",
+        responseTimeMs: 4000,
+      });
+    });
+    await act(async () => vi.advanceTimersByTime(1700));
+    expect(root.root.findByProps({ "data-canvas": true }).props.item).toMatchObject({
+      id: "number-0",
+      kind: "number",
+    });
+    expect(mocks.teacherHandle).toHaveBeenCalledWith({
+      type: "activity_started",
+      context: "writing",
     });
   });
 });

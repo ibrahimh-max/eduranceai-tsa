@@ -3,8 +3,9 @@
 ## Source of truth
 
 [`src/data/edu/dialogue.json`](../src/data/edu/dialogue.json) is the runtime source of truth for
-everything Edu can say. It contains the complete 60-line spoken inventory, grouped by teacher
-event, with each stable dialogue ID, exact spoken text, and expected MP3 filename.
+everything Edu can say. It contains the 60 preserved prerecorded lines plus one context-scoped
+Writing demonstration line, grouped by teacher event, with each stable dialogue ID, exact spoken
+text, and expected MP3 filename.
 
 Change wording, add a reviewed phrase, or update an expected audio filename in `dialogue.json`.
 Do not copy spoken lines into TypeScript or maintain a second inventory in this document. Dialogue
@@ -26,13 +27,14 @@ runtime. The JSON file itself is the reviewable and machine-readable audio manif
 
 The JSON boundary is validated immediately when the bank loads. Validation requires every
 supported event category to have at least one entry; non-empty event-matching IDs, spoken text, and
-MP3 filenames; known categories only; unique IDs; unique filenames; and safe basename-only
-lowercase `.mp3` filenames. Invalid data throws an `Invalid Edu dialogue data` error during
-development, tests, or startup.
+MP3 filenames; known categories only; unique IDs; unique filenames; valid optional context lists;
+boolean optional availability flags; and safe basename-only lowercase `.mp3` filenames. Invalid
+data throws an `Invalid Edu dialogue data` error during development, tests, or startup.
 
-All current JSON entries have reviewed prerecorded files under `public/audio/`. The TypeScript audio
-adapter marks them available, and the existing speech-synthesis fallback remains in place if a
-deployed MP3 cannot be loaded.
+The original 60 JSON entries retain their reviewed prerecorded files under `public/audio/`. The
+Writing demonstration reserves `edu-demonstration-writing-01.mp3` with `available: false`; the
+existing speech-synthesis fallback reads its exact text until that reviewed clip is generated. No
+audio is generated at runtime.
 
 ## Reading triggers and throttling
 
@@ -62,6 +64,27 @@ one channel and cannot overlap; sound effects remain independent.
 
 Phrase selection rotates deterministically within the JSON array order, remembers six recent IDs,
 and avoids the latest three whenever the event bank permits it.
+
+## Writing triggers
+
+- `lesson_started`: once, when the restored first tracing item is ready. It reuses the existing
+  generic greeting.
+- `activity_started`: only when the session crosses from letter tracing to number tracing, avoiding
+  narration on every item.
+- `demonstration`: when the learner explicitly chooses **Watch me**. This selects the Writing-only
+  `Watch me trace it first.` entry.
+- `first_error` and `repeated_error`: only for the first and second genuine measured poor traces.
+  Existing supportive lines are reused.
+- `first_success`, throttled `success`, and `streak`: measured unassisted successes, using the shared
+  controller's existing counters and throttling.
+- `recovery`: a measured success after the built-in demonstration/help has been used.
+- `technical_retry`: an invalid trace measurement. It remains neutral and never consumes a genuine
+  error event.
+- `lesson_completed`: a measured success on the final remaining tracing item.
+
+Starting a trace, clearing, skipping, advancing, changing items, or replaying a demonstration
+cancels obsolete teacher speech through the shared voice channel. The Writing demonstration is
+visual and has no independent audio track, so it cannot overlap another lesson-audio source.
 
 ## Semantic renderer contract
 

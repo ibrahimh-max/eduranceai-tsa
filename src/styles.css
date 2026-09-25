@@ -5469,6 +5469,33 @@
   background: var(--gradient-button);
   transform-origin: 0 50%;
 }
+.ls-progress__copy {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+.ls-progress__copy small {
+  color: rgb(27 67 50 / 0.68);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ls-progress__track {
+  width: clamp(92px, 18vw, 220px);
+  height: 12px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: rgb(143 86 48 / 0.18);
+}
+.ls-progress__track-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gradient-button);
+  transform-origin: 0 50%;
+}
 
 /* Short landscape screens (phones on their side): there is no vertical room
    for an actions row under the board, so the actions move to a third column
@@ -5507,5 +5534,228 @@
     padding: 8px 12px;
     font-size: 0.95rem;
     border-radius: 16px;
+  }
+}
+
+/* ── Writing learner scene ──
+   Writing shares the scene shell but the trace surface, rather than a
+   listen/speak control, is its dominant interaction. */
+.learner-scene[data-activity="writing"] {
+  --ls-actions-h: clamp(112px, 18vh, 150px);
+}
+.learner-scene[data-activity="writing"] .ls-stage {
+  grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.72fr);
+}
+.writing-object {
+  position: relative;
+  width: min(94cqw, 94cqh);
+  max-width: 620px;
+  aspect-ratio: 1;
+  container-type: size;
+}
+.writing-board {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  container-type: size;
+  border: clamp(5px, 1.5cqmin, 10px) solid rgb(255 255 255 / 0.92);
+  border-radius: clamp(24px, 6cqmin, 42px);
+  background: linear-gradient(180deg, #fffdf8, #fff8e9);
+  box-shadow:
+    0 18px 44px rgb(92 46 16 / 0.24),
+    inset 0 0 0 2px rgb(143 86 48 / 0.1);
+  overflow: hidden;
+}
+.writing-board[data-writing-state="success"],
+.writing-board[data-writing-state="complete"] {
+  box-shadow:
+    0 0 0 8px rgb(45 212 168 / 0.24),
+    0 18px 44px rgb(92 46 16 / 0.24);
+}
+.writing-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background:
+    linear-gradient(rgb(143 86 48 / 0.08), rgb(143 86 48 / 0.08)) 0 34% / 100% 2px no-repeat,
+    repeating-linear-gradient(90deg, rgb(143 86 48 / 0.1) 0 10px, transparent 10px 18px) 0 52% /
+      100% 2px no-repeat,
+    linear-gradient(rgb(143 86 48 / 0.14), rgb(143 86 48 / 0.14)) 0 72% / 100% 3px no-repeat,
+    radial-gradient(circle at 28% 18%, #fff, #fffaf0 72%);
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.writing-canvas[aria-disabled="true"] {
+  cursor: default;
+}
+.writing-board__target {
+  position: absolute;
+  z-index: 2;
+  top: 4cqmin;
+  left: 4cqmin;
+  display: flex;
+  align-items: baseline;
+  gap: 1.5cqmin;
+  min-height: 11cqmin;
+  padding: 1.5cqmin 3cqmin;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.94);
+  color: var(--ls-ink);
+  box-shadow: 0 5px 16px rgb(92 46 16 / 0.14);
+  pointer-events: none;
+}
+.writing-board__target small {
+  font-size: clamp(0.65rem, 2.8cqmin, 0.9rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.68;
+}
+.writing-board__target strong {
+  font-size: clamp(1.25rem, 7cqmin, 2.1rem);
+  line-height: 1;
+}
+.writing-board__status {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 5cqmin;
+  translate: -50% 0;
+  padding: 2cqmin 4cqmin;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.94);
+  color: var(--ls-ink);
+  font-size: clamp(0.9rem, 4cqmin, 1.2rem);
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgb(92 46 16 / 0.16);
+  pointer-events: none;
+}
+.writing-actions {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 2vw, 22px);
+  width: 100%;
+}
+.writing-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 0 20px;
+  border-radius: 9999px;
+  color: var(--ls-ink);
+  font-size: 1rem;
+  font-weight: 700;
+  box-shadow: 0 7px 18px rgb(92 46 16 / 0.16);
+  transition:
+    transform 160ms ease,
+    opacity 160ms ease;
+}
+.writing-action svg {
+  width: 22px;
+  height: 22px;
+}
+.writing-action--primary {
+  min-height: 64px;
+  padding-inline: 26px;
+  background: var(--gradient-button);
+  color: var(--primary-foreground);
+  box-shadow:
+    0 0 0 6px rgb(45 212 168 / 0.14),
+    0 10px 24px rgb(22 120 96 / 0.28);
+}
+.writing-action--secondary {
+  background: rgb(255 255 255 / 0.92);
+}
+.writing-action:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+.writing-action:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.writing-action:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+@media (orientation: portrait) {
+  .learner-scene[data-activity="writing"] {
+    --ls-actions-h: clamp(172px, 27vh, 226px);
+  }
+  .learner-scene[data-activity="writing"] .ls-stage {
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+  }
+  .learner-scene[data-activity="writing"] .ls-object-cell {
+    padding-bottom: clamp(44px, 7vh, 64px);
+  }
+  .writing-board {
+    width: 100%;
+  }
+  .writing-object {
+    width: min(92cqw, 92cqh);
+  }
+  .writing-actions {
+    grid-template-columns: repeat(2, minmax(0, auto));
+    gap: 9px;
+  }
+  .writing-action {
+    min-height: 50px;
+    padding: 0 14px;
+    font-size: 0.9rem;
+  }
+  .writing-action--primary {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    min-height: 56px;
+    padding-inline: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .learner-scene[data-activity="writing"] .ls-hud {
+    grid-template-columns: 48px minmax(0, 1fr) 48px;
+    gap: 8px;
+  }
+  .learner-scene[data-activity="writing"] .ls-hud-button {
+    width: 48px;
+    height: 48px;
+  }
+  .learner-scene[data-activity="writing"] .ls-progress {
+    gap: 8px;
+    padding: 7px 12px;
+    font-size: 0.9rem;
+  }
+  .learner-scene[data-activity="writing"] .ls-progress__copy small {
+    display: none;
+  }
+  .learner-scene[data-activity="writing"] .ls-progress__track {
+    width: clamp(64px, 20vw, 90px);
+    height: 10px;
+  }
+  .writing-action span {
+    font-size: 0.82rem;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .learner-scene[data-activity="writing"] .ls-stage {
+    grid-template-columns: minmax(90px, 0.52fr) minmax(220px, 1.5fr) minmax(120px, 0.62fr);
+  }
+  .learner-scene[data-activity="writing"] .writing-actions {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+  .learner-scene[data-activity="writing"] .writing-action,
+  .learner-scene[data-activity="writing"] .writing-action--primary {
+    grid-column: 1;
+    grid-row: auto;
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 0.82rem;
   }
 }
