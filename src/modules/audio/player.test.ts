@@ -7,8 +7,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const playAudioFile = vi.hoisted(() => vi.fn(async () => true));
 const speak = vi.hoisted(() => vi.fn(async () => {}));
-vi.mock("./playFile", () => ({ playAudioFile }));
-vi.mock("@/modules/voiceTutor/speak", () => ({ speak }));
+const cancelSpeech = vi.hoisted(() => vi.fn());
+const cancelAudioChannel = vi.hoisted(() => vi.fn());
+vi.mock("./playFile", () => ({ playAudioFile, cancelAudioChannel }));
+vi.mock("@/modules/voiceTutor/speak", () => ({ speak, cancelSpeech }));
 
 import { playClip } from "./player";
 
@@ -21,30 +23,42 @@ afterEach(() => {
 describe("playClip", () => {
   it("plays the pre-generated sentence MP3 and never speaks over it", async () => {
     await playClip("sentence-a-pig-is-big");
-    expect(playAudioFile).toHaveBeenCalledWith("/audio/sentence-a-pig-is-big.mp3");
+    expect(playAudioFile).toHaveBeenCalledWith("/audio/sentence-a-pig-is-big.mp3", {
+      channel: "voice",
+    });
     expect(speak).not.toHaveBeenCalled();
   });
 
   it("falls back to speech for a sentence only when its file fails to play", async () => {
     playAudioFile.mockResolvedValueOnce(false);
     await playClip("sentence-a-pig-is-big");
-    expect(playAudioFile).toHaveBeenCalledWith("/audio/sentence-a-pig-is-big.mp3");
+    expect(playAudioFile).toHaveBeenCalledWith("/audio/sentence-a-pig-is-big.mp3", {
+      channel: "voice",
+    });
     expect(speak).toHaveBeenCalledWith("A pig is big.");
   });
 
   it("still prefers the file for letters and words", async () => {
     await playClip("letter-a");
     await playClip("word-cat");
-    expect(playAudioFile).toHaveBeenNthCalledWith(1, "/audio/letter-a.mp3");
-    expect(playAudioFile).toHaveBeenNthCalledWith(2, "/audio/word-cat.mp3");
+    expect(playAudioFile).toHaveBeenNthCalledWith(1, "/audio/letter-a.mp3", {
+      channel: "voice",
+    });
+    expect(playAudioFile).toHaveBeenNthCalledWith(2, "/audio/word-cat.mp3", {
+      channel: "voice",
+    });
     expect(speak).not.toHaveBeenCalled();
   });
 
   it("plays the shared file for items that are read aloud identically", async () => {
     await playClip("lowercase-a");
     await playClip("blend-cat");
-    expect(playAudioFile).toHaveBeenNthCalledWith(1, "/audio/letter-a.mp3");
-    expect(playAudioFile).toHaveBeenNthCalledWith(2, "/audio/word-cat.mp3");
+    expect(playAudioFile).toHaveBeenNthCalledWith(1, "/audio/letter-a.mp3", {
+      channel: "voice",
+    });
+    expect(playAudioFile).toHaveBeenNthCalledWith(2, "/audio/word-cat.mp3", {
+      channel: "voice",
+    });
   });
 
   it("attempts every reading stage rather than silently skipping one", async () => {

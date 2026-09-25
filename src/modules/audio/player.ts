@@ -11,8 +11,19 @@
 // API key — only scripts/generate-audio.ts does that, offline.
 
 import { getAudioClip } from "@/data/audio/manifest";
-import { speak } from "@/modules/voiceTutor/speak";
-import { playAudioFile } from "./playFile";
+import { cancelSpeech, speak } from "@/modules/voiceTutor/speak";
+import { cancelAudioChannel, playAudioFile } from "./playFile";
+
+let playbackGeneration = 0;
+
+/** Stops the shared spoken-audio channel. Effects use a separate channel and
+ * are intentionally unaffected. Settling the old request prevents a stale
+ * controller from remaining in its talking state. */
+export function cancelClipPlayback(): void {
+  playbackGeneration += 1;
+  cancelAudioChannel("voice");
+  cancelSpeech();
+}
 
 /** Plays the clip registered under `id` in the audio manifest: the
  *  pre-generated MP3 if `public/audio/<file>` exists, otherwise
@@ -26,6 +37,12 @@ import { playAudioFile } from "./playFile";
 export async function playClip(id: string): Promise<void> {
   const clip = getAudioClip(id);
   if (!clip) return;
-  const played = await playAudioFile(`/audio/${clip.file}`);
-  if (!played) await speak(clip.text);
+  cancelClipPlayback();
+  const generation = playbackGeneration;
+  if (clip.available === false) {
+    await speak(clip.text);
+    return;
+  }
+  const played = await playAudioFile(`/audio/${clip.file}`, { channel: "voice" });
+  if (!played && generation === playbackGeneration) await speak(clip.text);
 }

@@ -38,7 +38,10 @@ vi.mock("@/modules/voiceTutor/useMicRecorder", () => ({
   useMicRecorder: () => ({ supported: true, recording: false, record: mocks.record }),
 }));
 vi.mock("@/modules/voiceTutor/audioEncoding", () => ({ blobToBase64: async () => "fake" }));
-vi.mock("@/modules/audio/player", () => ({ playClip: vi.fn() }));
+vi.mock("@/modules/audio/player", () => ({
+  playClip: vi.fn(),
+  cancelClipPlayback: vi.fn(),
+}));
 vi.mock("@/modules/reading/progress", () => ({
   readingProgress: { markCompleted: mocks.complete },
 }));

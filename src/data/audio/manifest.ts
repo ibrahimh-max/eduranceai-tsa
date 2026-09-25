@@ -38,8 +38,9 @@ import { soundItems } from "../../modules/reading/data/sounds.ts";
 import { wordItems } from "../../modules/reading/data/words.ts";
 import type { ReadingItemType } from "../../modules/reading/types.ts";
 import { numberItems as mathNumberItems } from "../../modules/math/data/numbers.ts";
+import { DIALOGUE_BANK } from "../../modules/edu/dialogue/dialogueBank.ts";
 
-export type AudioClipCategory = ReadingItemType | "phrase" | "math_number";
+export type AudioClipCategory = ReadingItemType | "phrase" | "math_number" | "edu_dialogue";
 
 export interface AudioClip {
   /** Stable id — also the progress/lookup key player.ts and any caller
@@ -53,6 +54,9 @@ export interface AudioClip {
    *  identical duplicates — see READING_CLIPS below. */
   file: string;
   category: AudioClipCategory;
+  /** False means the reviewed filename is reserved but not shipped yet;
+   * playback goes straight to the existing safe speech fallback. */
+  available?: boolean;
 }
 
 // Order is not cosmetic here: where two items are read aloud identically the
@@ -110,6 +114,14 @@ const PHRASE_CLIPS: AudioClip[] = Object.entries(EDU_PHRASE_TEXT).map(([id, text
   category: "phrase",
 }));
 
+const EDU_DIALOGUE_CLIPS: AudioClip[] = DIALOGUE_BANK.map((entry) => ({
+  id: entry.id,
+  text: entry.text,
+  file: entry.filename,
+  category: "edu_dialogue",
+  available: entry.clipExists,
+}));
+
 // Number Recognition & Counting (modules/math/) speaks the same word for
 // every item that shares a numeral — "recognize", "count-spoken", and
 // "count-tap" items for 6 all say "six". One clip per numeral value,
@@ -128,6 +140,7 @@ const MATH_NUMBER_CLIPS: AudioClip[] = mathNumberItems.flatMap((item) => {
 export const AUDIO_MANIFEST: AudioClip[] = [
   ...READING_CLIPS,
   ...PHRASE_CLIPS,
+  ...EDU_DIALOGUE_CLIPS,
   ...MATH_NUMBER_CLIPS,
 ];
 

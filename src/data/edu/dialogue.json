@@ -1,0 +1,308 @@
+{
+  "lesson_started": [
+    {
+      "id": "edu.lesson_started.01",
+      "text": "Hey there! Welcome back. How are you doing today?",
+      "audio": "edu-lesson-started-01.mp3"
+    },
+    {
+      "id": "edu.lesson_started.02",
+      "text": "Hi! I'm glad you're here. Let's do some reading together.",
+      "audio": "edu-lesson-started-02.mp3"
+    },
+    {
+      "id": "edu.lesson_started.03",
+      "text": "Good to see you. Ready for some reading?",
+      "audio": "edu-lesson-started-03.mp3"
+    }
+  ],
+  "activity_started": [
+    {
+      "id": "edu.activity_started.01",
+      "text": "Let's start with this one.",
+      "audio": "edu-activity-started-01.mp3"
+    },
+    {
+      "id": "edu.activity_started.02",
+      "text": "Take a look at this one.",
+      "audio": "edu-activity-started-02.mp3"
+    },
+    {
+      "id": "edu.activity_started.03",
+      "text": "We'll try this together.",
+      "audio": "edu-activity-started-03.mp3"
+    }
+  ],
+  "skill_transition": [
+    {
+      "id": "edu.skill_transition.letter.01",
+      "text": "Let's start with this letter.",
+      "audio": "edu-skill-transition-letter-01.mp3"
+    },
+    {
+      "id": "edu.skill_transition.letter.02",
+      "text": "Take a look at this letter.",
+      "audio": "edu-skill-transition-letter-02.mp3"
+    },
+    {
+      "id": "edu.skill_transition.letter.03",
+      "text": "Let's read this letter together.",
+      "audio": "edu-skill-transition-letter-03.mp3"
+    },
+    {
+      "id": "edu.skill_transition.number.01",
+      "text": "Now let's read a number.",
+      "audio": "edu-skill-transition-number-01.mp3"
+    },
+    {
+      "id": "edu.skill_transition.number.02",
+      "text": "Ready for a number?",
+      "audio": "edu-skill-transition-number-02.mp3"
+    },
+    {
+      "id": "edu.skill_transition.number.03",
+      "text": "Let's take a look at this number.",
+      "audio": "edu-skill-transition-number-03.mp3"
+    },
+    {
+      "id": "edu.skill_transition.sound.01",
+      "text": "Now let's try the sound this letter makes.",
+      "audio": "edu-skill-transition-sound-01.mp3"
+    },
+    {
+      "id": "edu.skill_transition.sound.02",
+      "text": "Let's listen to the sound.",
+      "audio": "edu-skill-transition-sound-02.mp3"
+    },
+    {
+      "id": "edu.skill_transition.sound.03",
+      "text": "Now we'll practice the letter sound.",
+      "audio": "edu-skill-transition-sound-03.mp3"
+    },
+    {
+      "id": "edu.skill_transition.blend.01",
+      "text": "Great. Now let's put those sounds together.",
+      "audio": "edu-skill-transition-blend-01.mp3"
+    },
+    {
+      "id": "edu.skill_transition.blend.02",
+      "text": "Let's blend these sounds.",
+      "audio": "edu-skill-transition-blend-02.mp3"
+    },
+    {
+      "id": "edu.skill_transition.blend.03",
+      "text": "Now we'll join the sounds together.",
+      "audio": "edu-skill-transition-blend-03.mp3"
+    },
+    {
+      "id": "edu.skill_transition.word.01",
+      "text": "Now let's try a whole word.",
+      "audio": "edu-skill-transition-word-01.mp3"
+    },
+    {
+      "id": "edu.skill_transition.word.02",
+      "text": "Ready for a word?",
+      "audio": "edu-skill-transition-word-02.mp3"
+    },
+    {
+      "id": "edu.skill_transition.word.03",
+      "text": "Let's read a word now.",
+      "audio": "edu-skill-transition-word-03.mp3"
+    },
+    {
+      "id": "edu.skill_transition.sentence.01",
+      "text": "Nice. Let's read a whole sentence now.",
+      "audio": "edu-skill-transition-sentence-01.mp3"
+    },
+    {
+      "id": "edu.skill_transition.sentence.02",
+      "text": "Ready for a sentence?",
+      "audio": "edu-skill-transition-sentence-02.mp3"
+    },
+    {
+      "id": "edu.skill_transition.sentence.03",
+      "text": "Now let's read the whole sentence.",
+      "audio": "edu-skill-transition-sentence-03.mp3"
+    }
+  ],
+  "instruction": [
+    {
+      "id": "edu.instruction.01",
+      "text": "Listen carefully.",
+      "audio": "edu-instruction-01.mp3"
+    },
+    {
+      "id": "edu.instruction.02",
+      "text": "Listen first, then it's your turn.",
+      "audio": "edu-instruction-02.mp3"
+    },
+    {
+      "id": "edu.instruction.03",
+      "text": "Take a look, and listen to this one.",
+      "audio": "edu-instruction-03.mp3"
+    }
+  ],
+  "first_success": [
+    {
+      "id": "edu.first_success.01",
+      "text": "Yes! That's it.",
+      "audio": "edu-first-success-01.mp3"
+    },
+    {
+      "id": "edu.first_success.02",
+      "text": "You got it.",
+      "audio": "edu-first-success-02.mp3"
+    },
+    {
+      "id": "edu.first_success.03",
+      "text": "Nice reading.",
+      "audio": "edu-first-success-03.mp3"
+    }
+  ],
+  "success": [
+    { "id": "edu.success.01", "text": "Exactly.", "audio": "edu-success-01.mp3" },
+    { "id": "edu.success.02", "text": "Good.", "audio": "edu-success-02.mp3" },
+    { "id": "edu.success.03", "text": "That's it.", "audio": "edu-success-03.mp3" }
+  ],
+  "streak": [
+    {
+      "id": "edu.streak.01",
+      "text": "You're getting the hang of this.",
+      "audio": "edu-streak-01.mp3"
+    },
+    { "id": "edu.streak.02", "text": "That was quick.", "audio": "edu-streak-02.mp3" },
+    {
+      "id": "edu.streak.03",
+      "text": "You're doing really well with these.",
+      "audio": "edu-streak-03.mp3"
+    }
+  ],
+  "first_error": [
+    {
+      "id": "edu.first_error.01",
+      "text": "Almost. Let's try that once more.",
+      "audio": "edu-first-error-01.mp3"
+    },
+    {
+      "id": "edu.first_error.02",
+      "text": "You're close. Listen carefully.",
+      "audio": "edu-first-error-02.mp3"
+    },
+    {
+      "id": "edu.first_error.03",
+      "text": "Nearly there. Give it one more try.",
+      "audio": "edu-first-error-03.mp3"
+    }
+  ],
+  "repeated_error": [
+    {
+      "id": "edu.repeated_error.01",
+      "text": "That one's a little tricky. I'll help you.",
+      "audio": "edu-repeated-error-01.mp3"
+    },
+    {
+      "id": "edu.repeated_error.02",
+      "text": "No problem. Let's do it together.",
+      "audio": "edu-repeated-error-02.mp3"
+    },
+    {
+      "id": "edu.repeated_error.03",
+      "text": "Listen to me first.",
+      "audio": "edu-repeated-error-03.mp3"
+    }
+  ],
+  "hint": [
+    { "id": "edu.hint.01", "text": "Here's a little hint.", "audio": "edu-hint-01.mp3" },
+    {
+      "id": "edu.hint.02",
+      "text": "Look closely at the first sound.",
+      "audio": "edu-hint-02.mp3"
+    },
+    {
+      "id": "edu.hint.03",
+      "text": "Let's break it into smaller parts.",
+      "audio": "edu-hint-03.mp3"
+    }
+  ],
+  "demonstration": [
+    {
+      "id": "edu.demonstration.01",
+      "text": "Here's how it sounds.",
+      "audio": "edu-demonstration-01.mp3"
+    },
+    {
+      "id": "edu.demonstration.02",
+      "text": "Listen to this.",
+      "audio": "edu-demonstration-02.mp3"
+    },
+    {
+      "id": "edu.demonstration.03",
+      "text": "I'll say it first.",
+      "audio": "edu-demonstration-03.mp3"
+    }
+  ],
+  "recovery": [
+    {
+      "id": "edu.recovery.01",
+      "text": "There you go. Much better.",
+      "audio": "edu-recovery-01.mp3"
+    },
+    {
+      "id": "edu.recovery.02",
+      "text": "Yes! You figured it out.",
+      "audio": "edu-recovery-02.mp3"
+    },
+    { "id": "edu.recovery.03", "text": "That's the one.", "audio": "edu-recovery-03.mp3" }
+  ],
+  "technical_retry": [
+    {
+      "id": "edu.technical_retry.01",
+      "text": "I didn't catch that. Let's try once more.",
+      "audio": "edu-technical-retry-01.mp3"
+    },
+    {
+      "id": "edu.technical_retry.02",
+      "text": "Let's try that again.",
+      "audio": "edu-technical-retry-02.mp3"
+    },
+    {
+      "id": "edu.technical_retry.03",
+      "text": "I couldn't hear that clearly.",
+      "audio": "edu-technical-retry-03.mp3"
+    }
+  ],
+  "milestone": [
+    {
+      "id": "edu.milestone.01",
+      "text": "Look how far you've come.",
+      "audio": "edu-milestone-01.mp3"
+    },
+    {
+      "id": "edu.milestone.02",
+      "text": "That's a big step forward.",
+      "audio": "edu-milestone-02.mp3"
+    },
+    {
+      "id": "edu.milestone.03",
+      "text": "You finished a whole reading stage.",
+      "audio": "edu-milestone-03.mp3"
+    }
+  ],
+  "lesson_completed": [
+    {
+      "id": "edu.lesson_completed.01",
+      "text": "Nice work today. You finished the lesson.",
+      "audio": "edu-lesson-completed-01.mp3"
+    },
+    {
+      "id": "edu.lesson_completed.02",
+      "text": "You did it. That's the lesson complete.",
+      "audio": "edu-lesson-completed-02.mp3"
+    },
+    {
+      "id": "edu.lesson_completed.03",
+      "text": "Well done. We got through the whole lesson.",
+      "audio": "edu-lesson-completed-03.mp3"
+    }
+  ]
+}

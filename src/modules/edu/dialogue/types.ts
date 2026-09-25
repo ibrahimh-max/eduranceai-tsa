@@ -1,0 +1,65 @@
+export const TEACHER_EVENT_TYPES = [
+  "lesson_started",
+  "activity_started",
+  "skill_transition",
+  "instruction",
+  "first_success",
+  "success",
+  "streak",
+  "first_error",
+  "repeated_error",
+  "hint",
+  "demonstration",
+  "recovery",
+  "technical_retry",
+  "milestone",
+  "lesson_completed",
+] as const;
+
+export type TeacherEventType = (typeof TEACHER_EVENT_TYPES)[number];
+
+export type EduBehaviorState =
+  | "idle"
+  | "talking"
+  | "pointing"
+  | "listening"
+  | "thinking"
+  | "encouraging"
+  | "helping"
+  | "celebrating";
+
+export type DialoguePriority = "low" | "medium" | "high" | "highest";
+
+export interface TeacherEvent {
+  type: TeacherEventType;
+  /** Optional lesson-owned context such as "letter", "sound", or "word". */
+  context?: string;
+}
+
+export interface DialogueLine {
+  id: `edu.${TeacherEventType}.${string}`;
+  event: TeacherEventType;
+  text: string;
+  filename: string;
+  clipExists: boolean;
+  priority: DialoguePriority;
+  behavior: EduBehaviorState;
+  contexts?: readonly string[];
+}
+
+export interface DialogueSelectionState {
+  recentIds: readonly string[];
+  eventCounts: Readonly<Partial<Record<TeacherEventType, number>>>;
+}
+
+export interface TeacherDialogueSnapshot {
+  behavior: EduBehaviorState;
+  currentDialogue: DialogueLine | null;
+  isSpeaking: boolean;
+  recentDialogueIds: readonly string[];
+}
+
+export interface TeacherAudioPort {
+  play(line: DialogueLine): Promise<void>;
+  cancel(): void;
+}

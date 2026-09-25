@@ -25,6 +25,8 @@ export type EduExpression =
   // modules/eduTutor/decideExpression.ts's eduStateForPhase). Backed by the
   // semantically-named pose set under public/edu/ that shipped unused.
   | "talking"
+  | "idle"
+  | "pointing"
   | "encouraging"
   | "listening"
   | "celebrating"
@@ -53,6 +55,8 @@ export const EDU_REGISTRY: Record<EduExpression, string> = {
   study: "edu-study.png.jpg",
   reading: "edu-reading.png.jpg",
   talking: "greeting.jpeg",
+  idle: "resting.jpeg",
+  pointing: "reading.jpeg",
   encouraging: "encouraging.jpeg",
   listening: "wondering.jpeg",
   celebrating: "celebrating.jpeg",

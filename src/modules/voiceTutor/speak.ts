@@ -8,28 +8,41 @@
  *  errors, or can't be started at all — it never rejects, so a caller
  *  awaiting "narration finished" can't be stranded by a TTS failure.
  *  Existing fire-and-forget callers can keep ignoring it. */
+let speechGeneration = 0;
+let settleActiveSpeech: (() => void) | null = null;
+
 export function speak(text: string): Promise<void> {
   if (typeof window === "undefined" || !window.speechSynthesis) return Promise.resolve();
+  cancelSpeech();
+  const generation = speechGeneration;
   return new Promise((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      if (settleActiveSpeech === done) settleActiveSpeech = null;
+      resolve();
+    };
+    settleActiveSpeech = done;
     try {
-      window.speechSynthesis.cancel();
       // Deferred by a tick — an immediate speak() right after cancel() can be
       // silently dropped in Chromium.
       window.setTimeout(() => {
+        if (generation !== speechGeneration) return done();
         try {
           const u = new SpeechSynthesisUtterance(text);
           u.lang = "en-IN";
           u.rate = 0.85;
           u.pitch = 1.05;
-          u.onend = () => resolve();
-          u.onerror = () => resolve();
+          u.onend = done;
+          u.onerror = done;
           window.speechSynthesis?.speak(u);
         } catch {
-          resolve();
+          done();
         }
       }, 0);
     } catch {
-      resolve();
+      done();
     }
   });
 }
@@ -38,12 +51,19 @@ export function speak(text: string): Promise<void> {
  *  return value) so it stays referentially stable — safe to call from a
  *  cleanup effect's stale closure without needing it in a dependency array. */
 export function cancelSpeech(): void {
-  if (typeof window === "undefined") return;
+  speechGeneration += 1;
+  const settle = settleActiveSpeech;
+  settleActiveSpeech = null;
+  if (typeof window === "undefined") {
+    settle?.();
+    return;
+  }
   try {
     window.speechSynthesis?.cancel();
   } catch {
     /* no-op */
   }
+  settle?.();
 }
 
 /** Plays `src` if given, falling back to speechSynthesis reading
