@@ -9,6 +9,7 @@
 import { useEffect, useMemo } from "react";
 import { eduArtworkSrc } from "@/components/eduArtwork";
 import { eduStateForPhase, type EduState } from "@/modules/eduTutor";
+import type { DialogueLine, EduBehaviorState } from "@/modules/edu/dialogue";
 import { EduCharacter } from "./EduCharacter";
 import { EDU_CUTOUTS } from "./eduCutouts";
 import { FeedbackLayer } from "./FeedbackLayer";
@@ -45,6 +46,10 @@ export interface ListenAndRepeatGameProps {
   /** Caller-supplied line for correct / technical-failure / remediation
    *  (e.g. a varied celebration), overriding the default copy. */
   feedbackText?: string | null;
+  /** Semantic state supplied by the teacher controller. The static renderer
+   * maps it to today's pose; a future renderer can consume it unchanged. */
+  eduBehavior?: EduBehaviorState;
+  teacherDialogue?: DialogueLine | null;
   /** True while `audio` is playing — drives the follow-along highlight. */
   audioPlaying: boolean;
   /** Per-token timing, once it exists. Without it the whole content is
@@ -70,7 +75,7 @@ function messageFor(
   phase: LearnerPhase,
   mascotPrompt: string,
   feedbackText: string | null | undefined,
-): string {
+): string | null {
   switch (phase) {
     case "intro":
       return mascotPrompt;
@@ -79,32 +84,33 @@ function messageFor(
     case "ready":
       return "Your turn!";
     case "listening":
-      return "Go ahead — I'm listening!";
+      return null;
     case "processing":
-      return "Hmm, let me check…";
+      return null;
     case "correct":
-      return feedbackText ?? "Great job!";
+      return null;
     case "incorrect":
-      return "Almost! Let's try again.";
+      return "Try once more.";
     case "technical-failure":
       // Deliberately not the caller's longer line: "Try again" is already the
       // button, and a one-line bubble never crowds the board on small phones.
       // Neutral wording — a technical failure is never framed as a mistake.
       return "I couldn't hear you.";
     case "remediation":
-      return feedbackText ?? "Let's say it together.";
+      return null;
     case "complete":
-      return "You did it! Lesson complete!";
+      return null;
   }
 }
 
 const ALL_EDU_STATES: EduState[] = [
   "talking",
+  "idle",
+  "pointing",
   "encouraging",
   "listening",
   "thinking",
   "celebrating",
-  "waiting",
   "helping",
 ];
 
@@ -173,6 +179,8 @@ export function ListenAndRepeatGame({
   mascotPrompt = "Let's read this together!",
   phase,
   feedbackText,
+  eduBehavior,
+  teacherDialogue,
   audioPlaying,
   audioTimings,
   progress,
@@ -192,6 +200,7 @@ export function ListenAndRepeatGame({
   const illustrationPath = useMemo(() => illustrationSrc(illustration), [illustration]);
   const complete = phase === "complete";
   const succeeded = phase === "correct";
+  const visualMessage = messageFor(phase, mascotPrompt, feedbackText);
 
   return (
     <LearnerScene
@@ -204,8 +213,13 @@ export function ListenAndRepeatGame({
           onBack={onExit}
         />
       }
-      feedback={<FeedbackLayer message={messageFor(phase, mascotPrompt, feedbackText)} />}
-      character={<EduCharacter eduState={eduStateForPhase(phase)} />}
+      feedback={
+        <FeedbackLayer
+          message={visualMessage}
+          announcement={teacherDialogue?.text ?? visualMessage}
+        />
+      }
+      character={<EduCharacter eduState={eduBehavior ?? eduStateForPhase(phase)} />}
       object={
         <>
           {complete ? (

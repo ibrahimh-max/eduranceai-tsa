@@ -7,23 +7,34 @@
 
 import { motion } from "framer-motion";
 
-export function FeedbackLayer({ message }: { message: string }) {
+export function FeedbackLayer({
+  message,
+  announcement = message,
+}: {
+  message: string | null;
+  announcement?: string | null;
+}) {
   return (
     // The live region itself must persist across messages (only its child is
     // re-keyed) or screen readers won't announce the change.
-    <div role="status" aria-live="polite" aria-atomic="true" className="flex w-full justify-center">
-      <motion.p
-        key={message}
-        className="ls-bubble"
-        initial={{ opacity: 0, y: 10, scale: 0.92 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{
-          opacity: { duration: 0.2 },
-          default: { type: "spring", stiffness: 420, damping: 26 },
-        }}
-      >
-        {message}
-      </motion.p>
+    <div aria-live="polite" aria-atomic="true" className="flex w-full justify-center">
+      {message ? (
+        <motion.p
+          key={message}
+          className="ls-bubble"
+          initial={{ opacity: 0, y: 10, scale: 0.92 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{
+            opacity: { duration: 0.2 },
+            default: { type: "spring", stiffness: 420, damping: 26 },
+          }}
+        >
+          {message}
+        </motion.p>
+      ) : null}
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
     </div>
   );
 }

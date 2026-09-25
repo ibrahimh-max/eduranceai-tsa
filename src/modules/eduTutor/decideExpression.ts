@@ -19,20 +19,27 @@ import type { LearnerPhase } from "@/modules/learnerScene/types";
  *  look the pose up in the one existing registry. */
 export type EduState = Extract<
   EduExpression,
-  "talking" | "encouraging" | "listening" | "thinking" | "celebrating" | "waiting" | "helping"
+  | "idle"
+  | "talking"
+  | "pointing"
+  | "listening"
+  | "thinking"
+  | "encouraging"
+  | "helping"
+  | "celebrating"
 >;
 
 const EDU_STATE_FOR_PHASE: Record<LearnerPhase, EduState> = {
-  intro: "talking",
-  listen: "talking",
-  ready: "encouraging",
+  intro: "idle",
+  listen: "pointing",
+  ready: "idle",
   listening: "listening",
   processing: "thinking",
   correct: "celebrating",
   // A wrong answer is met with encouragement, never disappointment.
   incorrect: "encouraging",
   // A technical failure is not the learner's fault — Edu just waits calmly.
-  "technical-failure": "waiting",
+  "technical-failure": "idle",
   remediation: "helping",
   complete: "celebrating",
 };
@@ -99,6 +106,8 @@ const SPEECH_BUBBLE_MESSAGE: Record<EduExpression, string> = {
   study: "Let's study this.",
   reading: "Let's read together!",
   talking: "Let's read this together!",
+  idle: "Ready when you are.",
+  pointing: "Look at this one.",
   encouraging: "You can do it!",
   listening: "I'm listening…",
   celebrating: "Great job!",
