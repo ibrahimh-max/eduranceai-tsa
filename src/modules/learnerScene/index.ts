@@ -18,7 +18,7 @@ export {
   type ListenAndRepeatGameProps,
   type LessonSummaryData,
 } from "./ListenAndRepeatGame";
-export { READING_ROOM } from "./scenes";
+export { READING_ROOM, WRITING_STUDIO } from "./scenes";
 export { effectForPhase } from "./effectForPhase";
 export { illustrationSrc } from "./illustrations";
 export { tokenize, useSpokenHighlight, type HighlightState, type TokenTiming } from "./tokens";

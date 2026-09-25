@@ -14,11 +14,14 @@ import type { LessonProgress } from "./types";
 export function MinimalHUD({
   progress,
   onBack,
+  label,
   /** Show the current item's dot as filled (a measured success just landed). */
   currentDone = false,
 }: {
   progress: LessonProgress;
   onBack: () => void;
+  /** Optional short skill label shown without adding another panel. */
+  label?: string;
   currentDone?: boolean;
 }) {
   const reduceMotion = useReducedMotion();
@@ -40,23 +43,39 @@ export function MinimalHUD({
         aria-valuenow={filled}
         aria-valuetext={`${position} of ${progress.total}`}
       >
-        <span>
-          {position} of {progress.total}
+        <span className="ls-progress__copy">
+          {label && <small>{label}</small>}
+          <span>
+            {position} of {progress.total}
+          </span>
         </span>
-        <span className="flex items-center gap-2" aria-hidden="true">
-          {Array.from({ length: progress.total }, (_, i) => (
-            <span key={i} className="ls-progress__dot">
-              <motion.span
-                className="ls-progress__fill block"
-                initial={false}
-                animate={{ scaleX: i < filled ? 1 : 0 }}
-                transition={
-                  reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 300, damping: 24 }
-                }
-              />
-            </span>
-          ))}
-        </span>
+        {progress.total > 12 ? (
+          <span className="ls-progress__track" aria-hidden="true">
+            <motion.span
+              className="ls-progress__track-fill"
+              initial={false}
+              animate={{ scaleX: progress.total > 0 ? filled / progress.total : 0 }}
+              transition={
+                reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 300, damping: 24 }
+              }
+            />
+          </span>
+        ) : (
+          <span className="flex items-center gap-2" aria-hidden="true">
+            {Array.from({ length: progress.total }, (_, i) => (
+              <span key={i} className="ls-progress__dot">
+                <motion.span
+                  className="ls-progress__fill block"
+                  initial={false}
+                  animate={{ scaleX: i < filled ? 1 : 0 }}
+                  transition={
+                    reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 300, damping: 24 }
+                  }
+                />
+              </span>
+            ))}
+          </span>
+        )}
       </div>
       <button
         type="button"

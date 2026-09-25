@@ -38,8 +38,14 @@ const GUIDE_COLOR = "27, 67, 50";
 
 export const WritingCanvas = forwardRef<
   WritingCanvasHandle,
-  { item: WritingItem; disabled: boolean; onAttempt: (result: WritingCanvasAttempt) => void }
->(function WritingCanvas({ item, disabled, onAttempt }, ref) {
+  {
+    item: WritingItem;
+    disabled: boolean;
+    onAttempt: (result: WritingCanvasAttempt) => void;
+    /** Presentation-only signal; scoring and attempt ownership stay above. */
+    onTraceStart?: () => void;
+  }
+>(function WritingCanvas({ item, disabled, onAttempt, onTraceStart }, ref) {
   const canvasElRef = useRef<HTMLCanvasElement | null>(null);
   const guideStrokesRef = useRef<Point[][]>([]);
   const traceStrokesRef = useRef<Point[][]>([]);
@@ -204,6 +210,7 @@ export const WritingCanvas = forwardRef<
 
   function handlePointerDown(e: React.PointerEvent<HTMLCanvasElement>) {
     if (disabledRef.current) return;
+    e.preventDefault();
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -214,10 +221,12 @@ export const WritingCanvas = forwardRef<
     if (attemptStartedAtRef.current === null) attemptStartedAtRef.current = Date.now();
     drawingRef.current = true;
     currentStrokeRef.current = [toUnitSpace(e.clientX, e.clientY)];
+    onTraceStart?.();
   }
 
   function handlePointerMove(e: React.PointerEvent<HTMLCanvasElement>) {
     if (!drawingRef.current || disabledRef.current) return;
+    e.preventDefault();
     currentStrokeRef.current.push(toUnitSpace(e.clientX, e.clientY));
     redraw();
   }
@@ -282,8 +291,10 @@ export const WritingCanvas = forwardRef<
       ref={canvasElRef}
       width={CANVAS_BUFFER}
       height={CANVAS_BUFFER}
-      className="aspect-square w-full max-w-[380px] touch-none rounded-[32px] bg-white/80 shadow-inner"
+      className="writing-canvas touch-none"
       style={{ touchAction: "none" }}
+      aria-label={`Trace ${item.kind} ${item.label}`}
+      aria-disabled={disabled || undefined}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={endStroke}

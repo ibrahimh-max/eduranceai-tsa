@@ -19,6 +19,7 @@ import type { SceneDefinition } from "./types";
 export function LearnerScene({
   scene,
   label,
+  activity,
   hud,
   character,
   feedback,
@@ -28,6 +29,9 @@ export function LearnerScene({
   scene: SceneDefinition;
   /** Accessible name of the activity, e.g. "Reading practice". */
   label: string;
+  /** Optional presentation variant. It only scopes layout styling; the
+   *  scene remains unaware of domain logic. */
+  activity?: "reading" | "writing";
   hud?: ReactNode;
   character?: ReactNode;
   feedback?: ReactNode;
@@ -42,7 +46,13 @@ export function LearnerScene({
     // render and the first client render identical — that hook is false on
     // the server and true on the client, which caused a hydration mismatch.
     <MotionConfig reducedMotion="user">
-      <main id="main-content" className="learner-scene" aria-label={label} data-scene={scene.id}>
+      <main
+        id="main-content"
+        className="learner-scene"
+        aria-label={label}
+        data-scene={scene.id}
+        data-activity={activity}
+      >
         <SceneBackground scene={scene} />
         {/* No z-index / transform / opacity on anything from here down to
             the Edu slot — see the stacking rule in styles.css. */}
