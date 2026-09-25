@@ -8,6 +8,7 @@ import {
   RewardEffects,
   WRITING_STUDIO,
 } from "@/modules/learnerScene";
+import type { DialogueLine, EduBehaviorState } from "@/modules/edu/dialogue";
 import type { WritingItem } from "../types";
 import { eduStateForWriting, writingMessage, type WritingPresentationState } from "../presentation";
 import {
@@ -22,6 +23,8 @@ export function WritingLearnerScene({
   total,
   state,
   feedback,
+  eduBehavior,
+  teacherDialogue,
   busy,
   canvasRef,
   onAttempt,
@@ -36,6 +39,8 @@ export function WritingLearnerScene({
   total: number;
   state: WritingPresentationState;
   feedback?: string | null;
+  eduBehavior?: EduBehaviorState;
+  teacherDialogue?: DialogueLine | null;
   busy: boolean;
   canvasRef: RefObject<WritingCanvasHandle | null>;
   onAttempt: (result: WritingCanvasAttempt) => void;
@@ -62,8 +67,13 @@ export function WritingLearnerScene({
           onBack={onExit}
         />
       }
-      feedback={<FeedbackLayer message={writingMessage(state, item.label, feedback)} />}
-      character={<EduCharacter eduState={eduStateForWriting(state)} />}
+      feedback={
+        <FeedbackLayer
+          message={writingMessage(state, item.label, feedback)}
+          announcement={teacherDialogue?.text ?? writingMessage(state, item.label, feedback)}
+        />
+      }
+      character={<EduCharacter eduState={eduBehavior ?? eduStateForWriting(state)} />}
       object={
         <div className="writing-object">
           <section

@@ -31,6 +31,11 @@ import {
 import { WritingLearnerScene } from "@/modules/writing/components/WritingLearnerScene";
 import type { WritingPresentationState } from "@/modules/writing/presentation";
 import {
+  useTeacherDialogue,
+  WritingTeacherEventMapper,
+  type TeacherEvent,
+} from "@/modules/edu/dialogue";
+import {
   adaptiveService,
   createWritingAttempt,
   writingCandidates,
@@ -94,6 +99,7 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
   );
   const adaptiveCandidates = useMemo(() => writingCandidates(items), [items]);
   const canvasRef = useRef<WritingCanvasHandle>(null);
+  const teacher = useTeacherDialogue();
 
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
@@ -106,6 +112,9 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
   const demoTimerRef = useRef<number | null>(null);
   const nextItemIdRef = useRef<string | null>(null);
   const usedDemonstrationRef = useRef(false);
+  const teacherEventsRef = useRef(new WritingTeacherEventMapper());
+  const lessonGreetingSentRef = useRef(false);
+  const previousWritingKindRef = useRef<WritingItem["kind"] | null>(null);
 
   const loadCompleted = useCallback(async (isCurrent: () => boolean) => {
     const records = await fetchWritingProgress();
@@ -131,7 +140,11 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
     setBanner(null);
     setPresentationState("intro");
     nextItemIdRef.current = null;
-  }, [restored]);
+    teacherEventsRef.current = new WritingTeacherEventMapper();
+    lessonGreetingSentRef.current = false;
+    previousWritingKindRef.current = null;
+    teacher.controller.cancel();
+  }, [restored, teacher.controller]);
 
   useEffect(
     () => () => {
@@ -147,8 +160,23 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
     [items, currentId],
   );
 
+  useEffect(() => {
+    if (!currentItem) return;
+    if (!lessonGreetingSentRef.current) {
+      lessonGreetingSentRef.current = true;
+      previousWritingKindRef.current = currentItem.kind;
+      void teacher.controller.handle({ type: "lesson_started", context: "writing" });
+      return;
+    }
+    if (previousWritingKindRef.current !== currentItem.kind) {
+      void teacher.controller.handle({ type: "activity_started", context: "writing" });
+    }
+    previousWritingKindRef.current = currentItem.kind;
+  }, [currentItem, teacher.controller]);
+
   const advance = useCallback(() => {
     if (!currentItem) return;
+    teacher.controller.cancel();
     writingProgress.markCompleted(currentItem.id, currentItem.kind);
     setCompletedIds((prev) => {
       if (prev.has(currentItem.id)) return prev;
@@ -165,7 +193,7 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
     setBusy(false);
     setPresentationState("intro");
     setCurrentId(nextId); // stay put once both adaptive and fallback registries are exhausted
-  }, [currentItem, items]);
+  }, [currentItem, items, teacher.controller]);
 
   const prepareAdaptiveNext = useCallback(
     async (attempt: LearningAttemptDraft) => {
@@ -188,7 +216,7 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
   );
 
   const celebrateAndAdvance = useCallback(
-    async (attempt: LearningAttemptDraft) => {
+    async (attempt: LearningAttemptDraft, teacherEvent: TeacherEvent) => {
       setBanner({
         kind: "celebrate",
         text: CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)],
@@ -198,42 +226,53 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
         (item) => item.id !== currentItem?.id && !completedIds.has(item.id),
       );
       setPresentationState(remainingAfterThis ? "success" : "complete");
+      void teacher.controller.handle(
+        remainingAfterThis ? teacherEvent : { type: "lesson_completed", context: "writing" },
+      );
       await prepareAdaptiveNext(attempt);
       advanceTimerRef.current = window.setTimeout(advance, 1600);
     },
-    [advance, completedIds, currentItem?.id, items, prepareAdaptiveNext],
+    [advance, completedIds, currentItem?.id, items, prepareAdaptiveNext, teacher.controller],
   );
 
-  const tryAgain = useCallback(() => {
-    setBanner({ kind: "retry", text: "Let's try that one again!" });
-    setPresentationState("retry");
-    setBusy(true);
-    usedDemonstrationRef.current = true;
-    canvasRef.current?.playShowMe();
-    bannerTimerRef.current = window.setTimeout(() => {
-      setBanner(null);
-      setBusy(false);
-      setPresentationState("ready_to_trace");
-    }, SHOW_ME_DURATION_MS + 300);
-  }, []);
+  const tryAgain = useCallback(
+    (teacherEvent: TeacherEvent) => {
+      setBanner({ kind: "retry", text: "Let's try that one again!" });
+      setPresentationState("retry");
+      setBusy(true);
+      usedDemonstrationRef.current = true;
+      teacher.controller.cancel("encouraging");
+      void teacher.controller.handle(teacherEvent);
+      canvasRef.current?.playShowMe();
+      bannerTimerRef.current = window.setTimeout(() => {
+        setBanner(null);
+        setBusy(false);
+        setPresentationState("ready_to_trace");
+      }, SHOW_ME_DURATION_MS + 300);
+    },
+    [teacher.controller],
+  );
 
   const finalRetryThenAdvance = useCallback(
-    async (attempt: LearningAttemptDraft) => {
+    async (attempt: LearningAttemptDraft, teacherEvent: TeacherEvent) => {
       setBanner({ kind: "help", text: "Nice try! Let's see it once more." });
       setPresentationState("help");
       setBusy(true);
       usedDemonstrationRef.current = true;
+      teacher.controller.cancel("helping");
+      void teacher.controller.handle(teacherEvent);
       canvasRef.current?.playShowMe();
       await prepareAdaptiveNext(attempt);
       advanceTimerRef.current = window.setTimeout(advance, SHOW_ME_DURATION_MS + 300);
     },
-    [advance, prepareAdaptiveNext],
+    [advance, prepareAdaptiveNext, teacher.controller],
   );
 
   const handleAttempt = useCallback(
     async (result: WritingCanvasAttempt) => {
       if (!currentItem || busy) return;
       setPresentationState("evaluating");
+      teacher.controller.setInputBehavior("thinking");
       if (
         ![result.containmentScore, result.coverageScore, result.strokeCount].every(Number.isFinite)
       ) {
@@ -255,6 +294,7 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
         );
         setBanner({ kind: "recovery", text: "Let's try tracing again." });
         setPresentationState("recovery");
+        void teacher.controller.handle(teacherEventsRef.current.technicalRetry());
         return;
       }
 
@@ -262,6 +302,7 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
       const usedDemonstration = usedDemonstrationRef.current;
 
       if (result.passed) {
+        const teacherEvent = teacherEventsRef.current.success(usedDemonstration);
         await celebrateAndAdvance(
           createWritingAttempt({
             skillId: currentItem.skillId,
@@ -276,11 +317,13 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
             strokeCount: result.strokeCount,
             usedDemonstration,
           }),
+          teacherEvent,
         );
         return;
       }
 
       setAttempts(attemptNumber);
+      const teacherEvent = teacherEventsRef.current.genuineError(attemptNumber);
       void recordWritingFailedAttempt({
         itemId: currentItem.id,
         containmentScore: result.containmentScore,
@@ -304,6 +347,7 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
             usedDemonstration,
             finalFallback: true,
           }),
+          teacherEvent,
         );
       } else {
         await adaptiveService.recordAndSelect({
@@ -324,7 +368,7 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
           candidates: sessionCandidates,
           currentActivityId: currentItem.id,
         });
-        tryAgain();
+        tryAgain(teacherEvent);
       }
     },
     [
@@ -336,37 +380,43 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
       tryAgain,
       finalRetryThenAdvance,
       sessionCandidates,
+      teacher.controller,
     ],
   );
 
   const handleClear = useCallback(() => {
     if (busy) return;
     canvasRef.current?.clear();
+    teacher.controller.cancel();
     setBanner(null);
     setPresentationState("ready_to_trace");
-  }, [busy]);
+  }, [busy, teacher.controller]);
 
   const handleShowMe = useCallback(() => {
     if (busy) return;
     usedDemonstrationRef.current = true;
     setBanner(null);
     setPresentationState("demonstration");
+    teacher.controller.cancel("pointing");
+    void teacher.controller.handle(teacherEventsRef.current.demonstration());
     canvasRef.current?.playShowMe();
     if (demoTimerRef.current) window.clearTimeout(demoTimerRef.current);
     demoTimerRef.current = window.setTimeout(() => {
       demoTimerRef.current = null;
       setPresentationState("ready_to_trace");
     }, SHOW_ME_DURATION_MS);
-  }, [busy]);
+  }, [busy, teacher.controller]);
 
   const handleTraceStart = useCallback(() => {
     if (busy) return;
+    teacher.controller.cancel();
     setBanner(null);
     setPresentationState("tracing");
-  }, [busy]);
+  }, [busy, teacher.controller]);
 
   const handleNext = useCallback(async () => {
     if (!currentItem || busy) return;
+    teacher.controller.cancel("thinking");
     setBusy(true);
     setPresentationState("evaluating");
     if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
@@ -391,7 +441,7 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
     );
     nextItemIdRef.current = nextSequentialItem(items, currentItem.id)?.id ?? currentItem.id;
     advance();
-  }, [advance, attempts, busy, currentItem, items, prepareAdaptiveNext]);
+  }, [advance, attempts, busy, currentItem, items, prepareAdaptiveNext, teacher.controller]);
 
   if (!restored || !currentItem) {
     return (
@@ -401,7 +451,7 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
         label="Writing practice"
         hud={<MinimalHUD progress={{ completed: 0, total: items.length }} onBack={onExit} />}
         feedback={<FeedbackLayer message="Getting the writing board ready…" />}
-        character={<EduCharacter eduState="waiting" />}
+        character={<EduCharacter eduState="idle" />}
       />
     );
   }
@@ -413,6 +463,8 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
       total={items.length}
       state={presentationState}
       feedback={banner?.text}
+      eduBehavior={teacher.snapshot.behavior === "idle" ? undefined : teacher.snapshot.behavior}
+      teacherDialogue={teacher.snapshot.currentDialogue}
       busy={busy}
       canvasRef={canvasRef}
       onAttempt={handleAttempt}

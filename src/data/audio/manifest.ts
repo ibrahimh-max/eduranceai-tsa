@@ -15,8 +15,8 @@
 // asserts full coverage so that can't regress. Math
 // (modules/math/data/numbers.ts) is included the same way, one clip per
 // numeral value rather than per item — see MATH_NUMBER_CLIPS below.
-// Writing has no manifest entries: it has no "Listen" affordance or any
-// other spoken content in its UI.
+// Writing item labels have no Listen affordance and therefore need no
+// item-level clips. Shared Edu dialogue used by Writing is included below.
 //
 // Imports those data files directly with explicit .ts extensions rather
 // than going through reading/index.ts's barrel export: scripts/generate-

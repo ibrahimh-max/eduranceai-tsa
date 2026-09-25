@@ -45,6 +45,8 @@ export interface DialogueLine {
   priority: DialoguePriority;
   behavior: EduBehaviorState;
   contexts?: readonly string[];
+  /** False lets a context-preferred line remain eligible for other lessons. */
+  contextOnly?: boolean;
 }
 
 export interface DialogueSelectionState {

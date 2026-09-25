@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ReadingTeacherEventMapper } from "./readingEvents";
 import { TeacherDialogueController } from "./teacherController";
 import type { DialogueLine, TeacherAudioPort } from "./types";
+import { WritingTeacherEventMapper } from "./writingEvents";
 
 function immediateAudio() {
   const played: DialogueLine[] = [];
@@ -138,5 +139,24 @@ describe("ReadingTeacherEventMapper", () => {
     expect(mapper.technicalRetry().type).toBe("technical_retry");
     expect(mapper.technicalRetry().type).toBe("technical_retry");
     expect(mapper.genuineError(1).type).toBe("first_error");
+  });
+});
+
+describe("WritingTeacherEventMapper", () => {
+  it("maps successes, genuine trace errors, help recovery, and demonstrations", () => {
+    const mapper = new WritingTeacherEventMapper();
+    expect(mapper.demonstration()).toEqual({ type: "demonstration", context: "writing" });
+    expect(mapper.success(false)).toEqual({ type: "first_success", context: "writing" });
+    expect(mapper.success(false)).toEqual({ type: "success", context: "writing" });
+    expect(mapper.success(false)).toEqual({ type: "streak", context: "writing" });
+    expect(mapper.genuineError(1)).toEqual({ type: "first_error", context: "writing" });
+    expect(mapper.genuineError(2)).toEqual({ type: "repeated_error", context: "writing" });
+    expect(mapper.success(true)).toEqual({ type: "recovery", context: "writing" });
+  });
+
+  it("keeps invalid measurements neutral and outside genuine-error counting", () => {
+    const mapper = new WritingTeacherEventMapper();
+    expect(mapper.technicalRetry()).toEqual({ type: "technical_retry", context: "writing" });
+    expect(mapper.genuineError(1)).toEqual({ type: "first_error", context: "writing" });
   });
 });

@@ -15,15 +15,15 @@ export type WritingPresentationState =
   | "complete";
 
 const EDU_STATE_FOR_WRITING: Record<WritingPresentationState, EduState> = {
-  intro: "talking",
-  demonstration: "helping",
-  ready_to_trace: "encouraging",
-  tracing: "waiting",
+  intro: "idle",
+  demonstration: "pointing",
+  ready_to_trace: "idle",
+  tracing: "idle",
   evaluating: "thinking",
-  success: "encouraging",
+  success: "celebrating",
   retry: "encouraging",
   help: "helping",
-  recovery: "waiting",
+  recovery: "idle",
   complete: "celebrating",
 };
 

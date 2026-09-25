@@ -11,7 +11,10 @@ export function selectDialogue(
   const contextual = event.context
     ? all.filter((entry) => entry.contexts?.includes(event.context!))
     : [];
-  const candidates = contextual.length > 0 ? contextual : all.filter((entry) => !entry.contexts);
+  const candidates =
+    contextual.length > 0
+      ? contextual
+      : all.filter((entry) => !entry.contexts || entry.contextOnly === false);
   if (candidates.length === 0) return null;
 
   const recent = new Set(state.recentIds.slice(-3));

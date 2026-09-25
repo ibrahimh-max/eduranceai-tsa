@@ -16,15 +16,15 @@ describe("Writing presentation states", () => {
       "complete",
     ];
     expect(states.map(eduStateForWriting)).toEqual([
-      "talking",
-      "helping",
-      "encouraging",
-      "waiting",
+      "idle",
+      "pointing",
+      "idle",
+      "idle",
       "thinking",
-      "encouraging",
+      "celebrating",
       "encouraging",
       "helping",
-      "waiting",
+      "idle",
       "celebrating",
     ]);
   });
