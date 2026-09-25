@@ -42,6 +42,12 @@ import { recordUnmatchedTranscript } from "@/modules/reading/transcriptLog";
 import { cancelSpeech, useVoiceTutor } from "@/modules/voiceTutor";
 import { transcribeReadingAttempt } from "@/lib/readingSpeech.functions";
 import { DiscriminationCard } from "@/modules/reading/components/DiscriminationCard";
+import { eduStateForPhase } from "@/modules/eduTutor";
+import {
+  ReadingTeacherEventMapper,
+  useTeacherDialogue,
+  type TeacherEvent,
+} from "@/modules/edu/dialogue";
 import {
   adaptiveService,
   buildReadingPrerequisites,
@@ -91,7 +97,7 @@ function ReadingRoute() {
   );
 }
 
-type ReadingBanner = null | { kind: "celebrate" | "together"; text: string };
+type ReadingBanner = null | { kind: "celebrate" | "together"; text?: string };
 
 const MAX_ATTEMPTS = 2;
 /** Items per short lesson. A presentation grouping only — the sequential
@@ -115,14 +121,6 @@ function debugReadingSpeech(event: string, details: Record<string, unknown> = {}
   if (import.meta.env.DEV) console.debug(`[reading-speech:${event}]`, details);
 }
 
-const CELEBRATIONS = [
-  "Great job! 🎉",
-  "You got it! ⭐",
-  "Wonderful! 🌟",
-  "Yes! 🎈",
-  "Nicely done! 🥳",
-];
-
 function readingAttemptContext(item: ReadingItem) {
   return {
     activityType: item.activityType,
@@ -141,6 +139,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
   const adaptivePrerequisites = useMemo(() => buildReadingPrerequisites(items), [items]);
   const transcribe = useServerFn(transcribeReadingAttempt);
   const voice = useVoiceTutor();
+  const teacher = useTeacherDialogue();
 
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
@@ -177,6 +176,10 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
   const requestVersionRef = useRef(0);
   const nextCandidateRef = useRef<AdaptiveCandidate | null>(null);
   const discriminationStartedAtRef = useRef(Date.now());
+  const teacherEventsRef = useRef(new ReadingTeacherEventMapper());
+  const lessonGreetingSentRef = useRef(false);
+  const previousActivityTypeRef = useRef<ReadingItem["type"] | null>(null);
+  const completedAnnouncementRef = useRef(0);
 
   const loadCompleted = useCallback(async (isCurrent: () => boolean) => {
     const records = await fetchReadingProgress();
@@ -213,7 +216,12 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     setPromptPlaying(false);
     setTechnicalFailureStreak(0);
     nextCandidateRef.current = null;
-  }, [restored]);
+    teacherEventsRef.current = new ReadingTeacherEventMapper();
+    lessonGreetingSentRef.current = false;
+    previousActivityTypeRef.current = null;
+    completedAnnouncementRef.current = 0;
+    teacher.controller.cancel();
+  }, [restored, teacher.controller]);
 
   useEffect(
     () => () => {
@@ -234,11 +242,38 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
   );
 
   useEffect(() => {
-    if (activeDiscriminationId) discriminationStartedAtRef.current = Date.now();
-  }, [activeDiscriminationId]);
+    if (!currentItem || lessonGreetingSentRef.current) return;
+    lessonGreetingSentRef.current = true;
+    previousActivityTypeRef.current = currentItem.type;
+    void teacher.controller.handle({ type: "lesson_started", context: currentItem.type });
+  }, [currentItem, teacher.controller]);
+
+  useEffect(() => {
+    if (!currentItem || !lessonGreetingSentRef.current) return;
+    const previousType = previousActivityTypeRef.current;
+    if (previousType && previousType !== currentItem.type) {
+      void teacher.controller.handle({ type: "skill_transition", context: currentItem.type });
+    }
+    previousActivityTypeRef.current = currentItem.type;
+  }, [currentItem, teacher.controller]);
+
+  useEffect(() => {
+    if (voice.state === "listening") teacher.controller.setInputBehavior("listening");
+    else if (voice.state === "processing") teacher.controller.setInputBehavior("thinking");
+    else teacher.controller.setInputBehavior("idle");
+  }, [teacher.controller, voice.state]);
+
+  useEffect(() => {
+    if (!activeDiscriminationId) return;
+    discriminationStartedAtRef.current = Date.now();
+    if (lessonGreetingSentRef.current) {
+      void teacher.controller.handle({ type: "activity_started", context: "discrimination" });
+    }
+  }, [activeDiscriminationId, teacher.controller]);
 
   const advance = useCallback(() => {
     if (!currentItem) return;
+    teacher.controller.cancel();
     if (!activeDiscriminationId) {
       readingProgress.markCompleted(currentItem.id, currentItem.type);
       setCompletedIds((prev) => {
@@ -267,7 +302,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     setActiveDiscriminationId(null);
     setDiscriminationAttempt(0);
     setCurrentId(selected?.activityId ?? fallbackItem?.id ?? currentItem.id);
-  }, [activeDiscriminationId, currentItem]);
+  }, [activeDiscriminationId, currentItem, teacher.controller]);
 
   const prepareAdaptiveNext = useCallback(
     async (attempt: LearningAttemptDraft) => {
@@ -298,28 +333,33 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
   );
 
   const celebrateAndAdvance = useCallback(
-    async (attempt: LearningAttemptDraft) => {
-      setBanner({
-        kind: "celebrate",
-        text: CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)],
-      });
+    async (attempt: LearningAttemptDraft, teacherEvent: TeacherEvent) => {
+      setBanner({ kind: "celebrate" });
       setBusy(true);
+      void teacher.controller.handle(teacherEvent);
       await prepareAdaptiveNext(attempt);
       advanceTimerRef.current = window.setTimeout(advance, 1600);
     },
-    [advance, prepareAdaptiveNext],
+    [advance, prepareAdaptiveNext, teacher.controller],
   );
 
   const sayItTogetherAndAdvance = useCallback(
-    async (attempt: LearningAttemptDraft) => {
+    async (attempt: LearningAttemptDraft, teacherEvent: TeacherEvent) => {
       if (!currentItem) return;
-      setBanner({ kind: "together", text: "Let's say it together!" });
+      setBanner({ kind: "together" });
       setBusy(true);
-      voice.speakWithFallback(currentItem.audio.src, currentItem.spokenText ?? currentItem.label);
+      // Keep the existing non-blocking remediation contract. The sequence is
+      // event-driven, while the already-existing advance deadline remains a
+      // safety net if a browser never reports speech completion.
+      void (async () => {
+        await teacher.controller.handle(teacherEvent);
+        await teacher.controller.handle({ type: "demonstration", context: currentItem.type });
+        await voice.speakClip(currentItem.id);
+      })();
       await prepareAdaptiveNext(attempt);
       advanceTimerRef.current = window.setTimeout(advance, 2600);
     },
-    [currentItem, advance, prepareAdaptiveNext, voice],
+    [currentItem, advance, prepareAdaptiveNext, voice, teacher.controller],
   );
 
   const reportTechnicalFailure = useCallback(
@@ -329,12 +369,14 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       setBanner({ kind: "together", text: "I couldn't hear you. Let's try again." });
       setBusy(false);
       setTechnicalFailureStreak((n) => n + 1);
+      void teacher.controller.handle(teacherEventsRef.current.technicalRetry(currentItem?.type));
     },
-    [prepareAdaptiveNext],
+    [prepareAdaptiveNext, teacher.controller, currentItem],
   );
 
   const handleListen = useCallback(async () => {
     if (!currentItem || busy) return;
+    teacher.controller.cancel("pointing");
     setHasListened(true);
     setPromptPlaying(true);
     // Pre-generated ElevenLabs clip when it exists; speakClip() itself
@@ -352,12 +394,14 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       ]);
     } finally {
       window.clearTimeout(timer);
+      teacher.controller.cancel();
       setPromptPlaying(false);
     }
-  }, [currentItem, busy, voice]);
+  }, [currentItem, busy, voice, teacher.controller]);
 
   const handleYourTurn = useCallback(async () => {
     if (!currentItem || busy || voice.recording) return;
+    teacher.controller.cancel("listening");
     const startedAtMs = Date.now();
     const requestVersion = requestVersionRef.current;
     setBusy(true);
@@ -397,6 +441,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
         blobSize: clip.blob.size,
         mimeType: clip.mimeType,
       });
+      teacher.controller.setInputBehavior("thinking");
       const transcription = await voice.transcribe(clip, (input) => transcribe({ data: input }));
       const { transcript } = transcription;
       debugReadingSpeech("stt-response", {
@@ -446,6 +491,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
             completedAt: new Date(completedAtMs).toISOString(),
             responseTimeMs: completedAtMs - startedAtMs,
           }),
+          teacherEventsRef.current.success(currentItem.type),
         );
         return;
       }
@@ -458,6 +504,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       }
 
       setAttempts(attemptNumber);
+      const errorEvent = teacherEventsRef.current.genuineError(attemptNumber, currentItem.type);
 
       const confusedWithSkillId = transcript
         ? (items.find(
@@ -487,6 +534,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
             technicalFailureReason: transcript ? undefined : "transcription",
             confusedWithSkillId,
           }),
+          errorEvent,
         );
       } else {
         await adaptiveService.recordAndSelect({
@@ -509,6 +557,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
         });
         setBusy(false);
         setBanner(null);
+        void teacher.controller.handle(errorEvent);
       }
     } catch (error) {
       debugReadingSpeech("stt-failed", {
@@ -546,10 +595,12 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     items,
     sessionCandidates,
     adaptivePrerequisites,
+    teacher.controller,
   ]);
 
   const handleISaidIt = useCallback(async () => {
     if (!currentItem || busy) return;
+    teacher.controller.cancel();
     const now = new Date().toISOString();
     await prepareAdaptiveNext(
       createReadingAttempt({
@@ -566,7 +617,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       }),
     );
     advance();
-  }, [currentItem, busy, prepareAdaptiveNext, advance]);
+  }, [currentItem, busy, prepareAdaptiveNext, advance, teacher.controller]);
 
   // Fast-forwards the already-scheduled advance for the "correct" and
   // "remediation" states — the attempt itself was already recorded when
@@ -605,6 +656,13 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
           ? "Great looking! ⭐"
           : "Let's try another one!",
       );
+      if (choice === activeDiscrimination.correctChoice) {
+        void teacher.controller.handle(teacherEventsRef.current.success("discrimination"));
+      } else {
+        void teacher.controller.handle(
+          teacherEventsRef.current.genuineError(discriminationAttempt + 1, "discrimination"),
+        );
+      }
       try {
         const decision = await adaptiveService.recordAndSelect({
           attempt: draft,
@@ -636,6 +694,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       currentItem,
       discriminationAttempt,
       sessionCandidates,
+      teacher.controller,
     ],
   );
 
@@ -645,9 +704,16 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     finishedThisSession > 0 &&
     finishedThisSession % LESSON_LENGTH === 0 &&
     acknowledgedSteps !== finishedThisSession;
+  useEffect(() => {
+    if (!lessonComplete || completedAnnouncementRef.current === finishedThisSession) return;
+    completedAnnouncementRef.current = finishedThisSession;
+    const type = finishedThisSession % (LESSON_LENGTH * 2) === 0 ? "milestone" : "lesson_completed";
+    void teacher.controller.handle({ type, context: currentItem?.type });
+  }, [currentItem?.type, finishedThisSession, lessonComplete, teacher.controller]);
   const handleLessonContinue = useCallback(() => {
+    teacher.controller.cancel();
     setAcknowledgedSteps(finishedThisSession);
-  }, [finishedThisSession]);
+  }, [finishedThisSession, teacher.controller]);
 
   // The single source of truth for the learner-scene phase — the derived
   // states from the previous round (see docs/READING_STATE_DRIVEN_UI.md),
@@ -688,6 +754,8 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     completed: finishedThisSession % LESSON_LENGTH,
     total: LESSON_LENGTH,
   };
+  const eduBehavior =
+    teacher.snapshot.behavior === "idle" ? eduStateForPhase(phase) : teacher.snapshot.behavior;
 
   if (!restored || !currentItem) {
     return (
@@ -696,7 +764,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
         label="Reading practice"
         hud={<MinimalHUD progress={{ completed: 0, total: LESSON_LENGTH }} onBack={onExit} />}
         feedback={<FeedbackLayer message="Getting the reading room ready…" />}
-        character={<EduCharacter eduState="waiting" />}
+        character={<EduCharacter eduState="idle" />}
       />
     );
   }
@@ -709,7 +777,15 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
         hud={<MinimalHUD progress={lessonProgress} onBack={onExit} />}
         feedback={<FeedbackLayer message={discriminationMessage ?? "Look closely!"} />}
         character={
-          <EduCharacter eduState={discriminationMessage ? "celebrating" : "encouraging"} />
+          <EduCharacter
+            eduState={
+              teacher.snapshot.behavior === "idle"
+                ? discriminationMessage
+                  ? "celebrating"
+                  : "pointing"
+                : teacher.snapshot.behavior
+            }
+          />
         }
         object={
           <div className="w-full max-w-xl">
@@ -742,6 +818,8 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       mascotPrompt={isWordLike ? "Let's read this together!" : currentItem.prompt}
       phase={phase}
       feedbackText={banner?.text ?? null}
+      eduBehavior={eduBehavior}
+      teacherDialogue={teacher.snapshot.currentDialogue}
       audioPlaying={promptPlaying}
       progress={lessonProgress}
       summary={{

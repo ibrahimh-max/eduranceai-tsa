@@ -12,6 +12,7 @@
 // Usage:
 //   ELEVENLABS_API_KEY=... node scripts/generate-audio.ts
 //   ELEVENLABS_API_KEY=... node scripts/generate-audio.ts --force   (regenerate every clip)
+//   ELEVENLABS_API_KEY=... node scripts/generate-audio.ts --category=edu_dialogue
 //
 // Optional: ELEVENLABS_VOICE_ID to pick a different voice (defaults to
 // ElevenLabs' stock "Rachel" voice).
@@ -25,6 +26,9 @@ const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const AUDIO_DIR = join(SCRIPT_DIR, "..", "public", "audio");
 
 const FORCE = process.argv.includes("--force");
+const CATEGORY = process.argv
+  .find((argument) => argument.startsWith("--category="))
+  ?.slice("--category=".length);
 const API_KEY = process.env.ELEVENLABS_API_KEY;
 const VOICE_ID = process.env.ELEVENLABS_VOICE_ID || "21m00Tcm4TlvDq8ikWAM"; // ElevenLabs stock "Rachel"
 
@@ -71,7 +75,15 @@ async function main() {
   // clip that points at it, so --force doesn't pay for the same audio twice.
   const done = new Set<string>();
 
-  for (const clip of AUDIO_MANIFEST) {
+  const clips = CATEGORY
+    ? AUDIO_MANIFEST.filter((clip) => clip.category === CATEGORY)
+    : AUDIO_MANIFEST;
+  if (CATEGORY && clips.length === 0) {
+    console.error(`No audio manifest entries found for category: ${CATEGORY}`);
+    process.exit(1);
+  }
+
+  for (const clip of clips) {
     const path = join(AUDIO_DIR, clip.file);
     if (done.has(clip.file) || (!FORCE && existsSync(path))) {
       skipped.push(clip.id);
