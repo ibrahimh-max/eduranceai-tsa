@@ -16,10 +16,9 @@ export const Route = createFileRoute("/onboarding/board")({
   ),
 });
 
-const BOARDS: { id: Board; name: string; blurb: string }[] = [
+const BOARDS: { id: Extract<Board, "CBSE" | "State">; name: string; blurb: string }[] = [
   { id: "CBSE", name: "CBSE", blurb: "Central Board of Secondary Education" },
-  { id: "State", name: "SSC", blurb: "State Secondary Certificate" },
-  { id: "ICSE", name: "ICSE", blurb: "Indian Certificate of Secondary Education" },
+  { id: "State", name: "Telangana SSC", blurb: "Telangana State curriculum" },
 ];
 
 function BoardStep() {
@@ -31,7 +30,7 @@ function BoardStep() {
   }, []);
 
   const next = () => {
-    if (!selected) return;
+    if (selected !== "CBSE" && selected !== "State") return;
     session.setBoard(selected);
     navigate({ to: "/onboarding/grade" });
   };
@@ -44,7 +43,7 @@ function BoardStep() {
       step={{ current: 1, total: 3 }}
       eduMessage="Let's set things up! First, which curriculum?"
     >
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {BOARDS.map((b) => (
           <SelectableCard
             key={b.id}
@@ -56,8 +55,17 @@ function BoardStep() {
           />
         ))}
       </div>
+      {selected && selected !== "CBSE" && selected !== "State" ? (
+        <p className="mt-4 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-100">
+          Your saved {selected} choice has been preserved, but a supported diagnostic is not
+          available for that board yet. Choose CBSE or Telangana SSC to continue setup.
+        </p>
+      ) : null}
       <div className="mt-8">
-        <PrimaryButton onClick={next} disabled={!selected}>
+        <PrimaryButton
+          onClick={next}
+          disabled={selected !== "CBSE" && selected !== "State"}
+        >
           Continue
         </PrimaryButton>
       </div>

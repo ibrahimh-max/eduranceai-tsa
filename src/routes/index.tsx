@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useSession } from "@/modules/auth/session";
+import { onboardingDraft, isReadyForAccountSetup } from "@/modules/onboarding/draft";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -26,10 +27,21 @@ function IndexRedirect() {
     }
     // Wait until we've confirmed whether this auth user has a profile in DB.
     if (s.hydrating) return;
-    if (!s.onboardingComplete)
-      navigate({ to: "/onboarding/board", replace: true });
-    else navigate({ to: "/dashboard", replace: true });
+    if (!s.onboardingComplete) {
+      const draft = onboardingDraft.read();
+      if (
+        draft.step === "preparing" &&
+        onboardingDraft.belongsToEmail(s.user.email) &&
+        isReadyForAccountSetup(draft)
+      ) {
+        navigate({ to: "/signup", search: { step: "preparing" }, replace: true });
+      } else {
+        navigate({ to: "/onboarding/board", replace: true });
+      }
+    } else {
+      onboardingDraft.clear();
+      navigate({ to: "/dashboard", replace: true });
+    }
   }, [navigate, s.user, s.hydrating, s.onboardingComplete]);
   return null;
 }
-
