@@ -18,6 +18,10 @@ import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { studentService } from "@/modules/students/service";
 import type { Board, Grade } from "@/types";
+import {
+  ONBOARDING_DRAFT_STORAGE_KEY,
+  onboardingDraft,
+} from "@/modules/onboarding/draft";
 
 export interface MockUser {
   parentName: string;
@@ -94,13 +98,17 @@ function writeOnboardingFor(uid: string | null, state: StoredOnboarding) {
 //
 // We deliberately keep the Supabase auth token (`edurance.auth`) so the
 // active session isn't destroyed when this runs during a sign-in.
-function purgeAllUserScopedCaches(options?: { keepAuth?: boolean }) {
+function purgeAllUserScopedCaches(options?: {
+  keepAuth?: boolean;
+  keepOnboardingDraft?: boolean;
+}) {
   if (typeof window === "undefined") return;
   const keepAuth = options?.keepAuth ?? true;
   const isAppKey = (k: string | null) =>
     !!k &&
     k.startsWith("edurance.") &&
     k !== "edurance.last_uid" &&
+    !(options?.keepOnboardingDraft && k === ONBOARDING_DRAFT_STORAGE_KEY) &&
     !(keepAuth && k === "edurance.auth");
 
   for (const storage of [window.localStorage, window.sessionStorage]) {
@@ -122,6 +130,7 @@ const LAST_UID_KEY = "edurance.last_uid";
 let currentUid: string | null =
   typeof window !== "undefined" ? window.localStorage.getItem(LAST_UID_KEY) : null;
 let hydrating = false;
+let activeProfileHydration: { uid: string; promise: Promise<void> } | null = null;
 
 function rememberUid(uid: string | null) {
   if (typeof window === "undefined") return;
@@ -175,7 +184,16 @@ async function hydrateProfileFromRemote(uid: string) {
   }
 }
 
-function onAuthUserChanged(next: Session | null) {
+function startProfileHydration(uid: string): Promise<void> {
+  if (activeProfileHydration?.uid === uid) return activeProfileHydration.promise;
+  const promise = hydrateProfileFromRemote(uid).finally(() => {
+    if (activeProfileHydration?.promise === promise) activeProfileHydration = null;
+  });
+  activeProfileHydration = { uid, promise };
+  return promise;
+}
+
+function onAuthUserChanged(next: Session | null): Promise<void> {
   const prevUid = currentUid;
   const nextUid = next?.user?.id ?? null;
   currentSession = next;
@@ -187,32 +205,35 @@ function onAuthUserChanged(next: Session | null) {
     // the new user can never see the previous user's MRI, diagnostic,
     // onboarding or progress data. Keep the Supabase auth token so the
     // just-established session survives.
-    purgeAllUserScopedCaches({ keepAuth: true });
+    purgeAllUserScopedCaches({
+      keepAuth: true,
+      keepOnboardingDraft: onboardingDraft.belongsToEmail(next?.user?.email),
+    });
   }
 
   if (!nextUid) {
     hydrating = false;
     emitChange();
-    return;
+    return Promise.resolve();
   }
 
   // New auth user — always re-hydrate from the DB. Do not trust any cache
   // that may exist under this uid from a stale tab.
-  void hydrateProfileFromRemote(nextUid);
+  return startProfileHydration(nextUid);
 }
 
 if (typeof window !== "undefined") {
   void supabase.auth.getSession().then(({ data }) => {
-    onAuthUserChanged(data.session ?? null);
+    void onAuthUserChanged(data.session ?? null);
   });
   supabase.auth.onAuthStateChange((event, next) => {
     if (event === "SIGNED_OUT") {
       currentVerified = false;
       purgeAllUserScopedCaches();
-      onAuthUserChanged(null);
+      void onAuthUserChanged(null);
       return;
     }
-    onAuthUserChanged(next ?? null);
+    void onAuthUserChanged(next ?? null);
   });
 }
 
@@ -241,8 +262,11 @@ export const session = {
     });
     if (error) throw error;
     // Any cached onboarding from previous accounts in this tab is invalid.
-    purgeAllUserScopedCaches();
-    if (data.session) onAuthUserChanged(data.session);
+    purgeAllUserScopedCaches({
+      keepOnboardingDraft: onboardingDraft.belongsToEmail(email),
+    });
+    if (data.session) await onAuthUserChanged(data.session);
+    return { hasSession: Boolean(data.session) };
   },
 
   // Optimistic local mark used by the verify-email screen. Real email
@@ -260,15 +284,17 @@ export const session = {
     if (error) throw error;
     currentVerified = true;
     // Drop any stale caches from other users on this device before hydrating.
-    purgeAllUserScopedCaches();
-    onAuthUserChanged(data.session);
+    purgeAllUserScopedCaches({
+      keepOnboardingDraft: onboardingDraft.belongsToEmail(email),
+    });
+    await onAuthUserChanged(data.session);
   },
 
   async logout() {
     await supabase.auth.signOut();
     currentVerified = false;
     purgeAllUserScopedCaches();
-    onAuthUserChanged(null);
+    void onAuthUserChanged(null);
   },
 
   setBoard(board: Board) {

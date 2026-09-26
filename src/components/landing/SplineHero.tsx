@@ -4,6 +4,7 @@ import { HoverAction } from "./HoverAction";
 import { ViolinRobot } from "./ViolinRobot";
 import { preloadSplineScene, SplineScene } from "@/components/ui/splite";
 import { landingAudio, subscribeAudio } from "@/lib/landing-audio";
+import { ONBOARDING_ENTRY_PATH } from "@/modules/onboarding/flow";
 
 const WORLDS = [
   {
@@ -115,7 +116,7 @@ export function SplineHero() {
           </p>
           <div className="lab-hero-actions">
             <HoverAction
-              to="/signup"
+              to={ONBOARDING_ENTRY_PATH}
               data-edu-sound="instant"
               className="lab-hover-action--hero"
               text="Find my starting point"

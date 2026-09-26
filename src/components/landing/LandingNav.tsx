@@ -2,6 +2,7 @@ import { ChevronDown, Menu } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { LandingSound } from "./LandingSound";
 import { HoverAction } from "./HoverAction";
+import { ONBOARDING_ENTRY_PATH } from "@/modules/onboarding/flow";
 export function LandingNav() {
   return (
     <header className="edu-nav-wrap">
@@ -42,7 +43,7 @@ export function LandingNav() {
         <div className="edu-nav-actions">
           <LandingSound />
           <HoverAction
-            to="/signup"
+            to={ONBOARDING_ENTRY_PATH}
             className="lab-hover-action--nav"
             data-edu-sound="instant"
             text="Start free"

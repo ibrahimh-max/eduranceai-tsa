@@ -6,7 +6,6 @@ import {
   Stethoscope,
   Target,
   Menu,
-  Sparkles,
   LogOut,
   BookOpen,
   PenLine,
@@ -17,6 +16,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { session, useSession } from "@/modules/auth/session";
 import { NotificationBell } from "@/modules/notifications/NotificationBell";
+import { BrandLogo } from "@/components/brand/BrandPrimitives";
 
 const navItems = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -37,16 +37,7 @@ const navItems = [
 ] as const;
 
 function EduLogo() {
-  return (
-    <div className="relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-2xl text-white shadow-lg">
-      <div className="absolute inset-0 gradient-mint" />
-      <div
-        className="absolute inset-0 opacity-30"
-        style={{ background: "radial-gradient(circle at 30% 20%, white, transparent 50%)" }}
-      />
-      <Sparkles className="relative h-5 w-5" strokeWidth={2.5} />
-    </div>
-  );
+  return <BrandLogo onDark={false} className="w-28 rounded-xl shadow-sm sm:w-32" />;
 }
 
 export function AppLayout({ children }: { children: ReactNode }) {
@@ -103,14 +94,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
           <Link to="/dashboard" className="flex min-w-0 items-center gap-2.5">
             <EduLogo />
-            <div className="flex min-w-0 flex-col leading-tight">
-              <span className="truncate font-display text-lg font-extrabold tracking-tight text-foreground sm:text-xl">
-                Edurance
-              </span>
-              <span className="hidden text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground sm:inline">
-                Learn · Play · Grow
-              </span>
-            </div>
           </Link>
 
           <div className="relative ml-auto flex items-center gap-2" ref={menuRef}>

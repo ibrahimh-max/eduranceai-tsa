@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { HoverAction } from "./HoverAction";
 import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 import { EduMascot, type EduExpression } from "./EduMascot";
+import { ONBOARDING_ENTRY_PATH } from "@/modules/onboarding/flow";
 
 const STEPS = [
   {
@@ -430,7 +431,7 @@ export function ReadingExperience() {
             of figuring something out.
           </p>
           <HoverAction
-            to="/signup"
+            to={ONBOARDING_ENTRY_PATH}
             data-edu-sound="instant"
             className="lab-hover-action--reading"
             text="Start reading practice"
@@ -516,7 +517,7 @@ export function LandingFinale() {
             <br />
             your child <em>become?</em>
           </h2>
-          <Link to="/signup" className="lab-finale-button" data-edu-sound="instant">
+          <Link to={ONBOARDING_ENTRY_PATH} className="lab-finale-button" data-edu-sound="instant">
             <ArrowUpRight size={34} />
             <span>
               Find their
