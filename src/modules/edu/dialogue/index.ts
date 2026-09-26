@@ -5,6 +5,7 @@ export {
   validateDialogueData,
 } from "./dialogueBank";
 export { ReadingTeacherEventMapper } from "./readingEvents";
+export { MathTeacherEventMapper } from "./mathEvents";
 export { WritingTeacherEventMapper } from "./writingEvents";
 export { selectDialogue } from "./selectDialogue";
 export { TeacherDialogueController } from "./teacherController";

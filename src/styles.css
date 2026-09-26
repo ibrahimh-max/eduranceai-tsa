@@ -5537,6 +5537,308 @@
   }
 }
 
+/* ── Math learner scene ────────────────────────────────────────────────
+   The number or countable set is the dominant object. Math keeps the same
+   scene shell and semantic Edu contract as Reading/Writing. */
+.learner-scene[data-activity="math"] {
+  --ls-actions-h: clamp(112px, 18vh, 150px);
+}
+.learner-scene[data-activity="math"] .ls-stage {
+  grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.72fr);
+}
+.math-object-wrap {
+  position: relative;
+  width: min(94cqw, calc(94cqh * 1.38));
+  max-width: 720px;
+  aspect-ratio: 1.38;
+  container-type: size;
+}
+.math-object {
+  width: 100%;
+  height: 100%;
+  padding: clamp(5px, 1.5cqmin, 10px);
+  border-radius: clamp(24px, 6cqmin, 44px);
+  background: linear-gradient(135deg, #f5c56d, #d98e45 55%, #b96f35);
+  box-shadow:
+    0 2.2cqmin 0 #9d5c2d,
+    0 5cqmin 8cqmin rgb(78 42 18 / 0.3),
+    inset 0 0.5cqmin 0 rgb(255 255 255 / 0.35);
+  transition:
+    box-shadow 180ms ease,
+    translate 180ms ease;
+}
+.math-object[data-success="true"] {
+  translate: 0 -1cqmin;
+  box-shadow:
+    0 2.2cqmin 0 #9d5c2d,
+    0 0 0 1.6cqmin rgb(255 218 92 / 0.45),
+    0 5cqmin 9cqmin rgb(255 184 63 / 0.48);
+}
+.math-object__surface {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3cqh;
+  overflow: hidden;
+  border-radius: clamp(19px, 4.8cqmin, 36px);
+  background:
+    radial-gradient(circle at 18% 12%, rgb(255 255 255 / 0.9), transparent 34%),
+    linear-gradient(180deg, #fffdf7, #f7f2df);
+  box-shadow: inset 0 0.6cqmin 1.5cqmin rgb(98 63 26 / 0.18);
+}
+.math-object__surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.28;
+  background-image: radial-gradient(circle, rgb(39 115 92 / 0.22) 1.5px, transparent 1.5px);
+  background-size: 28px 28px;
+  pointer-events: none;
+}
+.math-object__eyebrow {
+  position: absolute;
+  top: 6cqh;
+  z-index: 1;
+  color: rgb(27 67 50 / 0.72);
+  font-size: clamp(0.72rem, 3.6cqmin, 1rem);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.math-numeral {
+  position: relative;
+  font-family: var(--font-learner);
+  font-size: clamp(7rem, 58cqh, 18rem);
+  font-weight: 700;
+  line-height: 0.82;
+  color: var(--ls-ink);
+  text-shadow: 0 1.5cqmin 0 rgb(45 212 168 / 0.18);
+}
+.math-quantity {
+  position: relative;
+  width: min(88%, 580px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 3cqmin, 18px);
+  padding-top: 5cqh;
+}
+.math-counter {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(46px, 16cqmin, 82px);
+  aspect-ratio: 1;
+  border: clamp(3px, 1cqmin, 6px) solid rgb(255 255 255 / 0.92);
+  border-radius: 38% 62% 55% 45% / 48% 43% 57% 52%;
+  box-shadow:
+    0 1.2cqmin 0 rgb(89 55 26 / 0.2),
+    0 1.8cqmin 3cqmin rgb(89 55 26 / 0.16);
+  rotate: -3deg;
+}
+.math-counter:nth-child(even) {
+  rotate: 4deg;
+}
+.math-counter > span {
+  color: rgb(26 55 45 / 0.66);
+  font-size: clamp(0.68rem, 3.6cqmin, 1rem);
+  font-weight: 800;
+}
+.math-counter[data-color="coral"] {
+  background: #ff9b76;
+}
+.math-counter[data-color="gold"] {
+  background: #ffd261;
+}
+.math-counter[data-color="mint"] {
+  background: #73ddbd;
+}
+.math-counter[data-color="sky"] {
+  background: #83c9ef;
+}
+.math-actions {
+  width: min(100%, 650px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  justify-items: center;
+  gap: clamp(10px, 2vw, 22px);
+}
+.math-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 62px;
+  min-width: 132px;
+  padding: 0 20px;
+  border-radius: 9999px;
+  font-size: 1rem;
+  font-weight: 750;
+  box-shadow: 0 9px 22px rgb(66 39 18 / 0.2);
+  transition:
+    transform 160ms ease,
+    opacity 160ms ease;
+}
+.math-action svg {
+  width: 25px;
+  height: 25px;
+}
+.math-action--primary {
+  min-height: 72px;
+  min-width: 172px;
+  background: var(--gradient-button);
+  color: var(--primary-foreground);
+  box-shadow:
+    0 0 0 7px rgb(45 212 168 / 0.16),
+    0 12px 28px rgb(22 120 96 / 0.3);
+}
+.math-action--secondary {
+  background: rgb(255 255 255 / 0.92);
+  color: var(--ls-ink);
+}
+.math-action:hover:not(:disabled),
+.math-choice:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.03);
+}
+.math-action:active:not(:disabled),
+.math-choice:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.math-action:disabled {
+  cursor: default;
+  opacity: 0.58;
+}
+.math-choices {
+  width: min(100%, 560px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 2.5vw, 22px);
+}
+.math-choice {
+  display: grid;
+  place-items: center;
+  width: clamp(76px, 10vw, 104px);
+  height: clamp(76px, 10vw, 104px);
+  border: 4px solid rgb(255 255 255 / 0.88);
+  border-radius: 28px;
+  background: rgb(255 255 255 / 0.92);
+  color: var(--ls-ink);
+  font-family: var(--font-learner);
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+  font-weight: 700;
+  box-shadow: 0 10px 22px rgb(66 39 18 / 0.2);
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    background 160ms ease;
+}
+.math-choice[data-selected="true"] {
+  border-color: #f2ae32;
+  background: #fff3c8;
+}
+.math-choice[data-result="success"],
+.math-choice[data-result="milestone"],
+.math-choice[data-result="complete"] {
+  border-color: #27ad84;
+  background: #dff8ed;
+}
+
+@media (orientation: portrait) {
+  .learner-scene[data-activity="math"] {
+    --ls-actions-h: clamp(172px, 27vh, 226px);
+  }
+  .learner-scene[data-activity="math"] .ls-stage {
+    grid-template-columns: minmax(0, 0.68fr) minmax(0, 1.32fr);
+  }
+  .learner-scene[data-activity="math"] .ls-object-cell {
+    padding-bottom: clamp(48px, 7vh, 66px);
+  }
+  .math-object-wrap {
+    width: min(94cqw, calc(92cqh * 1.26));
+    aspect-ratio: 1.26;
+  }
+  .math-actions {
+    grid-template-columns: repeat(2, minmax(0, auto));
+    gap: 10px;
+  }
+  .math-action {
+    min-width: 0;
+    min-height: 50px;
+    padding: 0 14px;
+    font-size: 0.9rem;
+  }
+  .math-action--primary {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    min-height: 58px;
+    min-width: 168px;
+  }
+  .math-choice {
+    width: clamp(74px, 22vw, 96px);
+    height: clamp(74px, 22vw, 96px);
+  }
+}
+
+@media (max-width: 480px) {
+  .learner-scene[data-activity="math"] .ls-hud {
+    grid-template-columns: 48px minmax(0, 1fr) 48px;
+    gap: 8px;
+  }
+  .learner-scene[data-activity="math"] .ls-hud-button {
+    width: 48px;
+    height: 48px;
+  }
+  .learner-scene[data-activity="math"] .ls-progress {
+    gap: 8px;
+    padding: 7px 12px;
+    font-size: 0.9rem;
+  }
+  .learner-scene[data-activity="math"] .ls-progress__copy small {
+    display: none;
+  }
+  .learner-scene[data-activity="math"] .ls-progress__track {
+    width: clamp(62px, 19vw, 86px);
+    height: 10px;
+  }
+  .math-counter {
+    width: clamp(40px, 14cqmin, 62px);
+  }
+  .math-action span {
+    font-size: 0.82rem;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .learner-scene[data-activity="math"] .ls-stage {
+    grid-template-columns: minmax(88px, 0.5fr) minmax(260px, 1.6fr) minmax(140px, 0.68fr);
+  }
+  .learner-scene[data-activity="math"] .math-actions {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .learner-scene[data-activity="math"] .math-action,
+  .learner-scene[data-activity="math"] .math-action--primary {
+    grid-column: 1;
+    grid-row: auto;
+    min-height: 46px;
+    min-width: 124px;
+    padding: 0 12px;
+    font-size: 0.82rem;
+  }
+  .learner-scene[data-activity="math"] .math-choice {
+    width: 74px;
+    height: 74px;
+  }
+}
+
 /* ── Writing learner scene ──
    Writing shares the scene shell but the trace surface, rather than a
    listen/speak control, is its dominant interaction. */

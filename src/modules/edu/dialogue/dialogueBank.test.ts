@@ -27,7 +27,7 @@ function mutableContent(): Record<string, MutableDialogueEntry[]> {
 describe("Edu teacher dialogue bank", () => {
   it("loads all 60 preserved phrases plus the scoped Writing demonstration", () => {
     expect(DIALOGUE_BANK).toHaveLength(61);
-    expect(DIALOGUE_BANK.filter((entry) => entry.clipExists)).toHaveLength(60);
+    expect(DIALOGUE_BANK.filter((entry) => entry.clipExists)).toHaveLength(61);
     expect(Object.keys(DIALOGUE_CONTENT)).toEqual([...TEACHER_EVENT_TYPES]);
     expect(DIALOGUE_CONTENT.lesson_started[0]).toMatchObject({
       id: "edu.lesson_started.01",
@@ -42,7 +42,6 @@ describe("Edu teacher dialogue bank", () => {
       text: "Watch me trace it first.",
       audio: "edu-demonstration-writing-01.mp3",
       contexts: ["writing"],
-      available: false,
     });
   });
 
@@ -70,12 +69,18 @@ describe("Edu teacher dialogue bank", () => {
     );
   });
 
-  it("prefers shared Writing-safe lines without changing Reading selection", () => {
+  it("prefers shared Writing- and Math-safe lines without changing Reading selection", () => {
     const state = { recentIds: [], eventCounts: { lesson_started: 1, first_error: 1 } };
     expect(selectDialogue({ type: "lesson_started", context: "writing" }, state)?.id).toBe(
       "edu.lesson_started.01",
     );
     expect(selectDialogue({ type: "first_error", context: "writing" }, state)?.id).toBe(
+      "edu.first_error.01",
+    );
+    expect(selectDialogue({ type: "lesson_started", context: "math" }, state)?.id).toBe(
+      "edu.lesson_started.01",
+    );
+    expect(selectDialogue({ type: "first_error", context: "math" }, state)?.id).toBe(
       "edu.first_error.01",
     );
     expect(selectDialogue({ type: "lesson_started", context: "letter" }, state)?.id).toBe(
@@ -95,7 +100,7 @@ describe("Edu teacher dialogue bank", () => {
     ).toBe("edu.demonstration.02");
   });
 
-  it("registers all dialogue in the manifest and marks only the new Writing MP3 missing", () => {
+  it("registers all dialogue in the manifest and resolves every reviewed MP3", () => {
     for (const entry of DIALOGUE_BANK) {
       expect(AUDIO_MANIFEST).toContainEqual({
         id: entry.id,
@@ -108,9 +113,7 @@ describe("Edu teacher dialogue bank", () => {
         entry.clipExists,
       );
     }
-    expect(DIALOGUE_BANK.filter((entry) => !entry.clipExists).map((entry) => entry.id)).toEqual([
-      "edu.demonstration.writing.01",
-    ]);
+    expect(DIALOGUE_BANK.filter((entry) => !entry.clipExists)).toEqual([]);
   });
 
   it("never frames a technical retry as a student mistake", () => {

@@ -39,3 +39,18 @@ export const WRITING_STUDIO: SceneDefinition = {
     { src: "/reading-bg.png", position: "22% 72%" },
   ],
 };
+
+/** Math shares the warm illustrated world while reserving independent layer
+ * slots for a future number-lab background asset. */
+export const MATH_LAB: SceneDefinition = {
+  id: "math-lab",
+  layers: {
+    background: { src: null, position: "22% 72%" },
+    midground: { src: null },
+    foreground: { src: null },
+  },
+  fallbackBackgrounds: [
+    { src: "/reading-bg.webp", position: "22% 72%" },
+    { src: "/reading-bg.png", position: "22% 72%" },
+  ],
+};

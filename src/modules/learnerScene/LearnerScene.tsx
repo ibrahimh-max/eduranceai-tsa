@@ -31,7 +31,7 @@ export function LearnerScene({
   label: string;
   /** Optional presentation variant. It only scopes layout styling; the
    *  scene remains unaware of domain logic. */
-  activity?: "reading" | "writing";
+  activity?: "reading" | "writing" | "math";
   hud?: ReactNode;
   character?: ReactNode;
   feedback?: ReactNode;
