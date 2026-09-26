@@ -2,13 +2,19 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { ReadingPage } from "../src/routes/reading";
 import { WritingPage } from "../src/routes/writing";
+import { MathPage } from "../src/routes/math";
 import { getReadingItems } from "../src/modules/reading";
 import { getWritingItems } from "../src/modules/writing";
+import { getMathItems } from "../src/modules/math";
 import { evaluateSpeech } from "../src/modules/reading/speechEvidence";
 import { createReadingAttempt, finalizeLearningAttempt } from "../src/modules/adaptive/attempts";
 import { updateMastery } from "../src/modules/adaptive/mastery";
 import { restoreSequentialCandidate } from "../src/modules/literacy/sequential";
-import { readingCandidates, writingCandidates } from "../src/modules/adaptive/skills";
+import {
+  mathCandidates,
+  readingCandidates,
+  writingCandidates,
+} from "../src/modules/adaptive/skills";
 import { classifyRecordingSignal, hasAudibleSignal } from "../src/modules/voiceTutor/audioSignal";
 
 const mocks = vi.hoisted(() => ({
@@ -21,6 +27,7 @@ const mocks = vi.hoisted(() => ({
   teacherHandle: vi.fn(),
   teacherCancel: vi.fn(),
   teacherInput: vi.fn(),
+  playClip: vi.fn(),
   restored: null as any,
 }));
 vi.mock("@tanstack/react-router", () => ({ createFileRoute: () => () => ({}) }));
@@ -64,7 +71,7 @@ vi.mock("@/modules/voiceTutor/useMicRecorder", () => ({
 }));
 vi.mock("@/modules/voiceTutor/audioEncoding", () => ({ blobToBase64: async () => "fake" }));
 vi.mock("@/modules/audio/player", () => ({
-  playClip: vi.fn(),
+  playClip: mocks.playClip,
   cancelClipPlayback: vi.fn(),
 }));
 vi.mock("@/modules/reading/progress", () => ({
@@ -73,8 +80,12 @@ vi.mock("@/modules/reading/progress", () => ({
 vi.mock("@/modules/writing/progress", () => ({
   writingProgress: { markCompleted: mocks.complete },
 }));
+vi.mock("@/modules/math/progress", () => ({
+  mathProgress: { markCompleted: mocks.complete },
+}));
 vi.mock("@/modules/reading/progressService", () => ({ fetchReadingProgress: vi.fn() }));
 vi.mock("@/modules/writing/progressService", () => ({ fetchWritingProgress: vi.fn() }));
+vi.mock("@/modules/math/progressService", () => ({ fetchMathProgress: vi.fn() }));
 vi.mock("@/modules/reading/transcriptLog", () => ({ recordUnmatchedTranscript: vi.fn() }));
 vi.mock("@/modules/writing/attemptLog", () => ({ recordWritingFailedAttempt: vi.fn() }));
 vi.mock("@/modules/writing/components/WritingCanvas", async () => {
@@ -112,6 +123,7 @@ beforeEach(() => {
     selection: { candidate: { activityId: "letter-a", kind: "practice" } },
   });
   mocks.teacherHandle.mockResolvedValue(null);
+  mocks.playClip.mockResolvedValue(undefined);
   mocks.record.mockResolvedValue({ blob: new Blob(["clip"]), mimeType: "audio/webm" });
 });
 afterEach(async () => {
@@ -470,6 +482,111 @@ describe("tracing-only Writing UI", () => {
     });
   });
 });
+
+describe("Math Learner Scene", () => {
+  const mountMath = async (activityId: string, completedIds: string[] = []) => {
+    const candidate = mathCandidates(getMathItems()).find(
+      (entry) => entry.activityId === activityId,
+    )!;
+    mocks.restored = { candidate, fallback: candidate, completedIds };
+    await act(async () => {
+      root = create(<MathPage />);
+    });
+  };
+
+  const chooseNumber = async (label: string) => {
+    const choice = root.root
+      .findAllByType("button")
+      .find((button) => button.props.children === label);
+    if (!choice) throw new Error(`Missing Math choice ${label}`);
+    await act(async () => {
+      await choice.props.onClick();
+    });
+  };
+
+  it("renders recognition through math-lab and replays the existing number audio", async () => {
+    await mountMath("number-13-recognize");
+    expect(root.root.findByProps({ "aria-label": "Number practice" }).props["data-scene"]).toBe(
+      "math-lab",
+    );
+    expect(root.root.findByProps({ "aria-label": "Number 13" })).toBeTruthy();
+    expect(mocks.teacherHandle).toHaveBeenCalledWith({ type: "lesson_started", context: "math" });
+    expect(mocks.teacherHandle).toHaveBeenCalledTimes(1);
+
+    await click("Listen");
+    expect(mocks.playClip).toHaveBeenCalledWith("math-number-13");
+    expect(mocks.teacherHandle).toHaveBeenCalledTimes(1);
+  });
+
+  it("preserves spoken recognition, persistence, and sequential progression", async () => {
+    mocks.transcribe.mockResolvedValue({ transcript: "zero", errorCategory: null });
+    await mountMath("number-0-recognize");
+    await click("Your turn");
+    expect(mocks.persist.mock.calls[0][0].attempt).toMatchObject({
+      outcome: "independent_success",
+      success: true,
+      metadata: { activityId: "number-0-recognize" },
+    });
+    expect(mocks.teacherHandle).toHaveBeenCalledWith({
+      type: "first_success",
+      context: "math",
+    });
+    await act(async () => vi.advanceTimersByTime(1700));
+    expect(mocks.complete).toHaveBeenCalledWith("number-0-recognize", "recognize");
+    expect(root.root.findByProps({ "aria-label": "Number 1" })).toBeTruthy();
+  });
+
+  it("keeps invalid speech neutral and outside genuine Math retry events", async () => {
+    mocks.record.mockResolvedValue(null);
+    await mountMath("number-7-recognize");
+    await click("Your turn");
+    expect(mocks.persist.mock.calls[0][0].attempt).toMatchObject({
+      outcome: "technical_failure",
+      success: null,
+    });
+    expect(mocks.teacherHandle).toHaveBeenCalledWith({
+      type: "technical_retry",
+      context: "math",
+    });
+    expect(mocks.teacherHandle).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: "first_error" }),
+    );
+    expect(root.root.findByProps({ "data-math-state": "recovery" })).toBeTruthy();
+  });
+
+  it("preserves counting choices, 6/9 confusion evidence, and two-attempt help", async () => {
+    await mountMath("number-6-count-tap");
+    expect(root.root.findByProps({ "aria-label": "6 shapes to count" })).toBeTruthy();
+    await chooseNumber("9");
+    expect(mocks.persist.mock.calls[0][0].attempt).toMatchObject({
+      outcome: "incorrect",
+      success: false,
+      metadata: {
+        activityId: "number-6-count-tap",
+        confusedWithSkillId: "math.number.9",
+      },
+    });
+    expect(mocks.teacherHandle).toHaveBeenCalledWith({
+      type: "first_error",
+      context: "math",
+    });
+    expect(root.root.findByProps({ "data-math-state": "retry" })).toBeTruthy();
+
+    await chooseNumber("9");
+    expect(mocks.persist.mock.calls.at(-1)![0].attempt).toMatchObject({
+      outcome: "fallback_completed",
+      success: false,
+      attemptNumber: 2,
+    });
+    expect(mocks.teacherHandle).toHaveBeenCalledWith({
+      type: "repeated_error",
+      context: "math",
+    });
+    expect(mocks.playClip).toHaveBeenCalledWith("math-number-6");
+    expect(root.root.findByProps({ "data-math-state": "help" })).toBeTruthy();
+  });
+});
+
 describe("speech evidence and restoration contracts", () => {
   it("silence is rejected before STT", () => {
     expect(hasAudibleSignal(new Float32Array(1024))).toBe(false);

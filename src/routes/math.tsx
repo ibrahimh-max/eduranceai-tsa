@@ -8,31 +8,36 @@
 // voice.speakClip(`math-number-${label}`) — one manifest entry per
 // numeral value (src/data/audio/manifest.ts's MATH_NUMBER_CLIPS), not per
 // item id, since every item for a given number speaks the same word.
-// Falls through to the browser's speechSynthesis exactly like every
-// ReadingItem until scripts/generate-audio.ts has actually been run with
-// a real ElevenLabs key (see docs/ELEVENLABS_AUDIO_PIPELINE.md) — no MP3s
-// exist yet for any domain, Math included.
+// Falls through to browser speech exactly like Reading if a deployed file
+// cannot be loaded. The current 0-20 number clips are already generated;
+// this route never calls ElevenLabs at runtime.
 
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { AuthGuard } from "@/modules/auth/AuthGuard";
-import { AppLayout } from "@/components/AppLayout";
-import { type EduExpression } from "@/components/EduAvatar";
-import { PracticeBackdrop } from "@/modules/practice/PracticeBackdrop";
-import { PracticeEduStage } from "@/modules/practice/PracticeEduStage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Check, Mic, Volume2 } from "lucide-react";
 import { getMathItems, getNextMathItem, type MathItem } from "@/modules/math";
 import { mathProgress } from "@/modules/math/progress";
 import { fetchMathProgress } from "@/modules/math/progressService";
 import { useLiteracyLesson } from "@/modules/literacy";
 import { evaluateMathSpeech } from "@/modules/math/speechEvidence";
 import { matchMathTranscript, normalizeTranscript } from "@/modules/math/matching";
-import { cancelSpeech, useVoiceTutor } from "@/modules/voiceTutor";
-import { expressionForOutcome } from "@/modules/eduTutor";
+import { useVoiceTutor } from "@/modules/voiceTutor";
 import { transcribeReadingAttempt } from "@/lib/readingSpeech.functions";
-import { MathCard, type MathCardBanner } from "@/modules/math/components/MathCard";
-import { TapChoices } from "@/modules/math/components/TapChoices";
+import { MathLearnerScene } from "@/modules/math/components/MathLearnerScene";
+import type { MathPresentationState } from "@/modules/math/presentation";
+import {
+  MathTeacherEventMapper,
+  useTeacherDialogue,
+  type TeacherEvent,
+} from "@/modules/edu/dialogue";
+import {
+  EduCharacter,
+  FeedbackLayer,
+  LearnerScene,
+  MATH_LAB,
+  MinimalHUD,
+} from "@/modules/learnerScene";
 import {
   adaptiveService,
   createMathSpokenAttempt,
@@ -53,12 +58,21 @@ export const Route = createFileRoute("/math")({
       },
     ],
   }),
-  component: () => (
-    <AuthGuard>
-      <MathPage />
-    </AuthGuard>
-  ),
+  component: MathRoute,
 });
+
+function MathRoute() {
+  const router = useRouter();
+  const exit = useCallback(() => {
+    if (router.history.canGoBack()) router.history.back();
+    else void router.navigate({ to: "/dashboard" });
+  }, [router]);
+  return (
+    <AuthGuard>
+      <MathPage onExit={exit} />
+    </AuthGuard>
+  );
+}
 
 const MAX_ATTEMPTS = 2;
 
@@ -81,21 +95,26 @@ function mathAttemptContext(item: MathItem) {
   } as const;
 }
 
-export function MathPage() {
+export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
   const items = useMemo(() => getMathItems(), []);
   const adaptiveCandidates = useMemo(() => mathCandidates(items), [items]);
   const transcribe = useServerFn(transcribeReadingAttempt);
   const voice = useVoiceTutor();
+  const teacher = useTeacherDialogue();
 
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
   const [attempts, setAttempts] = useState(0);
-  const [banner, setBanner] = useState<MathCardBanner>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [eduExpression, setEduExpression] = useState<EduExpression>("focused");
+  const [presentationState, setPresentationState] = useState<MathPresentationState>("intro");
+  const [selectedChoice, setSelectedChoice] = useState<string | null>(null);
   const advanceTimerRef = useRef<number | null>(null);
   const requestVersionRef = useRef(0);
   const nextCandidateRef = useRef<AdaptiveCandidate | null>(null);
+  const teacherEventsRef = useRef(new MathTeacherEventMapper());
+  const lessonGreetingSentRef = useRef(false);
+  const seenActivityKindsRef = useRef(new Set<MathItem["kind"]>());
 
   const loadCompleted = useCallback(async (isCurrent: () => boolean) => {
     const records = await fetchMathProgress();
@@ -117,17 +136,23 @@ export function MathPage() {
     setCurrentId(restored?.candidate.activityId ?? null);
     setCompletedIds(new Set(restored?.completedIds ?? []));
     setAttempts(0);
-    setBanner(null);
+    setFeedback(null);
+    setSelectedChoice(null);
+    setPresentationState("intro");
     nextCandidateRef.current = null;
-  }, [restored]);
+    teacherEventsRef.current = new MathTeacherEventMapper();
+    lessonGreetingSentRef.current = false;
+    seenActivityKindsRef.current = new Set();
+    teacher.controller.cancel();
+  }, [restored, teacher.controller]);
 
   useEffect(
     () => () => {
       requestVersionRef.current++;
       if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
-      cancelSpeech();
+      teacher.controller.cancel();
     },
-    [],
+    [teacher.controller],
   );
 
   const currentItem = useMemo(
@@ -135,8 +160,23 @@ export function MathPage() {
     [items, currentId],
   );
 
+  useEffect(() => {
+    if (!currentItem) return;
+    if (!lessonGreetingSentRef.current) {
+      lessonGreetingSentRef.current = true;
+      seenActivityKindsRef.current.add(currentItem.kind);
+      void teacher.controller.handle({ type: "lesson_started", context: "math" });
+      return;
+    }
+    if (!seenActivityKindsRef.current.has(currentItem.kind)) {
+      seenActivityKindsRef.current.add(currentItem.kind);
+      void teacher.controller.handle({ type: "activity_started", context: "math" });
+    }
+  }, [currentItem, teacher.controller]);
+
   const advance = useCallback(() => {
     if (!currentItem) return;
+    teacher.controller.cancel();
     mathProgress.markCompleted(currentItem.id, currentItem.kind);
     setCompletedIds((prev) => {
       if (prev.has(currentItem.id)) return prev;
@@ -148,11 +188,12 @@ export function MathPage() {
     const selected = nextCandidateRef.current;
     nextCandidateRef.current = null;
     setAttempts(0);
-    setBanner(null);
+    setFeedback(null);
+    setSelectedChoice(null);
     setBusy(false);
-    setEduExpression("focused");
+    setPresentationState("question");
     setCurrentId(selected?.activityId ?? fallbackItem?.id ?? currentItem.id);
-  }, [currentItem]);
+  }, [currentItem, teacher.controller]);
 
   const prepareAdaptiveNext = useCallback(
     async (attempt: LearningAttemptDraft) => {
@@ -182,54 +223,82 @@ export function MathPage() {
 
   const celebrateAndAdvance = useCallback(
     async (attempt: LearningAttemptDraft) => {
-      setBanner({
-        kind: "celebrate",
-        text: CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)],
-      });
+      const completedAfter = completedIds.has(currentItem?.id ?? "")
+        ? completedIds.size
+        : completedIds.size + 1;
+      const remainingAfterThis = items.some(
+        (item) => item.id !== currentItem?.id && !completedIds.has(item.id),
+      );
+      const mappedEvent = teacherEventsRef.current.success(completedAfter);
+      const teacherEvent: TeacherEvent = remainingAfterThis
+        ? mappedEvent
+        : { type: "lesson_completed", context: "math" };
+      setFeedback(CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)]);
       setBusy(true);
-      setEduExpression(expressionForOutcome("correct"));
+      setPresentationState(
+        remainingAfterThis
+          ? mappedEvent.type === "milestone"
+            ? "milestone"
+            : "success"
+          : "complete",
+      );
+      void teacher.controller.handle(teacherEvent);
       await prepareAdaptiveNext(attempt);
       advanceTimerRef.current = window.setTimeout(advance, 1600);
     },
-    [advance, prepareAdaptiveNext],
+    [advance, completedIds, currentItem?.id, items, prepareAdaptiveNext, teacher.controller],
   );
 
   const revealAndAdvance = useCallback(
-    async (attempt: LearningAttemptDraft) => {
+    async (attempt: LearningAttemptDraft, teacherEvent: TeacherEvent, neutral = false) => {
       if (!currentItem) return;
-      setBanner({ kind: "together", text: `It's ${currentItem.label} — let's count together!` });
+      setFeedback(
+        neutral
+          ? `Let's listen once more. This is ${currentItem.label}.`
+          : `It's ${currentItem.label} — let's count together!`,
+      );
+      setPresentationState(neutral ? "recovery" : "help");
       setBusy(true);
-      voice.speakClip(`math-number-${currentItem.label}`);
-      await prepareAdaptiveNext(attempt);
-      advanceTimerRef.current = window.setTimeout(advance, 2600);
+      const persistence = prepareAdaptiveNext(attempt);
+      teacher.controller.cancel(neutral ? "idle" : "helping");
+      await teacher.controller.handle(teacherEvent);
+      await voice.speakClip(`math-number-${currentItem.label}`);
+      await persistence;
+      advanceTimerRef.current = window.setTimeout(advance, 600);
     },
-    [currentItem, advance, prepareAdaptiveNext, voice],
+    [currentItem, advance, prepareAdaptiveNext, teacher.controller, voice],
   );
 
   const reportTechnicalFailure = useCallback(
     async (attempt: LearningAttemptDraft) => {
       await prepareAdaptiveNext(attempt);
       nextCandidateRef.current = null;
-      setBanner({
-        kind: "together",
-        text: "I couldn't hear you. Try again, or choose Next without a speech check.",
-      });
+      setFeedback("I couldn't hear you. Try again, or choose Next without a speech check.");
+      setPresentationState("recovery");
       setBusy(false);
-      setEduExpression("focused");
+      await teacher.controller.handle(teacherEventsRef.current.technicalRetry());
     },
-    [prepareAdaptiveNext],
+    [prepareAdaptiveNext, teacher.controller],
   );
 
-  const handleListen = useCallback(() => {
+  const handleListen = useCallback(async () => {
     if (!currentItem || busy) return;
-    voice.speakClip(`math-number-${currentItem.label}`);
-  }, [currentItem, busy, voice]);
+    teacher.controller.cancel("pointing");
+    setPresentationState("instruction");
+    setBusy(true);
+    await voice.speakClip(`math-number-${currentItem.label}`);
+    setBusy(false);
+    setPresentationState("question");
+  }, [currentItem, busy, teacher.controller, voice]);
 
   const handleYourTurn = useCallback(async () => {
     if (!currentItem || busy || voice.recording) return;
     const startedAtMs = Date.now();
     const requestVersion = requestVersionRef.current;
     setBusy(true);
+    setFeedback(null);
+    setPresentationState("listening");
+    teacher.controller.setInputBehavior("listening");
     const clip = await voice.record();
     if (requestVersion !== requestVersionRef.current) return;
     if (!clip) {
@@ -252,6 +321,8 @@ export function MathPage() {
     }
 
     try {
+      setPresentationState("evaluating");
+      teacher.controller.setInputBehavior("thinking");
       debugMathSpeech("capture-ready", { durationMs: clip.durationMs, blobSize: clip.blob.size });
       const transcription = await voice.transcribe(clip, (input) => transcribe({ data: input }));
       const { transcript } = transcription;
@@ -299,7 +370,6 @@ export function MathPage() {
         return;
       }
 
-      if (transcript) setEduExpression(expressionForOutcome("incorrect"));
       setAttempts(attemptNumber);
 
       // A number confused for another (e.g. "seventeen" for "seven") is
@@ -316,6 +386,9 @@ export function MathPage() {
         : undefined;
 
       if (!transcript || attemptNumber >= MAX_ATTEMPTS) {
+        const teacherEvent = transcript
+          ? teacherEventsRef.current.genuineError(attemptNumber)
+          : teacherEventsRef.current.technicalRetry();
         await revealAndAdvance(
           createMathSpokenAttempt({
             skillId: currentItem.skillId,
@@ -331,8 +404,11 @@ export function MathPage() {
             technicalFailureReason: transcript ? undefined : "transcription",
             confusedWithSkillId,
           }),
+          teacherEvent,
+          !transcript,
         );
       } else {
+        const teacherEvent = teacherEventsRef.current.genuineError(attemptNumber);
         await adaptiveService.recordAndSelect({
           attempt: createMathSpokenAttempt({
             skillId: currentItem.skillId,
@@ -351,7 +427,9 @@ export function MathPage() {
           currentActivityId: currentItem.id,
         });
         setBusy(false);
-        setBanner(null);
+        setFeedback(null);
+        setPresentationState("retry");
+        void teacher.controller.handle(teacherEvent);
       }
     } catch (error) {
       debugMathSpeech("stt-failed", {
@@ -388,13 +466,17 @@ export function MathPage() {
     reportTechnicalFailure,
     items,
     sessionCandidates,
+    teacher.controller,
   ]);
 
   const handleTapChoice = useCallback(
     async (choice: string) => {
       if (!currentItem || busy) return;
       const startedAtMs = Date.now();
+      teacher.controller.cancel("thinking");
       setBusy(true);
+      setSelectedChoice(choice);
+      setPresentationState("evaluating");
       const completedAtMs = Date.now();
       const attemptNumber = attempts + 1;
       const success = choice === currentItem.label;
@@ -421,8 +503,8 @@ export function MathPage() {
         return;
       }
 
-      setEduExpression(expressionForOutcome("incorrect"));
       setAttempts(attemptNumber);
+      const teacherEvent = teacherEventsRef.current.genuineError(attemptNumber);
 
       if (attemptNumber >= MAX_ATTEMPTS) {
         await revealAndAdvance(
@@ -438,6 +520,7 @@ export function MathPage() {
             finalFallback: true,
             confusedWithSkillId,
           }),
+          teacherEvent,
         );
       } else {
         await adaptiveService.recordAndSelect({
@@ -457,13 +540,26 @@ export function MathPage() {
           currentActivityId: currentItem.id,
         });
         setBusy(false);
+        setPresentationState("retry");
+        void teacher.controller.handle(teacherEvent);
       }
     },
-    [attempts, busy, celebrateAndAdvance, currentItem, items, revealAndAdvance, sessionCandidates],
+    [
+      attempts,
+      busy,
+      celebrateAndAdvance,
+      currentItem,
+      items,
+      revealAndAdvance,
+      sessionCandidates,
+      teacher.controller,
+    ],
   );
 
   const handleISaidIt = useCallback(async () => {
     if (!currentItem || busy) return;
+    teacher.controller.cancel("thinking");
+    setPresentationState("evaluating");
     const now = new Date().toISOString();
     await prepareAdaptiveNext(
       createMathSpokenAttempt({
@@ -480,7 +576,7 @@ export function MathPage() {
       }),
     );
     advance();
-  }, [currentItem, busy, prepareAdaptiveNext, advance]);
+  }, [currentItem, busy, prepareAdaptiveNext, advance, teacher.controller]);
 
   // Only rendered for spoken-mode items — tap items have no separate
   // "Next" affordance, since TapChoices already lets the child act
@@ -488,9 +584,10 @@ export function MathPage() {
   // MAX_ATTEMPTS (same as Reading has no "Next" during a discrimination).
   const handleNext = useCallback(async () => {
     if (!currentItem || busy) return;
+    teacher.controller.cancel("thinking");
     setBusy(true);
+    setPresentationState("evaluating");
     if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
-    cancelSpeech();
     const now = new Date().toISOString();
     await prepareAdaptiveNext(
       createMathSpokenAttempt({
@@ -510,89 +607,48 @@ export function MathPage() {
     nextCandidateRef.current =
       adaptiveCandidates.find((candidate) => candidate.activityId === fallbackId) ?? null;
     advance();
-  }, [adaptiveCandidates, advance, attempts, busy, currentItem, prepareAdaptiveNext]);
+  }, [
+    adaptiveCandidates,
+    advance,
+    attempts,
+    busy,
+    currentItem,
+    prepareAdaptiveNext,
+    teacher.controller,
+  ]);
 
   if (!restored || !currentItem) {
     return (
-      <AppLayout>
-        <PracticeBackdrop symbols={["1", "2", "3", "7", "9", "10"]} />
-        <div className="grid min-h-[50vh] place-items-center text-muted-foreground">
-          Preparing number practice…
-        </div>
-      </AppLayout>
+      <LearnerScene
+        scene={MATH_LAB}
+        activity="math"
+        label="Number practice"
+        hud={<MinimalHUD progress={{ completed: 0, total: items.length }} onBack={onExit} />}
+        feedback={<FeedbackLayer message="Preparing number practice…" />}
+        character={<EduCharacter eduState="idle" />}
+      />
     );
   }
 
   return (
-    <AppLayout>
-      <PracticeBackdrop symbols={["1", "2", "3", "7", "9", "10"]} />
-      <div className="flex animate-fade-in flex-col items-center gap-8 pb-10">
-        <PracticeEduStage expression={eduExpression} celebrate={banner?.kind === "celebrate"} />
-
-        <div className="flex flex-col items-center gap-3">
-          <p className="max-w-xl text-center text-lg font-bold text-muted-foreground">
-            {currentItem.prompt}
-          </p>
-          <MathCard item={currentItem} banner={banner} />
-        </div>
-
-        {currentItem.responseMode === "tap" ? (
-          <TapChoices
-            choices={currentItem.choices ?? []}
-            disabled={busy}
-            onChoose={handleTapChoice}
-          />
-        ) : (
-          <div className="flex w-full max-w-xl flex-col items-center gap-5 sm:flex-row sm:justify-center sm:gap-6">
-            <button
-              type="button"
-              onClick={handleListen}
-              disabled={busy}
-              aria-label="Listen"
-              className="flex h-20 w-20 items-center justify-center rounded-full text-white shadow-lg transition-transform hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 sm:h-24 sm:w-24"
-              style={{ background: "var(--gradient-button)" }}
-            >
-              <Volume2 className="h-9 w-9 sm:h-10 sm:w-10" />
-            </button>
-
-            {voice.supported ? (
-              <button
-                type="button"
-                onClick={handleYourTurn}
-                disabled={busy}
-                aria-label="Your turn"
-                className={`flex h-24 w-24 items-center justify-center rounded-full text-white shadow-xl transition-transform disabled:opacity-50 sm:h-28 sm:w-28 ${
-                  voice.recording ? "animate-pulse-ring scale-105" : "hover:scale-105"
-                }`}
-                style={{ background: "var(--gradient-hero)" }}
-              >
-                <Mic className="h-11 w-11 sm:h-12 sm:w-12" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleISaidIt}
-                disabled={busy}
-                className="flex h-24 items-center justify-center gap-2 rounded-full px-8 text-lg font-extrabold text-white shadow-xl transition-transform hover:scale-105 disabled:opacity-50 sm:h-28"
-                style={{ background: "var(--gradient-hero)" }}
-              >
-                <Check className="h-8 w-8" />
-                Continue without speech check
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={handleNext}
-              aria-label="Next"
-              disabled={busy}
-              className="flex h-20 w-20 items-center justify-center rounded-full bg-white/70 text-foreground shadow-lg transition-transform hover:scale-105 sm:h-24 sm:w-24"
-            >
-              <ArrowRight className="h-9 w-9 sm:h-10 sm:w-10" />
-            </button>
-          </div>
-        )}
-      </div>
-    </AppLayout>
+    <MathLearnerScene
+      item={currentItem}
+      completed={completedIds.size}
+      total={items.length}
+      state={presentationState}
+      feedback={feedback}
+      selectedChoice={selectedChoice}
+      busy={busy}
+      recording={voice.recording}
+      voiceSupported={voice.supported}
+      eduBehavior={teacher.snapshot.behavior === "idle" ? undefined : teacher.snapshot.behavior}
+      teacherDialogue={teacher.snapshot.currentDialogue}
+      onListen={handleListen}
+      onYourTurn={handleYourTurn}
+      onManualContinue={handleISaidIt}
+      onChoose={handleTapChoice}
+      onNext={handleNext}
+      onExit={onExit}
+    />
   );
 }
