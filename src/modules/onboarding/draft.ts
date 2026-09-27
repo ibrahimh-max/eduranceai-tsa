@@ -1,9 +1,7 @@
-import type { Board, Grade } from "@/types";
-import type {
-  LearningStage,
-  OnboardingLevel,
-  OnboardingStep,
-} from "@/modules/onboarding/flow";
+import type { Board, Grade, LearningLevel, LearningStage } from "@/types";
+import type { OnboardingLevel, OnboardingStep } from "@/modules/onboarding/flow";
+import { stageNeedsBoard } from "@/modules/onboarding/flow";
+import { gradeForLearningLevel, stageAllowsLevel } from "@/modules/students/learningPlacement";
 
 export const ONBOARDING_DRAFT_STORAGE_KEY = "edurance.onboarding.draft.v1";
 
@@ -23,12 +21,26 @@ export interface OnboardingDraft {
 
 const EMPTY_DRAFT: OnboardingDraft = { version: 1, step: "journey" };
 
+function normalizeStoredLevel(value: unknown): LearningLevel | undefined {
+  if (value === "kindergarten") return "kg";
+  if (typeof value === "number" && value >= 6 && value <= 10) {
+    return `grade_${value}` as LearningLevel;
+  }
+  return typeof value === "string" ? (value as LearningLevel) : undefined;
+}
+
 function safeParse(raw: string | null): OnboardingDraft {
   if (!raw) return { ...EMPTY_DRAFT };
   try {
     const value = JSON.parse(raw) as Partial<OnboardingDraft>;
     if (value.version !== 1 || typeof value.step !== "string") return { ...EMPTY_DRAFT };
-    return { ...EMPTY_DRAFT, ...value };
+    const level = normalizeStoredLevel(value.level);
+    return {
+      ...EMPTY_DRAFT,
+      ...value,
+      ...(level ? { level } : {}),
+      ...(value.step === "unavailable" && level ? { step: "child" as const } : {}),
+    };
   } catch {
     return { ...EMPTY_DRAFT };
   }
@@ -42,7 +54,9 @@ export interface OnboardingDraftStore {
   belongsToEmail(email: string | null | undefined): boolean;
 }
 
-export function createOnboardingDraftStore(storage: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null): OnboardingDraftStore {
+export function createOnboardingDraftStore(
+  storage: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null,
+): OnboardingDraftStore {
   return {
     read() {
       return safeParse(storage?.getItem(ONBOARDING_DRAFT_STORAGE_KEY) ?? null);
@@ -80,19 +94,32 @@ export const onboardingDraft: OnboardingDraftStore = {
 };
 
 export function isReadyForAccountSetup(draft: OnboardingDraft): draft is OnboardingDraft & {
-  stage: "growing_skills" | "high_school";
-  grade: Grade;
-  board: Extract<Board, "CBSE" | "State">;
+  stage: LearningStage;
+  level: LearningLevel;
   childName: string;
   parentName: string;
   email: string;
 } {
-  return Boolean(
-    (draft.stage === "growing_skills" || draft.stage === "high_school") &&
-      draft.grade &&
-      draft.board &&
-      draft.childName?.trim() &&
-      draft.parentName?.trim() &&
-      draft.email?.trim(),
-  );
+  if (!draft.stage || !draft.level || !stageAllowsLevel(draft.stage, draft.level)) return false;
+  const expectedGrade = gradeForLearningLevel(draft.level);
+  if ((draft.grade ?? null) !== expectedGrade) return false;
+  if (stageNeedsBoard(draft.stage) && draft.board !== "CBSE" && draft.board !== "State") {
+    return false;
+  }
+  return Boolean(draft.childName?.trim() && draft.parentName?.trim() && draft.email?.trim());
+}
+
+export function profilePlacementFromDraft(draft: OnboardingDraft): {
+  learningStage: LearningStage;
+  learningLevel: LearningLevel;
+  grade: Grade | null;
+  board: Extract<Board, "CBSE" | "State"> | null;
+} | null {
+  if (!isReadyForAccountSetup(draft)) return null;
+  return {
+    learningStage: draft.stage,
+    learningLevel: draft.level,
+    grade: gradeForLearningLevel(draft.level),
+    board: stageNeedsBoard(draft.stage) ? (draft.board ?? null) : null,
+  };
 }

@@ -17,11 +17,8 @@ import { useEffect, useState } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { studentService } from "@/modules/students/service";
-import type { Board, Grade } from "@/types";
-import {
-  ONBOARDING_DRAFT_STORAGE_KEY,
-  onboardingDraft,
-} from "@/modules/onboarding/draft";
+import type { Board, Grade, StudentProfile } from "@/types";
+import { ONBOARDING_DRAFT_STORAGE_KEY, onboardingDraft } from "@/modules/onboarding/draft";
 
 export interface MockUser {
   parentName: string;
@@ -29,14 +26,7 @@ export interface MockUser {
   verified: boolean;
 }
 
-export interface StudentProfile {
-  name: string;
-  age: number | null;
-  school?: string;
-  grade: Grade;
-  board: Board;
-  avatar: string;
-}
+export type { StudentProfile } from "@/types";
 
 export interface OnboardingState {
   board?: Board;
@@ -98,10 +88,7 @@ function writeOnboardingFor(uid: string | null, state: StoredOnboarding) {
 //
 // We deliberately keep the Supabase auth token (`edurance.auth`) so the
 // active session isn't destroyed when this runs during a sign-in.
-function purgeAllUserScopedCaches(options?: {
-  keepAuth?: boolean;
-  keepOnboardingDraft?: boolean;
-}) {
+function purgeAllUserScopedCaches(options?: { keepAuth?: boolean; keepOnboardingDraft?: boolean }) {
   if (typeof window === "undefined") return;
   const keepAuth = options?.keepAuth ?? true;
   const isAppKey = (k: string | null) =>
@@ -142,9 +129,7 @@ function toMockUser(user: User | null): MockUser | null {
   if (!user) return null;
   const meta = (user.user_metadata ?? {}) as { parent_name?: string; full_name?: string };
   const parentName =
-    meta.parent_name ??
-    meta.full_name ??
-    (user.email ? user.email.split("@")[0] : "Parent");
+    meta.parent_name ?? meta.full_name ?? (user.email ? user.email.split("@")[0] : "Parent");
   return {
     parentName,
     email: user.email ?? "",
@@ -167,7 +152,11 @@ async function hydrateProfileFromRemote(uid: string) {
     if (currentUid !== uid) return;
     if (profile) {
       writeOnboardingFor(uid, {
-        onboarding: { board: profile.board, grade: profile.grade, profile },
+        onboarding: {
+          ...(profile.board ? { board: profile.board } : {}),
+          ...(profile.grade ? { grade: profile.grade } : {}),
+          profile,
+        },
         onboardingComplete: true,
       });
     } else {
@@ -256,8 +245,7 @@ export const session = {
       password,
       options: {
         data: { parent_name: parentName },
-        emailRedirectTo:
-          typeof window !== "undefined" ? window.location.origin : undefined,
+        emailRedirectTo: typeof window !== "undefined" ? window.location.origin : undefined,
       },
     });
     if (error) throw error;
@@ -313,7 +301,11 @@ export const session = {
     const saved = await studentService.upsert(profile);
     if (!currentUid) return;
     writeOnboardingFor(currentUid, {
-      onboarding: { board: saved.board, grade: saved.grade, profile: saved },
+      onboarding: {
+        ...(saved.board ? { board: saved.board } : {}),
+        ...(saved.grade ? { grade: saved.grade } : {}),
+        profile: saved,
+      },
       onboardingComplete: true,
     });
   },

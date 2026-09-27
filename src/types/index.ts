@@ -4,13 +4,46 @@
 export type Board = "CBSE" | "ICSE" | "State" | "IB";
 export type Grade = 6 | 7 | 8 | 9 | 10;
 
-export type BloomLevel =
-  | "remember"
-  | "understand"
-  | "apply"
-  | "analyze"
-  | "evaluate"
-  | "create";
+export const LEARNING_STAGES = [
+  "starting_out",
+  "building_basics",
+  "growing_skills",
+  "high_school",
+] as const;
+
+export type LearningStage = (typeof LEARNING_STAGES)[number];
+
+export const LEARNING_LEVELS = [
+  "pre_k",
+  "kg",
+  "grade_1",
+  "grade_2",
+  "grade_3",
+  "grade_4",
+  "grade_5",
+  "grade_6",
+  "grade_7",
+  "grade_8",
+  "grade_9",
+  "grade_10",
+] as const;
+
+export type LearningLevel = (typeof LEARNING_LEVELS)[number];
+
+export interface StudentProfile {
+  name: string;
+  age: number | null;
+  school?: string;
+  learningStage: LearningStage;
+  learningLevel: LearningLevel;
+  /** Kept nullable only for Pre-K through Grade 5 profiles. */
+  grade: Grade | null;
+  /** Board-specific content begins at the currently supported Grade 6 route. */
+  board: Board | null;
+  avatar: string;
+}
+
+export type BloomLevel = "remember" | "understand" | "apply" | "analyze" | "evaluate" | "create";
 
 export interface Subject {
   id: string;

@@ -10,11 +10,16 @@ import {
   Play,
   ArrowRight,
   TrendingUp,
+  BookOpen,
 } from "lucide-react";
 import { useSession } from "@/modules/auth/session";
 import { loadLatestMRI, type MRIEnvelope } from "@/modules/diagnostic/mriStorage";
 import { loadPulseSchedule, computePulseDueStatus } from "@/modules/pulse/scheduling";
 import { EduAvatar } from "@/components/EduAvatar";
+import {
+  isDiagnosticEligibleStage,
+  learningLevelLabel,
+} from "@/modules/students/learningPlacement";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
@@ -86,8 +91,10 @@ function Dashboard() {
   const board = profile.board;
   const grade = profile.grade;
   const avatar = profile.avatar ?? "🦊";
+  const diagnosticEligible =
+    isDiagnosticEligibleStage(profile.learningStage) && grade !== null && board !== null;
 
-  const hasDiagnostic = !!mri;
+  const hasDiagnostic = diagnosticEligible && !!mri;
 
   return (
     <AppLayout>
@@ -130,14 +137,16 @@ function Dashboard() {
               <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted-foreground">
                 <span className="inline-flex items-center gap-1 rounded-full bg-white/70 px-3 py-1 shadow-sm">
                   <span className="text-lg leading-none">{avatar}</span>
-                  Grade {grade}
+                  {learningLevelLabel(profile.learningLevel)}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/70 px-3 py-1 shadow-sm">
-                  {board}
-                </span>
+                {board ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/70 px-3 py-1 shadow-sm">
+                    {board}
+                  </span>
+                ) : null}
               </div>
 
-              {!mriLoaded ? null : !hasDiagnostic ? (
+              {!mriLoaded || !diagnosticEligible ? null : !hasDiagnostic ? (
                 <p className="max-w-lg text-sm text-muted-foreground">
                   Start with a quick diagnostic to unlock your personalised Learning MRI and
                   roadmap.
@@ -145,7 +154,30 @@ function Dashboard() {
               ) : null}
 
               <div className="mt-3 flex flex-wrap gap-3">
-                {hasDiagnostic ? (
+                {!diagnosticEligible ? (
+                  <>
+                    <Link
+                      to="/reading"
+                      className="inline-flex items-center gap-2 rounded-2xl px-5 py-3 font-display text-sm font-bold text-primary-foreground shadow-lg transition-all hover:-translate-y-0.5"
+                      style={{ background: "var(--gradient-button)" }}
+                    >
+                      <BookOpen className="h-4 w-4" />
+                      Practice Reading
+                    </Link>
+                    <Link
+                      to="/writing"
+                      className="inline-flex items-center gap-2 rounded-2xl border-2 border-white/70 bg-white/70 px-5 py-3 font-display text-sm font-bold text-foreground transition-all hover:-translate-y-0.5 hover:border-primary/40"
+                    >
+                      Practice Writing
+                    </Link>
+                    <Link
+                      to="/math"
+                      className="inline-flex items-center gap-2 rounded-2xl border-2 border-white/70 bg-white/70 px-5 py-3 font-display text-sm font-bold text-foreground transition-all hover:-translate-y-0.5 hover:border-primary/40"
+                    >
+                      Practice Numbers
+                    </Link>
+                  </>
+                ) : hasDiagnostic ? (
                   <Link
                     to="/queue"
                     className="inline-flex items-center gap-2 rounded-2xl px-5 py-3 font-display text-sm font-bold text-primary-foreground shadow-lg transition-all hover:-translate-y-0.5"
@@ -177,7 +209,13 @@ function Dashboard() {
             </div>
 
             {/* Ring stat card — only render once we have real MRI data */}
-            {hasDiagnostic && mri ? <DiagnosticRing mri={mri} /> : <EmptyRing />}
+            {diagnosticEligible ? (
+              hasDiagnostic && mri ? (
+                <DiagnosticRing mri={mri} />
+              ) : (
+                <EmptyRing />
+              )
+            ) : null}
           </div>
         </section>
 

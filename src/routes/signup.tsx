@@ -1,13 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Baby,
-  BookOpen,
-  Brain,
-  GraduationCap,
-  Loader2,
-  School,
-} from "lucide-react";
+import { Baby, BookOpen, Brain, GraduationCap, Loader2, School } from "lucide-react";
 import {
   BrandAuthShell,
   BrandBackButton,
@@ -21,8 +14,9 @@ import {
 import { session, useSession } from "@/modules/auth/session";
 import { friendlyAuthError, validatePassword } from "@/lib/password";
 import {
+  destinationForLearner,
   firstRunDestination,
-  isPersistableLevel,
+  gradeForOnboardingLevel,
   levelsForStage,
   nextStepAfterLevel,
   previousStep,
@@ -36,6 +30,7 @@ import {
 import {
   isReadyForAccountSetup,
   onboardingDraft,
+  profilePlacementFromDraft,
   type OnboardingDraft,
 } from "@/modules/onboarding/draft";
 
@@ -137,14 +132,15 @@ function ConversationalSignup() {
       setBusy(true);
       setError(null);
       try {
+        const placement = profilePlacementFromDraft(currentDraft);
+        if (!placement) throw new Error("Please complete each onboarding question first.");
         await session.setProfile({
           name: currentDraft.childName.trim(),
           age: null,
-          grade: currentDraft.grade,
-          board: currentDraft.board,
+          ...placement,
           avatar: "🦊",
         });
-        const destination = firstRunDestination(currentDraft.stage, currentDraft.grade);
+        const destination = firstRunDestination(placement.learningStage, placement.grade);
         onboardingDraft.clear();
         await new Promise((resolve) => window.setTimeout(resolve, 320));
         await navigate({ to: destination, replace: true });
@@ -166,7 +162,11 @@ function ConversationalSignup() {
       // exact tab is completing the new-account transition now.
       const destination =
         currentDraft.step === "preparing" && isReadyForAccountSetup(currentDraft)
-          ? firstRunDestination(currentDraft.stage, currentDraft.grade)
+          ? destinationForLearner({
+              firstRun: true,
+              stage: currentDraft.stage,
+              grade: currentDraft.grade ?? null,
+            })
           : "/dashboard";
       onboardingDraft.clear();
       void navigate({ to: destination, replace: true });
@@ -202,7 +202,7 @@ function ConversationalSignup() {
     const nextStep = nextStepAfterLevel(draft.stage, level);
     const next = saveDraft({
       level,
-      grade: isPersistableLevel(level) ? level : undefined,
+      grade: gradeForOnboardingLevel(level) ?? undefined,
       step: nextStep,
     });
     setDraft(next);
@@ -286,7 +286,10 @@ function ConversationalSignup() {
             </div>
             <p className="mt-6 text-center text-sm text-white/55">
               Already have an account?{" "}
-              <Link to="/login" className="font-bold text-[var(--brand-primary)] underline underline-offset-4">
+              <Link
+                to="/login"
+                className="font-bold text-[var(--brand-primary)] underline underline-offset-4"
+              >
                 Log in
               </Link>
             </p>
@@ -297,7 +300,11 @@ function ConversationalSignup() {
           <>
             <BrandHeading
               eyebrow="Their current level"
-              title={draft.stage === "starting_out" ? "Which early-learning level fits best?" : "What grade is your child in?"}
+              title={
+                draft.stage === "starting_out"
+                  ? "Which early-learning level fits best?"
+                  : "What grade is your child in?"
+              }
               description="This helps Edurance choose only learning experiences that match the level you select."
             />
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -316,16 +323,22 @@ function ConversationalSignup() {
         {step === "unavailable" ? (
           <>
             <BrandHeading
-              eyebrow="A quick, honest note"
-              title="This learner profile level needs one more foundation."
-              description="Edurance already has early Reading, Writing and Numbers practice, but the current account profile can safely store only Grades 6–10. We won’t save a made-up grade or place your child in the wrong curriculum."
+              eyebrow="Learning level ready"
+              title="We can save this starting point safely."
+              description="Continue without assigning a made-up grade or curriculum board."
             />
             <div className="rounded-3xl border border-[color:var(--brand-primary)]/35 bg-[color:var(--brand-primary)]/10 p-5 text-sm leading-relaxed text-white/70">
-              The flow is ready for this stage. Profile support for Pre-K through Grade 5 must be added before account setup can continue here.
+              Early and foundational learners keep their explicit learning stage and level while the
+              legacy numeric grade remains empty.
             </div>
-            <BrandSecondaryButton type="button" onClick={back} className="mt-6">
-              Choose another level
-            </BrandSecondaryButton>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <BrandButton type="button" onClick={() => goTo("child")}>
+                Continue
+              </BrandButton>
+              <BrandSecondaryButton type="button" onClick={back}>
+                Choose another level
+              </BrandSecondaryButton>
+            </div>
           </>
         ) : null}
 
@@ -475,7 +488,11 @@ function ConversationalSignup() {
               />
               <span>I agree to the Edurance Terms and Privacy Policy.</span>
             </label>
-            {error ? <p className="mt-4 text-sm font-semibold text-[#ff9c9c]" role="alert">{error}</p> : null}
+            {error ? (
+              <p className="mt-4 text-sm font-semibold text-[#ff9c9c]" role="alert">
+                {error}
+              </p>
+            ) : null}
             <BrandButton type="submit" disabled={busy} className="mt-6 w-full sm:w-auto">
               {busy ? "Creating account…" : "Create learning space"}
             </BrandButton>
@@ -484,22 +501,36 @@ function ConversationalSignup() {
 
         {step === "preparing" ? (
           <div className="py-10 text-center" role="status" aria-live="polite">
-            <Loader2 className="mx-auto h-8 w-8 animate-spin text-[var(--brand-primary)]" aria-hidden="true" />
+            <Loader2
+              className="mx-auto h-8 w-8 animate-spin text-[var(--brand-primary)]"
+              aria-hidden="true"
+            />
             <h1 className="mt-5 font-display text-3xl font-extrabold text-white">
-              Preparing {draft.childName ? `${draft.childName.trim()}'s` : "your child's"} learning space…
+              Preparing {draft.childName ? `${draft.childName.trim()}'s` : "your child's"} learning
+              space…
             </h1>
             <p className="mx-auto mt-3 max-w-lg text-sm text-white/55">
               We’re connecting the right starting point and getting everything ready.
             </p>
             {error ? (
               <div className="mt-6">
-                <p className="text-sm font-semibold text-[#ff9c9c]" role="alert">{error}</p>
+                <p className="text-sm font-semibold text-[#ff9c9c]" role="alert">
+                  {error}
+                </p>
                 {auth.user ? (
-                  <BrandButton type="button" onClick={() => void finishProfile(onboardingDraft.read())} className="mt-4">
+                  <BrandButton
+                    type="button"
+                    onClick={() => void finishProfile(onboardingDraft.read())}
+                    className="mt-4"
+                  >
                     Try again
                   </BrandButton>
                 ) : (
-                  <Link to="/login" search={{ redirect: "/signup?step=preparing" }} className="mt-4 inline-block font-bold text-[var(--brand-primary)] underline">
+                  <Link
+                    to="/login"
+                    search={{ redirect: "/signup?step=preparing" }}
+                    className="mt-4 inline-block font-bold text-[var(--brand-primary)] underline"
+                  >
                     Log in to finish setup
                   </Link>
                 )}
