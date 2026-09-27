@@ -1,23 +1,16 @@
-import type { Board, Grade } from "@/types";
+import type { Board, Grade, LearningLevel, LearningStage } from "@/types";
+import {
+  gradeForLearningLevel,
+  isBoardSpecificStage,
+  learningLevelLabel,
+  levelsForLearningStage,
+} from "@/modules/students/learningPlacement";
+
+export type { LearningLevel, LearningStage } from "@/types";
 
 export const ONBOARDING_ENTRY_PATH = "/signup" as const;
 
-export type LearningStage =
-  | "starting_out"
-  | "building_basics"
-  | "growing_skills"
-  | "high_school";
-
-export type EarlyLearningLevel =
-  | "pre_k"
-  | "kindergarten"
-  | "grade_1"
-  | "grade_2"
-  | "grade_3"
-  | "grade_4"
-  | "grade_5";
-
-export type OnboardingLevel = EarlyLearningLevel | Grade;
+export type OnboardingLevel = LearningLevel;
 
 export type OnboardingStep =
   | "journey"
@@ -70,16 +63,22 @@ export const STAGE_OPTIONS: readonly StageOption[] = [
 ] as const;
 
 const LEVELS: Record<LearningStage, readonly LevelOption[]> = {
-  starting_out: [
-    { id: "pre_k", label: "Pre-K" },
-    { id: "kindergarten", label: "Kindergarten" },
-  ],
-  building_basics: [1, 2, 3, 4, 5].map((grade) => ({
-    id: `grade_${grade}` as EarlyLearningLevel,
-    label: `Grade ${grade}`,
+  starting_out: levelsForLearningStage("starting_out").map((id) => ({
+    id,
+    label: learningLevelLabel(id),
   })),
-  growing_skills: [6, 7, 8].map((grade) => ({ id: grade as Grade, label: `Grade ${grade}` })),
-  high_school: [9, 10].map((grade) => ({ id: grade as Grade, label: `Grade ${grade}` })),
+  building_basics: levelsForLearningStage("building_basics").map((id) => ({
+    id,
+    label: learningLevelLabel(id),
+  })),
+  growing_skills: levelsForLearningStage("growing_skills").map((id) => ({
+    id,
+    label: learningLevelLabel(id),
+  })),
+  high_school: levelsForLearningStage("high_school").map((id) => ({
+    id,
+    label: learningLevelLabel(id),
+  })),
 };
 
 export const SUPPORTED_DIAGNOSTIC_BOARDS: readonly {
@@ -95,19 +94,16 @@ export function levelsForStage(stage: LearningStage): readonly LevelOption[] {
   return LEVELS[stage];
 }
 
-export function isPersistableLevel(level: OnboardingLevel | undefined): level is Grade {
-  return typeof level === "number" && level >= 6 && level <= 10;
+export function gradeForOnboardingLevel(level: OnboardingLevel | undefined): Grade | null {
+  return level ? gradeForLearningLevel(level) : null;
 }
 
 export function stageNeedsBoard(stage: LearningStage | undefined): boolean {
-  return stage === "growing_skills" || stage === "high_school";
+  return stage ? isBoardSpecificStage(stage) : false;
 }
 
-export function nextStepAfterLevel(
-  _stage: LearningStage,
-  level: OnboardingLevel,
-): OnboardingStep {
-  return isPersistableLevel(level) ? "child" : "unavailable";
+export function nextStepAfterLevel(_stage: LearningStage, _level: OnboardingLevel): OnboardingStep {
+  return "child";
 }
 
 export function previousStep(
@@ -135,8 +131,19 @@ export function previousStep(
   }
 }
 
-export function firstRunDestination(stage: LearningStage, grade: Grade): "/dashboard" | "/diagnostic" {
-  return stage === "high_school" && grade >= 9 ? "/diagnostic" : "/dashboard";
+export function firstRunDestination(
+  stage: LearningStage,
+  grade: Grade | null,
+): "/dashboard" | "/diagnostic" {
+  return stage === "high_school" && grade !== null && grade >= 9 ? "/diagnostic" : "/dashboard";
+}
+
+export function destinationForLearner(input: {
+  firstRun: boolean;
+  stage: LearningStage;
+  grade: Grade | null;
+}): "/dashboard" | "/diagnostic" {
+  return input.firstRun ? firstRunDestination(input.stage, input.grade) : "/dashboard";
 }
 
 export function sanitizeInternalRedirect(value: unknown): string | null {

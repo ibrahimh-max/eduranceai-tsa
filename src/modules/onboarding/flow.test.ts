@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  destinationForLearner,
   firstRunDestination,
-  isPersistableLevel,
+  gradeForOnboardingLevel,
   levelsForStage,
   nextStepAfterLevel,
   ONBOARDING_ENTRY_PATH,
@@ -18,10 +19,7 @@ describe("conversational onboarding flow", () => {
   });
 
   it("provides stage-specific level choices without inventing lower numeric grades", () => {
-    expect(levelsForStage("starting_out").map((item) => item.id)).toEqual([
-      "pre_k",
-      "kindergarten",
-    ]);
+    expect(levelsForStage("starting_out").map((item) => item.id)).toEqual(["pre_k", "kg"]);
     expect(levelsForStage("building_basics").map((item) => item.id)).toEqual([
       "grade_1",
       "grade_2",
@@ -29,17 +27,22 @@ describe("conversational onboarding flow", () => {
       "grade_4",
       "grade_5",
     ]);
-    expect(levelsForStage("growing_skills").map((item) => item.id)).toEqual([6, 7, 8]);
-    expect(levelsForStage("high_school").map((item) => item.id)).toEqual([9, 10]);
+    expect(levelsForStage("growing_skills").map((item) => item.id)).toEqual([
+      "grade_6",
+      "grade_7",
+      "grade_8",
+    ]);
+    expect(levelsForStage("high_school").map((item) => item.id)).toEqual(["grade_9", "grade_10"]);
   });
 
-  it("blocks unsupported profile levels before child/account data is collected", () => {
-    expect(isPersistableLevel("pre_k")).toBe(false);
-    expect(isPersistableLevel("grade_5")).toBe(false);
-    expect(nextStepAfterLevel("starting_out", "kindergarten")).toBe("unavailable");
-    expect(nextStepAfterLevel("building_basics", "grade_3")).toBe("unavailable");
+  it("continues every supported stage without inventing lower numeric grades", () => {
+    expect(gradeForOnboardingLevel("pre_k")).toBeNull();
+    expect(gradeForOnboardingLevel("kg")).toBeNull();
+    expect(gradeForOnboardingLevel("grade_5")).toBeNull();
+    expect(nextStepAfterLevel("starting_out", "kg")).toBe("child");
+    expect(nextStepAfterLevel("building_basics", "grade_3")).toBe("child");
     for (const grade of [6, 7, 8, 9, 10] as const) {
-      expect(isPersistableLevel(grade)).toBe(true);
+      expect(gradeForOnboardingLevel(`grade_${grade}` as const)).toBe(grade);
     }
   });
 
@@ -66,6 +69,11 @@ describe("conversational onboarding flow", () => {
     expect(firstRunDestination("high_school", 10)).toBe("/diagnostic");
     expect(firstRunDestination("growing_skills", 6)).toBe("/dashboard");
     expect(firstRunDestination("growing_skills", 8)).toBe("/dashboard");
+    expect(firstRunDestination("starting_out", null)).toBe("/dashboard");
+    expect(firstRunDestination("building_basics", null)).toBe("/dashboard");
+    expect(destinationForLearner({ firstRun: false, stage: "high_school", grade: 10 })).toBe(
+      "/dashboard",
+    );
   });
 
   it("accepts only local login redirects", () => {

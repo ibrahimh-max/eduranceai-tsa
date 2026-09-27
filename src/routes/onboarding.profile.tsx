@@ -5,6 +5,7 @@ import { OnboardingShell, PrimaryButton, TextField } from "@/modules/shared/Onbo
 import { session } from "@/modules/auth/session";
 import { useRedirectIfAuthed } from "@/modules/auth/useRedirectIfAuthed";
 import { supabase } from "@/integrations/supabase/client";
+import { learningLevelForGrade, learningStageForGrade } from "@/modules/students/learningPlacement";
 
 export const Route = createFileRoute("/onboarding/profile")({
   head: () => ({ meta: [{ title: "Student profile — Edurance" }] }),
@@ -72,6 +73,8 @@ function ProfileStep() {
         name: name.trim(),
         age: Number(age) || null,
         school: school.trim() || undefined,
+        learningStage: learningStageForGrade(grade),
+        learningLevel: learningLevelForGrade(grade),
         grade,
         board,
         avatar,
