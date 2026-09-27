@@ -7,6 +7,7 @@ import {
   MinimalHUD,
   RewardEffects,
   WRITING_STUDIO,
+  type SceneDefinition,
 } from "@/modules/learnerScene";
 import type { DialogueLine, EduBehaviorState } from "@/modules/edu/dialogue";
 import type { WritingItem } from "../types";
@@ -33,6 +34,7 @@ export function WritingLearnerScene({
   onShowMe,
   onNext,
   onExit,
+  scene = WRITING_STUDIO,
 }: {
   item: WritingItem;
   completed: number;
@@ -49,6 +51,8 @@ export function WritingLearnerScene({
   onShowMe: () => void;
   onNext: () => void;
   onExit: () => void;
+  /** The screen's scene, e.g. with the learner's chosen background. */
+  scene?: SceneDefinition;
 }) {
   const succeeded = state === "success" || state === "complete";
   const demonstrating = state === "demonstration";
@@ -56,7 +60,7 @@ export function WritingLearnerScene({
 
   return (
     <LearnerScene
-      scene={WRITING_STUDIO}
+      scene={scene}
       activity="writing"
       label="Writing practice"
       hud={

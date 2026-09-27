@@ -16,6 +16,7 @@ import {
   MinimalHUD,
   WRITING_STUDIO,
 } from "@/modules/learnerScene";
+import { useSceneWithBackground } from "@/modules/sceneBackground";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getWritingItems, type WritingItem } from "@/modules/writing";
 import { writingProgress } from "@/modules/writing/progress";
@@ -100,6 +101,8 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
   const adaptiveCandidates = useMemo(() => writingCandidates(items), [items]);
   const canvasRef = useRef<WritingCanvasHandle>(null);
   const teacher = useTeacherDialogue();
+  // Resolved once for the whole lesson; shared by the loading and lesson views.
+  const scene = useSceneWithBackground(WRITING_STUDIO, "writing");
 
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
@@ -446,7 +449,7 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
   if (!restored || !currentItem) {
     return (
       <LearnerScene
-        scene={WRITING_STUDIO}
+        scene={scene}
         activity="writing"
         label="Writing practice"
         hud={<MinimalHUD progress={{ completed: 0, total: items.length }} onBack={onExit} />}
@@ -458,6 +461,7 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
 
   return (
     <WritingLearnerScene
+      scene={scene}
       item={currentItem}
       completed={completedIds.size}
       total={items.length}

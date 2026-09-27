@@ -26,6 +26,7 @@ import {
   READING_ROOM,
   type LearnerPhase,
 } from "@/modules/learnerScene";
+import { useSceneWithBackground } from "@/modules/sceneBackground";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   getNextReadingItem,
@@ -69,14 +70,11 @@ export const Route = createFileRoute("/reading")({
         content: "Letters, numbers, and first words — simple reading practice for early learners.",
       },
     ],
-    // Preload only what the first frame needs — the room's background plate
-    // and Edu's intro pose. Every other pose is warmed in idle time by
-    // ListenAndRepeatGame, so the lesson starts fast and no phase change
-    // waits on a download.
-    links: [
-      { rel: "preload", as: "image", href: "/reading-bg.webp", fetchPriority: "high" },
-      { rel: "preload", as: "image", href: "/edu/greeting.jpeg" },
-    ],
+    // Preload Edu's intro pose only. The background is chosen per learner
+    // (modules/sceneBackground) once the child id is known, so it can't be
+    // named here; its <img> loads eagerly at high priority instead. Every
+    // other pose is warmed in idle time by ListenAndRepeatGame.
+    links: [{ rel: "preload", as: "image", href: "/edu/greeting.jpeg" }],
   }),
   component: ReadingRoute,
 });
@@ -140,6 +138,9 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
   const transcribe = useServerFn(transcribeReadingAttempt);
   const voice = useVoiceTutor();
   const teacher = useTeacherDialogue();
+  // Resolved once for the whole lesson and shared by every state below, so
+  // loading → lesson → discrimination never changes the background.
+  const scene = useSceneWithBackground(READING_ROOM, "reading");
 
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
@@ -760,7 +761,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
   if (!restored || !currentItem) {
     return (
       <LearnerScene
-        scene={READING_ROOM}
+        scene={scene}
         label="Reading practice"
         hud={<MinimalHUD progress={{ completed: 0, total: LESSON_LENGTH }} onBack={onExit} />}
         feedback={<FeedbackLayer message="Getting the reading room ready…" />}
@@ -772,7 +773,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
   if (activeDiscrimination) {
     return (
       <LearnerScene
-        scene={READING_ROOM}
+        scene={scene}
         label="Reading practice"
         hud={<MinimalHUD progress={lessonProgress} onBack={onExit} />}
         feedback={<FeedbackLayer message={discriminationMessage ?? "Look closely!"} />}
@@ -810,6 +811,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
 
   return (
     <ListenAndRepeatGame
+      scene={scene}
       content={currentItem.label}
       expectedAnswer={currentItem.spokenText ?? currentItem.label}
       skillId={currentItem.skillId}

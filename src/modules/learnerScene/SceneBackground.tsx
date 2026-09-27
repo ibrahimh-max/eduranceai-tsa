@@ -12,7 +12,7 @@
 // Nothing here may set a z-index, transform, or opacity on an element that
 // is an *ancestor* of Edu — see the stacking rule in styles.css.
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { SceneDefinition, SceneLayerSlot } from "./types";
 
 function LayerImage({
@@ -21,15 +21,27 @@ function LayerImage({
   className,
   onError,
   priority = false,
+  fadeIn = false,
 }: {
   slot?: SceneLayerSlot;
   src: string;
   className: string;
   onError: () => void;
   priority?: boolean;
+  /** Fade in once decoded instead of popping in. The transition is plain CSS,
+   *  so the app-wide prefers-reduced-motion rule makes it instant. */
+  fadeIn?: boolean;
 }) {
+  const [loaded, setLoaded] = useState(false);
+  // A cached image can finish loading before React attaches onLoad; checking
+  // `complete` on mount means it can never get stuck invisible.
+  const checkComplete = useCallback((img: HTMLImageElement | null) => {
+    if (img?.complete && img.naturalWidth > 0) setLoaded(true);
+  }, []);
+  const fadeClass = fadeIn ? ` ls-layer--fade${loaded ? " is-loaded" : ""}` : "";
   return (
     <img
+      ref={fadeIn ? checkComplete : undefined}
       src={src}
       alt=""
       aria-hidden="true"
@@ -37,8 +49,9 @@ function LayerImage({
       decoding="async"
       fetchPriority={priority ? "high" : "auto"}
       loading={priority ? "eager" : "lazy"}
-      className={className}
+      className={className + fadeClass}
       style={slot?.position ? { objectPosition: slot.position } : undefined}
+      onLoad={fadeIn ? () => setLoaded(true) : undefined}
       onError={onError}
     />
   );
@@ -51,16 +64,21 @@ export function SceneBackground({ scene }: { scene: SceneDefinition }) {
 
   const { background, midground } = scene.layers;
   const useSlot = Boolean(background.src) && !backgroundFailed;
-  const fallback = useSlot ? null : (scene.fallbackBackgrounds[fallbackIndex] ?? null);
+  // While the slot's art is still being chosen, draw nothing (the scene's CSS
+  // gradient shows) rather than the fallback — otherwise the learner would
+  // see the default image swap for the chosen one a moment later.
+  const waiting = Boolean(background.pending) && !background.src;
+  const fallback = useSlot || waiting ? null : (scene.fallbackBackgrounds[fallbackIndex] ?? null);
 
   return (
     <>
       {useSlot && background.src ? (
         <LayerImage
-          key="slot"
+          key={`slot:${background.src}`}
           slot={background}
           src={background.src}
           priority
+          fadeIn
           className={`ls-layer ls-layer--back${background.drift ? " ls-layer--drift" : ""}`}
           onError={() => setBackgroundFailed(true)}
         />
@@ -70,6 +88,7 @@ export function SceneBackground({ scene }: { scene: SceneDefinition }) {
           slot={{ src: fallback.src, position: fallback.position }}
           src={fallback.src}
           priority
+          fadeIn
           className="ls-layer ls-layer--back"
           onError={() => setFallbackIndex((i) => i + 1)}
         />

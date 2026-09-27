@@ -4946,6 +4946,18 @@
   filter: blur(1.5px) saturate(1.05);
   transform: scale(1.04);
 }
+/* The chosen background fades in once decoded rather than popping in over
+   the gradient. Opacity on the image itself only — it is a sibling of Edu,
+   never an ancestor, so the stacking rule above still holds. The app-wide
+   prefers-reduced-motion rule zeroes this transition, so it is instant for
+   learners who ask for less motion. */
+.ls-layer--fade {
+  opacity: 0;
+  transition: opacity 420ms ease-out;
+}
+.ls-layer--fade.is-loaded {
+  opacity: 1;
+}
 .ls-layer--mid {
   filter: blur(0.6px);
 }

@@ -38,6 +38,7 @@ import {
   MATH_LAB,
   MinimalHUD,
 } from "@/modules/learnerScene";
+import { useSceneWithBackground } from "@/modules/sceneBackground";
 import {
   adaptiveService,
   createMathSpokenAttempt,
@@ -101,6 +102,8 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
   const transcribe = useServerFn(transcribeReadingAttempt);
   const voice = useVoiceTutor();
   const teacher = useTeacherDialogue();
+  // Resolved once for the whole lesson; shared by the loading and lesson views.
+  const scene = useSceneWithBackground(MATH_LAB, "math");
 
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [completedIds, setCompletedIds] = useState<Set<string>>(new Set());
@@ -620,7 +623,7 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
   if (!restored || !currentItem) {
     return (
       <LearnerScene
-        scene={MATH_LAB}
+        scene={scene}
         activity="math"
         label="Number practice"
         hud={<MinimalHUD progress={{ completed: 0, total: items.length }} onBack={onExit} />}
@@ -632,6 +635,7 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
 
   return (
     <MathLearnerScene
+      scene={scene}
       item={currentItem}
       completed={completedIds.size}
       total={items.length}
