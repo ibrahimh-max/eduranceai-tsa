@@ -32,6 +32,10 @@ export interface SceneLayerSlot {
   position?: string;
   /** Gentle ambient drift. At most two layers per scene may set this. */
   drift?: boolean;
+  /** The slot's art is still being chosen (e.g. a per-learner background
+   *  waiting on the child id): draw nothing yet — not the fallback — so the
+   *  learner never sees a default image swap for the chosen one. */
+  pending?: boolean;
 }
 
 export interface SceneDefinition {

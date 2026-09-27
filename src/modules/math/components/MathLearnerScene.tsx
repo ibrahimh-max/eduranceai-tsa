@@ -6,6 +6,7 @@ import {
   MATH_LAB,
   MinimalHUD,
   RewardEffects,
+  type SceneDefinition,
 } from "@/modules/learnerScene";
 import type { DialogueLine, EduBehaviorState } from "@/modules/edu/dialogue";
 import type { MathItem } from "../types";
@@ -35,6 +36,7 @@ export function MathLearnerScene({
   onChoose,
   onNext,
   onExit,
+  scene = MATH_LAB,
 }: {
   item: MathItem;
   completed: number;
@@ -53,6 +55,8 @@ export function MathLearnerScene({
   onChoose: (choice: string) => void;
   onNext: () => void;
   onExit: () => void;
+  /** The screen's scene, e.g. with the learner's chosen background. */
+  scene?: SceneDefinition;
 }) {
   const message = mathPresentationMessage(state, item, feedback);
   const succeeded = state === "success" || state === "milestone" || state === "complete";
@@ -60,7 +64,7 @@ export function MathLearnerScene({
 
   return (
     <LearnerScene
-      scene={MATH_LAB}
+      scene={scene}
       activity="math"
       label="Number practice"
       hud={

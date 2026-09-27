@@ -1,0 +1,63 @@
+// The approved background images for each learner screen. Explicit lists
+// (rather than probing public/ at runtime) so an unlisted file can never be
+// shown, and so a screen can only ever pick from its own folder — a Reading
+// background never appears on Writing or Math. pools.test.ts enforces that
+// the pools stay disjoint and that every listed file exists and is in budget.
+//
+// Every file is the founder-supplied art from public/scenes/candidates/,
+// converted to WebP at quality 80 / effort 6 (the exact settings that
+// reproduce the existing reading-bg.webp) at native 1408×768 or 1376×768,
+// never upscaled. File stems keep the candidate's original name so any image
+// can be traced back to its source.
+//
+// To drop an image, delete its line. To add one, convert it the same way,
+// put it under public/scenes/<screen>/ and list it here.
+
+import type { BackgroundOption } from "./selectBackground";
+
+export type SceneScreen = "reading" | "writing" | "math";
+
+/** The images are storybook landscapes and interiors composed around their
+ *  centre, so the centre is the right focal point for `object-fit: cover`
+ *  on narrow portrait screens (verified at 390×844 and 768×1024). */
+const CENTER = "50% 50%";
+
+const pool = (screen: SceneScreen, stems: readonly string[]): readonly BackgroundOption[] =>
+  stems.map((stem) => ({ src: `/scenes/${screen}/${stem}.webp`, position: CENTER }));
+
+export const BACKGROUND_POOLS: Readonly<Record<SceneScreen, readonly BackgroundOption[]>> = {
+  reading: pool("reading", [
+    "1790335573389",
+    "1790336051772",
+    "1790336227685",
+    "1790336639416",
+    "1790336824739",
+    "1790336868682",
+    "1790433312927",
+    "1790433509668",
+    "1790434038984",
+  ]),
+  writing: pool("writing", [
+    "1790424594236",
+    "1790424654192",
+    "1790424725391",
+    "1790424833079",
+    "1790424977441",
+    "1790425137415",
+    "1790425212962",
+    "1790425288578",
+    "1790425439113",
+    "1790425507903",
+  ]),
+  math: pool("math", [
+    "1790335647240",
+    "1790335769067",
+    "1790335839560",
+    "1790336142996",
+    "1790336312311",
+    "1790336717300",
+    "1790336768673",
+    "1790433820426",
+    "1790433882613",
+  ]),
+};
