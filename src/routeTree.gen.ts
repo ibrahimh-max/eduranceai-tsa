@@ -12,17 +12,21 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as WritingRouteImport } from './routes/writing'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TeachingRouteImport } from './routes/teaching'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as RoadmapRouteImport } from './routes/roadmap'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ReportRouteImport } from './routes/report'
 import { Route as ReadingRouteImport } from './routes/reading'
 import { Route as QueueRouteImport } from './routes/queue'
 import { Route as PulseRouteImport } from './routes/pulse'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ParentRouteImport } from './routes/parent'
 import { Route as MathRouteImport } from './routes/math'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LearnRouteImport } from './routes/learn'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as DiagnosticRouteImport } from './routes/diagnostic'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as AssessmentRouteImport } from './routes/assessment'
@@ -64,6 +68,11 @@ const VerifyEmailRoute = VerifyEmailRouteImport.update({
   path: '/verify-email',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TeachingRoute = TeachingRouteImport.update({
   id: '/teaching',
   path: '/teaching',
@@ -77,6 +86,11 @@ const SignupRoute = SignupRouteImport.update({
 const RoadmapRoute = RoadmapRouteImport.update({
   id: '/roadmap',
   path: '/roadmap',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReportRoute = ReportRouteImport.update({
@@ -99,6 +113,11 @@ const PulseRoute = PulseRouteImport.update({
   path: '/pulse',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ParentRoute = ParentRouteImport.update({
   id: '/parent',
   path: '/parent',
@@ -117,6 +136,11 @@ const LoginRoute = LoginRouteImport.update({
 const LearnRoute = LearnRouteImport.update({
   id: '/learn',
   path: '/learn',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DiagnosticRoute = DiagnosticRouteImport.update({
@@ -251,17 +275,21 @@ export interface FileRoutesByFullPath {
   '/assessment': typeof AssessmentRoute
   '/dashboard': typeof DashboardRoute
   '/diagnostic': typeof DiagnosticRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/learn': typeof LearnRouteWithChildren
   '/login': typeof LoginRoute
   '/math': typeof MathRoute
   '/parent': typeof ParentRouteWithChildren
+  '/privacy': typeof PrivacyRoute
   '/pulse': typeof PulseRoute
   '/queue': typeof QueueRoute
   '/reading': typeof ReadingRoute
   '/report': typeof ReportRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/roadmap': typeof RoadmapRoute
   '/signup': typeof SignupRoute
   '/teaching': typeof TeachingRoute
+  '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/welcome': typeof WelcomeRoute
   '/writing': typeof WritingRoute
@@ -291,17 +319,21 @@ export interface FileRoutesByTo {
   '/assessment': typeof AssessmentRoute
   '/dashboard': typeof DashboardRoute
   '/diagnostic': typeof DiagnosticRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/learn': typeof LearnRouteWithChildren
   '/login': typeof LoginRoute
   '/math': typeof MathRoute
   '/parent': typeof ParentRouteWithChildren
+  '/privacy': typeof PrivacyRoute
   '/pulse': typeof PulseRoute
   '/queue': typeof QueueRoute
   '/reading': typeof ReadingRoute
   '/report': typeof ReportRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/roadmap': typeof RoadmapRoute
   '/signup': typeof SignupRoute
   '/teaching': typeof TeachingRoute
+  '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/welcome': typeof WelcomeRoute
   '/writing': typeof WritingRoute
@@ -333,17 +365,21 @@ export interface FileRoutesById {
   '/assessment': typeof AssessmentRoute
   '/dashboard': typeof DashboardRoute
   '/diagnostic': typeof DiagnosticRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/learn': typeof LearnRouteWithChildren
   '/login': typeof LoginRoute
   '/math': typeof MathRoute
   '/parent': typeof ParentRouteWithChildren
+  '/privacy': typeof PrivacyRoute
   '/pulse': typeof PulseRoute
   '/queue': typeof QueueRoute
   '/reading': typeof ReadingRoute
   '/report': typeof ReportRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/roadmap': typeof RoadmapRoute
   '/signup': typeof SignupRoute
   '/teaching': typeof TeachingRoute
+  '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/welcome': typeof WelcomeRoute
   '/writing': typeof WritingRoute
@@ -376,17 +412,21 @@ export interface FileRouteTypes {
     | '/assessment'
     | '/dashboard'
     | '/diagnostic'
+    | '/forgot-password'
     | '/learn'
     | '/login'
     | '/math'
     | '/parent'
+    | '/privacy'
     | '/pulse'
     | '/queue'
     | '/reading'
     | '/report'
+    | '/reset-password'
     | '/roadmap'
     | '/signup'
     | '/teaching'
+    | '/terms'
     | '/verify-email'
     | '/welcome'
     | '/writing'
@@ -416,17 +456,21 @@ export interface FileRouteTypes {
     | '/assessment'
     | '/dashboard'
     | '/diagnostic'
+    | '/forgot-password'
     | '/learn'
     | '/login'
     | '/math'
     | '/parent'
+    | '/privacy'
     | '/pulse'
     | '/queue'
     | '/reading'
     | '/report'
+    | '/reset-password'
     | '/roadmap'
     | '/signup'
     | '/teaching'
+    | '/terms'
     | '/verify-email'
     | '/welcome'
     | '/writing'
@@ -457,17 +501,21 @@ export interface FileRouteTypes {
     | '/assessment'
     | '/dashboard'
     | '/diagnostic'
+    | '/forgot-password'
     | '/learn'
     | '/login'
     | '/math'
     | '/parent'
+    | '/privacy'
     | '/pulse'
     | '/queue'
     | '/reading'
     | '/report'
+    | '/reset-password'
     | '/roadmap'
     | '/signup'
     | '/teaching'
+    | '/terms'
     | '/verify-email'
     | '/welcome'
     | '/writing'
@@ -499,17 +547,21 @@ export interface RootRouteChildren {
   AssessmentRoute: typeof AssessmentRoute
   DashboardRoute: typeof DashboardRoute
   DiagnosticRoute: typeof DiagnosticRoute
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
   LearnRoute: typeof LearnRouteWithChildren
   LoginRoute: typeof LoginRoute
   MathRoute: typeof MathRoute
   ParentRoute: typeof ParentRouteWithChildren
+  PrivacyRoute: typeof PrivacyRoute
   PulseRoute: typeof PulseRoute
   QueueRoute: typeof QueueRoute
   ReadingRoute: typeof ReadingRoute
   ReportRoute: typeof ReportRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   RoadmapRoute: typeof RoadmapRoute
   SignupRoute: typeof SignupRoute
   TeachingRoute: typeof TeachingRoute
+  TermsRoute: typeof TermsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   WelcomeRoute: typeof WelcomeRoute
   WritingRoute: typeof WritingRoute
@@ -541,6 +593,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VerifyEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/teaching': {
       id: '/teaching'
       path: '/teaching'
@@ -560,6 +619,13 @@ declare module '@tanstack/react-router' {
       path: '/roadmap'
       fullPath: '/roadmap'
       preLoaderRoute: typeof RoadmapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/report': {
@@ -590,6 +656,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PulseRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/parent': {
       id: '/parent'
       path: '/parent'
@@ -616,6 +689,13 @@ declare module '@tanstack/react-router' {
       path: '/learn'
       fullPath: '/learn'
       preLoaderRoute: typeof LearnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/diagnostic': {
@@ -861,17 +941,21 @@ const rootRouteChildren: RootRouteChildren = {
   AssessmentRoute: AssessmentRoute,
   DashboardRoute: DashboardRoute,
   DiagnosticRoute: DiagnosticRoute,
+  ForgotPasswordRoute: ForgotPasswordRoute,
   LearnRoute: LearnRouteWithChildren,
   LoginRoute: LoginRoute,
   MathRoute: MathRoute,
   ParentRoute: ParentRouteWithChildren,
+  PrivacyRoute: PrivacyRoute,
   PulseRoute: PulseRoute,
   QueueRoute: QueueRoute,
   ReadingRoute: ReadingRoute,
   ReportRoute: ReportRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   RoadmapRoute: RoadmapRoute,
   SignupRoute: SignupRoute,
   TeachingRoute: TeachingRoute,
+  TermsRoute: TermsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   WelcomeRoute: WelcomeRoute,
   WritingRoute: WritingRoute,

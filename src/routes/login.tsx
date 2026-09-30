@@ -44,10 +44,7 @@ function Login() {
       void navigate({ to: destination as "/dashboard", replace: true });
       return;
     }
-    if (
-      search.redirect?.startsWith("/signup") &&
-      onboardingDraft.belongsToEmail(auth.user.email)
-    ) {
+    if (search.redirect?.startsWith("/signup") && onboardingDraft.belongsToEmail(auth.user.email)) {
       void navigate({ to: "/signup", search: { step: "preparing" }, replace: true });
       return;
     }
@@ -67,10 +64,7 @@ function Login() {
         const destination = sanitizeInternalRedirect(search.redirect) ?? "/dashboard";
         onboardingDraft.clear();
         await navigate({ to: destination as "/dashboard", replace: true });
-      } else if (
-        search.redirect?.startsWith("/signup") &&
-        onboardingDraft.belongsToEmail(email)
-      ) {
+      } else if (search.redirect?.startsWith("/signup") && onboardingDraft.belongsToEmail(email)) {
         await navigate({ to: "/signup", search: { step: "preparing" }, replace: true });
       } else {
         onboardingDraft.clear();
@@ -112,6 +106,15 @@ function Login() {
           autoComplete="current-password"
           required
         />
+
+        <div className="-mt-1 text-right">
+          <Link
+            to="/forgot-password"
+            className="text-sm font-bold text-[var(--brand-primary)] underline underline-offset-4"
+          >
+            Forgot password?
+          </Link>
+        </div>
 
         {error ? (
           <p className="text-sm font-semibold text-[#ff9c9c]" role="alert">
