@@ -27,6 +27,7 @@ import { Route as MathRouteImport } from './routes/math'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LearnRouteImport } from './routes/learn'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as EduRiveDevRouteImport } from './routes/edu-rive-dev'
 import { Route as DiagnosticRouteImport } from './routes/diagnostic'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as AssessmentRouteImport } from './routes/assessment'
@@ -141,6 +142,11 @@ const LearnRoute = LearnRouteImport.update({
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EduRiveDevRoute = EduRiveDevRouteImport.update({
+  id: '/edu-rive-dev',
+  path: '/edu-rive-dev',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DiagnosticRoute = DiagnosticRouteImport.update({
@@ -275,6 +281,7 @@ export interface FileRoutesByFullPath {
   '/assessment': typeof AssessmentRoute
   '/dashboard': typeof DashboardRoute
   '/diagnostic': typeof DiagnosticRoute
+  '/edu-rive-dev': typeof EduRiveDevRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/learn': typeof LearnRouteWithChildren
   '/login': typeof LoginRoute
@@ -319,6 +326,7 @@ export interface FileRoutesByTo {
   '/assessment': typeof AssessmentRoute
   '/dashboard': typeof DashboardRoute
   '/diagnostic': typeof DiagnosticRoute
+  '/edu-rive-dev': typeof EduRiveDevRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/learn': typeof LearnRouteWithChildren
   '/login': typeof LoginRoute
@@ -365,6 +373,7 @@ export interface FileRoutesById {
   '/assessment': typeof AssessmentRoute
   '/dashboard': typeof DashboardRoute
   '/diagnostic': typeof DiagnosticRoute
+  '/edu-rive-dev': typeof EduRiveDevRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/learn': typeof LearnRouteWithChildren
   '/login': typeof LoginRoute
@@ -412,6 +421,7 @@ export interface FileRouteTypes {
     | '/assessment'
     | '/dashboard'
     | '/diagnostic'
+    | '/edu-rive-dev'
     | '/forgot-password'
     | '/learn'
     | '/login'
@@ -456,6 +466,7 @@ export interface FileRouteTypes {
     | '/assessment'
     | '/dashboard'
     | '/diagnostic'
+    | '/edu-rive-dev'
     | '/forgot-password'
     | '/learn'
     | '/login'
@@ -501,6 +512,7 @@ export interface FileRouteTypes {
     | '/assessment'
     | '/dashboard'
     | '/diagnostic'
+    | '/edu-rive-dev'
     | '/forgot-password'
     | '/learn'
     | '/login'
@@ -547,6 +559,7 @@ export interface RootRouteChildren {
   AssessmentRoute: typeof AssessmentRoute
   DashboardRoute: typeof DashboardRoute
   DiagnosticRoute: typeof DiagnosticRoute
+  EduRiveDevRoute: typeof EduRiveDevRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LearnRoute: typeof LearnRouteWithChildren
   LoginRoute: typeof LoginRoute
@@ -696,6 +709,13 @@ declare module '@tanstack/react-router' {
       path: '/forgot-password'
       fullPath: '/forgot-password'
       preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/edu-rive-dev': {
+      id: '/edu-rive-dev'
+      path: '/edu-rive-dev'
+      fullPath: '/edu-rive-dev'
+      preLoaderRoute: typeof EduRiveDevRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/diagnostic': {
@@ -941,6 +961,7 @@ const rootRouteChildren: RootRouteChildren = {
   AssessmentRoute: AssessmentRoute,
   DashboardRoute: DashboardRoute,
   DiagnosticRoute: DiagnosticRoute,
+  EduRiveDevRoute: EduRiveDevRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LearnRoute: LearnRouteWithChildren,
   LoginRoute: LoginRoute,

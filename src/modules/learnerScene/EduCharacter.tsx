@@ -2,13 +2,13 @@
 // Edu is doing: talking, listening, celebrating…) — and never know how he is
 // drawn. Drawing is delegated to an EduRenderer (eduRenderers.ts):
 //
-//   • imageEduRenderer (today): one pose image per state. Transparent
+//   • imageEduRenderer (fallback): one pose image per state. Transparent
 //     cut-outs when supplied (currently none), otherwise the existing
 //     flat-backdrop JPEG poses composited with `mix-blend-mode: multiply`
 //     after a small brightness lift, which makes their baked-in light grey
 //     backdrop disappear into the scene.
-//   • a Rive renderer (later): same `state` input. Swapping it in is a
-//     one-line change to DEFAULT_EDU_RENDERER; no caller changes.
+//   • riveEduRenderer (default): maps the same state to the authored Rive
+//     machine. Reading, Writing and Math remain unaware of Rive internals.
 //
 // Compositing constraint: the blend is applied on this component's
 // outermost blended element, so no ancestor between it and the scene
@@ -32,6 +32,7 @@ export function EduCharacter({
   const blend = renderer.blendFor(eduState);
   const Renderer = renderer.Component;
   const celebrating = eduState === "celebrating";
+  const artwork = <Renderer state={eduState} />;
 
   return (
     // .ls-edu-slot must stay stacking-context free: the light pool and
@@ -50,21 +51,25 @@ export function EduCharacter({
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.6, ease: [0.22, 0.9, 0.3, 1] }}
       >
-        {/* The celebration hop is transform-only, so reduced motion (via
-            LearnerScene's MotionConfig) skips it entirely. */}
-        <motion.div
-          className="absolute inset-0"
-          key={celebrating ? "celebrate" : "rest"}
-          animate={celebrating ? CELEBRATE_KEYFRAMES : { y: 0, rotate: 0 }}
-          transition={{ duration: 0.9, ease: "easeOut" }}
-        >
-          {/* Idle breathing is a plain CSS keyframe (covered by the app-wide
-              prefers-reduced-motion rule), on its own element so it never
-              fights Framer Motion's inline transform. */}
-          <div className="absolute inset-0 animate-breathe" style={{ transformOrigin: "50% 100%" }}>
-            <Renderer state={eduState} />
-          </div>
-        </motion.div>
+        {renderer.motion === "authored" ? (
+          <div className="absolute inset-0">{artwork}</div>
+        ) : (
+          /* The legacy image renderer keeps its established presentation
+             motion. Rive is never keyed/remounted or transformed here. */
+          <motion.div
+            className="absolute inset-0"
+            key={celebrating ? "celebrate" : "rest"}
+            animate={celebrating ? CELEBRATE_KEYFRAMES : { y: 0, rotate: 0 }}
+            transition={{ duration: 0.9, ease: "easeOut" }}
+          >
+            <div
+              className="absolute inset-0 animate-breathe"
+              style={{ transformOrigin: "50% 100%" }}
+            >
+              {artwork}
+            </div>
+          </motion.div>
+        )}
       </motion.div>
     </div>
   );
