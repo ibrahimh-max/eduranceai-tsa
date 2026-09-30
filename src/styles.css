@@ -16,6 +16,9 @@
 @import "@fontsource/fredoka/700.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Short viewports (landscape phones): compact the app shell so the primary
+   action still fits above the fixed mobile tab bar without scrolling. */
+@custom-variant short (@media (max-height: 500px));
 
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
@@ -480,6 +483,98 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+/* App surface ---------------------------------------------------------
+   The authenticated shell: the same brand, one step brighter than the
+   landing/auth world it follows and one step calmer than the learner
+   scenes it leads into. Warm near-white base, a controlled pale green
+   tint in two corners only, brand-dark text, and #16A286 reserved for
+   identity and the primary action. Deliberately NOT the dark landing
+   background and NOT a learner scene.
+
+   Text colour on this surface is always the brand dark ink, and any
+   green text uses --brand-primary-on-light (#0D806B), which is the role
+   that clears WCAG AA on a near-white background — plain #16A286 does
+   not at body sizes. */
+/* Tokens are shared with `.app-sheet` because Radix portals sheets to
+   <body>, outside the page's .app-surface. Page-only layout (full height,
+   atmospheric background) stays on .app-surface alone — a sheet that
+   inherited `min-height: 100dvh` would cover the whole screen. */
+.app-surface,
+.app-sheet {
+  --app-ink: var(--brand-black);
+  --app-ink-soft: #4a5a55;
+  --app-panel: var(--brand-surface);
+  --app-panel-muted: var(--brand-surface-muted);
+  --app-line: #e2ebe7;
+  --app-tint: rgb(22 162 134 / 0.07);
+  color: var(--app-ink);
+}
+.app-sheet {
+  background: #fbfdfc;
+}
+.app-surface {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  background:
+    radial-gradient(circle at 6% -4%, var(--app-tint), transparent 30rem),
+    radial-gradient(circle at 104% 8%, rgb(22 162 134 / 0.05), transparent 26rem),
+    #fbfdfc;
+}
+/* One shared elevated panel. Replaces the old translucent `glass floating`
+   stack on this surface: opaque, so text contrast is predictable wherever
+   a panel lands. */
+.app-panel {
+  background: var(--app-panel);
+  border: 1px solid var(--app-line);
+  border-radius: var(--brand-radius-card);
+  box-shadow: 0 1px 2px rgb(5 7 6 / 0.04);
+}
+.app-panel--quiet {
+  background: var(--app-panel-muted);
+  box-shadow: none;
+}
+/* Occasional dark brand surface for emphasis, matching the auth world. */
+.app-panel--brand {
+  background:
+    radial-gradient(circle at 88% -20%, rgb(22 162 134 / 0.28), transparent 22rem),
+    var(--brand-black);
+  border-color: rgb(255 255 255 / 0.1);
+  color: var(--brand-text);
+  box-shadow: var(--brand-shadow-panel);
+}
+/* Green text on the light app surface uses the on-light role (#0D806B,
+   4.8:1 on white). The raw brand green is 3.2:1 and fails AA for body-sized
+   text, and pages inherited by this shell use `text-primary` for their small
+   eyebrow labels. Scoped to the light surface only: the dark auth shell and
+   the dark panels inside this one set their own colour explicitly. */
+.app-surface .text-primary,
+.app-sheet .text-primary {
+  color: var(--brand-primary-on-light);
+}
+.app-surface :where(a, button, input, select, textarea, [tabindex]):focus-visible,
+.app-sheet :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--brand-focus);
+  outline-offset: 3px;
+  border-radius: var(--brand-radius-input);
+}
+/* Edu's artwork is an opaque flat-backdrop JPEG, so he sits on a matching
+   plate rather than floating as a visible square. */
+.app-edu-plate {
+  background: radial-gradient(circle at 50% 42%, #ffffff 42%, #eef3f1 100%);
+  border: 1px solid var(--app-line);
+  border-radius: 999px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.app-edu-plate > img {
+  width: 108%;
+  height: 108%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
 }
 
 /* Glassmorphism */

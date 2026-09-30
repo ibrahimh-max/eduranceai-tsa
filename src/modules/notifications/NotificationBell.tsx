@@ -28,7 +28,7 @@ export function NotificationBell() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/70 text-foreground shadow-sm transition hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary"
+        className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full border border-[color:var(--app-line,transparent)] bg-white text-foreground shadow-sm transition-colors hover:bg-[color:var(--app-panel-muted,#f3f7f5)]"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={items.length > 0 ? `Notifications — ${items.length} new` : "Notifications"}
