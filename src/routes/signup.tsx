@@ -14,6 +14,11 @@ import {
 import { session, useSession } from "@/modules/auth/session";
 import { friendlyAuthError, validatePassword } from "@/lib/password";
 import {
+  appRedirectUrl,
+  rememberPendingVerificationEmail,
+  requiresEmailConfirmation,
+} from "@/modules/auth/authLifecycle";
+import {
   destinationForLearner,
   firstRunDestination,
   gradeForOnboardingLevel,
@@ -91,7 +96,7 @@ const STEP_PROGRESS: Record<OnboardingStep, number> = {
 
 function ConversationalSignup() {
   const navigate = useNavigate();
-  const search = Route.useSearch();
+  const search: SignupSearch = Route.useSearch();
   const auth = useSession();
   const [draft, setDraft] = useState<OnboardingDraft>(() => onboardingDraft.read());
   const [password, setPassword] = useState("");
@@ -100,7 +105,7 @@ function ConversationalSignup() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const finalizing = useRef(false);
-  const step = search.step ?? draft.step;
+  const step: OnboardingStep = search.step ?? draft.step;
 
   const saveDraft = useCallback((patch: Partial<OnboardingDraft>) => {
     const next = onboardingDraft.write(patch);
@@ -234,14 +239,17 @@ function ConversationalSignup() {
         preparingDraft.parentName!,
         preparingDraft.email!,
         password,
+        appRedirectUrl("/verify-email?redirect=/signup?step=preparing"),
       );
-      if (result.hasSession) {
+      if (!requiresEmailConfirmation(result)) {
         await finishProfile(preparingDraft);
       } else {
-        // Supabase projects that require confirmation return no session. The
-        // email-bound draft is retained in this tab and completed after login.
+        // Confirmation-required projects return no session. Keep the
+        // email-bound draft in this tab and complete it after the provider
+        // confirms the address and establishes a session.
+        rememberPendingVerificationEmail(preparingDraft.email!);
         await navigate({
-          to: "/login",
+          to: "/verify-email",
           search: { redirect: "/signup?step=preparing" },
           replace: true,
         });
@@ -486,7 +494,23 @@ function ConversationalSignup() {
                 onChange={(event) => setAgreed(event.target.checked)}
                 className="mt-1 h-4 w-4 accent-[var(--brand-primary)]"
               />
-              <span>I agree to the Edurance Terms and Privacy Policy.</span>
+              <span>
+                I agree to the Edurance{" "}
+                <Link
+                  to="/terms"
+                  className="font-bold text-[var(--brand-primary)] underline underline-offset-4"
+                >
+                  Terms
+                </Link>{" "}
+                and{" "}
+                <Link
+                  to="/privacy"
+                  className="font-bold text-[var(--brand-primary)] underline underline-offset-4"
+                >
+                  Privacy Policy
+                </Link>
+                .
+              </span>
             </label>
             {error ? (
               <p className="mt-4 text-sm font-semibold text-[#ff9c9c]" role="alert">

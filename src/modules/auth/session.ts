@@ -19,6 +19,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { studentService } from "@/modules/students/service";
 import type { Board, Grade, StudentProfile } from "@/types";
 import { ONBOARDING_DRAFT_STORAGE_KEY, onboardingDraft } from "@/modules/onboarding/draft";
+import { markRecoverySession } from "@/modules/auth/authLifecycle";
 
 export interface MockUser {
   parentName: string;
@@ -110,7 +111,6 @@ function purgeAllUserScopedCaches(options?: { keepAuth?: boolean; keepOnboarding
 
 // --- In-memory auth cache, kept in sync with supabase.auth.onAuthStateChange ---
 let currentSession: Session | null = null;
-let currentVerified = false;
 // Seed from the last-known uid so a page refresh for the SAME user does not
 // wipe legitimately persisted state (diagnostic in progress, MRI cache, etc).
 const LAST_UID_KEY = "edurance.last_uid";
@@ -133,7 +133,7 @@ function toMockUser(user: User | null): MockUser | null {
   return {
     parentName,
     email: user.email ?? "",
-    verified: currentVerified || Boolean(user.email_confirmed_at),
+    verified: Boolean(user.email_confirmed_at),
   };
 }
 
@@ -217,12 +217,17 @@ if (typeof window !== "undefined") {
   });
   supabase.auth.onAuthStateChange((event, next) => {
     if (event === "SIGNED_OUT") {
-      currentVerified = false;
       purgeAllUserScopedCaches();
       void onAuthUserChanged(null);
       return;
     }
     void onAuthUserChanged(next ?? null);
+    if (event === "PASSWORD_RECOVERY" && next?.user.id) {
+      // Only the provider's recovery event can authorize the password form.
+      // Store the matching uid so a route mount after URL processing can still
+      // distinguish this session from an ordinary signed-in session.
+      markRecoverySession(next.user.id);
+    }
   });
 }
 
@@ -239,13 +244,14 @@ function read(): SessionState {
 export const session = {
   get: read,
 
-  async signUp(parentName: string, email: string, password: string) {
+  async signUp(parentName: string, email: string, password: string, emailRedirectTo?: string) {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
         data: { parent_name: parentName },
-        emailRedirectTo: typeof window !== "undefined" ? window.location.origin : undefined,
+        emailRedirectTo:
+          emailRedirectTo ?? (typeof window !== "undefined" ? window.location.origin : undefined),
       },
     });
     if (error) throw error;
@@ -257,20 +263,12 @@ export const session = {
     return { hasSession: Boolean(data.session) };
   },
 
-  // Optimistic local mark used by the verify-email screen. Real email
-  // confirmation happens via the emailed link.
-  verify() {
-    currentVerified = true;
-    emitChange();
-  },
-
   async login(email: string, password: string) {
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
     if (error) throw error;
-    currentVerified = true;
     // Drop any stale caches from other users on this device before hydrating.
     purgeAllUserScopedCaches({
       keepOnboardingDraft: onboardingDraft.belongsToEmail(email),
@@ -280,7 +278,6 @@ export const session = {
 
   async logout() {
     await supabase.auth.signOut();
-    currentVerified = false;
     purgeAllUserScopedCaches();
     void onAuthUserChanged(null);
   },
