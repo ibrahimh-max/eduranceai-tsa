@@ -5,6 +5,7 @@ export { EduCharacter } from "./EduCharacter";
 export {
   DEFAULT_EDU_RENDERER,
   imageEduRenderer,
+  riveEduRenderer,
   type EduRenderer,
   type EduRendererProps,
 } from "./eduRenderers";

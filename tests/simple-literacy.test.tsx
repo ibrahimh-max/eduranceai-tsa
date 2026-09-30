@@ -30,7 +30,10 @@ const mocks = vi.hoisted(() => ({
   playClip: vi.fn(),
   restored: null as any,
 }));
-vi.mock("@tanstack/react-router", () => ({ createFileRoute: () => () => ({}) }));
+vi.mock("@tanstack/react-router", () => ({
+  createFileRoute: () => () => ({}),
+  ClientOnly: ({ fallback }: any) => fallback,
+}));
 vi.mock("@tanstack/react-start", () => ({
   useServerFn: () => mocks.transcribe,
   createServerFn: () => ({ validator: () => ({ handler: () => ({}) }) }),
@@ -142,6 +145,10 @@ const click = async (label: string) => {
 };
 
 describe("sequential Reading UI", () => {
+  it("renders Reading through the shared Rive-backed Edu seam", async () => {
+    await mountReading();
+    expect(root.root.findByProps({ "data-edu-renderer": "rive" })).toBeTruthy();
+  });
   it("does not transcribe or evaluate until the recorded audio is ready", async () => {
     let resolveRecording!: (clip: { blob: Blob; mimeType: string }) => void;
     mocks.record.mockReturnValue(
@@ -279,6 +286,7 @@ describe("tracing-only Writing UI", () => {
     );
     expect(root.root.findByProps({ "data-writing-state": "intro" })).toBeTruthy();
     expect(root.root.findByProps({ "data-edu-state": "idle" })).toBeTruthy();
+    expect(root.root.findByProps({ "data-edu-renderer": "rive" })).toBeTruthy();
     expect(mocks.teacherHandle).toHaveBeenCalledWith({
       type: "lesson_started",
       context: "writing",
@@ -510,6 +518,7 @@ describe("Math Learner Scene", () => {
       "math-lab",
     );
     expect(root.root.findByProps({ "aria-label": "Number 13" })).toBeTruthy();
+    expect(root.root.findByProps({ "data-edu-renderer": "rive" })).toBeTruthy();
     expect(mocks.teacherHandle).toHaveBeenCalledWith({ type: "lesson_started", context: "math" });
     expect(mocks.teacherHandle).toHaveBeenCalledTimes(1);
 

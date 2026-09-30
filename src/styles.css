@@ -5212,6 +5212,73 @@
   position: absolute;
   inset: 0;
 }
+.edu-character__rive-shell,
+.edu-character__rive {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.edu-character__rive {
+  overflow: hidden;
+  transition: opacity 120ms ease-out;
+}
+.edu-character__rive canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+/* Unlinked, development-only Rive state fixture. */
+.edu-rive-dev {
+  box-sizing: border-box;
+  height: 100dvh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: center;
+  gap: 12px;
+  overflow: hidden;
+  padding: clamp(12px, 3vw, 28px);
+  background: var(--gradient-practice-bg);
+}
+.edu-rive-dev__stage {
+  position: relative;
+  width: min(72vw, 520px);
+  height: min(72vh, 600px);
+}
+.edu-rive-dev__controls {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 760px;
+}
+.edu-rive-dev__controls button {
+  border-radius: 999px;
+  border: 1px solid rgb(15 118 110 / 0.25);
+  background: rgb(255 255 255 / 0.86);
+  padding: 7px 12px;
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 700;
+}
+.edu-rive-dev__controls button[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .edu-rive-dev {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 0.7fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .edu-rive-dev__stage {
+    width: min(52vw, 440px);
+    height: calc(100dvh - 24px);
+  }
+}
 .edu-character__art img {
   position: absolute;
   inset: 0;
