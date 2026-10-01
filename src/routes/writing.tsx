@@ -36,6 +36,7 @@ import {
   WritingTeacherEventMapper,
   type TeacherEvent,
 } from "@/modules/edu/dialogue";
+import { useEduPersonalization } from "@/modules/edu/personalization";
 import {
   adaptiveService,
   createWritingAttempt,
@@ -176,6 +177,25 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
     }
     previousWritingKindRef.current = currentItem.kind;
   }, [currentItem, teacher.controller]);
+
+  // Edu's name moments (greeting at lesson start, one milestone line). Bubble
+  // text only; gated by a session-level guard so item changes and re-renders
+  // can't repeat them.
+  const personalization = useEduPersonalization({
+    progressReady: Boolean(restored),
+    introActive: presentationState === "intro",
+    completeActive: presentationState === "complete",
+  });
+  const { requestGreeting, requestMilestone } = personalization;
+  const greetingAskedRef = useRef(false);
+  useEffect(() => {
+    if (!currentItem || greetingAskedRef.current) return;
+    greetingAskedRef.current = true;
+    requestGreeting("writing");
+  }, [currentItem, requestGreeting]);
+  useEffect(() => {
+    if (presentationState === "complete") requestMilestone();
+  }, [presentationState, requestMilestone]);
 
   const advance = useCallback(() => {
     if (!currentItem) return;
@@ -469,6 +489,7 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
       feedback={banner?.text}
       eduBehavior={teacher.snapshot.behavior === "idle" ? undefined : teacher.snapshot.behavior}
       teacherDialogue={teacher.snapshot.currentDialogue}
+      personal={personalization.personal}
       busy={busy}
       canvasRef={canvasRef}
       onAttempt={handleAttempt}

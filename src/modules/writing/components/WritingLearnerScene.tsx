@@ -10,6 +10,7 @@ import {
   type SceneDefinition,
 } from "@/modules/learnerScene";
 import type { DialogueLine, EduBehaviorState } from "@/modules/edu/dialogue";
+import { personalBubble, type EduPersonalMessages } from "@/modules/edu/personalization";
 import type { WritingItem } from "../types";
 import { eduStateForWriting, writingMessage, type WritingPresentationState } from "../presentation";
 import {
@@ -35,6 +36,7 @@ export function WritingLearnerScene({
   onNext,
   onExit,
   scene = WRITING_STUDIO,
+  personal,
 }: {
   item: WritingItem;
   completed: number;
@@ -53,10 +55,18 @@ export function WritingLearnerScene({
   onExit: () => void;
   /** The screen's scene, e.g. with the learner's chosen background. */
   scene?: SceneDefinition;
+  /** Bubble text for the learner's name moments; visual only. */
+  personal?: EduPersonalMessages;
 }) {
   const succeeded = state === "success" || state === "complete";
   const demonstrating = state === "demonstration";
   const controlsDisabled = busy || state === "evaluating";
+  const message =
+    personalBubble(
+      state === "intro" ? "intro" : state === "complete" ? "complete" : null,
+      personal,
+      feedback,
+    ) ?? writingMessage(state, item.label, feedback);
 
   return (
     <LearnerScene
@@ -73,8 +83,12 @@ export function WritingLearnerScene({
       }
       feedback={
         <FeedbackLayer
-          message={writingMessage(state, item.label, feedback)}
-          announcement={teacherDialogue?.text ?? writingMessage(state, item.label, feedback)}
+          message={message}
+          announcement={
+            message !== writingMessage(state, item.label, feedback)
+              ? message
+              : (teacherDialogue?.text ?? message)
+          }
         />
       }
       character={<EduCharacter eduState={eduBehavior ?? eduStateForWriting(state)} />}

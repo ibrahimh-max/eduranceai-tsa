@@ -102,3 +102,20 @@ animation library, animation filename, or numeric state assumption is part of th
 - Removed from the large bubble because they are mainly heard: routine praise, success,
   processing/listening chatter, remediation chatter, and completion praise. Exact teacher dialogue
   remains in a polite screen-reader live region.
+
+## Learner-name personalization
+
+Edu uses the learner's name at two relationship moments only, in the **bubble text** — never in
+routine feedback, and never in audio (the prerecorded clips cannot say an arbitrary name, and no
+runtime TTS is used for it).
+
+- **Source:** `student_profiles.name`, via `useSession().onboarding.profile`, reduced to a safe first
+  name by `learnerFirstName`; a missing or unusable name falls back to generic copy.
+- **New vs returning:** any completed Reading, Writing or Math item (local progress cache, merged
+  with Supabase progress where hydrated) means returning; none means new.
+- **Moments:** one greeting at lesson start, and one milestone/completion line — at most two uses of
+  the name per browser session, guarded by `sessionStorage` (`personalMoments`). A refresh, a new
+  question or moving between Reading, Writing and Math does not repeat them; a new tab session does.
+- **Tone:** one copy table keyed by learning stage (`personalization/copy.ts`).
+- **Known mismatch:** the prerecorded `edu.lesson_started.01` line says "Welcome back" for Writing
+  regardless of whether the learner is new; changing it means re-recording, which this does not do.
