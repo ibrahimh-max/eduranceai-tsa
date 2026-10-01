@@ -17,7 +17,9 @@ export function FeedbackLayer({
   return (
     // The live region itself must persist across messages (only its child is
     // re-keyed) or screen readers won't announce the change.
-    <div aria-live="polite" aria-atomic="true" className="flex w-full justify-center">
+    // `ls-bubble-slot` lets the scene anchor the bubble to Edu (it sits above
+    // him, flush to his side) instead of centring it in a column.
+    <div aria-live="polite" aria-atomic="true" className="ls-bubble-slot">
       {message ? (
         <motion.p
           key={message}
