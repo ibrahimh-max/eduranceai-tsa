@@ -5014,6 +5014,10 @@
   --ls-gutter: max(16px, 3vw);
   --ls-hud-h: clamp(64px, 9vh, 88px);
   --ls-actions-h: clamp(148px, 25vh, 212px);
+  /* Edu's footprint as a corner companion. Both caps apply: whichever binds
+     first wins, so he stays small on wide-but-short screens too. */
+  --ls-edu-w: clamp(116px, 14vw, 196px);
+  --ls-edu-max-h: min(38vh, 232px);
   --ls-ink: var(--heading);
   position: fixed;
   inset: 0;
@@ -5126,16 +5130,21 @@
   gap: 12px;
   padding: max(10px, env(safe-area-inset-top)) var(--ls-gutter) 0;
 }
+/* Composition: the learning board is the dominant surface and reads from the
+   left; Edu is a small companion tucked into the bottom-right corner with his
+   bubble directly above him. He is sized by --ls-edu-w / --ls-edu-max-h rather
+   than by the height of his cell, so he can never grow back into a full-height
+   side panel — the cell may be tall, but Edu's rendered box is not. */
 .ls-stage {
   position: relative;
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr);
+  grid-template-columns: minmax(0, 1fr) var(--ls-edu-w);
   grid-template-rows: minmax(0, 1fr) var(--ls-actions-h);
   grid-template-areas:
-    "edu object"
-    "edu actions";
+    "object  object"
+    "actions edu";
   column-gap: clamp(8px, 2vw, 40px);
   padding: 8px var(--ls-gutter) max(14px, env(safe-area-inset-bottom));
 }
@@ -5145,7 +5154,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-end;
   justify-content: flex-end;
 }
 .ls-object-cell {
@@ -5156,6 +5165,9 @@
   container-type: size;
   display: grid;
   place-items: center;
+  /* Pull the board off the right edge so it reads from the left and leaves
+     the bottom-right corner to Edu and his bubble. */
+  padding-right: calc(var(--ls-edu-w) * 0.6);
 }
 .ls-actions-cell {
   grid-area: actions;
@@ -5174,16 +5186,22 @@
     --ls-actions-h: clamp(204px, 31vh, 252px);
   }
   .ls-stage {
-    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.2fr);
+    grid-template-columns: minmax(0, 1fr) var(--ls-edu-w);
     grid-template-rows: minmax(0, 1fr) var(--ls-actions-h);
     grid-template-areas:
-      "object object"
-      "edu actions";
+      "object  object"
+      "actions edu";
   }
   /* The speech bubble floats above Edu, over the bottom of the object row;
      reserve that strip so it can never cover the learning object. */
   .ls-object-cell {
+    padding-right: 0;
     padding-bottom: clamp(62px, 9vh, 84px);
+  }
+  /* Nudge the primary control off the bubble's left edge — the two share the
+     bottom row on a phone and were touching by a few pixels. */
+  .ls-actions-cell {
+    padding-right: 28px;
   }
 }
 
@@ -5191,22 +5209,25 @@
 .ls-edu-slot {
   position: relative;
   width: 100%;
+  max-width: var(--ls-edu-w);
+  /* Width-driven, not height-driven: the aspect ratio sets the height and
+     --ls-edu-max-h caps it, so a tall cell can't stretch Edu. */
+  height: auto;
+  max-height: var(--ls-edu-max-h);
+  margin-left: auto;
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  height: min(100%, 62vh);
-  max-height: 100%;
-}
-@media (orientation: portrait) {
-  .ls-edu-slot {
-    height: 100%;
-  }
 }
 .edu-character {
   position: relative;
-  height: 100%;
+  width: 100%;
+  height: auto;
   aspect-ratio: 490 / 509;
-  max-width: 100%;
+  /* The height cap is expressed as a WIDTH limit so the aspect ratio is never
+     overridden — capping height directly would squash the box and distort the
+     artboard. 490/509 is Edu's authored ratio. */
+  max-width: min(100%, calc(var(--ls-edu-max-h) * 490 / 509));
 }
 .edu-character__art {
   position: absolute;
@@ -5328,12 +5349,27 @@
   pointer-events: none;
 }
 
-/* ── Speech bubble ── */
+/* ── Speech bubble ──
+   Anchored to Edu: it sits directly above him and grows leftwards, so it
+   reads as his speech and can never run off the right edge of the screen. */
+.ls-bubble-slot {
+  /* Out of flow and pinned to Edu's right edge, sitting just above his head
+     (his width × the 509/490 ratio). Pinning the RIGHT edge is what lets the
+     bubble overhang his narrow column leftwards without ever running off the
+     screen — an auto left margin would collapse and overflow rightwards once
+     the text outgrew the column. */
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--ls-edu-w) * 509 / 490 + 8px);
+  display: flex;
+  justify-content: flex-end;
+  width: max-content;
+  max-width: min(58vw, 24rem);
+}
 .ls-bubble {
   position: relative;
   z-index: 20;
-  max-width: min(100%, 22rem);
-  margin-bottom: 10px;
+  max-width: 100%;
   padding: 12px 20px;
   border-radius: 22px;
   background: rgb(255 255 255 / 0.96);
@@ -5346,29 +5382,29 @@
     0 10px 28px rgb(92 46 16 / 0.18),
     0 2px 6px rgb(92 46 16 / 0.1);
 }
+/* The tail points down at Edu, who is centred under the bubble's right end. */
 .ls-bubble::after {
   content: "";
   position: absolute;
-  left: 50%;
+  left: auto;
+  right: calc(var(--ls-edu-w) / 2 - 10px);
   bottom: -9px;
   width: 20px;
   height: 20px;
-  translate: -50% 0;
   rotate: 45deg;
   background: inherit;
   border-radius: 0 0 6px 0;
 }
 @media (orientation: portrait) {
+  .ls-bubble-slot {
+    max-width: min(66vw, 20rem);
+    /* A little more lift on phones: the bubble shares the bottom row with the
+       mic, and this clears the top of its circle. */
+    bottom: calc(var(--ls-edu-w) * 509 / 490 + 22px);
+  }
   .ls-bubble {
-    position: absolute;
-    bottom: calc(100% + 4px);
-    left: 4px;
-    max-width: min(78vw, 20rem);
     margin: 0;
     text-align: left;
-  }
-  .ls-bubble::after {
-    left: 44px;
   }
 }
 
@@ -5773,11 +5809,18 @@
 @media (orientation: landscape) and (max-height: 480px) {
   .learner-scene {
     --ls-hud-h: 58px;
+    --ls-edu-w: clamp(92px, 11vw, 128px);
+    --ls-edu-max-h: min(62vh, 190px);
   }
+  /* No vertical room for an actions row, so actions move to their own column.
+     Edu keeps the far-right corner and shrinks; the board stays leftmost. */
   .ls-stage {
-    grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.6fr) auto;
+    grid-template-columns: minmax(0, 1.6fr) auto var(--ls-edu-w);
     grid-template-rows: minmax(0, 1fr);
-    grid-template-areas: "edu object actions";
+    grid-template-areas: "object actions edu";
+  }
+  .ls-object-cell {
+    padding-right: 0;
   }
   .ls-actions {
     grid-template-columns: minmax(0, 1fr);
@@ -5805,6 +5848,12 @@
     font-size: 0.95rem;
     border-radius: 16px;
   }
+  /* Actions sit in their own column here, level with the bubble. Sitting the
+     bubble closer to Edu's head clears the bottom of the mic; lifting it
+     would push it further INTO the mic. */
+  .ls-bubble-slot {
+    bottom: calc(var(--ls-edu-w) * 509 / 490 + 2px);
+  }
 }
 
 /* ── Math learner scene ────────────────────────────────────────────────
@@ -5814,7 +5863,21 @@
   --ls-actions-h: clamp(112px, 18vh, 150px);
 }
 .learner-scene[data-activity="math"] .ls-stage {
-  grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.72fr);
+  grid-template-columns: minmax(0, 1fr) var(--ls-edu-w);
+}
+/* Math's board is the widest of the three and its actions row is the
+   shortest, so the bubble reaches higher up the stage — give the board a
+   little more room on the right than the shared default. Tall landscape only:
+   portrait and short landscape reset this padding to 0, and this selector
+   would otherwise outrank those resets. */
+@media (orientation: landscape) and (min-height: 481px) {
+  .learner-scene[data-activity="math"] .ls-object-cell {
+    padding-right: calc(var(--ls-edu-w) * 1.1);
+    /* Math's board is sized from the cell's HEIGHT, so widening the gutter
+       alone cannot clear the bubble — reserving the strip the bubble rises
+       into is what keeps the two apart. */
+    padding-bottom: clamp(0px, 9vh, 76px);
+  }
 }
 .math-object-wrap {
   position: relative;
@@ -6026,7 +6089,7 @@
     --ls-actions-h: clamp(172px, 27vh, 226px);
   }
   .learner-scene[data-activity="math"] .ls-stage {
-    grid-template-columns: minmax(0, 0.68fr) minmax(0, 1.32fr);
+    grid-template-columns: minmax(0, 1fr) var(--ls-edu-w);
   }
   .learner-scene[data-activity="math"] .ls-object-cell {
     padding-bottom: clamp(48px, 7vh, 66px);
@@ -6088,7 +6151,7 @@
 
 @media (orientation: landscape) and (max-height: 480px) {
   .learner-scene[data-activity="math"] .ls-stage {
-    grid-template-columns: minmax(88px, 0.5fr) minmax(260px, 1.6fr) minmax(140px, 0.68fr);
+    grid-template-columns: minmax(260px, 1.6fr) minmax(140px, 0.68fr) var(--ls-edu-w);
   }
   .learner-scene[data-activity="math"] .math-actions {
     grid-template-columns: minmax(0, 1fr);
@@ -6116,7 +6179,7 @@
   --ls-actions-h: clamp(112px, 18vh, 150px);
 }
 .learner-scene[data-activity="writing"] .ls-stage {
-  grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.72fr);
+  grid-template-columns: minmax(0, 1fr) var(--ls-edu-w);
 }
 .writing-object {
   position: relative;
@@ -6260,7 +6323,7 @@
     --ls-actions-h: clamp(172px, 27vh, 226px);
   }
   .learner-scene[data-activity="writing"] .ls-stage {
-    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+    grid-template-columns: minmax(0, 1fr) var(--ls-edu-w);
   }
   .learner-scene[data-activity="writing"] .ls-object-cell {
     padding-bottom: clamp(44px, 7vh, 64px);
@@ -6316,7 +6379,7 @@
 
 @media (orientation: landscape) and (max-height: 480px) {
   .learner-scene[data-activity="writing"] .ls-stage {
-    grid-template-columns: minmax(90px, 0.52fr) minmax(220px, 1.5fr) minmax(120px, 0.62fr);
+    grid-template-columns: minmax(220px, 1.5fr) minmax(120px, 0.62fr) var(--ls-edu-w);
   }
   .learner-scene[data-activity="writing"] .writing-actions {
     grid-template-columns: minmax(0, 1fr);
