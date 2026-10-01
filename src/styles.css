@@ -439,8 +439,7 @@
   isolation: isolate;
   background:
     radial-gradient(circle at 12% 12%, rgb(22 162 134 / 0.18), transparent 34rem),
-    radial-gradient(circle at 92% 88%, rgb(22 162 134 / 0.1), transparent 28rem),
-    var(--brand-black);
+    radial-gradient(circle at 92% 88%, rgb(22 162 134 / 0.1), transparent 28rem), var(--brand-black);
 }
 .brand-surface::before {
   content: "";
@@ -520,8 +519,7 @@
   min-height: 100dvh;
   background:
     radial-gradient(circle at 6% -4%, var(--app-tint), transparent 30rem),
-    radial-gradient(circle at 104% 8%, rgb(22 162 134 / 0.05), transparent 26rem),
-    #fbfdfc;
+    radial-gradient(circle at 104% 8%, rgb(22 162 134 / 0.05), transparent 26rem), #fbfdfc;
 }
 /* One shared elevated panel. Replaces the old translucent `glass floating`
    stack on this surface: opaque, so text contrast is predictable wherever
@@ -5001,7 +4999,7 @@
 
    STACKING RULE — read before editing: until transparent Edu artwork is
    supplied, Edu's flat-backdrop JPEG poses are composited with
-   `mix-blend-mode: multiply` (see EduCharacter.tsx). A blend mode only
+   `mix-blend-mode: multiply` (see ImagePose.tsx). A blend mode only
    blends with what is painted before it *inside the same stacking
    context*, so NO element between .learner-scene and .edu-character may
    create one: no z-index on a positioned element, no transform, filter,
@@ -5038,12 +5036,14 @@
   pointer-events: none;
   user-select: none;
 }
-/* Depth: the back layer is very slightly defocused (and over-scaled so the
-   blur never shows a soft edge), which keeps Edu and the learning object
-   visibly in front of it. */
+/* The back layer is drawn exactly as painted: no blur, no filter, no rescale.
+   It used to carry `blur(1.5px) scale(1.04)` as a depth cue, but the art is
+   only 1408×768 and is already enlarged by `object-fit: cover`, so the extra
+   blur and the second resampling pass measurably flattened it (mean edge
+   energy fell by ~72% at 1440×900). Depth now comes from the painting itself,
+   the opaque board and Edu's shadow, and the vignette below. */
 .ls-layer--back {
-  filter: blur(1.5px) saturate(1.05);
-  transform: scale(1.04);
+  image-rendering: auto;
 }
 /* The chosen background fades in once decoded rather than popping in over
    the gradient. Opacity on the image itself only — it is a sibling of Edu,
@@ -5219,29 +5219,56 @@
   justify-content: center;
   align-items: flex-end;
 }
+/* Mirrors eduRiveContract.ts — the artboard's bounds, and the rectangle inside
+   them that Edu's eight poses actually occupy. He fills about 7% of the
+   artboard, so .edu-character frames that rectangle and the Rive surface is
+   scaled/offset to match. Declared on the scene (not on .edu-character) because
+   the speech bubble also needs Edu's proportions to sit on his head. Change
+   these only alongside the contract. */
+.learner-scene,
+.edu-rive-dev {
+  --edu-art-w: 1000;
+  --edu-art-h: 1505;
+  --edu-frame-x: 327;
+  --edu-frame-y: 264;
+  --edu-frame-w: 340;
+  --edu-frame-h: 337;
+  /* Edu's rendered height ÷ his rendered width. */
+  --edu-frame-hw: calc(var(--edu-frame-h) / var(--edu-frame-w));
+}
 .edu-character {
   position: relative;
   width: 100%;
   height: auto;
-  aspect-ratio: 490 / 509;
+  aspect-ratio: var(--edu-frame-w) / var(--edu-frame-h);
   /* The height cap is expressed as a WIDTH limit so the aspect ratio is never
      overridden — capping height directly would squash the box and distort the
-     artboard. 490/509 is Edu's authored ratio. */
-  max-width: min(100%, calc(var(--ls-edu-max-h) * 490 / 509));
+     artboard. */
+  max-width: min(100%, calc(var(--ls-edu-max-h) * var(--edu-frame-w) / var(--edu-frame-h)));
 }
 .edu-character__art {
   position: absolute;
   inset: 0;
 }
-.edu-character__rive-shell,
-.edu-character__rive {
+.edu-character__rive-shell {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-}
-.edu-character__rive {
+  /* The Rive surface deliberately overhangs this box on every side; clip it
+     here so only the framed rectangle shows. `overflow` creates no stacking
+     context, so the rule at the top of this section still holds. */
   overflow: hidden;
+}
+/* Blown up and pulled back so the artboard's pose rectangle lands exactly on
+   .edu-character. The surface keeps the artboard's own ratio, so Fit.Contain
+   maps it 1:1 and nothing is ever stretched. */
+.edu-character__rive {
+  position: absolute;
+  width: calc(var(--edu-art-w) / var(--edu-frame-w) * 100%);
+  height: calc(var(--edu-art-h) / var(--edu-frame-h) * 100%);
+  left: calc(var(--edu-frame-x) / var(--edu-frame-w) * -100%);
+  top: calc(var(--edu-frame-y) / var(--edu-frame-h) * -100%);
   transition: opacity 120ms ease-out;
 }
 .edu-character__rive canvas {
@@ -5310,12 +5337,23 @@
   user-select: none;
   -webkit-user-drag: none;
 }
+/* A pose image carries a flat light backdrop, which `multiply` dissolves into
+   the scene. The blend has to sit on .edu-character — everything below it is
+   inside a transform, where a blend would have nothing to blend against — but
+   it must apply only while an image is actually on screen, never to Rive's
+   transparent canvas, which multiply would tint. So it keys off the presence
+   of the artwork rather than off which renderer is installed: that way the
+   static pose composites correctly both for the image renderer and for the
+   moments Rive is still loading or has fallen back. */
+.edu-character:has(.edu-character__art[data-treatment="flat-backdrop"]) {
+  mix-blend-mode: multiply;
+}
 /* Lifts the flat JPEG backdrop (~rgb 235 236 238) to pure white so
    `multiply` makes it disappear completely instead of leaving a faint box. */
-.edu-character[data-treatment="flat-backdrop"] .edu-character__art img {
+.edu-character__art[data-treatment="flat-backdrop"] img {
   filter: brightness(1.09);
 }
-.edu-character[data-treatment="cutout"] .edu-character__art img {
+.edu-character__art[data-treatment="cutout"] img {
   filter: drop-shadow(0 10px 12px rgb(80 40 10 / 0.18));
 }
 /* A soft pool of warm window light where Edu stands. Scene lighting, and
@@ -5360,7 +5398,7 @@
      the text outgrew the column. */
   position: absolute;
   right: 0;
-  bottom: calc(var(--ls-edu-w) * 509 / 490 + 8px);
+  bottom: calc(var(--ls-edu-w) * var(--edu-frame-hw) + 8px);
   display: flex;
   justify-content: flex-end;
   width: max-content;
@@ -5395,16 +5433,40 @@
   background: inherit;
   border-radius: 0 0 6px 0;
 }
+/* A sentence-length message (the name greeting, a milestone line) is set a
+   little smaller and given room to stay on one line, so it needs no more
+   height above Edu than a short prompt does and the board's lower corner stays
+   clear. */
+.ls-bubble--long {
+  padding: 9px 16px;
+  font-size: clamp(0.92rem, 0.5vw + 0.74rem, 1.15rem);
+}
+/* Wide enough for two compact lines but no wider than the strip beside the
+   board: Edu's column plus a little, so the bubble's left edge stays right of
+   the board's right edge (the board is padded off that side) instead of
+   running underneath it. */
+.ls-bubble-slot:has(.ls-bubble--long) {
+  max-width: max(14rem, calc(var(--ls-edu-w) * 1.7));
+}
 @media (orientation: portrait) {
   .ls-bubble-slot {
     max-width: min(66vw, 20rem);
     /* A little more lift on phones: the bubble shares the bottom row with the
        mic, and this clears the top of its circle. */
-    bottom: calc(var(--ls-edu-w) * 509 / 490 + 22px);
+    bottom: calc(var(--ls-edu-w) * var(--edu-frame-hw) + 22px);
   }
   .ls-bubble {
     margin: 0;
     text-align: left;
+  }
+  /* Stops short of the mic, so a long message wraps instead of running over
+     it: the room to the right of the mic circle (centred in the actions
+     cell, which sits left of Edu's column), less a small gap. */
+  .ls-bubble-slot:has(.ls-bubble--long) {
+    max-width: max(
+      9rem,
+      calc(50vw - var(--ls-gutter) + (var(--ls-edu-w) + clamp(8px, 2vw, 40px) + 28px) / 2 - 80px)
+    );
   }
 }
 
@@ -5852,7 +5914,10 @@
      bubble closer to Edu's head clears the bottom of the mic; lifting it
      would push it further INTO the mic. */
   .ls-bubble-slot {
-    bottom: calc(var(--ls-edu-w) * 509 / 490 + 2px);
+    bottom: calc(var(--ls-edu-w) * var(--edu-frame-hw) + 2px);
+  }
+  .ls-bubble-slot:has(.ls-bubble--long) {
+    max-width: min(60vw, 28rem);
   }
 }
 

@@ -9,6 +9,7 @@
 import { useEffect, useMemo } from "react";
 import { eduArtworkSrc } from "@/components/eduArtwork";
 import { eduStateForPhase, type EduState } from "@/modules/eduTutor";
+import type { EduPersonalMessages } from "@/modules/edu/personalization";
 import type { DialogueLine, EduBehaviorState } from "@/modules/edu/dialogue";
 import { EduCharacter } from "./EduCharacter";
 import { EDU_CUTOUTS } from "./eduCutouts";
@@ -60,6 +61,9 @@ export interface ListenAndRepeatGameProps {
   micSupported: boolean;
   showManualFallback: boolean;
   scene?: SceneDefinition;
+  /** Bubble text for the learner's name moments (greeting, milestone). Visual
+   *  only — the teacher audio is unchanged. */
+  personal?: EduPersonalMessages;
 
   onListen: (audio: string) => unknown;
   onAttempt: (attempt: { expectedAnswer: string; skillId: string }) => unknown;
@@ -75,10 +79,11 @@ function messageFor(
   phase: LearnerPhase,
   mascotPrompt: string,
   feedbackText: string | null | undefined,
+  personal?: EduPersonalMessages,
 ): string | null {
   switch (phase) {
     case "intro":
-      return mascotPrompt;
+      return personal?.greeting ?? mascotPrompt;
     case "listen":
       return "Listen carefully!";
     case "ready":
@@ -99,7 +104,7 @@ function messageFor(
     case "remediation":
       return null;
     case "complete":
-      return null;
+      return personal?.milestone ?? null;
   }
 }
 
@@ -188,6 +193,7 @@ export function ListenAndRepeatGame({
   micSupported,
   showManualFallback,
   scene = READING_ROOM,
+  personal,
   onListen,
   onAttempt,
   onContinue,
@@ -200,7 +206,7 @@ export function ListenAndRepeatGame({
   const illustrationPath = useMemo(() => illustrationSrc(illustration), [illustration]);
   const complete = phase === "complete";
   const succeeded = phase === "correct";
-  const visualMessage = messageFor(phase, mascotPrompt, feedbackText);
+  const visualMessage = messageFor(phase, mascotPrompt, feedbackText, personal);
 
   return (
     <LearnerScene
@@ -216,7 +222,11 @@ export function ListenAndRepeatGame({
       feedback={
         <FeedbackLayer
           message={visualMessage}
-          announcement={teacherDialogue?.text ?? visualMessage}
+          announcement={
+            visualMessage && (personal?.greeting || personal?.milestone)
+              ? visualMessage
+              : (teacherDialogue?.text ?? visualMessage)
+          }
         />
       }
       character={<EduCharacter eduState={eduBehavior ?? eduStateForPhase(phase)} />}

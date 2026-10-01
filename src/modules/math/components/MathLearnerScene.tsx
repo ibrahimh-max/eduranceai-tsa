@@ -9,6 +9,7 @@ import {
   type SceneDefinition,
 } from "@/modules/learnerScene";
 import type { DialogueLine, EduBehaviorState } from "@/modules/edu/dialogue";
+import { personalBubble, type EduPersonalMessages } from "@/modules/edu/personalization";
 import type { MathItem } from "../types";
 import {
   eduStateForMath,
@@ -37,6 +38,7 @@ export function MathLearnerScene({
   onNext,
   onExit,
   scene = MATH_LAB,
+  personal,
 }: {
   item: MathItem;
   completed: number;
@@ -57,8 +59,20 @@ export function MathLearnerScene({
   onExit: () => void;
   /** The screen's scene, e.g. with the learner's chosen background. */
   scene?: SceneDefinition;
+  /** Bubble text for the learner's name moments; visual only. */
+  personal?: EduPersonalMessages;
 }) {
-  const message = mathPresentationMessage(state, item, feedback);
+  const defaultMessage = mathPresentationMessage(state, item, feedback);
+  const message =
+    personalBubble(
+      state === "intro"
+        ? "intro"
+        : state === "complete" || state === "milestone"
+          ? "complete"
+          : null,
+      personal,
+      feedback,
+    ) ?? defaultMessage;
   const succeeded = state === "success" || state === "milestone" || state === "complete";
   const checking = state === "evaluating";
 
@@ -75,7 +89,12 @@ export function MathLearnerScene({
           onBack={onExit}
         />
       }
-      feedback={<FeedbackLayer message={message} announcement={teacherDialogue?.text ?? message} />}
+      feedback={
+        <FeedbackLayer
+          message={message}
+          announcement={message !== defaultMessage ? message : (teacherDialogue?.text ?? message)}
+        />
+      }
       character={<EduCharacter eduState={eduBehavior ?? eduStateForMath(state)} />}
       object={
         <div className="math-object-wrap">

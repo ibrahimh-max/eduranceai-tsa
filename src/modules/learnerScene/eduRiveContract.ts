@@ -1,6 +1,38 @@
 import type { EduState } from "@/modules/eduTutor";
 
+// The shipped asset's contract (Rive format 7.4, @rive-app/canvas 2.42.2):
+//
+//   artboard        "Edu", 1000 × 1505, transparent background
+//   state machine   "eduTutor", one layer
+//   input           "State", Number, authored default 2
+//   animations      idle · talking · listening · thinking   → looping
+//                   pointing · encouraging · helping · celebrating
+//                                                         → one-shot, with a
+//                     1000 ms exit back to idle. While the app holds one of
+//                     those values AnyState re-enters it, so a one-shot
+//                     repeats rather than resting.
+//   transitions     AnyState routes every State value 0–7, so any state can be
+//                   entered from any other.
+//
+// This is a corrected build of the animator's export: the artboard fill is
+// transparent, `talking` is reachable from every state, and the `listening`
+// pose stays in frame. The poses are not registered to a common anchor, which
+// is why the scene frames the region they occupy (EDU_RIVE_POSE_FRAME below)
+// instead of the whole artboard. A re-export from the Rive editor that
+// centres the poses would let that frame shrink to the artboard.
 export const EDU_RIVE_ASSET = "/animations/edu/edu-tutor.riv";
+
+/** The artboard's authored bounds. */
+export const EDU_RIVE_ARTBOARD_WIDTH = 1000;
+export const EDU_RIVE_ARTBOARD_HEIGHT = 1505;
+
+/** Where the character actually is inside those bounds: the union of all eight
+ *  poses' rectangles, computed from the artboard's own keyframes and confirmed
+ *  on screen. Edu only ever draws into 7% of the artboard, so the scene frames
+ *  this rectangle rather than the whole thing — otherwise he renders at about
+ *  26 × 37 CSS px, adrift in empty space. The scene reads these through
+ *  --edu-frame-* in styles.css; they are the only place the numbers live. */
+export const EDU_RIVE_POSE_FRAME = { x: 327, y: 264, width: 340, height: 337 } as const;
 export const EDU_RIVE_ARTBOARD = "Edu";
 export const EDU_RIVE_STATE_MACHINE = "eduTutor";
 export const EDU_RIVE_STATE_INPUT = "State";

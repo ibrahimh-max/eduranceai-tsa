@@ -31,6 +31,7 @@ import {
   useTeacherDialogue,
   type TeacherEvent,
 } from "@/modules/edu/dialogue";
+import { useEduPersonalization } from "@/modules/edu/personalization";
 import {
   EduCharacter,
   FeedbackLayer,
@@ -176,6 +177,25 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
       void teacher.controller.handle({ type: "activity_started", context: "math" });
     }
   }, [currentItem, teacher.controller]);
+
+  // Edu's name moments (greeting at lesson start, one milestone line). Bubble
+  // text only; gated by a session-level guard so item changes and re-renders
+  // can't repeat them.
+  const personalization = useEduPersonalization({
+    progressReady: Boolean(restored),
+    introActive: presentationState === "intro",
+    completeActive: presentationState === "complete" || presentationState === "milestone",
+  });
+  const { requestGreeting, requestMilestone } = personalization;
+  const greetingAskedRef = useRef(false);
+  useEffect(() => {
+    if (!currentItem || greetingAskedRef.current) return;
+    greetingAskedRef.current = true;
+    requestGreeting("math");
+  }, [currentItem, requestGreeting]);
+  useEffect(() => {
+    if (presentationState === "complete" || presentationState === "milestone") requestMilestone();
+  }, [presentationState, requestMilestone]);
 
   const advance = useCallback(() => {
     if (!currentItem) return;
@@ -647,6 +667,7 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
       voiceSupported={voice.supported}
       eduBehavior={teacher.snapshot.behavior === "idle" ? undefined : teacher.snapshot.behavior}
       teacherDialogue={teacher.snapshot.currentDialogue}
+      personal={personalization.personal}
       onListen={handleListen}
       onYourTurn={handleYourTurn}
       onManualContinue={handleISaidIt}

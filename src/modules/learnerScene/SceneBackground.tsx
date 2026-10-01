@@ -1,8 +1,9 @@
 // The layered scene behind (SceneBackground) and in front of
-// (SceneForeground) the character. Depth comes from stacking order, a
-// slight defocus on back layers, and shadows — never pointer parallax (no
-// touch equivalent; tablets are the primary device) and never 3D CSS
-// transforms (inconsistent on mid-range Android tablets).
+// (SceneForeground) the character. Depth comes from stacking order and
+// shadows — the background plate itself is drawn undistorted and unblurred,
+// since the art is only ~1.1 MP and any filter over it is visible. Never
+// pointer parallax (no touch equivalent; tablets are the primary device) and
+// never 3D CSS transforms (inconsistent on mid-range Android tablets).
 //
 // Neutral-failure discipline, same as everywhere in this app: every slot is
 // optional, a slot that errors is simply dropped, and a missing/broken

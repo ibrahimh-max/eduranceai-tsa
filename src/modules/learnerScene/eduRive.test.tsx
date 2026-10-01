@@ -15,9 +15,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@rive-app/react-canvas", async () => {
-  const actual = await vi.importActual<typeof import("@rive-app/react-canvas")>(
-    "@rive-app/react-canvas",
-  );
+  const actual =
+    await vi.importActual<typeof import("@rive-app/react-canvas")>("@rive-app/react-canvas");
   const React = await vi.importActual<typeof import("react")>("react");
   function MockRiveCanvas(props: any) {
     React.useEffect(() => {
@@ -60,6 +59,9 @@ function validRive(input: { name: string; type: StateMachineInputType; value: nu
     activeArtboard: EDU_RIVE_ARTBOARD,
     stateMachineNames: [EDU_RIVE_STATE_MACHINE],
     stateMachineInputs: () => [input],
+    // The adapter starts the machine itself rather than autoplaying, so the
+    // double has to offer the same entry point the runtime does.
+    play: vi.fn(),
   };
 }
 
@@ -162,6 +164,35 @@ describe("EduRive renderer", () => {
     expect(lessonLogicMounts).toBe(1);
     expect(mocks.riveCanvasMounts).toBe(1);
     expect(mocks.riveCanvasUnmounts).toBe(0);
+  });
+
+  it("moves straight into talking from the states the old artboard could not leave", async () => {
+    const input = { name: "State", type: StateMachineInputType.Number, value: 2 };
+    mocks.rive = validRive(input);
+    // The shipped artboard routes AnyState -> talking, so no state needs
+    // routing through idle first.
+    for (const stuck of ["listening", "thinking"] as const) {
+      await act(async () => {
+        root = create(<EduRiveClient state={stuck} />);
+      });
+      await act(async () => root?.update(<EduRiveClient state="talking" />));
+      expect(input.value).toBe(riveValueForEduState("talking"));
+      await act(async () => root?.unmount());
+      root = undefined;
+    }
+  });
+
+  it("starts the machine only once the first semantic state is in", async () => {
+    const input = { name: "State", type: StateMachineInputType.Number, value: 2 };
+    const rive = validRive(input);
+    mocks.rive = rive;
+    await act(async () => {
+      root = create(<EduRiveClient state="celebrating" />);
+    });
+    expect(rive.play).toHaveBeenCalledWith(EDU_RIVE_STATE_MACHINE);
+    // The authored input defaults to 2 (`pointing`); nothing may advance while
+    // it still holds that.
+    expect(input.value).toBe(riveValueForEduState("celebrating"));
   });
 
   it("uses a calm static pose and never starts Rive for reduced motion", async () => {
