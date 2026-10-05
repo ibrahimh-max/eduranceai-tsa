@@ -59,6 +59,20 @@ vi.mock("@/modules/edu/dialogue", async () => {
     }),
   };
 });
+// Name personalization has its own tests (src/modules/edu/personalization);
+// these route tests run on a stubbed window and mocked progress stores, so the
+// hook (which reads the session store) is replaced with an inert one here.
+vi.mock("@/modules/edu/personalization", async () => {
+  const actual = await vi.importActual<any>("../src/modules/edu/personalization");
+  return {
+    ...actual,
+    useEduPersonalization: () => ({
+      personal: { greeting: null, milestone: null },
+      requestGreeting: () => undefined,
+      requestMilestone: () => undefined,
+    }),
+  };
+});
 vi.mock("@/components/AppLayout", () => ({ AppLayout: ({ children }: any) => children }));
 vi.mock("@/components/EduAvatar", () => ({ EduAvatar: () => null }));
 vi.mock("@/modules/literacy", () => ({

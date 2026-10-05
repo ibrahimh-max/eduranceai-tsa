@@ -7,6 +7,11 @@
 
 import { motion } from "framer-motion";
 
+/** Past this many characters a message is a sentence, not a one-liner (the
+ *  name greeting, a milestone line): it gets the compact bubble so it stays
+ *  clear of the board and the mic. */
+const LONG_MESSAGE_CHARS = 26;
+
 export function FeedbackLayer({
   message,
   announcement = message,
@@ -23,7 +28,9 @@ export function FeedbackLayer({
       {message ? (
         <motion.p
           key={message}
-          className="ls-bubble"
+          className={
+            message.length > LONG_MESSAGE_CHARS ? "ls-bubble ls-bubble--long" : "ls-bubble"
+          }
           initial={{ opacity: 0, y: 10, scale: 0.92 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{

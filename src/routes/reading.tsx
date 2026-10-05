@@ -49,6 +49,7 @@ import {
   useTeacherDialogue,
   type TeacherEvent,
 } from "@/modules/edu/dialogue";
+import { useEduPersonalization } from "@/modules/edu/personalization";
 import {
   adaptiveService,
   buildReadingPrerequisites,
@@ -741,6 +742,25 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     return "intro";
   }, [lessonComplete, banner, busy, voice.state, promptPlaying, attempts, hasListened]);
 
+  // Edu's name moments (greeting at lesson start, one milestone line). Bubble
+  // text only; asked for once per lesson/completion and gated by a
+  // session-level guard, so item changes and re-renders can't repeat them.
+  const personalization = useEduPersonalization({
+    progressReady: Boolean(restored),
+    introActive: phase === "intro",
+    completeActive: phase === "complete",
+  });
+  const { requestGreeting, requestMilestone } = personalization;
+  const greetingAskedRef = useRef(false);
+  useEffect(() => {
+    if (!currentItem || greetingAskedRef.current) return;
+    greetingAskedRef.current = true;
+    requestGreeting(currentItem.type);
+  }, [currentItem, requestGreeting]);
+  useEffect(() => {
+    if (phase === "complete") requestMilestone();
+  }, [phase, requestMilestone]);
+
   // Short effects that reinforce a moment. Only on a phase *transition*
   // (never on mount or re-render), so every sound follows something the
   // learner just did. Skipped silently when effects are off or unsupplied.
@@ -822,6 +842,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       feedbackText={banner?.text ?? null}
       eduBehavior={eduBehavior}
       teacherDialogue={teacher.snapshot.currentDialogue}
+      personal={personalization.personal}
       audioPlaying={promptPlaying}
       progress={lessonProgress}
       summary={{

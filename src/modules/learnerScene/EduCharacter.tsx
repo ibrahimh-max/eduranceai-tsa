@@ -29,7 +29,6 @@ export function EduCharacter({
   eduState: EduState;
   renderer?: EduRenderer;
 }) {
-  const blend = renderer.blendFor(eduState);
   const Renderer = renderer.Component;
   const celebrating = eduState === "celebrating";
   const artwork = <Renderer state={eduState} />;
@@ -45,8 +44,6 @@ export function EduCharacter({
       <motion.div
         className="edu-character"
         aria-hidden="true"
-        data-treatment={blend === "multiply" ? "flat-backdrop" : "cutout"}
-        style={{ mixBlendMode: blend }}
         initial={{ opacity: 0, x: -24 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.6, ease: [0.22, 0.9, 0.3, 1] }}

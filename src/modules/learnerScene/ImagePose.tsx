@@ -9,9 +9,15 @@ import { EDU_CUTOUTS } from "./eduCutouts";
 import type { EduRendererProps } from "./eduRenderers";
 
 export function ImagePose({ state }: EduRendererProps) {
-  const src = EDU_CUTOUTS[state] ?? eduArtworkSrc(state);
+  const cutout = EDU_CUTOUTS[state];
+  const src = cutout ?? eduArtworkSrc(state);
   return (
-    <div className="edu-character__art">
+    // How this artwork has to be composited travels with the artwork, so the
+    // scene gets it right whoever drew it — including when Rive hands over to
+    // a static pose. The blend itself is applied higher up, on .edu-character
+    // (see styles.css): everything between here and there sits inside a
+    // transform, and a blend there would have nothing to blend against.
+    <div className="edu-character__art" data-treatment={cutout ? "cutout" : "flat-backdrop"}>
       {/* Reduced motion (via LearnerScene's MotionConfig) keeps only the
           crossfade. */}
       <AnimatePresence initial={false}>
