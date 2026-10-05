@@ -19,6 +19,18 @@ export type LearnerPhase =
   | "remediation"
   | "complete";
 
+/** One encoded rendition of a layer's art, for responsive selection. */
+export interface ResponsiveSource {
+  /** Path under public/. */
+  src: string;
+  /** Intrinsic pixel width — the srcset `w` descriptor. */
+  width: number;
+  type: "image/avif" | "image/webp";
+  /** "portrait" is separately composed phone art, used on any portrait
+   *  screen; "landscape" is everything else. */
+  orientation: "landscape" | "portrait";
+}
+
 /** One image layer of a scene. `src: null` means the slot is declared but no
  *  asset has been supplied yet — the layer is simply omitted. Declaring
  *  slots explicitly (rather than probing for files) means an unfilled slot
@@ -30,6 +42,13 @@ export interface SceneLayerSlot {
   avif?: string | null;
   /** CSS object-position for the layer's `object-fit: cover`. */
   position?: string;
+  /** object-position on portrait screens, when the landscape art is what is
+   *  showing there and its centre is not the part worth keeping. */
+  portraitPosition?: string;
+  /** Higher-resolution renditions. When present the layer renders as a
+   *  <picture> and the browser downloads exactly one of them; `src` remains
+   *  the universal fallback. */
+  sources?: readonly ResponsiveSource[];
   /** Gentle ambient drift. At most two layers per scene may set this. */
   drift?: boolean;
   /** The slot's art is still being chosen (e.g. a per-learner background

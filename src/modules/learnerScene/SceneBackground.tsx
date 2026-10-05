@@ -13,8 +13,63 @@
 // Nothing here may set a z-index, transform, or opacity on an element that
 // is an *ancestor* of Edu — see the stacking rule in styles.css.
 
-import { useCallback, useState } from "react";
-import type { SceneDefinition, SceneLayerSlot } from "./types";
+import { useCallback, useState, type CSSProperties } from "react";
+import type { ResponsiveSource, SceneDefinition, SceneLayerSlot } from "./types";
+
+/** What the browser should assume about the rendered width when choosing a
+ *  rendition. The layer is `object-fit: cover` over the whole viewport, so a
+ *  16:9 image is drawn at the viewport width on screens wider than 16:9 and at
+ *  16/9 of the viewport height on anything taller; the phone art likewise at
+ *  9:16. Telling the browser this (rather than a flat 100vw) is what stops a
+ *  tall tablet from fetching an image too small for its actual crop. */
+const SIZES: Record<ResponsiveSource["orientation"], string> = {
+  landscape: "(min-aspect-ratio: 16/9) 100vw, 177.78vh",
+  portrait: "(min-aspect-ratio: 9/16) 100vw, 56.25vh",
+};
+const PORTRAIT_MEDIA = "(orientation: portrait)";
+const ORDER: ReadonlyArray<[ResponsiveSource["orientation"], ResponsiveSource["type"]]> = [
+  // The browser takes the first <source> whose media and type both match, so
+  // portrait art comes before landscape, and AVIF before WebP within each.
+  ["portrait", "image/avif"],
+  ["portrait", "image/webp"],
+  ["landscape", "image/avif"],
+  ["landscape", "image/webp"],
+];
+
+function ResponsiveSources({ sources }: { sources: readonly ResponsiveSource[] }) {
+  return (
+    <>
+      {ORDER.map(([orientation, type]) => {
+        const group = sources.filter((s) => s.orientation === orientation && s.type === type);
+        if (group.length === 0) return null;
+        return (
+          <source
+            key={`${orientation}:${type}`}
+            type={type}
+            media={orientation === "portrait" ? PORTRAIT_MEDIA : undefined}
+            srcSet={group.map((s) => `${s.src} ${s.width}w`).join(", ")}
+            sizes={SIZES[orientation]}
+          />
+        );
+      })}
+    </>
+  );
+}
+
+/** object-position travels as custom properties so a stylesheet media query
+ *  can swap in the portrait value — an inline object-position could not. A
+ *  portrait value is only meaningful while the landscape art is what portrait
+ *  screens show; dedicated portrait art is composed for them already. */
+function positionStyle(slot?: SceneLayerSlot): CSSProperties | undefined {
+  if (!slot?.position && !slot?.portraitPosition) return undefined;
+  const hasPortraitArt = slot.sources?.some((s) => s.orientation === "portrait") ?? false;
+  return {
+    ...(slot.position ? { "--ls-pos": slot.position } : {}),
+    ...(slot.portraitPosition && !hasPortraitArt
+      ? { "--ls-pos-portrait": slot.portraitPosition }
+      : {}),
+  } as CSSProperties;
+}
 
 function LayerImage({
   slot,
@@ -40,7 +95,7 @@ function LayerImage({
     if (img?.complete && img.naturalWidth > 0) setLoaded(true);
   }, []);
   const fadeClass = fadeIn ? ` ls-layer--fade${loaded ? " is-loaded" : ""}` : "";
-  return (
+  const img = (
     <img
       ref={fadeIn ? checkComplete : undefined}
       src={src}
@@ -51,10 +106,19 @@ function LayerImage({
       fetchPriority={priority ? "high" : "auto"}
       loading={priority ? "eager" : "lazy"}
       className={className + fadeClass}
-      style={slot?.position ? { objectPosition: slot.position } : undefined}
+      style={positionStyle(slot)}
       onLoad={fadeIn ? () => setLoaded(true) : undefined}
       onError={onError}
     />
+  );
+  // `src` stays on the <img>: it is what browsers without <picture>/AVIF
+  // support load, and what every slot without renditions loads today.
+  if (!slot?.sources?.length) return img;
+  return (
+    <picture className="ls-layer-picture">
+      <ResponsiveSources sources={slot.sources} />
+      {img}
+    </picture>
   );
 }
 

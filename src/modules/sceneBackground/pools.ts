@@ -10,9 +10,18 @@
 // never upscaled. File stems keep the candidate's original name so any image
 // can be traced back to its source.
 //
+// None of these is high resolution. The art is ~1.1 MP, so on a Retina
+// laptop, a tablet or a phone the browser enlarges it 2–3.3×. When real
+// high-resolution art arrives, build its renditions with
+// scripts/build-scene-backgrounds.ts and switch that image's entry to
+// `{ stem, hd: true }`; the scene then serves AVIF/WebP at the right size per
+// device and keeps the original WebP as the universal fallback.
+//
 // To drop an image, delete its line. To add one, convert it the same way,
 // put it under public/scenes/<screen>/ and list it here.
 
+import type { ResponsiveSource } from "@/modules/learnerScene/types";
+import { MIME, RENDITION_FORMATS, RENDITIONS, renditionPath } from "./renditions";
 import type { BackgroundOption } from "./selectBackground";
 
 export type SceneScreen = "reading" | "writing" | "math";
@@ -22,8 +31,39 @@ export type SceneScreen = "reading" | "writing" | "math";
  *  on narrow portrait screens (verified at 390×844 and 768×1024). */
 const CENTER = "50% 50%";
 
-const pool = (screen: SceneScreen, stems: readonly string[]): readonly BackgroundOption[] =>
-  stems.map((stem) => ({ src: `/scenes/${screen}/${stem}.webp`, position: CENTER }));
+/** A pool entry: a bare stem for art that only exists at its original
+ *  ~1408×768, or an object once that image's high-resolution renditions have
+ *  been built (scripts/build-scene-backgrounds.ts writes them next to it).
+ *  `hd: true` is only ever set for files that exist — pools.test.ts checks
+ *  every rendition is on disk and within budget. */
+type PoolEntry = string | { stem: string; hd?: boolean; portraitPosition?: string };
+
+const pool = (screen: SceneScreen, entries: readonly PoolEntry[]): readonly BackgroundOption[] =>
+  entries.map((entry) => {
+    const {
+      stem,
+      hd = false,
+      portraitPosition,
+    } = typeof entry === "string" ? { stem: entry } : entry;
+    return {
+      src: `/scenes/${screen}/${stem}.webp`,
+      position: CENTER,
+      ...(portraitPosition ? { portraitPosition } : {}),
+      ...(hd ? { sources: hdSources(screen, stem) } : {}),
+    };
+  });
+
+/** The <picture> sources of one image's high-resolution renditions. */
+export function hdSources(screen: SceneScreen, stem: string): ResponsiveSource[] {
+  return RENDITIONS.flatMap((rendition) =>
+    RENDITION_FORMATS.map((format) => ({
+      src: renditionPath(screen, stem, rendition, format),
+      width: rendition.width,
+      type: MIME[format],
+      orientation: rendition.orientation,
+    })),
+  );
+}
 
 export const BACKGROUND_POOLS: Readonly<Record<SceneScreen, readonly BackgroundOption[]>> = {
   reading: pool("reading", [

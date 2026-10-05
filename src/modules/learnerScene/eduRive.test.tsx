@@ -45,6 +45,7 @@ import { EduRive } from "./EduRive";
 import { EduRiveClient } from "./EduRiveClient";
 import {
   EDU_BEHAVIOR_STATES,
+  EDU_RIVE_ASSET,
   EDU_RIVE_ARTBOARD,
   EDU_RIVE_STATE_MACHINE,
   resolveEduRiveStateInput,
@@ -93,7 +94,7 @@ describe("Edu Rive semantic contract", () => {
     ]);
     expect(EDU_BEHAVIOR_STATES.map(riveValueForEduState)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     expect(riveValueForEduState("unknown-internal-state")).toBeNull();
-    expect(existsSync(resolve("public/animations/edu/edu-tutor.riv"))).toBe(true);
+    expect(existsSync(resolve(`public${EDU_RIVE_ASSET}`))).toBe(true);
   });
 
   it("rejects an invalid runtime contract before replacing the fallback", () => {

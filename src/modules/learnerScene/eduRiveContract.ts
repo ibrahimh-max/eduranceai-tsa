@@ -14,13 +14,20 @@ import type { EduState } from "@/modules/eduTutor";
 //   transitions     AnyState routes every State value 0–7, so any state can be
 //                   entered from any other.
 //
-// This is a corrected build of the animator's export: the artboard fill is
-// transparent, `talking` is reachable from every state, and the `listening`
-// pose stays in frame. The poses are not registered to a common anchor, which
-// is why the scene frames the region they occupy (EDU_RIVE_POSE_FRAME below)
-// instead of the whole artboard. A re-export from the Rive editor that
-// centres the poses would let that frame shrink to the artboard.
-export const EDU_RIVE_ASSET = "/animations/edu/edu-tutor.riv";
+// That contract describes edu-tutor.interim.riv, a corrected build of the
+// animator's earlier export: the artboard fill is transparent, `talking` is
+// reachable from every state, and the `listening` pose stays in frame. Its
+// poses are not registered to a common anchor, which is why the scene frames
+// the region they occupy (EDU_RIVE_POSE_FRAME below) instead of the artboard.
+//
+// edu-tutor.riv is the animator's latest export, kept as supplied but not
+// served. Its art is right — transparent, all eight poses on one anchor in a
+// 400 × 400 artboard — but every load opens with ~11 s of an opaque NuRive
+// watermark splash, and it renames the machine to "edu tutor" and the input to
+// "state". Once a clean export without the watermark arrives: point this at
+// it, adopt its names and bounds below, collapse EDU_RIVE_POSE_FRAME to the
+// full artboard, and delete the interim file.
+export const EDU_RIVE_ASSET = "/animations/edu/edu-tutor.interim.riv";
 
 /** The artboard's authored bounds. */
 export const EDU_RIVE_ARTBOARD_WIDTH = 1000;
