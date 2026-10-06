@@ -101,4 +101,33 @@ Art direction per subject (keep the existing identity, raise the quality):
 
 ## When the new files arrive
 
-`SceneLayerSlot` already declares an optional lower-bandwidth source, but `SceneBackground` renders a plain `<img>`. Selecting between the desktop / tablet / phone files needs a `srcset` + `sizes` (or `<picture>` with `media` for the portrait art) added to `LayerImage` and `BackgroundOption` — a small change, deliberately not made yet because there is nothing to select between. Keep file stems unchanged so `pools.ts`, `pools.test.ts` and the per-learner selection are untouched.
+The responsive pipeline is built; only the art is missing.
+
+1. Get a **3840×2160 master** per image (PNG/TIFF), keeping the composition rules above, plus ideally a
+   separately composed **9:16 phone master**.
+2. Build the renditions next to the existing WebP, keeping the same stem:
+
+   ```bash
+   node scripts/build-scene-backgrounds.ts --screen reading --stem 1790335573389 --landscape master.png --portrait master-9x16.png
+   ```
+
+   Without `--portrait`, the phone file is cut from the landscape master at `--portrait-focus` (0–100,
+   default 50) — a real crop at full resolution. The script **refuses to upscale** (a master too small for a
+   rendition stops the build) and steps quality down only to a floor to fit each budget in
+   `src/modules/sceneBackground/renditions.ts`, failing rather than going lower. It writes
+   `<stem>-2560`, `<stem>-1600` and `<stem>-portrait-1080`, each as `.avif` and `.webp`.
+
+3. In `src/modules/sceneBackground/pools.ts`, change that image's entry from `"<stem>"` to
+   `{ stem: "<stem>", hd: true }`. `pools.test.ts` then requires all six files to exist, match their type
+   and fit their budget.
+
+How the scene picks a file (`SceneBackground.tsx`): an `hd` image renders as a `<picture>`. Portrait
+screens get the phone art; everything else gets the 16:9 art at 1600 or 2560 wide, chosen by the browser
+from `sizes` that reflect the real `object-fit: cover` width (`100vw` on screens wider than 16:9, `177.78vh`
+on taller ones). AVIF is offered first, WebP second, and the original 1408-wide WebP stays on the `<img>` as
+the universal fallback. Exactly one file is downloaded, only for the chosen background, at high fetch
+priority — nothing else is preloaded.
+
+Until then every image is served as its original ~1408×768 WebP, unblurred and unscaled. On portrait
+screens an image can name which slice of the landscape art to keep with `portraitPosition`; the current
+art's centre band was checked for all 28 images and none needs it.

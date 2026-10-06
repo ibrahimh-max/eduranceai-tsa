@@ -201,7 +201,8 @@ describe("SceneBackground with a chosen image", () => {
     );
     expect(html).toContain('src="/scenes/math/1790335647240.webp"');
     expect(html).toContain("ls-layer--fade");
-    expect(html).toContain("object-position:50% 50%");
+    // Position travels as a custom property so a portrait override can apply.
+    expect(html).toContain("--ls-pos:50% 50%");
     expect(html).not.toContain("reading-bg");
   });
 

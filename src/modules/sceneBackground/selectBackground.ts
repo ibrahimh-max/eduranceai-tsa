@@ -5,13 +5,18 @@
 // the day, which also means two different children land on images with no
 // correlation to each other (they may match, or not; neither is engineered).
 
+import type { ResponsiveSource } from "@/modules/learnerScene/types";
 import type { SceneScreen } from "./pools";
 
 export interface BackgroundOption {
-  /** Path under public/. */
+  /** Path under public/ — the universal fallback rendition. */
   src: string;
   /** CSS object-position for the image's `object-fit: cover`. */
   position?: string;
+  /** object-position on portrait screens showing the landscape art. */
+  portraitPosition?: string;
+  /** High-resolution renditions (see renditions.ts), when they exist. */
+  sources?: readonly ResponsiveSource[];
 }
 
 export interface BackgroundSeed {

@@ -96,6 +96,8 @@ export function withBackground(
           ...base.layers.background,
           src: option.src,
           position: option.position ?? base.layers.background.position,
+          portraitPosition: option.portraitPosition,
+          sources: option.sources,
         };
   return { ...base, layers: { ...base.layers, background } };
 }

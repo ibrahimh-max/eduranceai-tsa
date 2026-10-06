@@ -44,7 +44,12 @@ export function EduCharacter({
       <motion.div
         className="edu-character"
         aria-hidden="true"
-        initial={{ opacity: 0, x: -24 }}
+        // Rive Edu is simply present: its canvas already fades in (120 ms)
+        // once the machine is ready, and the static pose covers the wait. A
+        // wrapper fade on top replayed on every remount (loading → lesson)
+        // and, wherever rAF is throttled, froze part-way and left him
+        // translucent. The legacy image renderer keeps its entrance.
+        initial={renderer.motion === "authored" ? false : { opacity: 0, x: -24 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.6, ease: [0.22, 0.9, 0.3, 1] }}
       >
