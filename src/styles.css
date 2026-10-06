@@ -5014,8 +5014,8 @@
   --ls-actions-h: clamp(148px, 25vh, 212px);
   /* Edu's footprint as a corner companion. Both caps apply: whichever binds
      first wins, so he stays small on wide-but-short screens too. */
-  --ls-edu-w: clamp(116px, 14vw, 196px);
-  --ls-edu-max-h: min(38vh, 232px);
+  --ls-edu-w: clamp(140px, 17vw, 240px);
+  --ls-edu-max-h: min(46vh, 284px);
   --ls-ink: var(--heading);
   position: fixed;
   inset: 0;
@@ -5105,6 +5105,17 @@
     ellipse 85% 80% at 55% 45%,
     transparent 55%,
     rgb(92 46 16 / 0.2) 100%
+  );
+  /* The vignette is painted over Edu (foreground layer), and Edu sits in the
+     very corner where it is strongest: measured on his pixels it dulled the
+     hoodie's saturation from 0.93 to 0.88 and took ~5 levels off the fur. Cut
+     a soft hole around him so the room is still framed but he is not tinted. */
+  --ls-edu-hole-x: calc(100% - var(--ls-gutter) - var(--ls-edu-w) / 2);
+  --ls-edu-hole-y: calc(100% - max(14px, env(safe-area-inset-bottom)) - var(--ls-edu-w) * 0.5);
+  mask-image: radial-gradient(
+    circle at var(--ls-edu-hole-x) var(--ls-edu-hole-y),
+    transparent calc(var(--ls-edu-w) * 0.8),
+    #000 calc(var(--ls-edu-w) * 1.45)
   );
 }
 @keyframes ls-drift {
@@ -5241,12 +5252,12 @@
    these only alongside the contract. */
 .learner-scene,
 .edu-rive-dev {
-  --edu-art-w: 1000;
-  --edu-art-h: 1505;
-  --edu-frame-x: 327;
-  --edu-frame-y: 264;
-  --edu-frame-w: 340;
-  --edu-frame-h: 337;
+  --edu-art-w: 400;
+  --edu-art-h: 400;
+  --edu-frame-x: 0;
+  --edu-frame-y: 0;
+  --edu-frame-w: 400;
+  --edu-frame-h: 400;
   /* Edu's rendered height ÷ his rendered width. */
   --edu-frame-hw: calc(var(--edu-frame-h) / var(--edu-frame-w));
 }
@@ -5273,6 +5284,15 @@
      here so only the framed rectangle shows. `overflow` creates no stacking
      context, so the rule at the top of this section still holds. */
   overflow: hidden;
+}
+/* Edge separation, for the live Rive Edu only: his fur is a light lavender-grey,
+   close in value to many of the dusk and stone backgrounds, so his silhouette
+   needs a defining edge. A thin dark rim plus a soft contact shadow, applied to
+   the (small) shell rather than the oversized surface; it darkens nothing
+   inside him and adds no light halo. Not applied while a static pose is shown:
+   there it would outline the JPEG's rectangle. */
+.edu-character__rive-shell[data-rive-status="ready"] {
+  filter: drop-shadow(0 0 0.6px rgb(14 22 44 / 0.85)) drop-shadow(0 2px 4px rgb(14 22 44 / 0.4));
 }
 /* Blown up and pulled back so the artboard's pose rectangle lands exactly on
    .edu-character. The surface keeps the artboard's own ratio, so Fit.Contain
@@ -5389,6 +5409,14 @@
     rgb(255 244 228 / 0) 100%
   );
 }
+/* The pool exists for the multiplied JPEG poses only. Behind Rive's
+   transparent, already-correctly-coloured Edu it is just a pale fog patch
+   that washes him into the scene, so it is drawn only while a static pose is
+   on screen (loading, reduced motion, fallback) — keyed off the artwork, like
+   the multiply rule itself. */
+.ls-edu-slot:not(:has(.edu-character__art)) .ls-edu-light {
+  display: none;
+}
 .ls-edu-shadow {
   position: absolute;
   left: 50%;
@@ -5460,7 +5488,7 @@
    the board's right edge (the board is padded off that side) instead of
    running underneath it. */
 .ls-bubble-slot:has(.ls-bubble--long) {
-  max-width: max(14rem, calc(var(--ls-edu-w) * 1.7));
+  max-width: max(12rem, calc(var(--ls-edu-w) * 1.1));
 }
 @media (orientation: portrait) {
   .ls-bubble-slot {
@@ -5891,8 +5919,8 @@
 @media (orientation: landscape) and (max-height: 480px) {
   .learner-scene {
     --ls-hud-h: 58px;
-    --ls-edu-w: clamp(92px, 11vw, 128px);
-    --ls-edu-max-h: min(62vh, 190px);
+    --ls-edu-w: clamp(112px, 13.5vw, 156px);
+    --ls-edu-max-h: min(64vh, 232px);
     /* Edu's column is wider than Edu: the actions sit in the column beside
        him, at the same height as his speech bubble, so the bubble has to fit
        inside his own column or it covers a control. He stays right-aligned. */
