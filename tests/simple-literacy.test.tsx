@@ -106,7 +106,10 @@ vi.mock("@/modules/math/progress", () => ({
 vi.mock("@/modules/reading/progressService", () => ({ fetchReadingProgress: vi.fn() }));
 vi.mock("@/modules/writing/progressService", () => ({ fetchWritingProgress: vi.fn() }));
 vi.mock("@/modules/math/progressService", () => ({ fetchMathProgress: vi.fn() }));
-vi.mock("@/modules/reading/transcriptLog", () => ({ recordUnmatchedTranscript: vi.fn() }));
+vi.mock("@/modules/reading/transcriptLog", () => ({
+  recordUnmatchedTranscript: vi.fn(),
+  reportVoiceAttempt: vi.fn(),
+}));
 vi.mock("@/modules/writing/attemptLog", () => ({ recordWritingFailedAttempt: vi.fn() }));
 vi.mock("@/modules/writing/components/WritingCanvas", async () => {
   const React = await vi.importActual<typeof import("react")>("react");
@@ -289,6 +292,53 @@ describe("sequential Reading UI", () => {
     expect(mocks.persist.mock.calls.at(-1)![0].attempt.attemptNumber).toBe(2);
   });
 });
+// Replay guard audit (docs/VOICE_RELIABILITY_AUDIT.md §6). Every state in which
+// the UI renders a replay control must let a click actually play the item's
+// audio. This is the regression proof for a known bug: in the "say it together"
+// remediation state the control is drawn but its handler (handleListen) is
+// guarded by `busy`, which that state holds true until it auto-advances, so the
+// click is silently dropped. The remediation row FAILS until that is fixed.
+describe("replay control works in every state that renders it", () => {
+  const wrong = () => mocks.transcribe.mockResolvedValue({ transcript: "wrong" });
+
+  const reachIntro = async () => {
+    await mountReading();
+    return "Listen";
+  };
+  const reachReady = async () => {
+    await mountReading();
+    await click("Listen");
+    return "Hear it again";
+  };
+  const reachIncorrect = async () => {
+    wrong();
+    await mountReading();
+    await click("Listen");
+    await click("Your turn");
+    return "Listen again";
+  };
+  const reachRemediation = async () => {
+    wrong();
+    await mountReading();
+    await click("Listen");
+    await click("Your turn");
+    await click("Try again");
+    return "Hear it again";
+  };
+
+  it.each([
+    ["intro", reachIntro],
+    ["ready", reachReady],
+    ["incorrect", reachIncorrect],
+    ["remediation", reachRemediation],
+  ])("%s: clicking replay plays the item audio", async (_state, reach) => {
+    const label = await reach();
+    const before = mocks.playClip.mock.calls.length;
+    await click(label);
+    expect(mocks.playClip.mock.calls.length).toBe(before + 1);
+  });
+});
+
 describe("tracing-only Writing UI", () => {
   it("renders in the shared learner scene and exposes presentation-only Edu states", async () => {
     const c = writingCandidates(getWritingItems()).find(

@@ -19,7 +19,7 @@ import { useCallback, useMemo, useState } from "react";
 import { blobToBase64 } from "./audioEncoding";
 import { cancelSpeech, speak, speakWithFallback } from "./speak";
 import { withSpeechTimeout } from "./speechTimeout";
-import { useMicRecorder, type RecordedClip } from "./useMicRecorder";
+import { useMicRecorder, type RecordedClip, type VoiceCaptureDiagnostics } from "./useMicRecorder";
 import { playClip } from "@/modules/audio/player";
 import { playSfx } from "@/modules/audio/sfx";
 import type { SfxId } from "@/data/audio/sfx";
@@ -29,6 +29,18 @@ export type VoiceTutorState = "idle" | "speaking" | "listening" | "processing";
 export interface VoiceTranscription {
   transcript: string | null;
   errorCategory?: string | null;
+  /** Server-side facts about the provider call; diagnostics only. */
+  diagnostics?: {
+    providerStatus: number | null;
+    providerLatencyMs: number | null;
+    audioBytes: number;
+    mimeReceived: string;
+    extensionSent: string;
+    providerError: string | null;
+    noSpeechProb?: number | null;
+    avgLogprob?: number | null;
+    segmentCount?: number | null;
+  };
 }
 
 export interface UseVoiceTutorResult {
@@ -46,6 +58,10 @@ export interface UseVoiceTutorResult {
    *  request between the two steps, exactly as routes/reading.tsx already
    *  does. */
   record: () => Promise<RecordedClip | null>;
+  /** How the most recent `record()` ended — stage reached, mime, bytes,
+   *  level and a named failure class. Diagnostics only. May be absent in test
+   *  doubles that replace the recorder. */
+  lastCapture: () => VoiceCaptureDiagnostics | null;
   /** Plays a manifest-registered clip (pre-generated audio, falling back
    *  to speechSynthesis) — routes/reading.tsx's "Listen" button. Resolves
    *  when playback finishes; never rejects. */
@@ -83,6 +99,9 @@ export function useVoiceTutor(): UseVoiceTutorResult {
 
   // Promise.resolve() also absorbs a playClip that returns nothing (e.g. a
   // test double), so callers can always await this.
+  const readLastCapture = mic.lastCapture;
+  const lastCapture = useCallback(() => readLastCapture?.() ?? null, [readLastCapture]);
+
   const speakClip = useCallback((id: string) => Promise.resolve(playClip(id)), []);
 
   const transcribe = useCallback(
@@ -114,13 +133,14 @@ export function useVoiceTutor(): UseVoiceTutorResult {
       recording: mic.recording,
       supported: mic.supported,
       record,
+      lastCapture,
       speakClip,
       speakWithFallback,
       playEffect: playSfx,
       cancelSpeech,
       transcribe,
     }),
-    [state, mic.recording, mic.supported, record, speakClip, transcribe],
+    [state, mic.recording, mic.supported, record, lastCapture, speakClip, transcribe],
   );
 }
 

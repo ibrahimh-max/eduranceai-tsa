@@ -10,6 +10,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { classifyRecordingSignal, hasAudibleSignal, signalRms } from "./audioSignal";
 import { withSpeechTimeout } from "./speechTimeout";
+import {
+  classifyGetUserMediaError,
+  classifyRecordingSignalResult,
+  type VoiceFailureClass,
+  type VoiceStage,
+} from "./voiceErrors";
 
 const MAX_RECORD_MS = 4500;
 const ANALYSER_START_TIMEOUT_MS = 750;
@@ -48,6 +54,48 @@ function pickMimeType(): string | undefined {
   return MIME_PREFERENCE.find((type) => MediaRecorder.isTypeSupported(type));
 }
 
+/** Everything the recorder learned about one capture attempt, win or lose.
+ *  Diagnostics only: no audio, nothing that identifies the child. `failure` is
+ *  null for a usable clip. Mutated in place as the capture progresses, so the
+ *  value left behind always says how far it got and why it stopped. */
+export interface VoiceCaptureDiagnostics {
+  /** The furthest stage the capture reached. */
+  stage: VoiceStage;
+  failure: VoiceFailureClass | null;
+  /** Raw reason where one exists: a DOMException name, a gate verdict. */
+  detail: string | null;
+  secureContext: boolean;
+  permissionState: PermissionState | "unsupported" | "unknown" | null;
+  mimeRequested: string | null;
+  mimeActual: string | null;
+  bytes: number;
+  durationMs: number;
+  peakRms: number;
+  audibleFrames: number;
+  signalAnalysis: "detected" | "unavailable" | null;
+  userAgent: string;
+  startedAt: string;
+}
+
+function newDiagnostics(): VoiceCaptureDiagnostics {
+  return {
+    stage: "environment",
+    failure: null,
+    detail: null,
+    secureContext: typeof window !== "undefined" && window.isSecureContext === true,
+    permissionState: null,
+    mimeRequested: null,
+    mimeActual: null,
+    bytes: 0,
+    durationMs: 0,
+    peakRms: 0,
+    audibleFrames: 0,
+    signalAnalysis: null,
+    userAgent: typeof navigator !== "undefined" ? navigator.userAgent : "",
+    startedAt: new Date().toISOString(),
+  };
+}
+
 export interface RecordedClip {
   blob: Blob;
   mimeType: string;
@@ -64,6 +112,7 @@ export function useMicRecorder() {
     typeof MediaRecorder !== "undefined";
   const streamRef = useRef<MediaStream | null>(null);
   const cancelRef = useRef<(() => void) | null>(null);
+  const lastCaptureRef = useRef<VoiceCaptureDiagnostics | null>(null);
 
   useEffect(
     () => () => {
@@ -80,8 +129,16 @@ export function useMicRecorder() {
   /** Records one short clip. Permission denial, mute, silence, cancellation,
    *  and recorder failures resolve to null and remain neutral to learning. */
   const record = useCallback(async (): Promise<RecordedClip | null> => {
+    const diag = newDiagnostics();
+    lastCaptureRef.current = diag;
     if (!supported) {
       debugMicrophone("unsupported");
+      diag.failure = diag.secureContext ? "recorder_unsupported" : "insecure_context";
+      diag.detail = diag.secureContext
+        ? typeof MediaRecorder === "undefined"
+          ? "no_MediaRecorder"
+          : "no_getUserMedia"
+        : "not_a_secure_context";
       return null;
     }
 
@@ -90,9 +147,13 @@ export function useMicRecorder() {
     let stopTimer: number | undefined;
     let expired = false;
 
-    void microphonePermissionState().then((state) => debugMicrophone("permission", { state }));
+    void microphonePermissionState().then((state) => {
+      diag.permissionState = state;
+      debugMicrophone("permission", { state });
+    });
 
     try {
+      diag.stage = "permission";
       const pendingStream = navigator.mediaDevices.getUserMedia({ audio: true });
       cancelRef.current = () => {
         expired = true;
@@ -108,8 +169,10 @@ export function useMicRecorder() {
       const stream = await withSpeechTimeout(pendingStream);
       if (expired) {
         stream.getTracks().forEach((track) => track.stop());
+        diag.failure = "cancelled";
         return null;
       }
+      diag.stage = "recorder";
 
       streamRef.current = stream;
       const tracks = stream.getAudioTracks();
@@ -122,10 +185,13 @@ export function useMicRecorder() {
             readyState: track.readyState,
           })),
         });
+        diag.failure = "no_device";
+        diag.detail = tracks.length ? "track_not_live_or_disabled" : "no_audio_tracks";
         return null;
       }
 
       const requestedMimeType = pickMimeType();
+      diag.mimeRequested = requestedMimeType ?? null;
       const recorder = new MediaRecorder(
         stream,
         requestedMimeType ? { mimeType: requestedMimeType } : undefined,
@@ -152,6 +218,7 @@ export function useMicRecorder() {
         recorder.onstop = () => {
           window.clearTimeout(stopTimer);
           clearInterval(sampler);
+          diag.stage = "signal";
           const durationMs = Date.now() - recordingStartedAt;
           const analysisCoversCapture =
             analysisAvailable &&
@@ -181,11 +248,23 @@ export function useMicRecorder() {
             analysisCoversCapture,
           });
 
+          diag.mimeActual = effectiveMimeType;
+          diag.bytes = blob.size;
+          diag.durationMs = durationMs;
+          diag.peakRms = signalPeakRms;
+          diag.audibleFrames = audibleFrames;
+          diag.signalAnalysis = analysisCoversCapture ? "detected" : "unavailable";
+          diag.detail = signalResult;
+
           stopStream();
           if (expired || signalResult !== "usable" || blob.size === 0) {
+            diag.failure = expired
+              ? "cancelled"
+              : (classifyRecordingSignalResult(signalResult) ?? "too_short");
             finish(null);
             return;
           }
+          diag.stage = "upload";
           finish({
             blob,
             mimeType: effectiveMimeType,
@@ -197,11 +276,14 @@ export function useMicRecorder() {
         recorder.onerror = (event) => {
           window.clearTimeout(stopTimer);
           debugMicrophone("recorder-error", { eventType: event.type });
+          diag.failure = "recorder_error";
+          diag.detail = event.type;
           stopStream();
           finish(null);
         };
         cancelRef.current = () => {
           expired = true;
+          diag.failure ??= "cancelled";
           window.clearTimeout(stopTimer);
           if (recorder.state !== "inactive") recorder.stop();
           stopStream();
@@ -211,6 +293,7 @@ export function useMicRecorder() {
         // Start capture before initializing AudioContext. AudioContext.resume()
         // can be delayed by browser policy; it is only an advisory silence gate.
         recorder.start();
+        diag.stage = "capture";
         setRecording(true);
         debugMicrophone("started", {
           mimeType: recorder.mimeType || requestedMimeType || "browser-default",
@@ -256,6 +339,11 @@ export function useMicRecorder() {
       debugMicrophone("capture-failed", {
         category: error instanceof Error ? error.name : "unknown",
       });
+      diag.failure =
+        diag.stage === "permission"
+          ? classifyGetUserMediaError(error, { secureContext: diag.secureContext })
+          : "recorder_error";
+      diag.detail = error instanceof Error ? error.name : "unknown";
       return null;
     } finally {
       expired = true;
@@ -268,5 +356,9 @@ export function useMicRecorder() {
     }
   }, [supported, stopStream]);
 
-  return { supported, recording, record };
+  /** How the most recent `record()` ended. A function (not state) so reading
+   *  it never re-renders and it always reflects the latest attempt. */
+  const lastCapture = useCallback(() => lastCaptureRef.current, []);
+
+  return { supported, recording, record, lastCapture };
 }
