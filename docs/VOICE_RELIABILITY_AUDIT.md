@@ -290,7 +290,9 @@ client round-trip time.
   see §7a); and the existing transcript-log table
   once the migration in `docs/VOICE_TELEMETRY_MIGRATION.md` is applied.
   **The migration is not applied.** Until then the remote insert is rejected
-  once and switched off for that page view.
+  and writes pause for 30 s before retrying (originally: switched off for the
+  page view -- changed on `feature/voice-ux-fixes`; see the "Last telemetry
+  write" panel on `/diagnostics/voice`).
 - Server function now returns an optional `diagnostics` object (provider
   status, latency, bytes, mime received, extension sent, provider error code).
 

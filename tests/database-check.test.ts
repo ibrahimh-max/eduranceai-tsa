@@ -10,7 +10,12 @@ import {
   runDatabaseCheck,
   supabaseProjectRef,
 } from "../src/modules/voiceTutor/databaseCheck";
-import { insertVoiceAttemptRow, recordVoiceAttempt } from "../src/modules/reading/transcriptLog";
+import {
+  REMOTE_COOLDOWN_MS,
+  insertVoiceAttemptRow,
+  recordVoiceAttempt,
+  resetVoiceTelemetryForTests,
+} from "../src/modules/reading/transcriptLog";
 import { SUPABASE_PUBLISHABLE_KEY } from "../src/integrations/supabase/client";
 
 describe("supabaseProjectRef", () => {
@@ -98,15 +103,24 @@ describe("the write goes through the shared insert", () => {
     expect(result).toMatchObject({ ok: false, status: null, code: "TypeError" });
   });
 
-  it("real attempts still switch the remote write off after the first rejection", async () => {
-    vi.spyOn(console, "log").mockImplementation(() => {});
-    insert.mockResolvedValue({ error: { code: "42703", message: "nope" }, status: 400 });
-    const t = buildDatabaseCheckTelemetry();
-    await recordVoiceAttempt(t);
-    await recordVoiceAttempt(t);
-    expect(insert).toHaveBeenCalledTimes(1);
-    // The diagnostics check is not subject to that switch.
-    await runDatabaseCheck();
-    expect(insert).toHaveBeenCalledTimes(2);
+  it("a rejected real attempt pauses writes briefly, then retries; the check is never paused", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(console, "log").mockImplementation(() => {});
+      resetVoiceTelemetryForTests();
+      insert.mockResolvedValue({ error: { code: "42703", message: "nope" }, status: 400 });
+      const t = buildDatabaseCheckTelemetry();
+      await recordVoiceAttempt(t);
+      await recordVoiceAttempt(t); // inside the cool-down: skipped
+      expect(insert).toHaveBeenCalledTimes(1);
+      // The diagnostics check is not subject to the pause.
+      await runDatabaseCheck();
+      expect(insert).toHaveBeenCalledTimes(2);
+      vi.advanceTimersByTime(REMOTE_COOLDOWN_MS);
+      await recordVoiceAttempt(t); // cool-down over: tries again
+      expect(insert).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
