@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  createReadingAttempt,
+  finalizeLearningAttempt,
+  classifyAttemptEvidence,
+} from "../src/modules/adaptive/attempts";
+import { updateMastery } from "../src/modules/adaptive/mastery";
+import { getReadingItemById } from "../src/modules/reading";
+import { evaluateSpeech } from "../src/modules/reading/speechEvidence";
+import {
   VOICE_FAILURE_CLASSES,
   VOICE_FAILURE_EXPLANATION,
   classifyGetUserMediaError,
@@ -359,5 +367,74 @@ describe("guided self-test report", () => {
     );
     expect(rows.stt.status).toBe("pass");
     expect(rows.match).toMatchObject({ status: "fail", failureClass: "mismatch" });
+  });
+});
+
+// What the Reading route does with a transcript (reading.tsx handleYourTurn),
+// using the REAL evaluator, attempt factory, evidence classifier and mastery
+// update — no mocks — to answer: is a wrong or empty transcript a real learning
+// attempt?
+describe("is a wrong or empty transcript recorded as a real learning attempt?", () => {
+  const item = getReadingItemById("letter-a")!;
+  const attemptFor = (transcript: string | null, attemptNumber = 1) => {
+    const evaluated = evaluateSpeech(item, transcript);
+    const draft = createReadingAttempt({
+      skillId: item.skillId,
+      expectedText: item.label,
+      transcript: evaluated.kind === "technical_failure" ? null : transcript,
+      matchType: evaluated.kind === "technical_failure" ? "no_match" : evaluated.match,
+      attemptNumber,
+      startedAt: "2026-10-17T10:00:00.000Z",
+      completedAt: "2026-10-17T10:00:03.000Z",
+      responseTimeMs: 3000,
+      technicalFailureReason: evaluated.kind === "technical_failure" ? "transcription" : undefined,
+    });
+    return finalizeLearningAttempt(draft, "student-1", "attempt-1", "2026-10-17T10:00:03.000Z");
+  };
+  const before = updateMastery(null, attemptFor("A"));
+
+  it.each([null, "", "   ", "...", "?!"])(
+    "empty/unusable transcript %j: stored, but neutral — no mastery, confusion or review effect",
+    (transcript) => {
+      const attempt = attemptFor(transcript);
+      expect(attempt.outcome).toBe("technical_failure");
+      expect(attempt.success).toBeNull();
+      expect(attempt.metadata.transcript).toBeNull();
+      expect(classifyAttemptEvidence(attempt)).toMatchObject({
+        measurable: false,
+        affectsMastery: false,
+        affectsConfusion: false,
+        affectsReview: false,
+      });
+      const after = updateMastery(before, attempt);
+      expect(after.masteryScore).toBe(before.masteryScore);
+      expect(after.evidenceCount).toBe(before.evidenceCount);
+      // The one leak: the raw attempt counter still goes up.
+      expect(after.attemptCount).toBe(before.attemptCount + 1);
+    },
+  );
+
+  it("a non-empty wrong transcript IS a real, measured, negative attempt", () => {
+    const attempt = attemptFor("thank you");
+    expect(attempt.outcome).toBe("incorrect");
+    expect(attempt.success).toBe(false);
+    expect(attempt.metadata.transcript).toBe("thank you");
+    expect(classifyAttemptEvidence(attempt)).toMatchObject({
+      measurable: true,
+      affectsMastery: true,
+      affectsConfusion: true,
+      affectsReview: true,
+    });
+    const after = updateMastery(before, attempt);
+    expect(after.masteryScore).toBeLessThan(before.masteryScore);
+    expect(after.evidenceCount).toBe(before.evidenceCount + 1);
+  });
+
+  it("nothing consults no-speech probability, so a hallucination on silence counts the same", () => {
+    // Whisper commonly returns "Thank you." / "you" for silence or noise. The
+    // transcript is non-empty, so it is scored exactly like a child's real
+    // wrong answer. noSpeechProb is captured in telemetry but is not an input
+    // to evaluateSpeech, createReadingAttempt or updateMastery.
+    expect(attemptFor("you").outcome).toBe("incorrect");
   });
 });

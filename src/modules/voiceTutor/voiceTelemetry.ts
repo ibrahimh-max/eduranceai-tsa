@@ -52,6 +52,10 @@ export interface VoiceAttemptTelemetry {
   providerStatus: number | null;
   providerLatencyMs: number | null;
   providerError: string | null;
+  /** Whisper's own doubt about the clip; see TranscriptionDiagnostics. */
+  noSpeechProb: number | null;
+  avgLogprob: number | null;
+  segmentCount: number | null;
   roundTripMs: number | null;
   at: string;
 }
@@ -143,6 +147,9 @@ export function buildVoiceAttemptTelemetry(input: BuildTelemetryInput): VoiceAtt
     providerStatus: provider?.providerStatus ?? null,
     providerLatencyMs: provider?.providerLatencyMs ?? null,
     providerError: provider?.providerError ?? null,
+    noSpeechProb: provider?.noSpeechProb ?? null,
+    avgLogprob: provider?.avgLogprob ?? null,
+    segmentCount: provider?.segmentCount ?? null,
     roundTripMs: input.roundTripMs ?? null,
     at: (input.now ?? new Date()).toISOString(),
   };

@@ -52,6 +52,15 @@ export interface TranscriptionDiagnostics {
   extensionSent: string;
   /** Short machine reason, e.g. a Groq error `type`/`code` when it rejected. */
   providerError: string | null;
+  /** From Whisper's `verbose_json` segments. Diagnostics only: nothing decides
+   *  on these. `noSpeechProb` is the HIGHEST per-segment probability that the
+   *  segment contained no speech (high + a confident-looking transcript is the
+   *  signature of Whisper hallucinating on silence or noise); `avgLogprob` is
+   *  the LOWEST (least confident) segment's mean log-probability. Null when the
+   *  provider returned no segments. */
+  noSpeechProb: number | null;
+  avgLogprob: number | null;
+  segmentCount: number | null;
 }
 
 // Groq's Whisper endpoint validates the audio FORMAT by the multipart
@@ -84,101 +93,143 @@ function baseContentType(mimeType: string): string {
 }
 
 /** One structured line per attempt in the server logs (Vercel Logs). Carries
- *  the failure category and provider facts, never the key or the audio. */
+ *  the failure category, the provider's HTTP status and provider facts — never
+ *  the key, the audio or the transcript text. Every failure goes to
+ *  `console.error` under its own tag so it can be filtered on its own; a
+ *  success is `console.log`. */
 function logAttempt(
   category: ReadingTranscriptionResult["errorCategory"],
   diagnostics: TranscriptionDiagnostics,
   transcriptLength: number,
 ) {
-  console.log(
-    "[voice-stt]",
-    JSON.stringify({ category, transcriptLength, ...diagnostics, at: new Date().toISOString() }),
-  );
+  const line = JSON.stringify({
+    ok: category === null,
+    category,
+    httpStatus: diagnostics.providerStatus,
+    transcriptLength,
+    ...diagnostics,
+    at: new Date().toISOString(),
+  });
+  if (category === null) console.log("[voice-stt]", line);
+  else console.error("[voice-stt-failure]", line);
+}
+
+type VerboseSegment = { no_speech_prob?: unknown; avg_logprob?: unknown };
+
+/** Pulls the confidence signals out of a `verbose_json` body. Tolerant of any
+ *  shape: anything unexpected yields nulls, never a throw. */
+function summarizeSegments(segments: unknown): {
+  noSpeechProb: number | null;
+  avgLogprob: number | null;
+  segmentCount: number | null;
+} {
+  if (!Array.isArray(segments)) return { noSpeechProb: null, avgLogprob: null, segmentCount: null };
+  const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+  const probs = (segments as VerboseSegment[]).map((x) => x?.no_speech_prob).filter(finite);
+  const logprobs = (segments as VerboseSegment[]).map((x) => x?.avg_logprob).filter(finite);
+  const round = (n: number) => Math.round(n * 10000) / 10000;
+  return {
+    noSpeechProb: probs.length ? round(Math.max(...probs)) : null,
+    avgLogprob: logprobs.length ? round(Math.min(...logprobs)) : null,
+    segmentCount: segments.length,
+  };
 }
 
 export const transcribeReadingAttempt = createServerFn({ method: "POST" })
   .validator((data: unknown) => InputSchema.parse(data))
-  .handler(async ({ data }): Promise<ReadingTranscriptionResult> => {
-    const extension = extensionFor(data.mimeType);
-    const base: TranscriptionDiagnostics = {
-      providerStatus: null,
-      providerLatencyMs: null,
-      audioBytes: 0,
-      mimeReceived: data.mimeType,
-      extensionSent: extension,
-      providerError: null,
+  .handler(({ data }) => runTranscription(data));
+
+/** The handler body, as a plain function so it can be exercised without a
+ *  Start request context. Exported for tests only. */
+export async function runTranscription(
+  data: z.infer<typeof InputSchema>,
+): Promise<ReadingTranscriptionResult> {
+  const extension = extensionFor(data.mimeType);
+  const base: TranscriptionDiagnostics = {
+    providerStatus: null,
+    providerLatencyMs: null,
+    audioBytes: 0,
+    mimeReceived: data.mimeType,
+    extensionSent: extension,
+    providerError: null,
+    noSpeechProb: null,
+    avgLogprob: null,
+    segmentCount: null,
+  };
+  const finish = (
+    transcript: string | null,
+    errorCategory: ReadingTranscriptionResult["errorCategory"],
+    diagnostics: TranscriptionDiagnostics,
+  ): ReadingTranscriptionResult => {
+    logAttempt(errorCategory, diagnostics, transcript?.length ?? 0);
+    return { transcript, errorCategory, diagnostics };
+  };
+
+  const key = process.env.GROQ_API_KEY;
+  if (!key) return finish(null, "missing_configuration", base);
+
+  let diagnostics = base;
+  try {
+    const binary = Buffer.from(data.audioBase64, "base64");
+    diagnostics = { ...base, audioBytes: binary.byteLength };
+    if (binary.byteLength === 0) return finish(null, "empty_audio", diagnostics);
+
+    const form = new FormData();
+    form.append(
+      "file",
+      new Blob([binary], { type: baseContentType(data.mimeType) }),
+      `attempt.${extension}`,
+    );
+    form.append("model", "whisper-large-v3-turbo");
+    // verbose_json is a superset of json (same `text`) and adds per-segment
+    // no_speech_prob / avg_logprob, which we record but never act on.
+    form.append("response_format", "verbose_json");
+    // Reading/Math content is English. Supplying the language avoids
+    // unreliable auto-detection on very short, single-word clips.
+    // Groq expects bare ISO-639-1 ("en"), unlike Sarvam's "en-IN".
+    form.append("language", "en");
+
+    const startedAt = Date.now();
+    const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}` },
+      body: form,
+      signal: AbortSignal.timeout(12000),
+    });
+    diagnostics = {
+      ...diagnostics,
+      providerStatus: res.status,
+      providerLatencyMs: Date.now() - startedAt,
     };
-    const finish = (
-      transcript: string | null,
-      errorCategory: ReadingTranscriptionResult["errorCategory"],
-      diagnostics: TranscriptionDiagnostics,
-    ): ReadingTranscriptionResult => {
-      logAttempt(errorCategory, diagnostics, transcript?.length ?? 0);
-      return { transcript, errorCategory, diagnostics };
-    };
 
-    const key = process.env.GROQ_API_KEY;
-    if (!key) return finish(null, "missing_configuration", base);
-
-    let diagnostics = base;
-    try {
-      const binary = Buffer.from(data.audioBase64, "base64");
-      diagnostics = { ...base, audioBytes: binary.byteLength };
-      if (binary.byteLength === 0) return finish(null, "empty_audio", diagnostics);
-
-      const form = new FormData();
-      form.append(
-        "file",
-        new Blob([binary], { type: baseContentType(data.mimeType) }),
-        `attempt.${extension}`,
-      );
-      form.append("model", "whisper-large-v3-turbo");
-      form.append("response_format", "json");
-      // Reading/Math content is English. Supplying the language avoids
-      // unreliable auto-detection on very short, single-word clips.
-      // Groq expects bare ISO-639-1 ("en"), unlike Sarvam's "en-IN".
-      form.append("language", "en");
-
-      const startedAt = Date.now();
-      const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${key}` },
-        body: form,
-        signal: AbortSignal.timeout(12000),
-      });
-      diagnostics = {
-        ...diagnostics,
-        providerStatus: res.status,
-        providerLatencyMs: Date.now() - startedAt,
-      };
-
-      if (!res.ok) {
-        // Which kind of rejection (bad key / rate limit / bad format) is the
-        // single most useful fact when this fails in production.
-        let providerError: string | null = `http_${res.status}`;
-        try {
-          const body = (await res.json()) as { error?: { type?: unknown; code?: unknown } };
-          const detail = body?.error?.code ?? body?.error?.type;
-          if (typeof detail === "string" && detail.length < 80) providerError = detail;
-        } catch {
-          /* keep the status-only reason */
-        }
-        return finish(null, "upstream_rejected", { ...diagnostics, providerError });
+    if (!res.ok) {
+      // Which kind of rejection (bad key / rate limit / bad format) is the
+      // single most useful fact when this fails in production.
+      let providerError: string | null = `http_${res.status}`;
+      try {
+        const body = (await res.json()) as { error?: { type?: unknown; code?: unknown } };
+        const detail = body?.error?.code ?? body?.error?.type;
+        if (typeof detail === "string" && detail.length < 80) providerError = detail;
+      } catch {
+        /* keep the status-only reason */
       }
-
-      const json = (await res.json()) as { text?: unknown };
-      const transcript = typeof json.text === "string" ? json.text.trim() : "";
-      return transcript
-        ? finish(transcript, null, diagnostics)
-        : finish(null, "empty_transcript", diagnostics);
-    } catch (error) {
-      // Network error, Groq outage, malformed response — all degrade the
-      // same way. Nothing here is worth surfacing to the child.
-      const errorName = error instanceof Error ? error.name : "";
-      const timedOut = errorName === "TimeoutError" || errorName === "AbortError";
-      return finish(null, timedOut ? "timeout" : "request_failed", {
-        ...diagnostics,
-        providerError: errorName || "unknown_error",
-      });
+      return finish(null, "upstream_rejected", { ...diagnostics, providerError });
     }
-  });
+
+    const json = (await res.json()) as { text?: unknown; segments?: unknown };
+    const transcript = typeof json.text === "string" ? json.text.trim() : "";
+    diagnostics = { ...diagnostics, ...summarizeSegments(json.segments) };
+    return transcript
+      ? finish(transcript, null, diagnostics)
+      : finish(null, "empty_transcript", diagnostics);
+  } catch (error) {
+    // Network error, Groq outage, malformed response — all degrade the
+    // same way. Nothing here is worth surfacing to the child.
+    const errorName = error instanceof Error ? error.name : "";
+    const timedOut = errorName === "TimeoutError" || errorName === "AbortError";
+    return finish(null, timedOut ? "timeout" : "request_failed", {
+      ...diagnostics,
+      providerError: errorName || "unknown_error",
+    });
+  }
+}

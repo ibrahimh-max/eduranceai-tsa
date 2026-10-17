@@ -37,6 +37,9 @@ export interface VoiceTranscription {
     mimeReceived: string;
     extensionSent: string;
     providerError: string | null;
+    noSpeechProb?: number | null;
+    avgLogprob?: number | null;
+    segmentCount?: number | null;
   };
 }
 

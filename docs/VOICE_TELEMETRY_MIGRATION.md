@@ -58,7 +58,7 @@ upload → provider → match → done), `failureClass` (one of the classes in
 `mimeRequested`, `mimeCaptured`, `bytes`, `durationMs`, `peakRms`,
 `audibleFrames`, `signalAnalysis`, `userAgent`, `mimeReceivedByServer`,
 `extensionSent`, `providerStatus`, `providerLatencyMs`, `providerError`,
-`roundTripMs`, `at`.
+`noSpeechProb`, `avgLogprob`, `segmentCount`, `roundTripMs`, `at`.
 
 **Never stored:** audio (no bytes, blob, or base64), the learner's id, name or
 account. The write uses the same anonymous, session-less client as the existing

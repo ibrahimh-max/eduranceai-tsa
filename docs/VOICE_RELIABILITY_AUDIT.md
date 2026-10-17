@@ -286,7 +286,8 @@ client round-trip time.
   `handleYourTurn` (no clip / transcription result / thrown). Behaviour and
   return values are unchanged; the call cannot throw or be awaited.
 - Sinks: browser console `[voice-attempt]`; server log `[voice-stt]` (one JSON
-  line per call, in Vercel function logs); and the existing transcript-log table
+  line per call, in Vercel function logs; failures under `[voice-stt-failure]`,
+  see §7a); and the existing transcript-log table
   once the migration in `docs/VOICE_TELEMETRY_MIGRATION.md` is applied.
   **The migration is not applied.** Until then the remote insert is rejected
   once and switched off for that page view.
@@ -387,6 +388,58 @@ telemetry will answer.**
    (`commitSha` answers it); whether the transcript-log table even exists in
    production (it is defined only in a schema *backup*, not in migrations); the
    Vercel region and max duration (§3).
+
+## 7a. Addendum — server logging, Whisper confidence, and what counts as a learning attempt
+
+### Server-side failure logging (`readingSpeech.functions.ts`)
+
+Every call now emits exactly one line. A **failure** goes to `console.error`
+under the tag `[voice-stt-failure]`; a success goes to `console.log` under
+`[voice-stt]`. Both are JSON:
+`{ ok, category, httpStatus, transcriptLength, providerStatus, providerLatencyMs,
+audioBytes, mimeReceived, extensionSent, providerError, noSpeechProb, avgLogprob,
+segmentCount, at }`. `httpStatus` is Groq's status (null when no response was
+received, e.g. a missing key, a timeout or a network error); `providerError` is
+Groq's error `code`/`type` when it rejected. A test asserts that the key, the
+base64 audio and the transcript text never appear in any log line.
+
+### `verbose_json` and no-speech probability
+
+The request now asks for `response_format=verbose_json` (a superset of `json`;
+`text` is unchanged). From its `segments` we record, **for diagnosis only**:
+`noSpeechProb` (highest per-segment value), `avgLogprob` (lowest per-segment
+value) and `segmentCount`. They flow into `diagnostics`, the `[voice-stt]` log
+line and the attempt telemetry. Nothing reads them to make a decision.
+`verbose_json` on Groq's `whisper-large-v3-turbo` returning these fields is
+taken from Groq's API documentation; it was **not** exercised against the live
+API from here (no key on this machine), so the first real attempts after deploy
+will confirm the field names — a body without them simply yields nulls.
+
+### Is a wrong or empty transcript recorded as a real learning attempt?
+
+Confirmed by code and by a test that runs the real evaluator, attempt factory,
+evidence classifier and mastery update with no mocks
+(`tests/voice-reliability.test.ts`, last `describe`).
+
+| Transcript | Stored as | Measured? | Mastery / confusion / review | Counts as a "real" attempt? |
+|------------|-----------|-----------|------------------------------|-----------------------------|
+| `null`, `""`, whitespace, punctuation-only (`"..."`) | outcome `technical_failure`, `success:null`, `transcript:null` (`attempts.ts:555-566`, `speechEvidence.ts:10-12`) | No | **None.** `classifyAttemptEvidence` → neutral, weight 0, `affectsMastery:false` (`attempts.ts:286-302`); `OUTCOME_BASE_DELTA.technical_failure = 0` | **No for learning.** But the row *is* persisted and **still increments `attemptCount`** (`mastery.ts` `attemptCount: base.attemptCount + 1`) and the parent summary's "attempts" total ("including neutral/technical ones", `parent/summary.ts:86,191`). It does not advance the lesson's retry counter (`reading.tsx` never calls `setAttempts` on this path). |
+| Any non-empty wrong transcript (`"eh"`, `"thank you"`, `"you"`) | outcome `incorrect`, `success:false`, transcript stored | **Yes** | **Negative:** −6 base delta, affects confusion and review (`attempts.ts:303-311`, `constants.ts:41`). Consumes one of the two attempts; the 2nd miss becomes `fallback_completed` (delta 0, neutral) | **Yes — a genuine failed attempt.** |
+
+**The gap this exposes:** Whisper routinely returns short filler such as
+"Thank you." or "you" for silence or background noise. That is a non-empty
+transcript, so it is scored exactly like a child's real wrong answer, and it
+can even attribute a confusion to a different letter (`confusedWithSkillId`).
+The silence gate only catches clips with *no* audible frame; a clip with a
+cough or room noise passes it. `noSpeechProb` is the right signal to separate
+these, and is now captured — using it to gate scoring would be a learning-logic
+change and was deliberately not made.
+
+Minor: parent-facing "attempts" counts include technical failures, so a
+broken-microphone session reads as activity. Measured attempts are counted
+separately (`measuredAttemptCount`).
+
+---
 
 ## 8. Verification
 
