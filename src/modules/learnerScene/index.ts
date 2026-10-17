@@ -13,6 +13,15 @@ export { EDU_CUTOUTS } from "./eduCutouts";
 export { FeedbackLayer } from "./FeedbackLayer";
 export { LearningObject } from "./LearningObject";
 export { PrimaryInteractionArea } from "./PrimaryInteractionArea";
+export {
+  actionsFor,
+  isHandlerAllowed,
+  shownControls,
+  LEARNER_PHASES,
+  type ActionContext,
+  type Control,
+  type ControlHandler,
+} from "./actionTable";
 export { RewardEffects } from "./RewardEffects";
 export {
   ListenAndRepeatGame,

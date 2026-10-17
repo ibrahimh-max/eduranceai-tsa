@@ -42,16 +42,64 @@ export async function probeProvider(
   }
 }
 
+/** How long a provider check is reused. The endpoint is public and each real
+ *  check is a call to Groq, so repeated requests must not each make one. */
+export const PROVIDER_CHECK_CACHE_MS = 60_000;
+
+interface CachedCheck {
+  at: number;
+  /** A non-reversible fingerprint of the key, so a changed key re-checks
+   *  without the key itself being stored a second time. */
+  keyFingerprint: string;
+  result: Promise<boolean>;
+}
+let providerCheck: CachedCheck | null = null;
+
+function fingerprint(value: string): string {
+  let h = 5381;
+  for (let i = 0; i < value.length; i++) h = ((h << 5) + h + value.charCodeAt(i)) | 0;
+  return `${value.length}:${h}`;
+}
+
+/** Test hook. */
+export function resetProviderCheckCache(): void {
+  providerCheck = null;
+}
+
+/** One provider check per key per minute. Concurrent callers share the check
+ *  in flight; a failed check is cached too, so an outage is not hammered. */
+function cachedProbe(
+  key: string,
+  probe: (key: string) => Promise<boolean>,
+  now: number,
+): Promise<boolean> {
+  const keyFingerprint = fingerprint(key);
+  if (
+    providerCheck &&
+    providerCheck.keyFingerprint === keyFingerprint &&
+    now - providerCheck.at < PROVIDER_CHECK_CACHE_MS
+  ) {
+    return providerCheck.result;
+  }
+  // A probe that throws counts as unreachable rather than failing the endpoint.
+  const result = Promise.resolve()
+    .then(() => probe(key))
+    .catch(() => false);
+  providerCheck = { at: now, keyFingerprint, result };
+  return result;
+}
+
 export async function getVoiceHealth(
   env: Env = process.env,
   probe: (key: string) => Promise<boolean> = probeProvider,
+  now: () => number = Date.now,
 ): Promise<VoiceHealth> {
   const key = env.GROQ_API_KEY;
   const sttKeyPresent = present(key);
   return {
     sttKeyPresent,
     elevenLabsKeyPresent: present(env.ELEVENLABS_API_KEY),
-    providerReachable: sttKeyPresent && key ? await probe(key) : false,
+    providerReachable: sttKeyPresent && key ? await cachedProbe(key, probe, now()) : false,
     commitSha: present(env.VERCEL_GIT_COMMIT_SHA) ? (env.VERCEL_GIT_COMMIT_SHA as string) : null,
   };
 }

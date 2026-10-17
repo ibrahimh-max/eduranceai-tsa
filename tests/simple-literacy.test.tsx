@@ -16,6 +16,10 @@ import {
   writingCandidates,
 } from "../src/modules/adaptive/skills";
 import { classifyRecordingSignal, hasAudibleSignal } from "../src/modules/voiceTutor/audioSignal";
+import { shownControls, type ActionContext } from "../src/modules/learnerScene/actionTable";
+import type { LearnerPhase } from "../src/modules/learnerScene/types";
+import { mathControlsFor, type MathActionContext } from "../src/modules/math/actionTable";
+import type { MathPresentationState } from "../src/modules/math/presentation";
 
 const mocks = vi.hoisted(() => ({
   record: vi.fn(),
@@ -30,6 +34,7 @@ const mocks = vi.hoisted(() => ({
   teacherInput: vi.fn(),
   playClip: vi.fn(),
   restored: null as any,
+  micSupported: true,
 }));
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => () => ({}),
@@ -87,7 +92,11 @@ vi.mock("@/modules/literacy", () => ({
 // path, so mocking them at their new location still intercepts what
 // routes/reading.tsx sees through the hook.
 vi.mock("@/modules/voiceTutor/useMicRecorder", () => ({
-  useMicRecorder: () => ({ supported: true, recording: false, record: mocks.record }),
+  useMicRecorder: () => ({
+    supported: mocks.micSupported,
+    recording: false,
+    record: mocks.record,
+  }),
 }));
 vi.mock("@/modules/voiceTutor/audioEncoding", () => ({ blobToBase64: async () => "fake" }));
 vi.mock("@/modules/audio/player", () => ({
@@ -147,7 +156,9 @@ beforeEach(() => {
   });
   mocks.teacherHandle.mockResolvedValue(null);
   mocks.personal = { greeting: null, milestone: null };
+  mocks.playClip.mockReset();
   mocks.playClip.mockResolvedValue(undefined);
+  mocks.micSupported = true;
   mocks.record.mockResolvedValue({ blob: new Blob(["clip"]), mimeType: "audio/webm" });
 });
 afterEach(async () => {
@@ -838,4 +849,580 @@ describe("speech evidence and restoration contracts", () => {
       ).toBe("letter-s");
     },
   );
+});
+
+// ---------------------------------------------------------------------------
+// Action tables (learnerScene/actionTable, math/actionTable): the buttons a
+// state draws and the handlers behind them read the same table. These tests
+// reach each state through the real UI, check the drawn controls ARE the
+// table's, and click every one -- an enabled control must act, an inert one
+// must not.
+// ---------------------------------------------------------------------------
+
+const actionButtons = () =>
+  root.root
+    .findByProps({ className: "ls-actions" })
+    .findAllByType("button")
+    .map((b) => ({
+      label: b.props["aria-label"] as string,
+      inert: Boolean(b.props["aria-disabled"]) || b.props.onClick === undefined,
+      click: () => b.props.onClick?.(),
+    }));
+
+const pending = <T,>() => {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+};
+
+const effects = () => ({
+  played: mocks.playClip.mock.calls.length,
+  recorded: mocks.record.mock.calls.length,
+  persisted: mocks.persist.mock.calls.length,
+  completed: mocks.complete.mock.calls.length,
+});
+
+describe("Reading action table, driven through the real UI", () => {
+  const ctxFor = (over: Partial<ActionContext> = {}): ActionContext => ({
+    micSupported: true,
+    showManualFallback: false,
+    micBusy: false,
+    ...over,
+  });
+  const wrong = () => mocks.transcribe.mockResolvedValue({ transcript: "wrong" });
+  const right = (t = "R") => mocks.transcribe.mockResolvedValue({ transcript: t });
+
+  interface Scenario {
+    phase: LearnerPhase;
+    name: string;
+    ctx: ActionContext;
+    reach: () => Promise<void>;
+  }
+  const scenarios: Scenario[] = [
+    { phase: "intro", name: "intro", ctx: ctxFor(), reach: async () => mountReading() },
+    {
+      phase: "listen",
+      name: "prompt playing",
+      ctx: ctxFor(),
+      reach: async () => {
+        mocks.playClip.mockReturnValue(pending<void>().promise);
+        await mountReading();
+        await act(async () => {
+          void root.root.findByProps({ "aria-label": "Listen" }).props.onClick();
+        });
+      },
+    },
+    {
+      phase: "ready",
+      name: "ready",
+      ctx: ctxFor(),
+      reach: async () => {
+        await mountReading();
+        await click("Listen");
+      },
+    },
+    {
+      phase: "listening",
+      name: "listening",
+      ctx: ctxFor({ micBusy: true }),
+      reach: async () => {
+        mocks.record.mockReturnValue(pending<null>().promise);
+        await mountReading();
+        await click("Listen");
+        await act(async () => {
+          void root.root.findByProps({ "aria-label": "Your turn" }).props.onClick();
+        });
+      },
+    },
+    {
+      phase: "processing",
+      name: "processing",
+      ctx: ctxFor({ micBusy: true }),
+      reach: async () => {
+        mocks.transcribe.mockReturnValue(pending<never>().promise);
+        await mountReading();
+        await click("Listen");
+        await act(async () => {
+          void root.root.findByProps({ "aria-label": "Your turn" }).props.onClick();
+        });
+      },
+    },
+    {
+      phase: "correct",
+      name: "correct",
+      ctx: ctxFor(),
+      reach: async () => {
+        right();
+        await mountReading();
+        await click("Listen");
+        await click("Your turn");
+      },
+    },
+    {
+      phase: "incorrect",
+      name: "one wrong answer",
+      ctx: ctxFor(),
+      reach: async () => {
+        wrong();
+        await mountReading();
+        await click("Listen");
+        await click("Your turn");
+      },
+    },
+    {
+      phase: "technical-failure",
+      name: "first technical failure",
+      ctx: ctxFor(),
+      reach: async () => {
+        mocks.record.mockResolvedValue(null);
+        await mountReading();
+        await click("Listen");
+        await click("Your turn");
+      },
+    },
+    {
+      phase: "technical-failure",
+      name: "repeated technical failure (manual fallback offered)",
+      ctx: ctxFor({ showManualFallback: true }),
+      reach: async () => {
+        mocks.record.mockResolvedValue(null);
+        await mountReading();
+        await click("Listen");
+        await click("Your turn");
+        await click("Try again");
+      },
+    },
+    {
+      phase: "remediation",
+      name: "say it together",
+      ctx: ctxFor(),
+      reach: async () => {
+        wrong();
+        await mountReading();
+        await click("Listen");
+        await click("Your turn");
+        await click("Try again");
+      },
+    },
+    {
+      phase: "complete",
+      name: "lesson complete",
+      ctx: ctxFor({ continueLabel: "Keep reading" }),
+      reach: async () => {
+        mocks.transcribe
+          .mockResolvedValueOnce({ transcript: "R" })
+          .mockResolvedValueOnce({ transcript: "S" })
+          .mockResolvedValueOnce({ transcript: "T" })
+          .mockResolvedValueOnce({ transcript: "U" });
+        await mountReading();
+        for (let i = 0; i < 4; i++) {
+          await click("Listen");
+          await click("Your turn");
+          await act(async () => vi.advanceTimersByTime(1700));
+        }
+      },
+    },
+    {
+      phase: "ready",
+      name: "ready, no microphone",
+      ctx: ctxFor({ micSupported: false, showManualFallback: true }),
+      reach: async () => {
+        mocks.micSupported = false;
+        await mountReading();
+        await click("Listen");
+      },
+    },
+  ];
+
+  for (const scenario of scenarios) {
+    const expected = shownControls(scenario.phase, scenario.ctx);
+
+    it(`${scenario.name}: draws exactly the table's controls`, async () => {
+      await scenario.reach();
+      expect(actionButtons().map((b) => b.label)).toEqual(expected.map((c) => c.label));
+      expect(actionButtons().map((b) => b.inert)).toEqual(expected.map((c) => !c.enabled));
+    });
+
+    for (const [index, control] of expected.entries()) {
+      it(`${scenario.name}: clicking "${control.label}" ${
+        control.enabled ? `acts (${control.handler})` : "does nothing (inert)"
+      }`, async () => {
+        await scenario.reach();
+        const before = effects();
+        await act(async () => {
+          await actionButtons()[index].click();
+        });
+        const after = effects();
+        if (!control.enabled) {
+          expect(after).toEqual(before);
+          return;
+        }
+        switch (control.handler) {
+          case "onListen":
+            expect(after.played).toBe(before.played + 1);
+            break;
+          case "onAttempt":
+            expect(after.recorded).toBe(before.recorded + 1);
+            break;
+          case "onManualContinue":
+            expect(after.persisted).toBe(before.persisted + 1);
+            expect(mocks.persist.mock.calls.at(-1)![0].attempt.outcome).toBe("unmeasured");
+            break;
+          case "onContinue":
+            // Continue moves on: either the item is completed, or the lesson
+            // summary is dismissed and its button goes away.
+            expect(
+              after.completed > before.completed ||
+                !actionButtons().some((b) => b.label === control.label),
+            ).toBe(true);
+            break;
+        }
+      });
+    }
+  }
+
+  it("a technical-failure retry keeps replay inert until the mic is done", async () => {
+    // After a failure the retry records while the screen still reads as
+    // remediation; replay must not fire over the microphone.
+    mocks.record.mockResolvedValueOnce(null);
+    await mountReading();
+    await click("Listen");
+    await click("Your turn");
+    mocks.record.mockReturnValue(pending<null>().promise);
+    await act(async () => {
+      void root.root.findByProps({ "aria-label": "Try again" }).props.onClick();
+    });
+    const replay = actionButtons().find((b) => /again/i.test(b.label) && b.label !== "Try again");
+    // Confirmed existing behaviour: the retry shows the remediation controls.
+    expect(replay).toBeDefined();
+    const before = effects();
+    await act(async () => {
+      await replay!.click();
+    });
+    expect(effects().played).toBe(before.played);
+  });
+});
+
+describe("Reading remediation replay holds and restarts the auto-advance", () => {
+  const toRemediation = async () => {
+    mocks.transcribe.mockResolvedValue({ transcript: "wrong" });
+    await mountReading();
+    await click("Listen");
+    await click("Your turn");
+    await click("Try again");
+  };
+
+  it("pauses the 2.6 s wait during the replay and restarts the full wait after it", async () => {
+    await toRemediation();
+    await act(async () => vi.advanceTimersByTime(2000));
+    expect(mocks.complete).not.toHaveBeenCalled();
+
+    const replay = pending<void>();
+    mocks.playClip.mockReturnValueOnce(replay.promise);
+    await act(async () => {
+      void root.root.findByProps({ "aria-label": "Hear it again" }).props.onClick();
+    });
+    // The original deadline passes while the replay is still playing: no advance.
+    await act(async () => vi.advanceTimersByTime(3000));
+    expect(mocks.complete).not.toHaveBeenCalled();
+
+    await act(async () => {
+      replay.resolve();
+    });
+    await act(async () => vi.advanceTimersByTime(2599));
+    expect(mocks.complete).not.toHaveBeenCalled();
+    await act(async () => vi.advanceTimersByTime(1));
+    expect(mocks.complete).toHaveBeenCalledWith("letter-r", "letter");
+  });
+
+  it("a replay that starts before the wait is armed defers it until the replay ends", async () => {
+    const saved = pending<{ selection: unknown }>();
+    mocks.transcribe.mockResolvedValue({ transcript: "wrong" });
+    await mountReading();
+    await click("Listen");
+    await click("Your turn");
+    // Second miss: persistence is slow, so the screen shows remediation first.
+    mocks.persist.mockReturnValueOnce(saved.promise);
+    await act(async () => {
+      void root.root.findByProps({ "aria-label": "Try again" }).props.onClick();
+    });
+    const replay = pending<void>();
+    mocks.playClip.mockReturnValueOnce(replay.promise);
+    await act(async () => {
+      void root.root.findByProps({ "aria-label": "Hear it again" }).props.onClick();
+    });
+    await act(async () => {
+      saved.resolve({ selection: { candidate: { activityId: "letter-a", kind: "practice" } } });
+    });
+    await act(async () => vi.advanceTimersByTime(5000));
+    expect(mocks.complete).not.toHaveBeenCalled();
+    await act(async () => {
+      replay.resolve();
+    });
+    await act(async () => vi.advanceTimersByTime(2600));
+    expect(mocks.complete).toHaveBeenCalledWith("letter-r", "letter");
+  });
+
+  it("Continue during a replay advances once and the replay restarts nothing", async () => {
+    await toRemediation();
+    const replay = pending<void>();
+    mocks.playClip.mockReturnValueOnce(replay.promise);
+    await act(async () => {
+      void root.root.findByProps({ "aria-label": "Hear it again" }).props.onClick();
+    });
+    await click("Continue");
+    expect(mocks.complete).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      replay.resolve();
+    });
+    await act(async () => vi.advanceTimersByTime(10000));
+    expect(mocks.complete).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Math action table, driven through the real UI", () => {
+  const mathButtons = () => {
+    const group = root.root.findByProps({ "aria-label": "Number controls" });
+    return group.findAllByType("button").map((b) => ({
+      label: b.props["aria-label"] as string,
+      inert: Boolean(b.props.disabled),
+      click: () => b.props.onClick?.(),
+    }));
+  };
+  const mountSpeech = async (id = "number-13-recognize") => {
+    const candidate = mathCandidates(getMathItems()).find((c) => c.activityId === id)!;
+    mocks.restored = { candidate, fallback: candidate, completedIds: [] };
+    await act(async () => {
+      root = create(<MathPage />);
+    });
+  };
+  const ctx = (over: Partial<MathActionContext> = {}): MathActionContext => ({
+    busy: false,
+    recording: false,
+    voiceSupported: true,
+    responseMode: "speak",
+    ...over,
+  });
+
+  interface MathScenario {
+    state: MathPresentationState;
+    ctx: MathActionContext;
+    reach: () => Promise<void>;
+  }
+  const scenarios: MathScenario[] = [
+    { state: "intro", ctx: ctx(), reach: async () => mountSpeech() },
+    {
+      state: "instruction",
+      ctx: ctx({ busy: true }),
+      reach: async () => {
+        mocks.playClip.mockReturnValue(pending<void>().promise);
+        await mountSpeech();
+        await act(async () => {
+          void root.root.findByProps({ "aria-label": "Listen" }).props.onClick();
+        });
+      },
+    },
+    {
+      state: "evaluating",
+      ctx: ctx({ busy: true }),
+      reach: async () => {
+        mocks.transcribe.mockReturnValue(pending<never>().promise);
+        await mountSpeech();
+        await act(async () => {
+          void root.root.findByProps({ "aria-label": "Your turn" }).props.onClick();
+        });
+      },
+    },
+    {
+      state: "success",
+      ctx: ctx({ busy: true }),
+      reach: async () => {
+        mocks.transcribe.mockResolvedValue({ transcript: "thirteen" });
+        await mountSpeech();
+        await click("Your turn");
+      },
+    },
+    {
+      state: "retry",
+      ctx: ctx(),
+      reach: async () => {
+        mocks.transcribe.mockResolvedValue({ transcript: "wrong" });
+        await mountSpeech();
+        await click("Your turn");
+      },
+    },
+    {
+      state: "help",
+      ctx: ctx({ busy: true }),
+      reach: async () => {
+        mocks.transcribe.mockResolvedValue({ transcript: "wrong" });
+        await mountSpeech();
+        await click("Your turn");
+        await click("Your turn");
+      },
+    },
+    {
+      state: "recovery",
+      ctx: ctx(),
+      reach: async () => {
+        mocks.record.mockResolvedValue(null);
+        await mountSpeech();
+        await click("Your turn");
+      },
+    },
+    {
+      state: "intro",
+      ctx: ctx({ voiceSupported: false }),
+      reach: async () => {
+        mocks.micSupported = false;
+        await mountSpeech();
+      },
+    },
+  ];
+
+  for (const scenario of scenarios) {
+    const expected = mathControlsFor(scenario.state, scenario.ctx);
+    const title = `${scenario.state}${scenario.ctx.voiceSupported ? "" : " (no mic)"}`;
+
+    it(`${title}: draws exactly the table's controls`, async () => {
+      await scenario.reach();
+      expect(root.root.findByProps({ "data-math-state": scenario.state })).toBeTruthy();
+      expect(mathButtons().map((b) => b.label)).toEqual(expected.map((c) => c.label));
+      expect(mathButtons().map((b) => b.inert)).toEqual(expected.map((c) => !c.enabled));
+    });
+
+    for (const [index, control] of expected.entries()) {
+      it(`${title}: clicking "${control.label}" ${
+        control.enabled ? `acts (${control.handler})` : "does nothing (inert)"
+      }`, async () => {
+        await scenario.reach();
+        const before = effects();
+        await act(async () => {
+          await mathButtons()[index].click();
+        });
+        const after = effects();
+        if (!control.enabled) {
+          expect(after).toEqual(before);
+          return;
+        }
+        switch (control.handler) {
+          case "onListen":
+            expect(after.played).toBe(before.played + 1);
+            break;
+          case "onYourTurn":
+            expect(after.recorded).toBe(before.recorded + 1);
+            break;
+          case "onManualContinue":
+          case "onNext":
+            expect(after.persisted).toBe(before.persisted + 1);
+            expect(mocks.persist.mock.calls.at(-1)![0].attempt.outcome).toBe("unmeasured");
+            break;
+        }
+      });
+    }
+  }
+
+  it("tap items: every choice is live when idle and inert while busy", async () => {
+    const candidate = mathCandidates(getMathItems()).find(
+      (c) => c.activityId === "number-6-count-tap",
+    )!;
+    mocks.restored = { candidate, fallback: candidate, completedIds: [] };
+    await act(async () => {
+      root = create(<MathPage />);
+    });
+    const choices = root.root
+      .findByProps({ "aria-label": "Number choices" })
+      .findAllByType("button");
+    expect(choices.length).toBeGreaterThan(1);
+    expect(choices.every((c) => !c.props.disabled)).toBe(true);
+    expect(mathControlsFor("question", ctx({ responseMode: "tap" }))[0].enabled).toBe(true);
+    expect(mathControlsFor("evaluating", ctx({ responseMode: "tap", busy: true }))[0].enabled).toBe(
+      false,
+    );
+  });
+});
+
+describe("Math replay works in every state that offers it", () => {
+  const speechItem = async (id = "number-13-recognize") => {
+    const candidate = mathCandidates(getMathItems()).find((c) => c.activityId === id)!;
+    mocks.restored = { candidate, fallback: candidate, completedIds: [] };
+    await act(async () => {
+      root = create(<MathPage />);
+    });
+  };
+  const reaches: Array<[string, () => Promise<void>]> = [
+    ["intro", async () => speechItem()],
+    [
+      "retry",
+      async () => {
+        mocks.transcribe.mockResolvedValue({ transcript: "wrong" });
+        await speechItem();
+        await click("Your turn");
+      },
+    ],
+    [
+      "help (the reveal after two misses)",
+      async () => {
+        mocks.transcribe.mockResolvedValue({ transcript: "wrong" });
+        await speechItem();
+        await click("Your turn");
+        await click("Your turn");
+      },
+    ],
+    [
+      "recovery",
+      async () => {
+        mocks.record.mockResolvedValue(null);
+        await speechItem();
+        await click("Your turn");
+      },
+    ],
+  ];
+
+  it.each(reaches)("%s: clicking Listen plays the number again", async (_name, reach) => {
+    await reach();
+    const before = mocks.playClip.mock.calls.length;
+    await click("Listen");
+    expect(mocks.playClip.mock.calls.length).toBe(before + 1);
+    expect(mocks.playClip).toHaveBeenLastCalledWith("math-number-13");
+  });
+
+  it("help: replay holds the auto-advance and restarts the full wait after it", async () => {
+    mocks.transcribe.mockResolvedValue({ transcript: "wrong" });
+    await speechItem();
+    await click("Your turn");
+    await click("Your turn");
+    expect(root.root.findByProps({ "data-math-state": "help" })).toBeTruthy();
+
+    const replay = pending<void>();
+    mocks.playClip.mockReturnValueOnce(replay.promise);
+    await act(async () => {
+      void root.root.findByProps({ "aria-label": "Listen" }).props.onClick();
+    });
+    // Still the reveal: replay does not drop the learner out of it.
+    expect(root.root.findByProps({ "data-math-state": "help" })).toBeTruthy();
+    await act(async () => vi.advanceTimersByTime(5000));
+    expect(mocks.complete).not.toHaveBeenCalled();
+
+    await act(async () => {
+      replay.resolve();
+    });
+    await act(async () => vi.advanceTimersByTime(599));
+    expect(mocks.complete).not.toHaveBeenCalled();
+    await act(async () => vi.advanceTimersByTime(1));
+    expect(mocks.complete).toHaveBeenCalledWith("number-13-recognize", "recognize");
+  });
+
+  it("replay is inert while the answer is being checked", async () => {
+    mocks.transcribe.mockReturnValue(pending<never>().promise);
+    await speechItem();
+    await act(async () => {
+      void root.root.findByProps({ "aria-label": "Your turn" }).props.onClick();
+    });
+    const before = mocks.playClip.mock.calls.length;
+    await click("Listen");
+    expect(mocks.playClip.mock.calls.length).toBe(before);
+  });
 });

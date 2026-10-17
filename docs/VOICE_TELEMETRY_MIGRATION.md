@@ -1,5 +1,10 @@
 # Voice attempt telemetry — schema migration (NOT APPLIED)
 
+> The SQL below now exists as an idempotent migration file,
+> `supabase/migrations/202610180001_voice_attempt_telemetry.sql`. It also
+> creates the table if production lacks it. **It has not been run.** Check it
+> from the app with the Database check on `/diagnostics/voice`.
+
 `recordVoiceAttempt` (`src/modules/reading/transcriptLog.ts`) writes one row per
 spoken attempt into the **existing** `public.reading_unmatched_transcript_log`
 table, next to the rows `recordUnmatchedTranscript` already writes. That needs

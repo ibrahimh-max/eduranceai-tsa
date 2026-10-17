@@ -23,7 +23,10 @@ import {
   LearnerScene,
   ListenAndRepeatGame,
   MinimalHUD,
+  isHandlerAllowed,
   READING_ROOM,
+  type ActionContext,
+  type ControlHandler,
   type LearnerPhase,
 } from "@/modules/learnerScene";
 import { useSceneWithBackground } from "@/modules/sceneBackground";
@@ -106,6 +109,9 @@ const LESSON_LENGTH = 4;
 /** Never strand the learner on "listen" if playback's end event never fires
  *  (a known speechSynthesis quirk): move on to their turn regardless. */
 const LISTEN_MAX_MS = 6000;
+// How long the say-it-together screen waits before moving on. Replay pauses it
+// and restarts the full wait once the replay has finished.
+const REMEDIATION_ADVANCE_MS = 2600;
 
 const STAGE_NOUN: Record<ReadingItem["type"], string> = {
   letter: "letters",
@@ -182,6 +188,26 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
   const lessonGreetingSentRef = useRef(false);
   const previousActivityTypeRef = useRef<ReadingItem["type"] | null>(null);
   const completedAnnouncementRef = useRef(0);
+  // Read by the handlers, written each render from the derived `phase` -- the
+  // action table (learnerScene/actionTable) is the one place that says which
+  // handler may run in which phase, for the buttons and the handlers alike.
+  const phaseRef = useRef<LearnerPhase>("intro");
+  const actionContextRef = useRef<ActionContext>({
+    micSupported: true,
+    showManualFallback: false,
+    micBusy: false,
+  });
+  const isAllowed = useCallback(
+    (handler: ControlHandler) =>
+      isHandlerAllowed(phaseRef.current, actionContextRef.current, handler),
+    [],
+  );
+  // Replay during remediation: how many replays are in flight, the wait to
+  // restart when the last one ends, and a token that stops the automatic
+  // say-it-together audio sequence once the learner takes over.
+  const replayHeldRef = useRef(0);
+  const resumeAdvanceMsRef = useRef<number | null>(null);
+  const remediationSeqRef = useRef(0);
 
   const loadCompleted = useCallback(async (isCurrent: () => boolean) => {
     const records = await fetchReadingProgress();
@@ -229,6 +255,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     () => () => {
       requestVersionRef.current++;
       if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
+      resumeAdvanceMsRef.current = null;
       cancelSpeech();
     },
     [],
@@ -268,6 +295,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
 
   const advance = useCallback(() => {
     if (!currentItem) return;
+    resumeAdvanceMsRef.current = null;
     teacher.controller.cancel();
     if (!activeDiscriminationId) {
       readingProgress.markCompleted(currentItem.id, currentItem.type);
@@ -327,6 +355,21 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     [adaptiveCandidates, adaptivePrerequisites, currentItem, sessionCandidates],
   );
 
+  // Arms the auto-advance -- unless a replay is in flight, in which case the
+  // wait is remembered and started when that replay finishes.
+  const scheduleAdvance = useCallback(
+    (ms: number) => {
+      if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+      if (replayHeldRef.current > 0) {
+        resumeAdvanceMsRef.current = ms;
+        return;
+      }
+      advanceTimerRef.current = window.setTimeout(advance, ms);
+    },
+    [advance],
+  );
+
   const celebrateAndAdvance = useCallback(
     async (attempt: LearningAttemptDraft, teacherEvent: TeacherEvent) => {
       setBanner({ kind: "celebrate" });
@@ -345,16 +388,21 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       setBusy(true);
       // Keep the existing non-blocking remediation contract. The sequence is
       // event-driven, while the already-existing advance deadline remains a
-      // safety net if a browser never reports speech completion.
+      // safety net if a browser never reports speech completion. If the
+      // learner replays the item, the token below ends this sequence so it
+      // cannot talk over (or cut off) the replay.
+      const sequence = ++remediationSeqRef.current;
       void (async () => {
         await teacher.controller.handle(teacherEvent);
+        if (sequence !== remediationSeqRef.current) return;
         await teacher.controller.handle({ type: "demonstration", context: currentItem.type });
+        if (sequence !== remediationSeqRef.current) return;
         await voice.speakClip(currentItem.id);
       })();
       await prepareAdaptiveNext(attempt);
-      advanceTimerRef.current = window.setTimeout(advance, 2600);
+      scheduleAdvance(REMEDIATION_ADVANCE_MS);
     },
-    [currentItem, advance, prepareAdaptiveNext, voice, teacher.controller],
+    [currentItem, scheduleAdvance, prepareAdaptiveNext, voice, teacher.controller],
   );
 
   const reportTechnicalFailure = useCallback(
@@ -370,13 +418,26 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
   );
 
   const handleListen = useCallback(async () => {
-    if (!currentItem || busy) return;
+    if (!currentItem || !isAllowed("onListen")) return;
+    // In the say-it-together screen the advance timer and audio sequence are
+    // already running; hold them so the replay can finish, then restart the
+    // full wait. The replay itself cancels whatever clip is playing.
+    const holdingRemediation = phaseRef.current === "remediation";
+    if (holdingRemediation) {
+      remediationSeqRef.current++;
+      replayHeldRef.current++;
+      if (advanceTimerRef.current) {
+        window.clearTimeout(advanceTimerRef.current);
+        advanceTimerRef.current = null;
+        resumeAdvanceMsRef.current = REMEDIATION_ADVANCE_MS;
+      }
+    }
     teacher.controller.cancel("pointing");
     setHasListened(true);
     setPromptPlaying(true);
     // Pre-generated ElevenLabs clip when it exists; speakClip() itself
     // falls back to speechSynthesis (via the manifest's `text`) when the
-    // MP3 hasn't been generated yet — see modules/audio/player.ts. It
+    // MP3 hasn't been generated yet -- see modules/audio/player.ts. It
     // resolves when playback ends; the timeout guarantees "listen" always
     // hands over to the learner's turn even if no end event ever arrives.
     let timer: number | undefined;
@@ -391,11 +452,21 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       window.clearTimeout(timer);
       teacher.controller.cancel();
       setPromptPlaying(false);
+      if (holdingRemediation) {
+        replayHeldRef.current--;
+        const resumeMs = resumeAdvanceMsRef.current;
+        // `advance` clears the remembered wait, so a replay that outlived its
+        // screen (Continue pressed, item changed, unmounted) restarts nothing.
+        if (replayHeldRef.current === 0 && resumeMs !== null) {
+          resumeAdvanceMsRef.current = null;
+          advanceTimerRef.current = window.setTimeout(advance, resumeMs);
+        }
+      }
     }
-  }, [currentItem, busy, voice, teacher.controller]);
+  }, [currentItem, isAllowed, voice, teacher.controller, advance]);
 
   const handleYourTurn = useCallback(async () => {
-    if (!currentItem || busy || voice.recording) return;
+    if (!currentItem || !isAllowed("onAttempt")) return;
     teacher.controller.cancel("listening");
     const startedAtMs = Date.now();
     const requestVersion = requestVersionRef.current;
@@ -618,7 +689,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
   ]);
 
   const handleISaidIt = useCallback(async () => {
-    if (!currentItem || busy) return;
+    if (!currentItem || !isAllowed("onManualContinue")) return;
     teacher.controller.cancel();
     const now = new Date().toISOString();
     await prepareAdaptiveNext(
@@ -636,7 +707,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       }),
     );
     advance();
-  }, [currentItem, busy, prepareAdaptiveNext, advance, teacher.controller]);
+  }, [currentItem, isAllowed, prepareAdaptiveNext, advance, teacher.controller]);
 
   // Fast-forwards the already-scheduled advance for the "correct" and
   // "remediation" states — the attempt itself was already recorded when
@@ -645,13 +716,15 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
   // nothing until it elapses. Only reachable from those two states' own
   // Continue button (see ReadingActionArea).
   const handleContinueNow = useCallback(() => {
+    if (!isAllowed("onContinue")) return;
+    resumeAdvanceMsRef.current = null;
     if (advanceTimerRef.current) {
       window.clearTimeout(advanceTimerRef.current);
       advanceTimerRef.current = null;
     }
     cancelSpeech();
     advance();
-  }, [advance]);
+  }, [advance, isAllowed]);
 
   const handleDiscriminationChoice = useCallback(
     async (choice: string) => {
@@ -724,9 +797,10 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     finishedThisSession % LESSON_LENGTH === 0 &&
     acknowledgedSteps !== finishedThisSession;
   const handleLessonContinue = useCallback(() => {
+    if (!isAllowed("onContinue")) return;
     teacher.controller.cancel();
     setAcknowledgedSteps(finishedThisSession);
-  }, [finishedThisSession, teacher.controller]);
+  }, [finishedThisSession, teacher.controller, isAllowed]);
 
   // The single source of truth for the learner-scene phase — the derived
   // states from the previous round (see docs/READING_STATE_DRIVEN_UI.md),
@@ -752,6 +826,18 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     if (hasListened) return "ready";
     return "intro";
   }, [lessonComplete, banner, busy, voice.state, promptPlaying, attempts, hasListened]);
+
+  // What the action table needs besides the phase. `micBusy` is separate from
+  // the phase on purpose: after a technical failure the retry records while the
+  // phase still reads "remediation", and replay must stay inert until it ends.
+  const showManualFallback = technicalFailureStreak >= 2 || !voice.supported;
+  const micBusy = voice.recording || voice.state === "listening" || voice.state === "processing";
+  phaseRef.current = phase;
+  actionContextRef.current = {
+    micSupported: voice.supported,
+    showManualFallback,
+    micBusy,
+  };
 
   // Edu's name moments. `greet` / `celebrate` return the personalized sentence
   // (or null) and the same text feeds the bubble; it is passed to the teacher
@@ -874,7 +960,8 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
         overall: `${summaryStageDone} of ${summaryStage.length} ${STAGE_NOUN[summaryStageType]} read so far`,
       }}
       micSupported={voice.supported}
-      showManualFallback={technicalFailureStreak >= 2 || !voice.supported}
+      showManualFallback={showManualFallback}
+      micBusy={micBusy}
       onListen={handleListen}
       onAttempt={handleYourTurn}
       onContinue={handleContinueNow}

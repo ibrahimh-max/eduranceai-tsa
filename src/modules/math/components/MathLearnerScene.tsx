@@ -16,6 +16,7 @@ import {
   mathPresentationMessage,
   type MathPresentationState,
 } from "../presentation";
+import { mathControlsFor } from "../actionTable";
 import { MathLearningObject } from "./MathLearningObject";
 import { TapChoices } from "./TapChoices";
 
@@ -75,6 +76,20 @@ export function MathLearnerScene({
     ) ?? defaultMessage;
   const succeeded = state === "success" || state === "milestone" || state === "complete";
   const checking = state === "evaluating";
+  // Which controls exist and whether they are live comes from the action table;
+  // the route's handlers gate on the same table.
+  const controls = mathControlsFor(state, {
+    busy,
+    recording,
+    voiceSupported,
+    responseMode: item.responseMode,
+  });
+  const control = (id: string) => controls.find((c) => c.id === id);
+  const listen = control("listen");
+  const yourTurn = control("yourTurn");
+  const manual = control("manualContinue");
+  const next = control("next");
+  const choice = control("choice");
 
   return (
     <LearnerScene
@@ -109,7 +124,7 @@ export function MathLearnerScene({
         item.responseMode === "tap" ? (
           <TapChoices
             choices={item.choices ?? []}
-            disabled={busy}
+            disabled={!(choice?.enabled ?? !busy)}
             selectedChoice={selectedChoice}
             state={state}
             onChoose={onChoose}
@@ -120,19 +135,19 @@ export function MathLearnerScene({
               type="button"
               className="math-action math-action--secondary"
               onClick={onListen}
-              disabled={busy || recording}
-              aria-label="Listen"
+              disabled={!listen?.enabled}
+              aria-label={listen?.label ?? "Listen"}
             >
               <Volume2 aria-hidden="true" />
               <span>Listen</span>
             </button>
-            {voiceSupported ? (
+            {yourTurn ? (
               <button
                 type="button"
                 className="math-action math-action--primary"
                 onClick={onYourTurn}
-                disabled={busy || recording}
-                aria-label="Your turn"
+                disabled={!yourTurn.enabled}
+                aria-label={yourTurn.label}
               >
                 {recording || checking ? (
                   <span className="ls-bars" data-label={checking ? "processing" : "listening"}>
@@ -151,8 +166,8 @@ export function MathLearnerScene({
                 type="button"
                 className="math-action math-action--primary"
                 onClick={onManualContinue}
-                disabled={busy}
-                aria-label="Continue without speech check"
+                disabled={!manual?.enabled}
+                aria-label={manual?.label ?? "Continue without speech check"}
               >
                 <Check aria-hidden="true" />
                 <span>Continue</span>
@@ -162,8 +177,8 @@ export function MathLearnerScene({
               type="button"
               className="math-action math-action--secondary"
               onClick={onNext}
-              disabled={busy || recording}
-              aria-label="Next"
+              disabled={!next?.enabled}
+              aria-label={next?.label ?? "Next"}
             >
               <ArrowRight aria-hidden="true" />
               <span>Next</span>

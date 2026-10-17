@@ -25,6 +25,11 @@ import { matchMathTranscript, normalizeTranscript } from "@/modules/math/matchin
 import { useVoiceTutor } from "@/modules/voiceTutor";
 import { transcribeReadingAttempt } from "@/lib/readingSpeech.functions";
 import { MathLearnerScene } from "@/modules/math/components/MathLearnerScene";
+import {
+  isMathHandlerAllowed,
+  isMathRemediation,
+  type MathHandler,
+} from "@/modules/math/actionTable";
 import type { MathPresentationState } from "@/modules/math/presentation";
 import {
   MathTeacherEventMapper,
@@ -78,6 +83,9 @@ function MathRoute() {
 }
 
 const MAX_ATTEMPTS = 2;
+// How long the reveal waits after its audio before moving on. Replay holds it
+// and restarts the full wait when the replay ends.
+const REVEAL_ADVANCE_MS = 600;
 
 function debugMathSpeech(event: string, details: Record<string, unknown> = {}) {
   if (import.meta.env.DEV) console.debug(`[math-speech:${event}]`, details);
@@ -115,6 +123,12 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
   const [presentationState, setPresentationState] = useState<MathPresentationState>("intro");
   const [selectedChoice, setSelectedChoice] = useState<string | null>(null);
   const advanceTimerRef = useRef<number | null>(null);
+  // Replay during the reveal states: replays in flight, the wait to restart when
+  // the last one ends, and a token that stops the automatic reveal audio once
+  // the learner takes over.
+  const replayHeldRef = useRef(0);
+  const resumeAdvanceMsRef = useRef<number | null>(null);
+  const revealSeqRef = useRef(0);
   const requestVersionRef = useRef(0);
   const nextCandidateRef = useRef<AdaptiveCandidate | null>(null);
   const teacherEventsRef = useRef(new MathTeacherEventMapper());
@@ -155,6 +169,7 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
     () => () => {
       requestVersionRef.current++;
       if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
+      resumeAdvanceMsRef.current = null;
       teacher.controller.cancel();
     },
     [teacher.controller],
@@ -163,6 +178,25 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
   const currentItem = useMemo(
     () => (currentId ? (items.find((i) => i.id === currentId) ?? null) : null),
     [items, currentId],
+  );
+
+  // The action table (modules/math/actionTable) says which handler may run in
+  // which state; MathLearnerScene draws its controls from the same table.
+  const isAllowed = useCallback(
+    (handler: MathHandler) =>
+      currentItem
+        ? isMathHandlerAllowed(
+            presentationState,
+            {
+              busy,
+              recording: voice.recording,
+              voiceSupported: voice.supported,
+              responseMode: currentItem.responseMode,
+            },
+            handler,
+          )
+        : false,
+    [currentItem, presentationState, busy, voice.recording, voice.supported],
   );
 
   // Edu's name moments. `greet` / `celebrate` return the personalized sentence
@@ -197,6 +231,7 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
 
   const advance = useCallback(() => {
     if (!currentItem) return;
+    resumeAdvanceMsRef.current = null;
     teacher.controller.cancel();
     mathProgress.markCompleted(currentItem.id, currentItem.kind);
     setCompletedIds((prev) => {
@@ -215,6 +250,21 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
     setPresentationState("question");
     setCurrentId(selected?.activityId ?? fallbackItem?.id ?? currentItem.id);
   }, [currentItem, teacher.controller]);
+
+  // Arms the auto-advance -- unless a replay is in flight, in which case the
+  // wait is remembered and started when that replay finishes.
+  const scheduleAdvance = useCallback(
+    (ms: number) => {
+      if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+      if (replayHeldRef.current > 0) {
+        resumeAdvanceMsRef.current = ms;
+        return;
+      }
+      advanceTimerRef.current = window.setTimeout(advance, ms);
+    },
+    [advance],
+  );
 
   const prepareAdaptiveNext = useCallback(
     async (attempt: LearningAttemptDraft) => {
@@ -293,13 +343,17 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
       setPresentationState(neutral ? "recovery" : "help");
       setBusy(true);
       const persistence = prepareAdaptiveNext(attempt);
+      const sequence = ++revealSeqRef.current;
       teacher.controller.cancel(neutral ? "idle" : "helping");
       await teacher.controller.handle(teacherEvent);
-      await voice.speakClip(`math-number-${currentItem.label}`);
+      // A replay takes over the audio: don't talk over it.
+      if (sequence === revealSeqRef.current) {
+        await voice.speakClip(`math-number-${currentItem.label}`);
+      }
       await persistence;
-      advanceTimerRef.current = window.setTimeout(advance, 600);
+      scheduleAdvance(REVEAL_ADVANCE_MS);
     },
-    [currentItem, advance, prepareAdaptiveNext, teacher.controller, voice],
+    [currentItem, scheduleAdvance, prepareAdaptiveNext, teacher.controller, voice],
   );
 
   const reportTechnicalFailure = useCallback(
@@ -315,17 +369,44 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
   );
 
   const handleListen = useCallback(async () => {
-    if (!currentItem || busy) return;
+    if (!currentItem || !isAllowed("onListen")) return;
+    if (isMathRemediation(presentationState, busy)) {
+      // The reveal is already running its audio and advance timer. Hold them,
+      // replay (which cancels the clip in progress), then restart the wait. The
+      // state and `busy` are left alone: the learner stays on the reveal.
+      revealSeqRef.current++;
+      replayHeldRef.current++;
+      if (advanceTimerRef.current) {
+        window.clearTimeout(advanceTimerRef.current);
+        advanceTimerRef.current = null;
+        resumeAdvanceMsRef.current = REVEAL_ADVANCE_MS;
+      }
+      teacher.controller.cancel("pointing");
+      try {
+        await voice.speakClip(`math-number-${currentItem.label}`);
+      } finally {
+        teacher.controller.cancel();
+        replayHeldRef.current--;
+        const resumeMs = resumeAdvanceMsRef.current;
+        // `advance` clears the remembered wait, so a replay that outlived its
+        // screen restarts nothing.
+        if (replayHeldRef.current === 0 && resumeMs !== null) {
+          resumeAdvanceMsRef.current = null;
+          advanceTimerRef.current = window.setTimeout(advance, resumeMs);
+        }
+      }
+      return;
+    }
     teacher.controller.cancel("pointing");
     setPresentationState("instruction");
     setBusy(true);
     await voice.speakClip(`math-number-${currentItem.label}`);
     setBusy(false);
     setPresentationState("question");
-  }, [currentItem, busy, teacher.controller, voice]);
+  }, [currentItem, isAllowed, presentationState, busy, teacher.controller, voice, advance]);
 
   const handleYourTurn = useCallback(async () => {
-    if (!currentItem || busy || voice.recording) return;
+    if (!currentItem || !isAllowed("onYourTurn")) return;
     const startedAtMs = Date.now();
     const requestVersion = requestVersionRef.current;
     setBusy(true);
@@ -528,7 +609,7 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
 
   const handleTapChoice = useCallback(
     async (choice: string) => {
-      if (!currentItem || busy) return;
+      if (!currentItem || !isAllowed("onChoose")) return;
       const startedAtMs = Date.now();
       teacher.controller.cancel("thinking");
       setBusy(true);
@@ -614,7 +695,7 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
   );
 
   const handleISaidIt = useCallback(async () => {
-    if (!currentItem || busy) return;
+    if (!currentItem || !isAllowed("onManualContinue")) return;
     teacher.controller.cancel("thinking");
     setPresentationState("evaluating");
     const now = new Date().toISOString();
@@ -633,14 +714,14 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
       }),
     );
     advance();
-  }, [currentItem, busy, prepareAdaptiveNext, advance, teacher.controller]);
+  }, [currentItem, isAllowed, prepareAdaptiveNext, advance, teacher.controller]);
 
   // Only rendered for spoken-mode items — tap items have no separate
   // "Next" affordance, since TapChoices already lets the child act
   // directly and revealAndAdvance covers the "give up" path after
   // MAX_ATTEMPTS (same as Reading has no "Next" during a discrimination).
   const handleNext = useCallback(async () => {
-    if (!currentItem || busy) return;
+    if (!currentItem || !isAllowed("onNext")) return;
     teacher.controller.cancel("thinking");
     setBusy(true);
     setPresentationState("evaluating");
