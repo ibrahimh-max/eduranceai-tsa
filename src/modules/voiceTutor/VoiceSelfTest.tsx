@@ -2,7 +2,9 @@ import { useCallback, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { transcribeReadingAttempt } from "@/lib/readingSpeech.functions";
 import type { VoiceHealth } from "@/lib/voiceHealth";
+import { SUPABASE_URL } from "@/integrations/supabase/client";
 import { useVoiceTutor } from "./useVoiceTutor";
+import { runDatabaseCheck, supabaseProjectRef } from "./databaseCheck";
 import { buildSelfTestReport, type SelfTestFacts, type SelfTestRow } from "./selfTest";
 
 const EXPECTED = "A";
@@ -33,6 +35,48 @@ function baseFacts(): SelfTestFacts {
 /** Guided mic self-test on the real device. Diagnostic only: it records one
  *  clip, sends it through the production transcription path, and shows the
  *  result per stage. It writes nothing and touches no lesson state. */
+/** Database check: no microphone involved. Shows the project id from the URL
+ *  host (never a key) and the outcome of one real, marked test write. */
+function DatabaseCheck() {
+  const projectRef = supabaseProjectRef(SUPABASE_URL);
+  const [state, setState] = useState<{
+    status: "idle" | "running" | "pass" | "fail";
+    text: string;
+  }>({
+    status: "idle",
+    text: "Not run yet.",
+  });
+
+  const run = useCallback(async () => {
+    setState({ status: "running", text: "Writing one test row…" });
+    const { result, text } = await runDatabaseCheck();
+    setState({ status: result.ok ? "pass" : "fail", text });
+  }, []);
+
+  return (
+    <section data-section="database-check" style={{ marginTop: 40 }}>
+      <h2>Database check</h2>
+      <p>
+        Works without the microphone. Writes one row marked <code>telemetry.test = true</code> (no
+        learner data) through the same code path as real voice attempts.
+      </p>
+      <p data-field="project-id">
+        Supabase project id: <strong>{projectRef ?? "unknown"}</strong>
+      </p>
+      <button type="button" onClick={() => void run()} disabled={state.status === "running"}>
+        {state.status === "running" ? "Writing…" : "Run database check"}
+      </button>
+      <pre
+        data-field="database-result"
+        data-status={state.status}
+        style={{ whiteSpace: "pre-wrap", marginTop: 16 }}
+      >
+        {state.text}
+      </pre>
+    </section>
+  );
+}
+
 export function VoiceSelfTest() {
   const voice = useVoiceTutor();
   const transcribe = useServerFn(transcribeReadingAttempt);
@@ -99,6 +143,7 @@ export function VoiceSelfTest() {
           </li>
         ))}
       </ol>
+      <DatabaseCheck />
     </main>
   );
 }

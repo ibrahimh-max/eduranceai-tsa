@@ -72,24 +72,61 @@ export async function recordUnmatchedTranscript(event: UnmatchedTranscriptEvent)
 // not one per attempt. The console line is always emitted.
 let voiceTelemetryRemoteDisabled = false;
 
-export async function recordVoiceAttempt(telemetry: VoiceAttemptTelemetry): Promise<void> {
-  console.log("[voice-attempt]", JSON.stringify(telemetry));
-  if (voiceTelemetryRemoteDisabled) return;
+/** What the database said to one telemetry insert. Plain facts, no secrets. */
+export interface VoiceWriteResult {
+  ok: boolean;
+  /** HTTP status of the PostgREST response, or null if none was received. */
+  status: number | null;
+  code: string | null;
+  message: string | null;
+}
+
+/** The one place a telemetry row is written: same client, same table, same
+ *  row shape for real attempts and for the diagnostics database check. Never
+ *  throws. */
+export async function insertVoiceAttemptRow(
+  telemetry: VoiceAttemptTelemetry,
+): Promise<VoiceWriteResult> {
   try {
-    const { error } = await getServerClient().from(TABLE).insert({
+    const { error, status } = await getServerClient().from(TABLE).insert({
       item_id: telemetry.itemId,
       transcript: telemetry.rawTranscript,
       event_type: "voice_attempt",
       telemetry,
     });
     if (error) {
-      voiceTelemetryRemoteDisabled = true;
-      if (import.meta.env.DEV) {
-        console.warn("[voice-attempt] remote save disabled:", error.message);
-      }
+      return {
+        ok: false,
+        status: typeof status === "number" ? status : null,
+        code: error.code || null,
+        message: error.message || null,
+      };
     }
-  } catch {
+    return {
+      ok: true,
+      status: typeof status === "number" ? status : null,
+      code: null,
+      message: null,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      status: null,
+      code: err instanceof Error ? err.name : "unknown",
+      message: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+export async function recordVoiceAttempt(telemetry: VoiceAttemptTelemetry): Promise<void> {
+  console.log("[voice-attempt]", JSON.stringify(telemetry));
+  if (voiceTelemetryRemoteDisabled) return;
+  const result = await insertVoiceAttemptRow(telemetry);
+  if (!result.ok) {
     voiceTelemetryRemoteDisabled = true;
+    if (import.meta.env.DEV) {
+      console.warn("[voice-attempt] remote save disabled:", result.message);
+    }
   }
 }
 
