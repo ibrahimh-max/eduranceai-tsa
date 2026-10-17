@@ -39,7 +39,7 @@ import { fetchReadingProgress } from "@/modules/reading/progressService";
 import { useLiteracyLesson } from "@/modules/literacy";
 import { evaluateSpeech } from "@/modules/reading/speechEvidence";
 import { matchTranscript, normalizeTranscript } from "@/modules/reading/matching";
-import { recordUnmatchedTranscript } from "@/modules/reading/transcriptLog";
+import { recordUnmatchedTranscript, reportVoiceAttempt } from "@/modules/reading/transcriptLog";
 import { cancelSpeech, useVoiceTutor } from "@/modules/voiceTutor";
 import { transcribeReadingAttempt } from "@/lib/readingSpeech.functions";
 import { DiscriminationCard } from "@/modules/reading/components/DiscriminationCard";
@@ -403,6 +403,12 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     const clip = await voice.record();
     if (requestVersion !== requestVersionRef.current) return;
     if (!clip) {
+      reportVoiceAttempt({
+        itemId: currentItem.id,
+        expectedAnswer: currentItem.label,
+        attemptNumber: attempts + 1,
+        capture: voice.lastCapture(),
+      });
       // Recording itself failed (permission revoked mid-session, no audio
       // captured) — never block: same graceful fallback as an unreachable
       // transcription API.
@@ -437,6 +443,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
         mimeType: clip.mimeType,
       });
       teacher.controller.setInputBehavior("thinking");
+      const transcribeStartedAtMs = Date.now();
       const transcription = await voice.transcribe(clip, (input) => transcribe({ data: input }));
       const { transcript } = transcription;
       debugReadingSpeech("stt-response", {
@@ -448,6 +455,16 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       if (requestVersion !== requestVersionRef.current) return;
       const completedAtMs = Date.now();
       const evaluated = evaluateSpeech(currentItem, transcript);
+      reportVoiceAttempt({
+        itemId: currentItem.id,
+        expectedAnswer: currentItem.label,
+        attemptNumber: attempts + 1,
+        capture: voice.lastCapture(),
+        transcription,
+        roundTripMs: completedAtMs - transcribeStartedAtMs,
+        matched: evaluated.kind !== "technical_failure" && evaluated.match !== "no_match",
+        normalizedTranscript: transcript ? normalizeTranscript(transcript) : null,
+      });
       if (evaluated.kind === "technical_failure") {
         await reportTechnicalFailure(
           createReadingAttempt({
@@ -560,6 +577,13 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
           error instanceof Error && error.message === "Speech timeout"
             ? "client_timeout"
             : "request_failed",
+      });
+      reportVoiceAttempt({
+        itemId: currentItem.id,
+        expectedAnswer: currentItem.label,
+        attemptNumber: attempts + 1,
+        capture: voice.lastCapture(),
+        thrown: error,
       });
       if (requestVersion !== requestVersionRef.current) return;
       const completedAtMs = Date.now();

@@ -1,0 +1,149 @@
+// One structured record per spoken attempt: how far the speech path got, what
+// the device and provider said, and the verdict. Built from facts the recorder
+// and the server function already produce, so it adds visibility without
+// changing any behaviour.
+//
+// Privacy: no audio is ever included, and nothing that identifies the learner
+// (no id, no name). The transcript is the same text the existing unmatched-
+// transcript log already stores. `userAgent` is device/browser information.
+//
+// Pure: no network, no storage. `recordVoiceAttempt` (reading/transcriptLog.ts)
+// is what ships it.
+
+import {
+  classifyTranscribeThrow,
+  classifyTranscriptionCategory,
+  type VoiceFailureClass,
+  type VoiceStage,
+} from "./voiceErrors";
+import type { VoiceCaptureDiagnostics } from "./useMicRecorder";
+import type { VoiceTranscription } from "./useVoiceTutor";
+
+export type VoiceAttemptOutcome = "success" | "mismatch" | "failure";
+
+export interface VoiceAttemptTelemetry {
+  /** Bump if a field's meaning changes. */
+  schema: 1;
+  itemId: string;
+  expectedAnswer: string;
+  attemptNumber: number | null;
+  outcome: VoiceAttemptOutcome;
+  /** The furthest stage reached, and (when not "success") why it stopped. */
+  stage: VoiceStage;
+  failureClass: VoiceFailureClass | null;
+  failureDetail: string | null;
+  matched: boolean | null;
+  rawTranscript: string | null;
+  normalizedTranscript: string | null;
+  // Capture (client)
+  secureContext: boolean | null;
+  permissionState: string | null;
+  mimeRequested: string | null;
+  mimeCaptured: string | null;
+  bytes: number | null;
+  durationMs: number | null;
+  peakRms: number | null;
+  audibleFrames: number | null;
+  signalAnalysis: string | null;
+  userAgent: string | null;
+  // Provider (server) + round trip (client)
+  mimeReceivedByServer: string | null;
+  extensionSent: string | null;
+  providerStatus: number | null;
+  providerLatencyMs: number | null;
+  providerError: string | null;
+  roundTripMs: number | null;
+  at: string;
+}
+
+export interface BuildTelemetryInput {
+  itemId: string;
+  expectedAnswer: string;
+  attemptNumber?: number | null;
+  /** From `voice.lastCapture()` right after `record()`. */
+  capture: VoiceCaptureDiagnostics | null;
+  /** The server function's answer, if the call completed. */
+  transcription?: VoiceTranscription | null;
+  /** What `voice.transcribe` threw, if it threw. */
+  thrown?: unknown;
+  roundTripMs?: number | null;
+  /** The matcher's verdict, once a transcript exists. */
+  matched?: boolean | null;
+  normalizedTranscript?: string | null;
+  now?: Date;
+}
+
+/** Longest transcript we keep. Real answers are a letter or a word. */
+const MAX_TRANSCRIPT_CHARS = 120;
+
+function clip(value: string | null | undefined): string | null {
+  if (typeof value !== "string") return null;
+  return value.length > MAX_TRANSCRIPT_CHARS ? value.slice(0, MAX_TRANSCRIPT_CHARS) : value;
+}
+
+export function buildVoiceAttemptTelemetry(input: BuildTelemetryInput): VoiceAttemptTelemetry {
+  const { capture, transcription } = input;
+  const provider = transcription?.diagnostics ?? null;
+
+  let outcome: VoiceAttemptOutcome;
+  let stage: VoiceStage;
+  let failureClass: VoiceFailureClass | null;
+  let failureDetail: string | null = null;
+
+  if (input.thrown !== undefined) {
+    outcome = "failure";
+    stage = "upload";
+    failureClass = classifyTranscribeThrow(input.thrown);
+    failureDetail = input.thrown instanceof Error ? input.thrown.message.slice(0, 80) : "thrown";
+  } else if (!transcription) {
+    // The capture itself failed — nothing was uploaded.
+    outcome = "failure";
+    stage = capture?.stage ?? "environment";
+    failureClass = capture?.failure ?? "unknown";
+    failureDetail = capture?.detail ?? null;
+  } else if (transcription.errorCategory) {
+    outcome = "failure";
+    stage = "provider";
+    failureClass = classifyTranscriptionCategory(transcription.errorCategory);
+    failureDetail = provider?.providerError ?? transcription.errorCategory;
+  } else if (input.matched) {
+    outcome = "success";
+    stage = "done";
+    failureClass = null;
+  } else {
+    outcome = "mismatch";
+    stage = "match";
+    failureClass = "mismatch";
+  }
+
+  return {
+    schema: 1,
+    itemId: input.itemId,
+    expectedAnswer: input.expectedAnswer,
+    attemptNumber: input.attemptNumber ?? null,
+    outcome,
+    stage,
+    failureClass,
+    failureDetail,
+    matched: transcription && !transcription.errorCategory ? Boolean(input.matched) : null,
+    rawTranscript: clip(transcription?.transcript ?? null),
+    normalizedTranscript: clip(input.normalizedTranscript ?? null),
+    secureContext: capture?.secureContext ?? null,
+    permissionState: capture?.permissionState ?? null,
+    mimeRequested: capture?.mimeRequested ?? null,
+    mimeCaptured: capture?.mimeActual ?? null,
+    bytes: capture?.bytes ?? null,
+    durationMs: capture?.durationMs ?? null,
+    peakRms: capture ? Math.round(capture.peakRms * 10000) / 10000 : null,
+    audibleFrames: capture?.audibleFrames ?? null,
+    signalAnalysis: capture?.signalAnalysis ?? null,
+    userAgent: capture?.userAgent ? capture.userAgent.slice(0, 200) : null,
+    mimeReceivedByServer: provider?.mimeReceived ?? null,
+    extensionSent: provider?.extensionSent ?? null,
+    providerStatus: provider?.providerStatus ?? null,
+    providerLatencyMs: provider?.providerLatencyMs ?? null,
+    providerError: provider?.providerError ?? null,
+    roundTripMs: input.roundTripMs ?? null,
+    at: (input.now ?? new Date()).toISOString(),
+  };
+}

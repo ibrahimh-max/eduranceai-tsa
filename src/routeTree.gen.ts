@@ -39,6 +39,7 @@ import { Route as OnboardingProfileRouteImport } from './routes/onboarding.profi
 import { Route as OnboardingGradeRouteImport } from './routes/onboarding.grade'
 import { Route as OnboardingBoardRouteImport } from './routes/onboarding.board'
 import { Route as LearnSubjectRouteImport } from './routes/learn.$subject'
+import { Route as DiagnosticsVoiceRouteImport } from './routes/diagnostics.voice'
 import { Route as AdminWaitlistRouteImport } from './routes/admin.waitlist'
 import { Route as AdminTagsRouteImport } from './routes/admin.tags'
 import { Route as AdminSubjectsRouteImport } from './routes/admin.subjects'
@@ -53,6 +54,7 @@ import { Route as AdminConceptsRouteImport } from './routes/admin.concepts'
 import { Route as AdminChaptersRouteImport } from './routes/admin.chapters'
 import { Route as AdminBoardsRouteImport } from './routes/admin.boards'
 import { Route as AdminBloomRouteImport } from './routes/admin.bloom'
+import { Route as ApiHealthVoiceRouteImport } from './routes/api.health.voice'
 
 const WritingRoute = WritingRouteImport.update({
   id: '/writing',
@@ -204,6 +206,11 @@ const LearnSubjectRoute = LearnSubjectRouteImport.update({
   path: '/$subject',
   getParentRoute: () => LearnRoute,
 } as any)
+const DiagnosticsVoiceRoute = DiagnosticsVoiceRouteImport.update({
+  id: '/diagnostics/voice',
+  path: '/diagnostics/voice',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminWaitlistRoute = AdminWaitlistRouteImport.update({
   id: '/waitlist',
   path: '/waitlist',
@@ -274,6 +281,11 @@ const AdminBloomRoute = AdminBloomRouteImport.update({
   path: '/bloom',
   getParentRoute: () => AdminRoute,
 } as any)
+const ApiHealthVoiceRoute = ApiHealthVoiceRouteImport.update({
+  id: '/api/health/voice',
+  path: '/api/health/voice',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -314,12 +326,14 @@ export interface FileRoutesByFullPath {
   '/admin/subjects': typeof AdminSubjectsRoute
   '/admin/tags': typeof AdminTagsRoute
   '/admin/waitlist': typeof AdminWaitlistRoute
+  '/diagnostics/voice': typeof DiagnosticsVoiceRoute
   '/learn/$subject': typeof LearnSubjectRoute
   '/onboarding/board': typeof OnboardingBoardRoute
   '/onboarding/grade': typeof OnboardingGradeRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
   '/parent/weekly-report': typeof ParentWeeklyReportRoute
   '/admin/': typeof AdminIndexRoute
+  '/api/health/voice': typeof ApiHealthVoiceRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -359,12 +373,14 @@ export interface FileRoutesByTo {
   '/admin/subjects': typeof AdminSubjectsRoute
   '/admin/tags': typeof AdminTagsRoute
   '/admin/waitlist': typeof AdminWaitlistRoute
+  '/diagnostics/voice': typeof DiagnosticsVoiceRoute
   '/learn/$subject': typeof LearnSubjectRoute
   '/onboarding/board': typeof OnboardingBoardRoute
   '/onboarding/grade': typeof OnboardingGradeRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
   '/parent/weekly-report': typeof ParentWeeklyReportRoute
   '/admin': typeof AdminIndexRoute
+  '/api/health/voice': typeof ApiHealthVoiceRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -406,12 +422,14 @@ export interface FileRoutesById {
   '/admin/subjects': typeof AdminSubjectsRoute
   '/admin/tags': typeof AdminTagsRoute
   '/admin/waitlist': typeof AdminWaitlistRoute
+  '/diagnostics/voice': typeof DiagnosticsVoiceRoute
   '/learn/$subject': typeof LearnSubjectRoute
   '/onboarding/board': typeof OnboardingBoardRoute
   '/onboarding/grade': typeof OnboardingGradeRoute
   '/onboarding/profile': typeof OnboardingProfileRoute
   '/parent/weekly-report': typeof ParentWeeklyReportRoute
   '/admin/': typeof AdminIndexRoute
+  '/api/health/voice': typeof ApiHealthVoiceRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -454,12 +472,14 @@ export interface FileRouteTypes {
     | '/admin/subjects'
     | '/admin/tags'
     | '/admin/waitlist'
+    | '/diagnostics/voice'
     | '/learn/$subject'
     | '/onboarding/board'
     | '/onboarding/grade'
     | '/onboarding/profile'
     | '/parent/weekly-report'
     | '/admin/'
+    | '/api/health/voice'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -499,12 +519,14 @@ export interface FileRouteTypes {
     | '/admin/subjects'
     | '/admin/tags'
     | '/admin/waitlist'
+    | '/diagnostics/voice'
     | '/learn/$subject'
     | '/onboarding/board'
     | '/onboarding/grade'
     | '/onboarding/profile'
     | '/parent/weekly-report'
     | '/admin'
+    | '/api/health/voice'
   id:
     | '__root__'
     | '/'
@@ -545,12 +567,14 @@ export interface FileRouteTypes {
     | '/admin/subjects'
     | '/admin/tags'
     | '/admin/waitlist'
+    | '/diagnostics/voice'
     | '/learn/$subject'
     | '/onboarding/board'
     | '/onboarding/grade'
     | '/onboarding/profile'
     | '/parent/weekly-report'
     | '/admin/'
+    | '/api/health/voice'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -578,9 +602,11 @@ export interface RootRouteChildren {
   VerifyEmailRoute: typeof VerifyEmailRoute
   WelcomeRoute: typeof WelcomeRoute
   WritingRoute: typeof WritingRoute
+  DiagnosticsVoiceRoute: typeof DiagnosticsVoiceRoute
   OnboardingBoardRoute: typeof OnboardingBoardRoute
   OnboardingGradeRoute: typeof OnboardingGradeRoute
   OnboardingProfileRoute: typeof OnboardingProfileRoute
+  ApiHealthVoiceRoute: typeof ApiHealthVoiceRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -795,6 +821,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LearnSubjectRouteImport
       parentRoute: typeof LearnRoute
     }
+    '/diagnostics/voice': {
+      id: '/diagnostics/voice'
+      path: '/diagnostics/voice'
+      fullPath: '/diagnostics/voice'
+      preLoaderRoute: typeof DiagnosticsVoiceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/waitlist': {
       id: '/admin/waitlist'
       path: '/waitlist'
@@ -893,6 +926,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminBloomRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/api/health/voice': {
+      id: '/api/health/voice'
+      path: '/api/health/voice'
+      fullPath: '/api/health/voice'
+      preLoaderRoute: typeof ApiHealthVoiceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -980,9 +1020,11 @@ const rootRouteChildren: RootRouteChildren = {
   VerifyEmailRoute: VerifyEmailRoute,
   WelcomeRoute: WelcomeRoute,
   WritingRoute: WritingRoute,
+  DiagnosticsVoiceRoute: DiagnosticsVoiceRoute,
   OnboardingBoardRoute: OnboardingBoardRoute,
   OnboardingGradeRoute: OnboardingGradeRoute,
   OnboardingProfileRoute: OnboardingProfileRoute,
+  ApiHealthVoiceRoute: ApiHealthVoiceRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

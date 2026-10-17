@@ -32,6 +32,7 @@ import {
   type TeacherEvent,
 } from "@/modules/edu/dialogue";
 import { useEduPersonalization } from "@/modules/edu/personalization";
+import { reportVoiceAttempt } from "@/modules/reading/transcriptLog";
 import {
   EduCharacter,
   FeedbackLayer,
@@ -334,6 +335,12 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
     const clip = await voice.record();
     if (requestVersion !== requestVersionRef.current) return;
     if (!clip) {
+      reportVoiceAttempt({
+        itemId: currentItem.id,
+        expectedAnswer: currentItem.label,
+        attemptNumber: attempts + 1,
+        capture: voice.lastCapture(),
+      });
       const completedAtMs = Date.now();
       await reportTechnicalFailure(
         createMathSpokenAttempt({
@@ -356,6 +363,7 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
       setPresentationState("evaluating");
       teacher.controller.setInputBehavior("thinking");
       debugMathSpeech("capture-ready", { durationMs: clip.durationMs, blobSize: clip.blob.size });
+      const transcribeStartedAtMs = Date.now();
       const transcription = await voice.transcribe(clip, (input) => transcribe({ data: input }));
       const { transcript } = transcription;
       debugMathSpeech("stt-response", {
@@ -365,6 +373,16 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
       if (requestVersion !== requestVersionRef.current) return;
       const completedAtMs = Date.now();
       const evaluated = evaluateMathSpeech(currentItem, transcript);
+      reportVoiceAttempt({
+        itemId: currentItem.id,
+        expectedAnswer: currentItem.label,
+        attemptNumber: attempts + 1,
+        capture: voice.lastCapture(),
+        transcription,
+        roundTripMs: completedAtMs - transcribeStartedAtMs,
+        matched: evaluated.kind !== "technical_failure" && evaluated.match !== "no_match",
+        normalizedTranscript: transcript ? normalizeTranscript(transcript) : null,
+      });
       if (evaluated.kind === "technical_failure") {
         await reportTechnicalFailure(
           createMathSpokenAttempt({
@@ -469,6 +487,13 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
           error instanceof Error && error.message === "Speech timeout"
             ? "client_timeout"
             : "request_failed",
+      });
+      reportVoiceAttempt({
+        itemId: currentItem.id,
+        expectedAnswer: currentItem.label,
+        attemptNumber: attempts + 1,
+        capture: voice.lastCapture(),
+        thrown: error,
       });
       if (requestVersion !== requestVersionRef.current) return;
       const completedAtMs = Date.now();

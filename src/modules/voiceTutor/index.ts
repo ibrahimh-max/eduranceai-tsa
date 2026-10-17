@@ -5,7 +5,8 @@ export { useVoiceTutor } from "./useVoiceTutor";
 export type { UseVoiceTutorResult, VoiceTutorState, VoiceTranscription } from "./useVoiceTutor";
 export { speak, cancelSpeech, speakWithFallback } from "./speak";
 export { useMicRecorder } from "./useMicRecorder";
-export type { RecordedClip } from "./useMicRecorder";
+export type { RecordedClip, VoiceCaptureDiagnostics } from "./useMicRecorder";
+export * from "./voiceErrors";
 export { blobToBase64 } from "./audioEncoding";
 export { withSpeechTimeout } from "./speechTimeout";
 export {

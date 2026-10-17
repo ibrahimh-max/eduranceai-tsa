@@ -16,6 +16,11 @@
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/integrations/supabase/client";
+import {
+  buildVoiceAttemptTelemetry,
+  type BuildTelemetryInput,
+  type VoiceAttemptTelemetry,
+} from "@/modules/voiceTutor/voiceTelemetry";
 
 const TABLE = "reading_unmatched_transcript_log";
 
@@ -56,5 +61,44 @@ export async function recordUnmatchedTranscript(event: UnmatchedTranscriptEvent)
     }
   } catch (err) {
     if (import.meta.env.DEV) console.warn("[reading-transcript-log] remote save error", err);
+  }
+}
+
+// Per-attempt voice telemetry rides on the same table and the same session-less
+// client. It needs columns the table does not have yet — see
+// docs/VOICE_TELEMETRY_MIGRATION.md. Until that migration is applied the
+// insert is rejected; the first rejection switches the remote write off for the
+// rest of the page's life, so a missing migration costs one failed request,
+// not one per attempt. The console line is always emitted.
+let voiceTelemetryRemoteDisabled = false;
+
+export async function recordVoiceAttempt(telemetry: VoiceAttemptTelemetry): Promise<void> {
+  console.log("[voice-attempt]", JSON.stringify(telemetry));
+  if (voiceTelemetryRemoteDisabled) return;
+  try {
+    const { error } = await getServerClient().from(TABLE).insert({
+      item_id: telemetry.itemId,
+      transcript: telemetry.rawTranscript,
+      event_type: "voice_attempt",
+      telemetry,
+    });
+    if (error) {
+      voiceTelemetryRemoteDisabled = true;
+      if (import.meta.env.DEV) {
+        console.warn("[voice-attempt] remote save disabled:", error.message);
+      }
+    }
+  } catch {
+    voiceTelemetryRemoteDisabled = true;
+  }
+}
+
+/** Build + ship one attempt's telemetry. Never throws and never awaits: a
+ *  telemetry fault must not touch the lesson. */
+export function reportVoiceAttempt(input: BuildTelemetryInput): void {
+  try {
+    void recordVoiceAttempt(buildVoiceAttemptTelemetry(input));
+  } catch {
+    /* telemetry is best-effort */
   }
 }

@@ -26,6 +26,9 @@ const InputSchema = z.object({
 
 export interface ReadingTranscriptionResult {
   transcript: string | null;
+  /** Diagnostics only — never used for learning decisions. All optional so
+   *  every existing caller and test double keeps working. */
+  diagnostics?: TranscriptionDiagnostics;
   errorCategory:
     | "missing_configuration"
     | "empty_audio"
@@ -34,6 +37,21 @@ export interface ReadingTranscriptionResult {
     | "timeout"
     | "request_failed"
     | null;
+}
+
+/** What the server saw and what the provider said. No secrets, no audio. */
+export interface TranscriptionDiagnostics {
+  /** HTTP status Groq answered with, or null if no response was received. */
+  providerStatus: number | null;
+  /** Server-measured time spent waiting for the provider. */
+  providerLatencyMs: number | null;
+  /** Size of the decoded audio the server received. */
+  audioBytes: number;
+  /** The mime type the client reported, and the file extension we sent. */
+  mimeReceived: string;
+  extensionSent: string;
+  /** Short machine reason, e.g. a Groq error `type`/`code` when it rejected. */
+  providerError: string | null;
 }
 
 // Groq's Whisper endpoint validates the audio FORMAT by the multipart
@@ -65,21 +83,54 @@ function baseContentType(mimeType: string): string {
   return mimeType.split(";")[0].trim().toLowerCase() || "audio/webm";
 }
 
+/** One structured line per attempt in the server logs (Vercel Logs). Carries
+ *  the failure category and provider facts, never the key or the audio. */
+function logAttempt(
+  category: ReadingTranscriptionResult["errorCategory"],
+  diagnostics: TranscriptionDiagnostics,
+  transcriptLength: number,
+) {
+  console.log(
+    "[voice-stt]",
+    JSON.stringify({ category, transcriptLength, ...diagnostics, at: new Date().toISOString() }),
+  );
+}
+
 export const transcribeReadingAttempt = createServerFn({ method: "POST" })
   .validator((data: unknown) => InputSchema.parse(data))
   .handler(async ({ data }): Promise<ReadingTranscriptionResult> => {
-    const key = process.env.GROQ_API_KEY;
-    if (!key) return { transcript: null, errorCategory: "missing_configuration" };
+    const extension = extensionFor(data.mimeType);
+    const base: TranscriptionDiagnostics = {
+      providerStatus: null,
+      providerLatencyMs: null,
+      audioBytes: 0,
+      mimeReceived: data.mimeType,
+      extensionSent: extension,
+      providerError: null,
+    };
+    const finish = (
+      transcript: string | null,
+      errorCategory: ReadingTranscriptionResult["errorCategory"],
+      diagnostics: TranscriptionDiagnostics,
+    ): ReadingTranscriptionResult => {
+      logAttempt(errorCategory, diagnostics, transcript?.length ?? 0);
+      return { transcript, errorCategory, diagnostics };
+    };
 
+    const key = process.env.GROQ_API_KEY;
+    if (!key) return finish(null, "missing_configuration", base);
+
+    let diagnostics = base;
     try {
       const binary = Buffer.from(data.audioBase64, "base64");
-      if (binary.byteLength === 0) return { transcript: null, errorCategory: "empty_audio" };
+      diagnostics = { ...base, audioBytes: binary.byteLength };
+      if (binary.byteLength === 0) return finish(null, "empty_audio", diagnostics);
 
       const form = new FormData();
       form.append(
         "file",
         new Blob([binary], { type: baseContentType(data.mimeType) }),
-        `attempt.${extensionFor(data.mimeType)}`,
+        `attempt.${extension}`,
       );
       form.append("model", "whisper-large-v3-turbo");
       form.append("response_format", "json");
@@ -88,28 +139,46 @@ export const transcribeReadingAttempt = createServerFn({ method: "POST" })
       // Groq expects bare ISO-639-1 ("en"), unlike Sarvam's "en-IN".
       form.append("language", "en");
 
+      const startedAt = Date.now();
       const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
         method: "POST",
         headers: { Authorization: `Bearer ${key}` },
         body: form,
         signal: AbortSignal.timeout(12000),
       });
+      diagnostics = {
+        ...diagnostics,
+        providerStatus: res.status,
+        providerLatencyMs: Date.now() - startedAt,
+      };
 
-      if (!res.ok) return { transcript: null, errorCategory: "upstream_rejected" };
+      if (!res.ok) {
+        // Which kind of rejection (bad key / rate limit / bad format) is the
+        // single most useful fact when this fails in production.
+        let providerError: string | null = `http_${res.status}`;
+        try {
+          const body = (await res.json()) as { error?: { type?: unknown; code?: unknown } };
+          const detail = body?.error?.code ?? body?.error?.type;
+          if (typeof detail === "string" && detail.length < 80) providerError = detail;
+        } catch {
+          /* keep the status-only reason */
+        }
+        return finish(null, "upstream_rejected", { ...diagnostics, providerError });
+      }
 
       const json = (await res.json()) as { text?: unknown };
       const transcript = typeof json.text === "string" ? json.text.trim() : "";
       return transcript
-        ? { transcript, errorCategory: null }
-        : { transcript: null, errorCategory: "empty_transcript" };
+        ? finish(transcript, null, diagnostics)
+        : finish(null, "empty_transcript", diagnostics);
     } catch (error) {
       // Network error, Groq outage, malformed response — all degrade the
       // same way. Nothing here is worth surfacing to the child.
       const errorName = error instanceof Error ? error.name : "";
-      return {
-        transcript: null,
-        errorCategory:
-          errorName === "TimeoutError" || errorName === "AbortError" ? "timeout" : "request_failed",
-      };
+      const timedOut = errorName === "TimeoutError" || errorName === "AbortError";
+      return finish(null, timedOut ? "timeout" : "request_failed", {
+        ...diagnostics,
+        providerError: errorName || "unknown_error",
+      });
     }
   });
