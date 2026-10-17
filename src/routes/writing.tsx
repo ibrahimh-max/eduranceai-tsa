@@ -164,38 +164,35 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
     [items, currentId],
   );
 
+  // Edu's name moments. `greet` / `celebrate` return the personalized sentence
+  // (or null); the same text feeds the bubble, and it is passed to the teacher
+  // controller as `spokenText` so the learner hears their name too. A
+  // session-level guard keeps each moment to once.
+  const personalization = useEduPersonalization({
+    progressReady: Boolean(restored),
+    introActive: presentationState === "intro",
+    completeActive: presentationState === "complete",
+  });
+  const { settled: personalSettled, greet, celebrate } = personalization;
+
   useEffect(() => {
     if (!currentItem) return;
     if (!lessonGreetingSentRef.current) {
+      if (!personalSettled) return;
       lessonGreetingSentRef.current = true;
       previousWritingKindRef.current = currentItem.kind;
-      void teacher.controller.handle({ type: "lesson_started", context: "writing" });
+      void teacher.controller.handle({
+        type: "lesson_started",
+        context: "writing",
+        spokenText: greet("writing") ?? undefined,
+      });
       return;
     }
     if (previousWritingKindRef.current !== currentItem.kind) {
       void teacher.controller.handle({ type: "activity_started", context: "writing" });
     }
     previousWritingKindRef.current = currentItem.kind;
-  }, [currentItem, teacher.controller]);
-
-  // Edu's name moments (greeting at lesson start, one milestone line). Bubble
-  // text only; gated by a session-level guard so item changes and re-renders
-  // can't repeat them.
-  const personalization = useEduPersonalization({
-    progressReady: Boolean(restored),
-    introActive: presentationState === "intro",
-    completeActive: presentationState === "complete",
-  });
-  const { requestGreeting, requestMilestone } = personalization;
-  const greetingAskedRef = useRef(false);
-  useEffect(() => {
-    if (!currentItem || greetingAskedRef.current) return;
-    greetingAskedRef.current = true;
-    requestGreeting("writing");
-  }, [currentItem, requestGreeting]);
-  useEffect(() => {
-    if (presentationState === "complete") requestMilestone();
-  }, [presentationState, requestMilestone]);
+  }, [currentItem, personalSettled, greet, teacher.controller]);
 
   const advance = useCallback(() => {
     if (!currentItem) return;
@@ -250,12 +247,26 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
       );
       setPresentationState(remainingAfterThis ? "success" : "complete");
       void teacher.controller.handle(
-        remainingAfterThis ? teacherEvent : { type: "lesson_completed", context: "writing" },
+        remainingAfterThis
+          ? teacherEvent
+          : {
+              type: "lesson_completed",
+              context: "writing",
+              spokenText: celebrate() ?? undefined,
+            },
       );
       await prepareAdaptiveNext(attempt);
       advanceTimerRef.current = window.setTimeout(advance, 1600);
     },
-    [advance, completedIds, currentItem?.id, items, prepareAdaptiveNext, teacher.controller],
+    [
+      advance,
+      celebrate,
+      completedIds,
+      currentItem?.id,
+      items,
+      prepareAdaptiveNext,
+      teacher.controller,
+    ],
   );
 
   const tryAgain = useCallback(

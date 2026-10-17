@@ -4,7 +4,10 @@ import { speak } from "@/modules/voiceTutor/speak";
 import { TeacherDialogueController } from "./teacherController";
 import type { DialogueLine } from "./types";
 
-const browserTeacherAudio = {
+/** The browser playback adapter: a line with a recorded clip plays that clip;
+ *  anything else (including a personalized sentence, which no clip can contain)
+ *  is spoken as text. Exported so the final hop is testable. */
+export const browserTeacherAudio = {
   play: (entry: DialogueLine) => (entry.clipExists ? playClip(entry.id) : speak(entry.text)),
   cancel: cancelClipPlayback,
 };

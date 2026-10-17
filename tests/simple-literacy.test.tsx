@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   clearTrace: vi.fn(),
   showTrace: vi.fn(),
   teacherHandle: vi.fn(),
+  personal: { greeting: null as string | null, milestone: null as string | null },
   teacherCancel: vi.fn(),
   teacherInput: vi.fn(),
   playClip: vi.fn(),
@@ -61,15 +62,17 @@ vi.mock("@/modules/edu/dialogue", async () => {
 });
 // Name personalization has its own tests (src/modules/edu/personalization);
 // these route tests run on a stubbed window and mocked progress stores, so the
-// hook (which reads the session store) is replaced with an inert one here.
+// hook (which reads the session store) is replaced here. `mocks.personal` lets
+// a test decide what the learner's name moments say.
 vi.mock("@/modules/edu/personalization", async () => {
   const actual = await vi.importActual<any>("../src/modules/edu/personalization");
   return {
     ...actual,
     useEduPersonalization: () => ({
       personal: { greeting: null, milestone: null },
-      requestGreeting: () => undefined,
-      requestMilestone: () => undefined,
+      settled: true,
+      greet: () => mocks.personal.greeting,
+      celebrate: () => mocks.personal.milestone,
     }),
   };
 });
@@ -140,6 +143,7 @@ beforeEach(() => {
     selection: { candidate: { activityId: "letter-a", kind: "practice" } },
   });
   mocks.teacherHandle.mockResolvedValue(null);
+  mocks.personal = { greeting: null, milestone: null };
   mocks.playClip.mockResolvedValue(undefined);
   mocks.record.mockResolvedValue({ blob: new Blob(["clip"]), mimeType: "audio/webm" });
 });
@@ -607,6 +611,111 @@ describe("Math Learner Scene", () => {
     });
     expect(mocks.playClip).toHaveBeenCalledWith("math-number-6");
     expect(root.root.findByProps({ "data-math-state": "help" })).toBeTruthy();
+  });
+});
+
+describe("the learner's name reaches the teacher's spoken-text path", () => {
+  const spokenTexts = () =>
+    mocks.teacherHandle.mock.calls.map(([event]) => (event as { spokenText?: string }).spokenText);
+
+  it("Reading: the greeting is handed to the teacher as the lesson-start spokenText", async () => {
+    mocks.personal.greeting = "Welcome back, Ayaan. Let's continue with letters.";
+    await mountReading();
+    expect(mocks.teacherHandle).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "lesson_started",
+        spokenText: "Welcome back, Ayaan. Let's continue with letters.",
+      }),
+    );
+  });
+
+  it("Writing: the greeting is handed to the teacher as spokenText", async () => {
+    mocks.personal.greeting = "Hi Ayaan! I'm Edu. Let's learn together.";
+    const c = writingCandidates(getWritingItems()).find((x) => x.activityId === "letter-a")!;
+    mocks.restored = { candidate: c, fallback: c, completedIds: [] };
+    await act(async () => {
+      root = create(<WritingPage />);
+    });
+    expect(mocks.teacherHandle).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "lesson_started",
+        context: "writing",
+        spokenText: "Hi Ayaan! I'm Edu. Let's learn together.",
+      }),
+    );
+  });
+
+  it("Math: the greeting is handed to the teacher as spokenText", async () => {
+    mocks.personal.greeting = "Hi Ayaan. I'm Edu. Let's get to work.";
+    const candidate = mathCandidates(getMathItems()).find(
+      (entry) => entry.activityId === "number-13-recognize",
+    )!;
+    mocks.restored = { candidate, fallback: candidate, completedIds: [] };
+    await act(async () => {
+      root = create(<MathPage />);
+    });
+    expect(mocks.teacherHandle).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "lesson_started",
+        context: "math",
+        spokenText: "Hi Ayaan. I'm Edu. Let's get to work.",
+      }),
+    );
+  });
+
+  it("Writing: the milestone is spoken by name on completion, and only there", async () => {
+    mocks.personal.milestone = "Nice work, Ayaan. You're getting stronger at this.";
+    const writingItems = getWritingItems().filter(
+      (item) => item.supportLevel === "trace" && item.kind !== "word",
+    );
+    const finalItem = writingItems.at(-1)!;
+    const c = writingCandidates(getWritingItems()).find((x) => x.activityId === finalItem.id)!;
+    mocks.restored = {
+      candidate: c,
+      fallback: c,
+      completedIds: writingItems.slice(0, -1).map((item) => item.id),
+    };
+    await act(async () => {
+      root = create(<WritingPage />);
+    });
+    await act(async () => {
+      await root.root.findByProps({ "data-canvas": true }).props.onAttempt({
+        passed: true,
+        containmentScore: 94,
+        coverageScore: 95,
+        strokeCount: 3,
+        startedAt: "2026-09-01T00:00:00Z",
+        completedAt: "2026-09-01T00:00:04Z",
+        responseTimeMs: 4000,
+      });
+    });
+    expect(mocks.teacherHandle).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "lesson_completed",
+        spokenText: "Nice work, Ayaan. You're getting stronger at this.",
+      }),
+    );
+  });
+
+  it("falls back to the existing generic dialogue when there is no usable name", async () => {
+    // greet() returned null: nothing personal is passed, so the recorded line plays.
+    mocks.personal.greeting = null;
+    await mountReading();
+    const start = mocks.teacherHandle.mock.calls.find(([e]) => e.type === "lesson_started")!;
+    expect(start[0].spokenText).toBeUndefined();
+  });
+
+  it("never puts a name into routine feedback events", async () => {
+    mocks.personal = {
+      greeting: "Welcome back, Ayaan.",
+      milestone: "Nice work, Ayaan.",
+    };
+    await mountReading();
+    const routine = mocks.teacherHandle.mock.calls
+      .map(([e]) => e as { type: string; spokenText?: string })
+      .filter((e) => e.type !== "lesson_started" && e.type !== "lesson_completed");
+    for (const event of routine) expect(event.spokenText).toBeUndefined();
+    expect(spokenTexts().filter(Boolean)).toHaveLength(1);
   });
 });
 

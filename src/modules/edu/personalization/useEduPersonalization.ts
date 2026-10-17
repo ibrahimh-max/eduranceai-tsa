@@ -1,7 +1,13 @@
-// Edu's relationship moments for one learner screen. A screen asks at the two
-// natural points (lesson start, lesson complete); this resolves whether Edu
-// should speak the learner's name there, using the session guard so nothing
-// repeats. The result is bubble text only — see copy.ts for the audio rule.
+// Edu's relationship moments for one learner screen: a greeting at lesson
+// start and one line at lesson completion. A screen calls `greet` / `celebrate`
+// at those two points and gets back the sentence — or null — to hand to the
+// teacher controller as `spokenText`, so the learner HEARS their name, not only
+// reads it. The same sentence is shown in the bubble, so text and speech can
+// never disagree. The session guard keeps each moment to once per session.
+//
+// Spoken names go through the speech synthesiser (a prerecorded clip cannot
+// contain an arbitrary name); with no usable name the caller keeps the existing
+// recorded line and the existing generic bubble.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "@/modules/auth/session";
@@ -18,6 +24,11 @@ export interface EduPersonalMessages {
   milestone: string | null;
 }
 
+/** How long lesson-start speech will wait for the learner's profile before
+ *  going ahead with the generic recorded line. Generous: in practice the
+ *  profile is already loaded behind the route's auth guard. */
+export const PERSONALIZATION_WAIT_MS = 1500;
+
 export function useEduPersonalization({
   introActive,
   completeActive,
@@ -33,76 +44,78 @@ export function useEduPersonalization({
   progressReady: boolean;
 }) {
   const session = useSession();
+  // The ACTIVE LEARNER's profile: `onboarding.profile` is the student profile
+  // saved for the signed-in account. The parent's name lives elsewhere
+  // (`session.user.parentName`) and is never read here.
   const profile = session.onboarding.profile;
   const [greeting, setGreeting] = useState<string | null>(null);
   const [milestone, setMilestone] = useState<string | null>(null);
-  const [wantGreeting, setWantGreeting] = useState<{ context?: PersonalizationContext } | null>(
-    null,
-  );
-  const [wantMilestone, setWantMilestone] = useState(false);
-  // Frozen at the first request: later in the session the learner's own
+  const [timedOut, setTimedOut] = useState(false);
+  // Frozen at the first greeting: later in the session the learner's own
   // completions would otherwise flip "new" into "returning" mid-greeting.
   const returningRef = useRef<boolean | null>(null);
 
-  // Wait until the profile has actually arrived, rather than spend the one
-  // greeting on generic copy. Before the auth session resolves the store
-  // reports `hydrating: false` with no user and no profile, and a failed
-  // profile fetch ends the same way — so "not hydrating" alone is not enough.
-  // With no profile there is no learner to greet: say nothing and let the
-  // lesson's own prompt stand; the moment stays unclaimed for when it arrives.
-  // The same holds for the returning/new evidence (`progressReady`): a request
-  // made before it is ready just waits, it is never answered as "new".
+  // A name can only be used once the profile has actually arrived. Before the
+  // auth session resolves the store reports `hydrating: false` with no user
+  // and no profile, and a failed profile fetch ends the same way — so "not
+  // hydrating" alone is not enough. The same goes for the returning/new
+  // evidence (`progressReady`).
   const ready = Boolean(session.user) && !session.hydrating && Boolean(profile) && progressReady;
 
+  // If readiness never comes (no profile, offline), stop waiting and let the
+  // lesson proceed with its generic recorded line.
   useEffect(() => {
-    if (!wantGreeting || !ready) return;
-    returningRef.current ??= isReturningLearner([
-      readingProgress.listCompletedIds().length,
-      writingProgress.listCompletedIds().length,
-      mathProgress.listCompletedIds().length,
-    ]);
-    const text = claimGreeting({
-      profileName: profile?.name,
-      stage: profile?.learningStage ?? null,
-      returning: returningRef.current,
-      context: wantGreeting.context,
-    });
-    setWantGreeting(null);
-    if (text) setGreeting(text);
-  }, [wantGreeting, ready, profile]);
+    if (ready) return;
+    const timer = setTimeout(() => setTimedOut(true), PERSONALIZATION_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [ready]);
 
-  useEffect(() => {
-    if (!wantMilestone || !ready) return;
+  /** True once lesson-start speech may proceed: either the name is resolvable
+   *  now, or waiting for it has run out. */
+  const settled = ready || timedOut;
+
+  const greet = useCallback(
+    (context?: PersonalizationContext): string | null => {
+      if (!ready) return null;
+      returningRef.current ??= isReturningLearner([
+        readingProgress.listCompletedIds().length,
+        writingProgress.listCompletedIds().length,
+        mathProgress.listCompletedIds().length,
+      ]);
+      const text = claimGreeting({
+        profileName: profile?.name,
+        stage: profile?.learningStage ?? null,
+        returning: returningRef.current,
+        context,
+      });
+      if (text) setGreeting(text);
+      return text;
+    },
+    [ready, profile],
+  );
+
+  const celebrate = useCallback((): string | null => {
+    if (!ready) return null;
     const text = claimMilestone({
       profileName: profile?.name,
       stage: profile?.learningStage ?? null,
     });
-    setWantMilestone(false);
     if (text) setMilestone(text);
-  }, [wantMilestone, ready, profile]);
+    return text;
+  }, [ready, profile]);
 
   // A greeting belongs to the intro it was made for: once the screen moves on
-  // it is gone for good (and a request still waiting on the profile lapses).
+  // it is gone for good.
   useEffect(() => {
-    if (introActive) return;
-    setGreeting(null);
-    setWantGreeting(null);
+    if (!introActive) setGreeting(null);
   }, [introActive]);
   useEffect(() => {
-    if (completeActive) return;
-    setMilestone(null);
-    setWantMilestone(false);
+    if (!completeActive) setMilestone(null);
   }, [completeActive]);
-
-  const requestGreeting = useCallback(
-    (context?: PersonalizationContext) => setWantGreeting({ context }),
-    [],
-  );
-  const requestMilestone = useCallback(() => setWantMilestone(true), []);
 
   const personal: EduPersonalMessages = {
     greeting: introActive ? greeting : null,
     milestone: completeActive ? milestone : null,
   };
-  return { personal, requestGreeting, requestMilestone };
+  return { personal, settled, greet, celebrate };
 }

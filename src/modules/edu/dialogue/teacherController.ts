@@ -17,6 +17,18 @@ const OBSOLETES_PRIOR_SPEECH = new Set<TeacherEventType>([
   "technical_retry",
 ]);
 
+/** Only plain, finished sentences may replace a recorded line: nothing
+ *  empty, and nothing that still looks like a template slot or a stringified
+ *  null/undefined/identifier. Anything else falls back to the recorded line. */
+export function speakablePersonalText(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const text = value.trim();
+  if (text.length === 0 || text.length > 160) return null;
+  if (/\b(undefined|null|NaN)\b|\{|\}|\$|<|>|\[object/i.test(text)) return null;
+  if (/[0-9a-f]{8}-[0-9a-f]{4}-/i.test(text)) return null; // a raw uuid
+  return text;
+}
+
 export class TeacherDialogueController {
   private snapshot: TeacherDialogueSnapshot = {
     behavior: "idle",
@@ -57,11 +69,18 @@ export class TeacherDialogueController {
     if (!this.shouldSpeak(event)) return null;
     if (this.inputBehavior === "listening" && event.type !== "technical_retry") return null;
 
-    const selected = selectDialogue(event, {
+    const chosen = selectDialogue(event, {
       recentIds: this.snapshot.recentDialogueIds,
       eventCounts: this.eventCounts,
     });
-    if (!selected) return null;
+    if (!chosen) return null;
+    // A personalized sentence replaces the words but keeps everything else
+    // about the line (id, behavior, priority); with no recorded clip for it,
+    // playback goes through the speech synthesiser for exactly this text.
+    const personal = speakablePersonalText(event.spokenText);
+    const selected: DialogueLine = personal
+      ? { ...chosen, text: personal, clipExists: false }
+      : chosen;
 
     const current = this.snapshot.currentDialogue;
     if (

@@ -34,6 +34,12 @@ export interface TeacherEvent {
   type: TeacherEventType;
   /** Optional lesson-owned context such as "letter", "sound", or "word". */
   context?: string;
+  /** A personalized sentence (it names the learner) to say instead of the
+   *  selected line's own text. It is spoken through the speech synthesiser,
+   *  because no prerecorded clip can contain an arbitrary name; the selected
+   *  line still supplies the behavior and priority. Ignored unless it is
+   *  clean, speakable text. */
+  spokenText?: string;
 }
 
 export interface DialogueLine {

@@ -83,9 +83,39 @@ const READING_ITEMS = [
 // same reasoning MATH_NUMBER_CLIPS below applies to numerals. Case is
 // folded for the comparison only — each entry keeps its own `text`, which
 // is what the speechSynthesis fallback reads when the file is absent.
+//
+// A few respellings are needed. Sent bare, the letter "A" is read by a speech
+// engine as the indefinite article — a schwa, "uh" — not the letter's name
+// (measured: flat F2 around 1,500 Hz, against a rising glide past 2,500 Hz for
+// the name). The respelling "ay" over-corrects: the voice reads it as the
+// interjection "ayyy", with a wide, drawn-out vowel sweep. "Eigh" is the
+// spelling that gave a short, clean letter name, chosen by listening.
+//
+// The shipped letter-a.mp3 is one specific take of "Eigh" (ElevenLabs
+// eleven_multilingual_v2, stability 0.5, similarity 0.75, seed 2). The
+// generator passes no seed, so regenerating with --force would give a
+// different take — keep the committed file, or audition any new one first.
+//
+// This changes only what is SAID: the item's label, accepted transcripts and
+// expected answer (all read from the reading data, not from here) are
+// untouched, and the other letters — which read correctly bare — are not
+// listed. The phonics sound for A is a separate item (sound-a, "ah") and is
+// deliberately not affected.
+const SPOKEN_RESPELLING: Readonly<Record<string, string>> = {
+  "letter-a": "Eigh",
+  "lowercase-a": "Eigh",
+  // J and K read bare as "jei"/"kei" — a strongly closing vowel glide. The
+  // plain spellings gave the standard names "jay" / "kay" (chosen by listening;
+  // J1 and K1 of the review set, seed 11, same voice and settings as above).
+  "letter-j": "Jay",
+  "lowercase-j": "Jay",
+  "letter-k": "Kay",
+  "lowercase-k": "Kay",
+};
+
 const fileForSpokenText = new Map<string, string>();
 const READING_CLIPS: AudioClip[] = READING_ITEMS.map((item) => {
-  const text = item.spokenText ?? item.label;
+  const text = SPOKEN_RESPELLING[item.id] ?? item.spokenText ?? item.label;
   const key = text.toLowerCase();
   const file = fileForSpokenText.get(key) ?? `${item.id}.mp3`;
   fileForSpokenText.set(key, file);

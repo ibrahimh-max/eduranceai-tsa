@@ -244,13 +244,6 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
   );
 
   useEffect(() => {
-    if (!currentItem || lessonGreetingSentRef.current) return;
-    lessonGreetingSentRef.current = true;
-    previousActivityTypeRef.current = currentItem.type;
-    void teacher.controller.handle({ type: "lesson_started", context: currentItem.type });
-  }, [currentItem, teacher.controller]);
-
-  useEffect(() => {
     if (!currentItem || !lessonGreetingSentRef.current) return;
     const previousType = previousActivityTypeRef.current;
     if (previousType && previousType !== currentItem.type) {
@@ -706,12 +699,6 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     finishedThisSession > 0 &&
     finishedThisSession % LESSON_LENGTH === 0 &&
     acknowledgedSteps !== finishedThisSession;
-  useEffect(() => {
-    if (!lessonComplete || completedAnnouncementRef.current === finishedThisSession) return;
-    completedAnnouncementRef.current = finishedThisSession;
-    const type = finishedThisSession % (LESSON_LENGTH * 2) === 0 ? "milestone" : "lesson_completed";
-    void teacher.controller.handle({ type, context: currentItem?.type });
-  }, [currentItem?.type, finishedThisSession, lessonComplete, teacher.controller]);
   const handleLessonContinue = useCallback(() => {
     teacher.controller.cancel();
     setAcknowledgedSteps(finishedThisSession);
@@ -742,24 +729,37 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     return "intro";
   }, [lessonComplete, banner, busy, voice.state, promptPlaying, attempts, hasListened]);
 
-  // Edu's name moments (greeting at lesson start, one milestone line). Bubble
-  // text only; asked for once per lesson/completion and gated by a
-  // session-level guard, so item changes and re-renders can't repeat them.
+  // Edu's name moments. `greet` / `celebrate` return the personalized sentence
+  // (or null) and the same text feeds the bubble; it is passed to the teacher
+  // controller as `spokenText` so the learner hears their name too. A
+  // session-level guard keeps each moment to once, so item changes and
+  // re-renders can't repeat them.
   const personalization = useEduPersonalization({
     progressReady: Boolean(restored),
     introActive: phase === "intro",
     completeActive: phase === "complete",
   });
-  const { requestGreeting, requestMilestone } = personalization;
-  const greetingAskedRef = useRef(false);
+  const { settled: personalSettled, greet, celebrate } = personalization;
   useEffect(() => {
-    if (!currentItem || greetingAskedRef.current) return;
-    greetingAskedRef.current = true;
-    requestGreeting(currentItem.type);
-  }, [currentItem, requestGreeting]);
+    if (!currentItem || !personalSettled || lessonGreetingSentRef.current) return;
+    lessonGreetingSentRef.current = true;
+    previousActivityTypeRef.current = currentItem.type;
+    void teacher.controller.handle({
+      type: "lesson_started",
+      context: currentItem.type,
+      spokenText: greet(currentItem.type) ?? undefined,
+    });
+  }, [currentItem, personalSettled, greet, teacher.controller]);
   useEffect(() => {
-    if (phase === "complete") requestMilestone();
-  }, [phase, requestMilestone]);
+    if (!lessonComplete || completedAnnouncementRef.current === finishedThisSession) return;
+    completedAnnouncementRef.current = finishedThisSession;
+    const type = finishedThisSession % (LESSON_LENGTH * 2) === 0 ? "milestone" : "lesson_completed";
+    void teacher.controller.handle({
+      type,
+      context: currentItem?.type,
+      spokenText: celebrate() ?? undefined,
+    });
+  }, [currentItem?.type, finishedThisSession, lessonComplete, teacher.controller, celebrate]);
 
   // Short effects that reinforce a moment. Only on a phase *transition*
   // (never on mount or re-render), so every sound follows something the

@@ -32,7 +32,17 @@ describe("audio manifest coverage", () => {
   });
 
   it("speaks each item's own text, so the TTS fallback still says the right thing", () => {
-    for (const item of items) {
+    // The only deliberate exceptions are the letter-name clips for A, J and K
+    // (both cases of each), which are respelled — see the tests below.
+    const respelled = new Set([
+      "letter-a",
+      "lowercase-a",
+      "letter-j",
+      "lowercase-j",
+      "letter-k",
+      "lowercase-k",
+    ]);
+    for (const item of items.filter((i) => !respelled.has(i.id))) {
       expect(getAudioClip(item.id)?.text).toBe(item.spokenText ?? item.label);
     }
   });
@@ -84,5 +94,77 @@ describe("shared files", () => {
     for (const id of ["lowercase-a", "lowercase-z", "blend-cat", "blend-fan"]) {
       expect(existsSync(join(AUDIO_DIR, getAudioClip(id)!.file))).toBe(true);
     }
+  });
+});
+
+describe("letter A is spoken as its name, and nothing else changed", () => {
+  const letters = items.filter((i) => i.type === "letter" && i.id.startsWith("letter-"));
+
+  it("says the letter's name via the approved 'Eigh' respelling — not the bare article 'A', not 'ay'", () => {
+    expect(getAudioClip("letter-a")?.text).toBe("Eigh");
+    expect(getAudioClip("lowercase-a")?.text).toBe("Eigh");
+    expect(getAudioClip("letter-a")?.text).not.toBe("A");
+    expect(getAudioClip("letter-a")?.text).not.toBe("ay");
+  });
+
+  it("keeps the shared file, so lowercase a still plays the same clip", () => {
+    expect(getAudioClip("letter-a")?.file).toBe("letter-a.mp3");
+    expect(getAudioClip("lowercase-a")?.file).toBe("letter-a.mp3");
+    expect(existsSync(join(AUDIO_DIR, "letter-a.mp3"))).toBe(true);
+  });
+
+  it("leaves every other letter exactly as it was: bare label, own file", () => {
+    const others = letters.filter((i) => !["letter-a", "letter-j", "letter-k"].includes(i.id));
+    expect(others).toHaveLength(23);
+    for (const item of others) {
+      const clip = getAudioClip(item.id);
+      expect(clip?.text, item.id).toBe(item.label);
+      expect(clip?.file, item.id).toBe(`${item.id}.mp3`);
+    }
+  });
+
+  it("leaves the other lowercase letters alone", () => {
+    for (const item of items.filter(
+      (i) =>
+        i.id.startsWith("lowercase-") &&
+        !["lowercase-a", "lowercase-j", "lowercase-k"].includes(i.id),
+    )) {
+      expect(getAudioClip(item.id)?.text, item.id).toBe(item.spokenText ?? item.label);
+    }
+  });
+
+  it("keeps A's phonics sound a separate clip that is not affected", () => {
+    expect(getAudioClip("sound-a")?.text).toBe("ah");
+    expect(getAudioClip("sound-a")?.file).toBe("sound-a.mp3");
+    expect(getAudioClip("sound-a")?.file).not.toBe(getAudioClip("letter-a")?.file);
+  });
+
+  it("does not touch what scoring and matching read: A's item data is unchanged", () => {
+    const a = items.find((i) => i.id === "letter-a")!;
+    expect(a.label).toBe("A");
+    expect(a.spokenText).toBeUndefined();
+    expect(a.acceptedTranscripts).toEqual(["a", "ay", "eh"]);
+    expect(items.find((i) => i.id === "lowercase-a")!.label).toBe("a");
+  });
+});
+
+describe("J and K are spoken as 'jay' and 'kay'", () => {
+  it("respells both cases and keeps the shared files", () => {
+    for (const [id, text, file] of [
+      ["letter-j", "Jay", "letter-j.mp3"],
+      ["lowercase-j", "Jay", "letter-j.mp3"],
+      ["letter-k", "Kay", "letter-k.mp3"],
+      ["lowercase-k", "Kay", "letter-k.mp3"],
+    ] as const) {
+      expect(getAudioClip(id)?.text, id).toBe(text);
+      expect(getAudioClip(id)?.file, id).toBe(file);
+      expect(existsSync(join(AUDIO_DIR, file))).toBe(true);
+    }
+  });
+
+  it("leaves the J and K phonics sounds alone", () => {
+    expect(getAudioClip("sound-j")?.text).toBe("juh");
+    expect(getAudioClip("sound-j")?.file).toBe("sound-j.mp3");
+    expect(getAudioClip("sound-k")?.text).toBe("kuh");
   });
 });
