@@ -424,3 +424,31 @@ Headless Chrome with the microphone denied, Reading, against the dev server
 At 390 px the choices first wrapped one per line and pushed "Hear it again"
 off-screen. Fixed: in portrait they share the actions column as one row of
 equal squares (about 56 px).
+
+---
+
+## Problems hit along the way (and how each was resolved)
+
+| # | Problem | Root cause (how found) | Resolution |
+| --- | --- | --- | --- |
+| 1 | The required test "'see' for B is wrong" failed: it was scored **correct** | A one-edit fuzzy tolerance on every 3–5 letter alias; `see` is one edit from `bee` (found by the test) | No fuzzy tolerance for letters (M1) |
+| 2 | Silent recordings were uploaded to Whisper | The live silence gate turns itself off when the analyser starts more than 100 ms after recording (found by a real-browser run with a silent fake mic: "0 audible frames", still sent) | Second silence gate on the decoded clip (M3) |
+| 3 | "seven" counted as 11; "fifteen" and "sixteen" counted as each other | The Math fuzzy tolerance allowed two edits for six-letter-plus number words (found by the M4 cross-entry tests) | No fuzzy tolerance for numbers (M4) |
+| 4 | "you you" for U did not match | Edge fillers were removed before checking for a repeated form (found with a probe test) | Check for a repeated form before stripping fillers |
+| 5 | Endpointer test expected exactly 4000 ms | Frames land on a 30 ms grid (first frame at or past 4000 ms is 4020); the recorder's own 4000 ms timer is exact | The test now asserts a one-frame window |
+| 6 | The healthy self-test fixture failed after M3 | The fixture predated M3 (no processing report) | Fixture updated to a healthy M3 capture; it still requires every row to pass |
+| 7 | The real-browser self-test clicked a dead button | It clicked before React hydration | The harness waits for hydration |
+| 8 | Tap practice choices broke the phone layout (stacked, then collapsed) | The portrait actions slot is shrink-wrapped (found from screenshots at 390 px) | One row of equal squares that stretch to the column in portrait |
+
+Every problem was solved directly; no milestone needed a fallback alternative.
+No test was removed, skipped or loosened. Existing tests that encoded the old
+wording ("Continue without speech check", "I couldn't hear you") or the old
+buggy retry screen were rewritten to the new behaviour, keeping their
+assertions (unmeasured attempt, completion, no pass) and adding new ones.
+
+## Provider calls made while building this
+
+One real Groq transcription call was made, on the first real-browser M3
+self-test: the local dev server has a Groq key configured, and Groq returned
+"A." for the app's own "A" clip. Every later browser run blocked the
+transcription request in the harness, so no further provider calls were made.
