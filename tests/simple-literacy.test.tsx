@@ -19,6 +19,12 @@ import { classifyRecordingSignal, hasAudibleSignal } from "../src/modules/voiceT
 import { shownControls, type ActionContext } from "../src/modules/learnerScene/actionTable";
 import type { LearnerPhase } from "../src/modules/learnerScene/types";
 import { mathControlsFor, type MathActionContext } from "../src/modules/math/actionTable";
+import {
+  LISTEN_ISSUE_COPY,
+  PRACTICE_COPY,
+  WRONG_ANSWER_COPY,
+  practiceChoices,
+} from "../src/modules/voiceTutor/listenIssue";
 import type { MathPresentationState } from "../src/modules/math/presentation";
 
 const mocks = vi.hoisted(() => ({
@@ -35,6 +41,7 @@ const mocks = vi.hoisted(() => ({
   playClip: vi.fn(),
   restored: null as any,
   micSupported: true,
+  lastCapture: null as any,
 }));
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => () => ({}),
@@ -96,6 +103,7 @@ vi.mock("@/modules/voiceTutor/useMicRecorder", () => ({
     supported: mocks.micSupported,
     recording: false,
     record: mocks.record,
+    lastCapture: () => mocks.lastCapture,
   }),
 }));
 vi.mock("@/modules/voiceTutor/audioEncoding", () => ({ blobToBase64: async () => "fake" }));
@@ -159,6 +167,7 @@ beforeEach(() => {
   mocks.playClip.mockReset();
   mocks.playClip.mockResolvedValue(undefined);
   mocks.micSupported = true;
+  mocks.lastCapture = null;
   mocks.record.mockResolvedValue({ blob: new Blob(["clip"]), mimeType: "audio/webm" });
 });
 afterEach(async () => {
@@ -174,6 +183,13 @@ const click = async (label: string) => {
   await act(async () => {
     await root.root.findByProps({ "aria-label": label }).props.onClick();
   });
+};
+
+/** Tap practice (M5): open it, tap the right answer, let it move on. */
+const practise = async (answer: string) => {
+  await click("Practice by tapping");
+  await click(answer);
+  await act(async () => vi.advanceTimersByTime(1600));
 };
 
 describe("sequential Reading UI", () => {
@@ -243,11 +259,10 @@ describe("sequential Reading UI", () => {
         outcome: "technical_failure",
         success: null,
       });
-      // The manual fallback only appears after a *repeated* technical
-      // failure (never on the first one) — see ReadingActionArea's
-      // technical-failure state and docs/READING_STATE_DRIVEN_UI.md.
+      // Tap practice only appears after a *repeated* problem (never on the
+      // first one), and it is recorded as practice (unmeasured), not a pass.
       await click("Try again");
-      await click("Continue without speech check");
+      await practise("R");
       expect(mocks.complete).toHaveBeenCalledWith("letter-r", "letter");
       expect(mocks.persist.mock.calls.at(-1)![0].attempt).toMatchObject({
         outcome: "unmeasured",
@@ -264,13 +279,13 @@ describe("sequential Reading UI", () => {
     expect(mocks.complete).not.toHaveBeenCalled();
     expect(mocks.persist.mock.calls[0][0].attempt.success).toBeNull();
   });
-  it("manual fallback advances explicitly and remains unmeasured", async () => {
+  it("tap practice advances explicitly and remains unmeasured", async () => {
     mocks.record.mockResolvedValue(null);
     await mountReading();
     await click("Listen");
     await click("Your turn");
     await click("Try again");
-    await click("Continue without speech check");
+    await practise("R");
     expect(mocks.complete).toHaveBeenCalledWith("letter-r", "letter");
     expect(mocks.persist.mock.calls.at(-1)![0].attempt).toMatchObject({
       outcome: "unmeasured",
@@ -887,10 +902,13 @@ const effects = () => ({
 describe("Reading action table, driven through the real UI", () => {
   const ctxFor = (over: Partial<ActionContext> = {}): ActionContext => ({
     micSupported: true,
-    showManualFallback: false,
+    offerPractice: false,
     micBusy: false,
     ...over,
   });
+  const LETTER_POOL = getReadingItems()
+    .filter((i) => i.id.startsWith("letter-"))
+    .map((i) => i.label);
   const wrong = () => mocks.transcribe.mockResolvedValue({ transcript: "wrong" });
   const right = (t = "R") => mocks.transcribe.mockResolvedValue({ transcript: t });
 
@@ -985,7 +1003,7 @@ describe("Reading action table, driven through the real UI", () => {
     {
       phase: "technical-failure",
       name: "repeated technical failure (manual fallback offered)",
-      ctx: ctxFor({ showManualFallback: true }),
+      ctx: ctxFor({ offerPractice: true }),
       reach: async () => {
         mocks.record.mockResolvedValue(null);
         await mountReading();
@@ -1027,17 +1045,38 @@ describe("Reading action table, driven through the real UI", () => {
     {
       phase: "ready",
       name: "ready, no microphone",
-      ctx: ctxFor({ micSupported: false, showManualFallback: true }),
+      ctx: ctxFor({ micSupported: false, offerPractice: true }),
       reach: async () => {
         mocks.micSupported = false;
         await mountReading();
         await click("Listen");
       },
     },
+    {
+      phase: "practice",
+      name: "tap practice",
+      ctx: ctxFor({ offerPractice: true, practiceChoices: practiceChoices("R", LETTER_POOL) }),
+      reach: async () => {
+        mocks.record.mockResolvedValue(null);
+        await mountReading();
+        await click("Listen");
+        await click("Your turn");
+        await click("Try again");
+        await click("Practice by tapping");
+      },
+    },
   ];
 
+  /** A "choice" control is one button per choice on screen. */
+  const buttonsFor = (controls: ReturnType<typeof shownControls>) =>
+    controls.flatMap((c) =>
+      c.id === "choice"
+        ? (c.choices ?? []).map((choice) => ({ ...c, label: choice, choice }))
+        : [{ ...c, choice: undefined as string | undefined }],
+    );
+
   for (const scenario of scenarios) {
-    const expected = shownControls(scenario.phase, scenario.ctx);
+    const expected = buttonsFor(shownControls(scenario.phase, scenario.ctx));
 
     it(`${scenario.name}: draws exactly the table's controls`, async () => {
       await scenario.reach();
@@ -1066,9 +1105,25 @@ describe("Reading action table, driven through the real UI", () => {
           case "onAttempt":
             expect(after.recorded).toBe(before.recorded + 1);
             break;
-          case "onManualContinue":
-            expect(after.persisted).toBe(before.persisted + 1);
-            expect(mocks.persist.mock.calls.at(-1)![0].attempt.outcome).toBe("unmeasured");
+          case "onPractice":
+            // Opens tap practice: the answer choices appear; nothing is recorded yet.
+            expect(after.persisted).toBe(before.persisted);
+            expect(actionButtons().some((b) => b.label === "R")).toBe(true);
+            break;
+          case "onChoose":
+            if (control.choice === "R") {
+              // Right answer: recorded as practice (unmeasured), then moves on.
+              expect(after.persisted).toBe(before.persisted + 1);
+              expect(mocks.persist.mock.calls.at(-1)![0].attempt).toMatchObject({
+                outcome: "unmeasured",
+                success: null,
+              });
+              await act(async () => vi.advanceTimersByTime(1600));
+              expect(mocks.complete).toHaveBeenCalledWith("letter-r", "letter");
+            } else {
+              expect(after).toEqual(before);
+              expect(JSON.stringify(root.toJSON())).toContain(PRACTICE_COPY.wrongChoice);
+            }
             break;
           case "onContinue":
             // Continue moves on: either the item is completed, or the lesson
@@ -1083,9 +1138,9 @@ describe("Reading action table, driven through the real UI", () => {
     }
   }
 
-  it("a technical-failure retry keeps replay inert until the mic is done", async () => {
-    // After a failure the retry records while the screen still reads as
-    // remediation; replay must not fire over the microphone.
+  it("bug fix: 'Try again' after a technical failure never shows a live Continue", async () => {
+    // Before M5 the retry recorded while the screen still read "remediation",
+    // drawing [Continue, Hear it again]; Continue advanced the item unscored.
     mocks.record.mockResolvedValueOnce(null);
     await mountReading();
     await click("Listen");
@@ -1094,14 +1149,20 @@ describe("Reading action table, driven through the real UI", () => {
     await act(async () => {
       void root.root.findByProps({ "aria-label": "Try again" }).props.onClick();
     });
-    const replay = actionButtons().find((b) => /again/i.test(b.label) && b.label !== "Try again");
-    // Confirmed existing behaviour: the retry shows the remediation controls.
-    expect(replay).toBeDefined();
+    expect(actionButtons().map((b) => b.label)).toEqual(["Listening"]);
+    expect(actionButtons()[0].inert).toBe(true);
     const before = effects();
-    await act(async () => {
-      await replay!.click();
-    });
+    await act(async () => vi.advanceTimersByTime(5000));
+    expect(mocks.complete).not.toHaveBeenCalled();
     expect(effects().played).toBe(before.played);
+  });
+
+  it("the table never allows Continue while the mic is in use", () => {
+    for (const phase of ["correct", "remediation", "complete"] as const) {
+      const busy = shownControls(phase, ctxFor({ micBusy: true }));
+      expect(busy.find((c) => c.id === "continue")?.enabled).toBe(false);
+      expect(shownControls(phase, ctxFor()).find((c) => c.id === "continue")?.enabled).toBe(true);
+    }
   });
 });
 
@@ -1314,7 +1375,11 @@ describe("Math action table, driven through the real UI", () => {
           case "onYourTurn":
             expect(after.recorded).toBe(before.recorded + 1);
             break;
-          case "onManualContinue":
+          case "onPractice":
+            // Opens tap practice (state "practice"); nothing recorded yet.
+            expect(after.persisted).toBe(before.persisted);
+            expect(root.root.findByProps({ "data-math-state": "practice" })).toBeTruthy();
+            break;
           case "onNext":
             expect(after.persisted).toBe(before.persisted + 1);
             expect(mocks.persist.mock.calls.at(-1)![0].attempt.outcome).toBe("unmeasured");
@@ -1456,7 +1521,7 @@ describe("M1: an invented filler on a weak recording is 'not heard', never wrong
       success: null,
       metadata: { technicalFailureReason: "not_heard", transcript: "Thank you." },
     });
-    expect(JSON.stringify(root.toJSON())).toContain("couldn't hear you");
+    expect(JSON.stringify(root.toJSON())).toContain(LISTEN_ISSUE_COPY.not_heard.bubble);
     expect(actionButtons().map((b) => b.label)).toEqual(["Try again"]);
     const { reportVoiceAttempt, recordUnmatchedTranscript } =
       await import("../src/modules/reading/transcriptLog");
@@ -1481,10 +1546,7 @@ describe("M1: an invented filler on a weak recording is 'not heard', never wrong
     await click("Listen");
     await click("Your turn");
     await click("Try again");
-    expect(actionButtons().map((b) => b.label)).toEqual([
-      "Try again",
-      "Continue without speech check",
-    ]);
+    expect(actionButtons().map((b) => b.label)).toEqual(["Try again", "Practice by tapping"]);
     expect(mocks.complete).not.toHaveBeenCalled();
     expect(mocks.persist.mock.calls.every(([c]) => c.attempt.outcome === "technical_failure")).toBe(
       true,
@@ -1553,5 +1615,206 @@ describe("M2: each attempt sends its own item's Whisper hint", () => {
     });
     await click("Your turn");
     expect(mocks.transcribe.mock.calls[0][0].data.hint).toBe("1. 2. 3. The number 7.");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// M5: each problem has its own friendly screen and Edu line.
+// ---------------------------------------------------------------------------
+const lastTeacherEvent = () => mocks.teacherHandle.mock.calls.at(-1)![0];
+const blocked = (failure: string) => ({
+  stage: "permission",
+  failure,
+  detail: "NotAllowedError",
+  secureContext: true,
+  permissionState: "denied",
+  bytes: 0,
+});
+
+describe("M5 Reading: a friendly screen for each problem", () => {
+  it("microphone blocked: says so, asks for a grown-up, offers tap practice at once", async () => {
+    mocks.record.mockResolvedValue(null);
+    mocks.lastCapture = blocked("permission_denied");
+    await mountReading();
+    await click("Listen");
+    await click("Your turn");
+    const page = JSON.stringify(root.toJSON());
+    expect(page).toContain(LISTEN_ISSUE_COPY.mic_blocked.bubble);
+    expect(lastTeacherEvent()).toMatchObject({
+      type: "technical_retry",
+      spokenText: LISTEN_ISSUE_COPY.mic_blocked.spoken,
+    });
+    // No need to fail twice: speaking louder cannot fix a blocked microphone.
+    expect(actionButtons().map((b) => b.label)).toEqual(["Try again", "Practice by tapping"]);
+    expect(mocks.persist.mock.calls[0][0].attempt.outcome).toBe("technical_failure");
+  });
+
+  it("nothing heard: asks to say it louder, with the recorded Edu line", async () => {
+    mocks.record.mockResolvedValue(null);
+    mocks.lastCapture = { ...blocked("silence"), stage: "signal", detail: "silent" };
+    await mountReading();
+    await click("Listen");
+    await click("Your turn");
+    expect(JSON.stringify(root.toJSON())).toContain(LISTEN_ISSUE_COPY.not_heard.bubble);
+    expect(lastTeacherEvent()).toMatchObject({ type: "technical_retry" });
+    expect(lastTeacherEvent().spokenText).toBeUndefined();
+    expect(actionButtons().map((b) => b.label)).toEqual(["Try again"]);
+  });
+
+  it("technical error: 'Oops' on our side, never the child's fault", async () => {
+    mocks.transcribe.mockRejectedValue(new Error("STT failed"));
+    await mountReading();
+    await click("Listen");
+    await click("Your turn");
+    expect(JSON.stringify(root.toJSON())).toContain(LISTEN_ISSUE_COPY.technical.bubble);
+    expect(lastTeacherEvent()).toMatchObject({
+      type: "technical_retry",
+      spokenText: LISTEN_ISSUE_COPY.technical.spoken,
+    });
+  });
+
+  it("heard but wrong: encouraging, and a genuine (measured) wrong answer", async () => {
+    mocks.transcribe.mockResolvedValue({ transcript: "wrong", errorCategory: null });
+    await mountReading();
+    await click("Listen");
+    await click("Your turn");
+    expect(JSON.stringify(root.toJSON())).toContain(WRONG_ANSWER_COPY);
+    expect(mocks.persist.mock.calls[0][0].attempt).toMatchObject({ outcome: "incorrect" });
+    expect(actionButtons().map((b) => b.label)).toEqual(["Try again", "Listen again"]);
+  });
+
+  it("no developer wording anywhere on the problem screens", async () => {
+    mocks.record.mockResolvedValue(null);
+    mocks.lastCapture = blocked("permission_denied");
+    await mountReading();
+    await click("Listen");
+    await click("Your turn");
+    const page = JSON.stringify(root.toJSON());
+    for (const phrase of ["speech check", "I said it", "technical", "transcri", "error"]) {
+      expect(page.toLowerCase()).not.toContain(phrase.toLowerCase());
+    }
+  });
+
+  it("tap practice: a wrong tap stays, the right tap is practice (unmeasured) and moves on", async () => {
+    mocks.record.mockResolvedValue(null);
+    mocks.lastCapture = blocked("permission_denied");
+    await mountReading();
+    await click("Listen");
+    await click("Your turn");
+    await click("Practice by tapping");
+    expect(JSON.stringify(root.toJSON())).toContain(PRACTICE_COPY.prompt);
+    const choices = practiceChoices(
+      "R",
+      getReadingItems()
+        .filter((i) => i.id.startsWith("letter-"))
+        .map((i) => i.label),
+    );
+    expect(choices).toContain("R");
+    expect(choices).toHaveLength(3);
+    const wrongChoice = choices.find((c) => c !== "R")!;
+    await click(wrongChoice);
+    expect(JSON.stringify(root.toJSON())).toContain(PRACTICE_COPY.wrongChoice);
+    expect(mocks.complete).not.toHaveBeenCalled();
+    const persistedBefore = mocks.persist.mock.calls.length;
+    await click("R");
+    expect(JSON.stringify(root.toJSON())).toContain(PRACTICE_COPY.done);
+    expect(mocks.persist.mock.calls).toHaveLength(persistedBefore + 1);
+    expect(mocks.persist.mock.calls.at(-1)![0].attempt).toMatchObject({
+      outcome: "unmeasured",
+      success: null,
+      metadata: { provider: "manual" },
+    });
+    // It never celebrates like a spoken pass.
+    expect(JSON.stringify(root.toJSON())).not.toContain("Great job");
+    await act(async () => vi.advanceTimersByTime(1600));
+    expect(mocks.complete).toHaveBeenCalledWith("letter-r", "letter");
+  });
+
+  it("no microphone at all: tap practice is the way through", async () => {
+    mocks.micSupported = false;
+    await mountReading();
+    await click("Listen");
+    expect(actionButtons().map((b) => b.label)).toEqual(["Practice by tapping", "Hear it again"]);
+    await practise("R");
+    expect(mocks.persist.mock.calls.at(-1)![0].attempt.outcome).toBe("unmeasured");
+    expect(mocks.complete).toHaveBeenCalledWith("letter-r", "letter");
+  });
+});
+
+describe("M5 Math: the same friendly screens and tap practice", () => {
+  const speech = async (id = "number-7-recognize") => {
+    const candidate = mathCandidates(getMathItems()).find((c) => c.activityId === id)!;
+    mocks.restored = { candidate, fallback: candidate, completedIds: [] };
+    await act(async () => {
+      root = create(<MathPage />);
+    });
+  };
+  const mathLabels = () =>
+    root.root
+      .findByProps({ "aria-label": "Number controls" })
+      .findAllByType("button")
+      .map((b) => (b.props["aria-label"] as string) ?? String(b.props.children));
+
+  it("microphone blocked: friendly line, Edu says so, tap practice offered at once", async () => {
+    mocks.record.mockResolvedValue(null);
+    mocks.lastCapture = blocked("permission_denied");
+    await speech();
+    await click("Your turn");
+    expect(JSON.stringify(root.toJSON())).toContain(LISTEN_ISSUE_COPY.mic_blocked.bubble);
+    expect(lastTeacherEvent()).toMatchObject({
+      type: "technical_retry",
+      spokenText: LISTEN_ISSUE_COPY.mic_blocked.spoken,
+    });
+    expect(mathLabels()).toEqual(["Listen", "Your turn", "Practice by tapping", "Next"]);
+  });
+
+  it("nothing heard twice: tap practice appears; once: it does not", async () => {
+    mocks.record.mockResolvedValue(null);
+    await speech();
+    await click("Your turn");
+    expect(JSON.stringify(root.toJSON())).toContain(LISTEN_ISSUE_COPY.not_heard.bubble);
+    expect(mathLabels()).toEqual(["Listen", "Your turn", "Next"]);
+    await click("Your turn");
+    expect(mathLabels()).toEqual(["Listen", "Your turn", "Practice by tapping", "Next"]);
+  });
+
+  it("tap practice is recorded as practice (unmeasured), never a spoken pass", async () => {
+    mocks.record.mockResolvedValue(null);
+    mocks.lastCapture = blocked("permission_denied");
+    await speech();
+    await click("Your turn");
+    await click("Practice by tapping");
+    expect(root.root.findByProps({ "data-math-state": "practice" })).toBeTruthy();
+    const choices = root.root
+      .findByProps({ "aria-label": "Number choices" })
+      .findAllByType("button")
+      .map((b) => b.props.children as string);
+    expect(choices).toContain("7");
+    expect(choices).toHaveLength(3);
+    const tap = async (label: string) => {
+      const button = root.root
+        .findByProps({ "aria-label": "Number choices" })
+        .findAllByType("button")
+        .find((b) => b.props.children === label)!;
+      await act(async () => {
+        await button.props.onClick();
+      });
+    };
+    await tap(choices.find((c) => c !== "7")!);
+    expect(JSON.stringify(root.toJSON())).toContain(PRACTICE_COPY.wrongChoice);
+    await tap("7");
+    expect(mocks.persist.mock.calls.at(-1)![0].attempt).toMatchObject({
+      outcome: "unmeasured",
+      success: null,
+    });
+    await act(async () => vi.advanceTimersByTime(1600));
+    expect(mocks.complete).toHaveBeenCalledWith("number-7-recognize", "recognize");
+  });
+
+  it("no microphone: 'Practice by tapping' replaces the old developer wording", async () => {
+    mocks.micSupported = false;
+    await speech();
+    expect(mathLabels()).toEqual(["Listen", "Practice by tapping", "Next"]);
+    expect(JSON.stringify(root.toJSON())).not.toContain("speech check");
   });
 });

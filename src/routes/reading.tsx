@@ -46,6 +46,14 @@ import { recordUnmatchedTranscript, reportVoiceAttempt } from "@/modules/reading
 import { cancelSpeech, useVoiceTutor } from "@/modules/voiceTutor";
 import { heardSignalsFrom } from "@/modules/voiceTutor/heardCheck";
 import { sttHintFor } from "@/modules/voiceTutor/sttHint";
+import {
+  LISTEN_ISSUE_COPY,
+  PRACTICE_COPY,
+  listenIssueFor,
+  listenIssueForTranscription,
+  practiceChoices,
+  type ListenIssue,
+} from "@/modules/voiceTutor/listenIssue";
 import { transcribeReadingAttempt } from "@/lib/readingSpeech.functions";
 import { DiscriminationCard } from "@/modules/reading/components/DiscriminationCard";
 import { eduStateForPhase } from "@/modules/eduTutor";
@@ -178,6 +186,14 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
   // already tracked "has the learner heard this yet"). Drives the
   // idle -> ready-to-speak transition below.
   const [hasListened, setHasListened] = useState(false);
+  // Why the last spoken attempt could not be scored (shown on the
+  // technical-failure screen), and tap practice when it is open.
+  const [listenIssue, setListenIssue] = useState<ListenIssue | null>(null);
+  const [practice, setPractice] = useState<{
+    choices: string[];
+    done: boolean;
+    message: string | null;
+  } | null>(null);
   // Consecutive technical (no-transcript/API/timeout) failures on the
   // current item — resets the moment a real transcript comes back, or a
   // new item loads. Drives when the secondary manual fallback appears
@@ -201,7 +217,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
   const phaseRef = useRef<LearnerPhase>("intro");
   const actionContextRef = useRef<ActionContext>({
     micSupported: true,
-    showManualFallback: false,
+    offerPractice: false,
     micBusy: false,
   });
   const isAllowed = useCallback(
@@ -250,6 +266,8 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     setHasListened(false);
     setPromptPlaying(false);
     setTechnicalFailureStreak(0);
+    setListenIssue(null);
+    setPractice(null);
     nextCandidateRef.current = null;
     teacherEventsRef.current = new ReadingTeacherEventMapper();
     lessonGreetingSentRef.current = false;
@@ -324,6 +342,8 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     setHasListened(false);
     setPromptPlaying(false);
     setTechnicalFailureStreak(0);
+    setListenIssue(null);
+    setPractice(null);
     if (selected?.kind === "discrimination") {
       setActiveDiscriminationId(selected.activityId);
       setDiscriminationAttempt((count) => (activeDiscriminationId ? count + 1 : 0));
@@ -413,13 +433,21 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
   );
 
   const reportTechnicalFailure = useCallback(
-    async (attempt: LearningAttemptDraft) => {
+    async (attempt: LearningAttemptDraft, issue: ListenIssue) => {
       await prepareAdaptiveNext(attempt);
       nextCandidateRef.current = null;
-      setBanner({ kind: "together", text: "I couldn't hear you. Let's try again." });
+      // Each problem has its own short line and its own Edu line: a blocked
+      // microphone, not hearing the child, or our side failing. None of them
+      // is ever framed as the child's mistake.
+      const copy = LISTEN_ISSUE_COPY[issue];
+      setBanner({ kind: "together", text: copy.bubble });
+      setListenIssue(issue);
       setBusy(false);
       setTechnicalFailureStreak((n) => n + 1);
-      void teacher.controller.handle(teacherEventsRef.current.technicalRetry(currentItem?.type));
+      void teacher.controller.handle({
+        ...teacherEventsRef.current.technicalRetry(currentItem?.type),
+        spokenText: copy.spoken ?? undefined,
+      });
     },
     [prepareAdaptiveNext, teacher.controller, currentItem],
   );
@@ -477,15 +505,21 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     teacher.controller.cancel("listening");
     const startedAtMs = Date.now();
     const requestVersion = requestVersionRef.current;
+    // A new attempt leaves the "couldn't hear you" screen behind. Keeping its
+    // banner while busy made the phase read "remediation" during the retry
+    // recording, which drew a live Continue that skipped the item unscored.
+    setBanner(null);
+    setListenIssue(null);
     setBusy(true);
     const clip = await voice.record();
     if (requestVersion !== requestVersionRef.current) return;
     if (!clip) {
+      const failedCapture = voice.lastCapture();
       reportVoiceAttempt({
         itemId: currentItem.id,
         expectedAnswer: currentItem.label,
         attemptNumber: attempts + 1,
-        capture: voice.lastCapture(),
+        capture: failedCapture,
       });
       // Recording itself failed (permission revoked mid-session, no audio
       // captured) — never block: same graceful fallback as an unreachable
@@ -504,6 +538,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
           responseTimeMs: completedAtMs - startedAtMs,
           technicalFailureReason: "microphone",
         }),
+        failedCapture?.failure ? listenIssueFor(failedCapture.failure) : "not_heard",
       );
       return;
     }
@@ -577,6 +612,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
             responseTimeMs: completedAtMs - startedAtMs,
             technicalFailureReason: "not_heard",
           }),
+          "not_heard",
         );
         return;
       }
@@ -594,6 +630,9 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
             responseTimeMs: completedAtMs - startedAtMs,
             technicalFailureReason: "transcription",
           }),
+          transcription.errorCategory
+            ? listenIssueForTranscription(transcription.errorCategory)
+            : "not_heard",
         );
         return;
       }
@@ -715,6 +754,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
           responseTimeMs: completedAtMs - startedAtMs,
           technicalFailureReason: "unknown",
         }),
+        "technical",
       );
     }
   }, [
@@ -732,26 +772,49 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     teacher.controller,
   ]);
 
-  const handleISaidIt = useCallback(async () => {
-    if (!currentItem || !isAllowed("onManualContinue")) return;
-    teacher.controller.cancel();
-    const now = new Date().toISOString();
-    await prepareAdaptiveNext(
-      createReadingAttempt({
-        skillId: currentItem.skillId,
-        ...readingAttemptContext(currentItem),
-        expectedText: currentItem.spokenText ?? currentItem.label,
-        transcript: null,
-        matchType: "unmeasured",
-        attemptNumber: 1,
-        startedAt: now,
-        completedAt: now,
-        responseTimeMs: null,
-        provider: "manual",
-      }),
-    );
-    advance();
-  }, [currentItem, isAllowed, prepareAdaptiveNext, advance, teacher.controller]);
+  // Tap practice: offered after repeated problems hearing the child, at once
+  // when the microphone is blocked, or as the way through with no microphone.
+  // It is practice, never a spoken pass: the attempt is recorded as unmeasured
+  // (provider "manual"), exactly what the old "continue without speech check"
+  // recorded, so it has no effect on mastery.
+  const handlePractice = useCallback(() => {
+    if (!currentItem || !isAllowed("onPractice")) return;
+    teacher.controller.cancel("pointing");
+    const family = currentItem.id.split("-")[0];
+    const pool = items
+      .filter((i) => i.type === currentItem.type && i.id.split("-")[0] === family)
+      .map((i) => i.label);
+    setBanner(null);
+    setPractice({ choices: practiceChoices(currentItem.label, pool), done: false, message: null });
+  }, [currentItem, isAllowed, items, teacher.controller]);
+
+  const handlePracticeChoice = useCallback(
+    async (choice: string) => {
+      if (!currentItem || !practice || !isAllowed("onChoose")) return;
+      if (choice !== currentItem.label) {
+        setPractice({ ...practice, message: PRACTICE_COPY.wrongChoice });
+        return;
+      }
+      setPractice({ ...practice, done: true, message: PRACTICE_COPY.done });
+      const now = new Date().toISOString();
+      await prepareAdaptiveNext(
+        createReadingAttempt({
+          skillId: currentItem.skillId,
+          ...readingAttemptContext(currentItem),
+          expectedText: currentItem.spokenText ?? currentItem.label,
+          transcript: null,
+          matchType: "unmeasured",
+          attemptNumber: 1,
+          startedAt: now,
+          completedAt: now,
+          responseTimeMs: null,
+          provider: "manual",
+        }),
+      );
+      advanceTimerRef.current = window.setTimeout(advance, 1500);
+    },
+    [currentItem, practice, isAllowed, prepareAdaptiveNext, advance],
+  );
 
   // Fast-forwards the already-scheduled advance for the "correct" and
   // "remediation" states — the attempt itself was already recorded when
@@ -861,6 +924,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
   // attempt; then whether Listen has played yet for this item.
   const phase: LearnerPhase = useMemo(() => {
     if (lessonComplete) return "complete";
+    if (practice) return "practice";
     if (banner?.kind === "celebrate") return "correct";
     if (banner?.kind === "together") return busy ? "remediation" : "technical-failure";
     if (voice.state === "listening") return "listening";
@@ -869,18 +933,22 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     if (attempts > 0) return "incorrect";
     if (hasListened) return "ready";
     return "intro";
-  }, [lessonComplete, banner, busy, voice.state, promptPlaying, attempts, hasListened]);
+  }, [lessonComplete, practice, banner, busy, voice.state, promptPlaying, attempts, hasListened]);
 
   // What the action table needs besides the phase. `micBusy` is separate from
-  // the phase on purpose: after a technical failure the retry records while the
-  // phase still reads "remediation", and replay must stay inert until it ends.
-  const showManualFallback = technicalFailureStreak >= 2 || !voice.supported;
+  // the phase on purpose: replay and Continue stay inert while the mic is in
+  // use, whatever the phase reads.
+  const offerPractice =
+    technicalFailureStreak >= 2 || !voice.supported || listenIssue === "mic_blocked";
   const micBusy = voice.recording || voice.state === "listening" || voice.state === "processing";
   phaseRef.current = phase;
   actionContextRef.current = {
     micSupported: voice.supported,
-    showManualFallback,
+    offerPractice,
     micBusy,
+    listenIssue,
+    practiceChoices: practice?.choices,
+    practiceDone: practice?.done,
   };
 
   // Edu's name moments. `greet` / `celebrate` return the personalized sentence
@@ -993,7 +1061,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       illustration={isWordLike ? currentItem.label : undefined}
       mascotPrompt={isWordLike ? "Let's read this together!" : currentItem.prompt}
       phase={phase}
-      feedbackText={banner?.text ?? null}
+      feedbackText={practice ? practice.message : (banner?.text ?? null)}
       eduBehavior={eduBehavior}
       teacherDialogue={teacher.snapshot.currentDialogue}
       personal={personalization.personal}
@@ -1004,13 +1072,16 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
         overall: `${summaryStageDone} of ${summaryStage.length} ${STAGE_NOUN[summaryStageType]} read so far`,
       }}
       micSupported={voice.supported}
-      showManualFallback={showManualFallback}
+      offerPractice={offerPractice}
+      practiceChoices={practice?.choices}
+      practiceDone={practice?.done}
       micBusy={micBusy}
       onListen={handleListen}
       onAttempt={handleYourTurn}
       onContinue={handleContinueNow}
       onComplete={handleLessonContinue}
-      onManualContinue={handleISaidIt}
+      onPractice={handlePractice}
+      onChoose={handlePracticeChoice}
       onExit={onExit}
     />
   );

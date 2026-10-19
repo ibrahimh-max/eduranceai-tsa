@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vitest";
+import {
+  LISTEN_ISSUE_COPY,
+  PRACTICE_COPY,
+  WRONG_ANSWER_COPY,
+  listenIssueFor,
+  listenIssueForTranscription,
+  practiceChoices,
+} from "../src/modules/voiceTutor/listenIssue";
+import { VOICE_FAILURE_CLASSES } from "../src/modules/voiceTutor/voiceErrors";
+
+describe("M5 every failure class maps to one child-actionable problem", () => {
+  it.each([
+    ["permission_denied", "mic_blocked"],
+    ["permission_timeout", "mic_blocked"],
+    ["insecure_context", "mic_blocked"],
+    ["no_device", "mic_blocked"],
+    ["device_busy", "mic_blocked"],
+    ["recorder_unsupported", "mic_blocked"],
+    ["silence", "not_heard"],
+    ["too_short", "not_heard"],
+    ["no_speech", "not_heard"],
+    ["not_heard", "not_heard"],
+    ["network", "technical"],
+    ["server_config", "technical"],
+    ["provider_rejected", "technical"],
+    ["provider_timeout", "technical"],
+    ["recorder_error", "technical"],
+    ["unknown", "technical"],
+  ] as const)("%s -> %s", (failure, issue) => {
+    expect(listenIssueFor(failure)).toBe(issue);
+  });
+  it("covers every class, and a wrong answer is never one of these screens", () => {
+    for (const c of VOICE_FAILURE_CLASSES) expect(listenIssueFor(c)).toBeTruthy();
+    expect(listenIssueForTranscription("empty_transcript")).toBe("not_heard");
+    expect(listenIssueForTranscription("missing_configuration")).toBe("technical");
+    expect(listenIssueForTranscription("timeout")).toBe("technical");
+  });
+});
+
+describe("M5 wording is child-friendly", () => {
+  const all = [
+    ...Object.values(LISTEN_ISSUE_COPY).flatMap((c) => [c.bubble, c.spoken ?? ""]),
+    WRONG_ANSWER_COPY,
+    ...Object.values(PRACTICE_COPY),
+  ];
+  it("no developer words, no blame", () => {
+    for (const line of all) {
+      expect(line).not.toMatch(
+        /speech check|transcri|error|failed|invalid|wrong answer|incorrect/i,
+      );
+      expect(line.length).toBeLessThanOrEqual(80);
+    }
+  });
+  it("each problem has its own line", () => {
+    const bubbles = Object.values(LISTEN_ISSUE_COPY).map((c) => c.bubble);
+    expect(new Set([...bubbles, WRONG_ANSWER_COPY]).size).toBe(4);
+  });
+});
+
+describe("M5 tap practice choices", () => {
+  const letters = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+  it("three choices, the answer included once, neighbours from the same pool", () => {
+    for (const l of letters) {
+      const c = practiceChoices(l, letters);
+      expect(c).toHaveLength(3);
+      expect(c.filter((x) => x === l)).toHaveLength(1);
+      expect(new Set(c).size).toBe(3);
+    }
+    expect(practiceChoices("7", ["5", "6", "7", "8", "9"]).sort()).toEqual(["6", "7", "8"]);
+  });
+  it("the answer is not always in the same place", () => {
+    const positions = new Set(letters.map((l) => practiceChoices(l, letters).indexOf(l)));
+    expect(positions.size).toBeGreaterThan(1);
+  });
+  it("is deterministic", () => {
+    expect(practiceChoices("K", letters)).toEqual(practiceChoices("K", letters));
+  });
+});

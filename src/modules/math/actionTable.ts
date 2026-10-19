@@ -13,9 +13,12 @@
 
 import type { MathPresentationState } from "./presentation";
 import type { MathResponseMode } from "./types";
+import { PRACTICE_COPY } from "@/modules/voiceTutor/listenIssue";
 
-export type MathControlId = "listen" | "yourTurn" | "manualContinue" | "next" | "choice";
-export type MathHandler = "onListen" | "onYourTurn" | "onManualContinue" | "onNext" | "onChoose";
+export type MathControlId =
+  "listen" | "yourTurn" | "practice" | "practiceChoice" | "next" | "choice";
+export type MathHandler =
+  "onListen" | "onYourTurn" | "onPractice" | "onPracticeChoose" | "onNext" | "onChoose";
 
 export interface MathActionContext {
   busy: boolean;
@@ -23,6 +26,12 @@ export interface MathActionContext {
   recording: boolean;
   voiceSupported: boolean;
   responseMode: MathResponseMode;
+  /** Offer "Practice by tapping" on the recovery screen: after repeated
+   *  problems, or at once when the microphone is blocked. */
+  offerPractice?: boolean;
+  /** Tap practice for a spoken item: the choices, and whether it is done. */
+  practiceChoices?: readonly string[];
+  practiceDone?: boolean;
 }
 
 export interface MathControl {
@@ -30,6 +39,8 @@ export interface MathControl {
   handler: MathHandler;
   label: string;
   enabled: boolean;
+  /** For "practiceChoice": one button per entry. */
+  choices?: readonly string[];
 }
 
 /** The auto-advancing "here is the answer" states: `help` after two misses, and
@@ -47,6 +58,25 @@ export function mathControlsFor(
     return [{ id: "choice", handler: "onChoose", label: "Number choices", enabled: !ctx.busy }];
   }
   const idle = !ctx.busy && !ctx.recording;
+  // Tap practice for a spoken item: the choices and "Listen". Practice is
+  // never a spoken pass; the route records it as unmeasured.
+  if (state === "practice") {
+    return [
+      {
+        id: "practiceChoice",
+        handler: "onPracticeChoose",
+        label: "Number choices",
+        enabled: !ctx.practiceDone,
+        choices: ctx.practiceChoices ?? [],
+      },
+      {
+        id: "listen",
+        handler: "onListen",
+        label: "Listen",
+        enabled: !ctx.practiceDone && !ctx.recording,
+      },
+    ];
+  }
   // Replay is blocked only while the mic is recording or the answer is being
   // checked; in the reveal states `busy` is the automatic sequence, not the mic.
   const replayEnabled = isMathRemediation(state, ctx.busy)
@@ -58,13 +88,17 @@ export function mathControlsFor(
   controls.push(
     ctx.voiceSupported
       ? { id: "yourTurn", handler: "onYourTurn", label: "Your turn", enabled: idle }
-      : {
-          id: "manualContinue",
-          handler: "onManualContinue",
-          label: "Continue without speech check",
-          enabled: !ctx.busy,
-        },
+      : // No microphone: practice by tapping is the way through.
+        { id: "practice", handler: "onPractice", label: PRACTICE_COPY.button, enabled: !ctx.busy },
   );
+  if (ctx.voiceSupported && state === "recovery" && ctx.offerPractice) {
+    controls.push({
+      id: "practice",
+      handler: "onPractice",
+      label: PRACTICE_COPY.button,
+      enabled: idle,
+    });
+  }
   controls.push({ id: "next", handler: "onNext", label: "Next", enabled: idle });
   return controls;
 }
@@ -88,6 +122,7 @@ export const MATH_PRESENTATION_STATES: readonly MathPresentationState[] = [
   "retry",
   "help",
   "recovery",
+  "practice",
   "milestone",
   "complete",
 ];

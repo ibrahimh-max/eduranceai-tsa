@@ -338,3 +338,89 @@ Choices to review:
 
 Add a form to the entry's array in `spokenForms.ts`. The tests then
 automatically check it does not collide with another entry and is not a filler.
+
+---
+
+## M5 — Child-friendly states
+
+### One screen and one Edu line per problem
+
+`src/modules/voiceTutor/listenIssue.ts` maps every failure class to one of
+three child-actionable problems, each with its own bubble and its own Edu line:
+
+| Problem | When | Bubble | Edu says |
+| --- | --- | --- | --- |
+| Microphone blocked | permission denied or unanswered, no microphone, microphone busy, not a secure page, browser can't record | "I can't hear the microphone." | "I can't hear the microphone. Ask a grown-up to help turn it on." |
+| Nothing heard | silence, too short, no words, or an invented filler (M1) | "I didn't hear you. Say it a bit louder!" | a recorded `technical_retry` line ("I didn't catch that. Let's try once more.") |
+| Something went wrong | network, server, provider, recorder error | "Oops! Let's try that again." | "Oops, something went wrong on my side. Let's try that again." |
+| Heard but wrong | a real transcript that is not the answer | "Good try! Listen, then say it again." | the existing encouraging `first_error` / `repeated_error` lines |
+
+The first three are neutral: a technical-failure attempt that never counts
+against the child. "Heard but wrong" is the existing measured wrong answer.
+The new Edu lines are spoken through the same `spokenText` path as the name
+lines (browser speech), so no dialogue clips or bank entries were added.
+
+### "Practice by tapping" replaces the developer wording
+
+"Continue without speech check" and "I said it!" are gone, in both Reading and
+Math. In their place:
+
+- **Practice by tapping** appears on the problem screen after two problems in
+  a row, **at once when the microphone is blocked** (speaking louder cannot fix
+  that), and as the main action when the device has no microphone.
+- It shows three big choices: the answer plus its two neighbours, e.g. B, Z, A
+  for A (wrapping around the alphabet), or 6, 7, 8 for 7. A wrong tap says
+  "Not that one. Have another look!" and stays. The right tap says "Nice
+  practice! Next time, let's say it out loud." and moves on.
+- It is **practice, never a spoken pass**: the attempt is recorded as
+  `unmeasured` (provider `manual`). That is exactly what the old fallback
+  recorded, so it has no mastery effect, and there is no celebration or star.
+- "Hear it again" / "Listen" stays available, and the microphone remains the
+  main action everywhere else.
+
+### Bug fixed: a live "Continue" during the retry recording
+
+Cause: after a technical failure the "I couldn't hear you" banner stayed set
+when the child pressed **Try again**. With `busy` true, the phase derivation
+read banner + busy as **remediation**, so it drew `[Continue, Hear it again]`
+while the microphone was recording. Continue then advanced the item with no
+result.
+
+Fix, at two levels:
+
+1. Starting a new attempt clears the banner and the problem, so the phase is
+   `listening` and only the inert "Listening" control is drawn.
+2. The Reading action table never enables **Continue** while the mic is in use,
+   whatever the phase says.
+
+A test reproduces the bug: it fails on the old code (which drew
+`["Continue", "Hear it again"]`) and passes now.
+
+### Action tables
+
+All of this goes through the existing action tables. Reading
+(`learnerScene/actionTable.ts`) gains a `practice` phase with one control per
+choice, the `onPractice` / `onChoose` handlers, an `offerPractice` context and
+Continue gated on `micBusy`. Math (`math/actionTable.ts`) gains a `practice`
+state, a "Practice by tapping" control on recovery, and the no-mic practice
+control.
+
+The route-level tests that reach every state through the real UI and click
+every drawn control now include tap practice (right choice: unmeasured, then
+advance; wrong choice: nothing recorded). Writing has no microphone states and
+does not use these components, so nothing there changed.
+
+### Verified in a real browser
+
+Headless Chrome with the microphone denied, Reading, against the dev server
+(Supabase stubbed locally, Groq blocked):
+
+- The first attempt showed "I can't hear the microphone." with
+  `[Try again, Practice by tapping]`.
+- Tap practice showed B / Z / A plus "Hear it again".
+- B gave "Not that one. Have another look!", and A gave "Nice practice! …" and
+  then the next item.
+
+At 390 px the choices first wrapped one per line and pushed "Hear it again"
+off-screen. Fixed: in portrait they share the actions column as one row of
+equal squares (about 56 px).
