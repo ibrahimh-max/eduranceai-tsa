@@ -540,7 +540,12 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       const evaluated = evaluateSpeech(
         currentItem,
         transcript,
-        heardSignalsFrom({ clip, capture, diagnostics: transcription.diagnostics }),
+        heardSignalsFrom({
+          clip,
+          capture,
+          diagnostics: transcription.diagnostics,
+          speechMs: clip.speechMs,
+        }),
       );
       reportVoiceAttempt({
         itemId: currentItem.id,

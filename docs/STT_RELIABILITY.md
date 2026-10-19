@@ -128,3 +128,101 @@ answer, not just the one answer. This cannot be measured without real child
 audio. If telemetry shows children passing items they should not, remove
 `${answer}` from the template first (keep the neighbour run) — one line per
 type in `STT_HINT_TEMPLATES`.
+
+---
+
+## M3 — Fix the audio before it is sent
+
+### What changed
+
+1. **End-of-speech detection** (`src/modules/voiceTutor/endpointing.ts`, pure),
+   fed one analyser frame (30 ms) at a time by the recorder. The fixed 4.5 s
+   window is gone: recording stops about 700 ms after the child stops speaking,
+   with a hard maximum of 4 s. If no speech onset is found (or the analyser
+   never runs), it records to the 4 s maximum, which is the old behaviour.
+2. **Processing before upload** (`src/modules/voiceTutor/clipProcessing.ts`):
+   the recorded clip is decoded and resampled to **16 kHz mono** by the
+   browser's own `OfflineAudioContext`. It is then trimmed to the speech plus
+   pre-roll and post-roll, brought to a normal level with a hard gain limit,
+   and sent as 16-bit PCM **WAV**.
+3. **Fallback:** if decoding is unavailable, fails, or takes longer than 1.5 s,
+   the **original recording is sent in its original container**, exactly as
+   before (`audio/mp4;codecs=opus` on Chrome, webm/ogg elsewhere). The
+   recorder's MIME preference list and the server's extension mapping are
+   unchanged; the server already maps `audio/wav` to `.wav`, which Groq accepts.
+4. **A second silence gate on the decoded clip** (found while testing, below).
+
+### Thresholds
+
+| Number | Value | Why |
+| --- | --- | --- |
+| `ENDPOINT.frameMs` | 30 ms | The recorder's existing sampler interval |
+| `ENDPOINT.minSpeechRms` | 0.005 | Lets a soft child start an utterance; the live silence gate stays at 0.002 |
+| `ENDPOINT.noiseMultiplier` | 3 | In a noisy room, speech must be 3x the quietest frame seen |
+| `ENDPOINT.maxSpeechThreshold` | 0.02 | Caps that, so a loud room can't make speech undetectable (worst case is the 4 s maximum) |
+| `ENDPOINT.speechStartFrames` | 2 (60 ms) | One loud frame is a click; two is speech starting |
+| `ENDPOINT.endSilenceMs` | 700 ms | As specified; a 400 ms pause inside "dou-ble u" does not end it (tested) |
+| `ENDPOINT.minClipMs` | 800 ms | Never stop earlier, so there is context around a very short word |
+| `ENDPOINT.maxMs` | 4000 ms | As specified ("about 4 s") |
+| `CLIP.preRollMs` | 250 ms | Kept before the first speech frame so a soft first consonant ("b" in "bee") is not cut. The recorder captures from the start, so this is a margin kept when trimming, not a buffer |
+| `CLIP.postRollMs` | 300 ms | Kept for the word's decay. Long silent tails are where Whisper invents "Thank you.", so short |
+| `CLIP.targetPeak` | 0.89 (-1 dBFS) | Normalise the loudest sample here |
+| `CLIP.maxGain` | 8x (+18 dB) | Safe limit: a quiet child is brought up, noise is not blown up |
+| `CLIP.minSpeechToNoise` | 2 | No boost at all unless speech is at least 2x the noise floor (a noise-only clip is never amplified into "speech") |
+| `CLIP.minOutputMs` | 600 ms | Whisper does badly on tiny clips; a very short sound is padded with its own surrounding audio |
+| `CLIP.processTimeoutMs` | 1500 ms | Then send the original |
+
+Loud input is never boosted; a clipping clip is brought **down** to the target.
+
+### Problem found and fixed: silent recordings were being uploaded
+
+Running the real recorder in headless Chrome with a fake microphone fed a silent
+WAV showed **"Audible signal: peak RMS 0.0000, 0 audible frames"** yet the clip
+was still uploaded. Root cause: the live silence gate only applies when the Web
+Audio analyser starts within 100 ms of recording (`MAX_UNOBSERVED_AUDIO_MS`).
+When it starts later, as it did here, the gate switches itself off, because it
+cannot prove the first moments were silent. So a fully silent recording went to
+Whisper, which is exactly where Whisper invents "Yes." and "Thank you.". This is
+very likely part of the production "silent → Yes." case.
+
+Fix: a second gate on the **decoded** clip (`isSilentAfterDecode`). If no 20 ms
+frame of the whole clip reaches 0.002 RMS (the same threshold as the live
+gate), it is classed `silence` and not sent. An undecodable clip is never called
+silent; it is sent as before. Telemetry now records `analyserStartMs` and
+`decodedPeakRms`, so the field data will show how often the live gate was off.
+
+### Verified in a real browser
+
+Headless Chrome 155, fake microphone fed from WAV files (1.2 s silence, the
+app's own "A" recording, then silence), running the real `/diagnostics/voice`
+self-test against the dev server:
+
+| Input | Stopped | Sent | Result |
+| --- | --- | --- | --- |
+| "A" at normal level | 2.34 s, ~700 ms after speech (351 ms speech) | 16 kHz WAV, 890 ms (from 2.2 s), gain x0.88 | Groq returned "A." (one real call; see below) |
+| "A" at 2 % volume (peak RMS 0.016) | 2.27 s (237 ms speech) | 16 kHz WAV, 790 ms, **gain x8** | STT blocked in the harness |
+| "A" at 3x (clipping) | 2.34 s | WAV, 910 ms, gain x0.87 (brought down) | STT blocked |
+| Silence | 4.0 s limit, no onset | **Not sent**: "silence" after decode | No Whisper call |
+
+The first run used the dev server's configured Groq key, which made one real
+transcription call. After that, the harness blocked the transcription request
+in the browser, so no further provider calls were made.
+
+### Why 16 kHz WAV is feasible here
+
+Chrome decodes its own `audio/mp4;codecs=opus` and `audio/webm;codecs=opus`
+recordings into 16 kHz mono through `OfflineAudioContext` (probed directly:
+decoded OK, `sampleRate=16000`, one channel). Safari and Firefox implement the
+same API. Where they cannot decode a given container, the fallback sends the
+original. Size is not a concern: 16 kHz 16-bit mono is 32 KB/s, and a trimmed
+clip is usually under a second (about 30–60 KB, or 40–80 KB as base64), far
+below Vercel's 4.5 MB body limit.
+
+### Tuning
+
+Endpointing: `ENDPOINT` in `endpointing.ts`. Raise `endSilenceMs` if children
+are cut off mid-word, and lower `minSpeechRms` if soft speech is not detected
+(the "Prepared for speech-to-text" row says "no speech onset found"). Clip
+processing is set in `CLIP` in `clipProcessing.ts`. The `/diagnostics/voice`
+self-test shows the stop reason, speech length, trim, gain and what was sent on
+one line, and so does each "Recent attempts" entry.

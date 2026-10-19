@@ -463,7 +463,12 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
       const evaluated = evaluateMathSpeech(
         currentItem,
         transcript,
-        heardSignalsFrom({ clip, capture, diagnostics: transcription.diagnostics }),
+        heardSignalsFrom({
+          clip,
+          capture,
+          diagnostics: transcription.diagnostics,
+          speechMs: clip.speechMs,
+        }),
       );
       reportVoiceAttempt({
         itemId: currentItem.id,

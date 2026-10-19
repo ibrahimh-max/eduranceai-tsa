@@ -40,6 +40,23 @@ const capture = (over: Partial<VoiceCaptureDiagnostics> = {}): VoiceCaptureDiagn
   peakRms: 0.08123456,
   audibleFrames: 30,
   signalAnalysis: "detected",
+  // A healthy capture since M3: stopped at end of speech, sent as 16 kHz WAV.
+  endReason: "speech_end",
+  speechMs: 600,
+  mimeSent: "audio/wav",
+  processing: {
+    applied: true,
+    fallbackReason: null,
+    sampleRate: 16000,
+    gain: 2.4,
+    speechFound: true,
+    leadTrimmedMs: 650,
+    tailTrimmedMs: 400,
+    inputMs: 1900,
+    outputMs: 1150,
+    originalMimeType: "audio/webm;codecs=opus",
+    originalBytes: 21000,
+  },
   userAgent: "UA/1.0",
   startedAt: "2026-10-17T00:00:00.000Z",
   ...over,
@@ -482,5 +499,76 @@ describe("is a wrong or empty transcript recorded as a real learning attempt?", 
     // wrong answer. noSpeechProb is captured in telemetry but is not an input
     // to evaluateSpeech, createReadingAttempt or updateMastery.
     expect(attemptFor("you").outcome).toBe("incorrect");
+  });
+});
+
+describe("self-test shows end-of-speech, processing and 'not heard' (M1/M3)", () => {
+  const healthy = {
+    secureContext: true,
+    hasMediaRecorder: true,
+    hasGetUserMedia: true,
+    audioInputCount: 1,
+    health: {
+      sttKeyPresent: true,
+      elevenLabsKeyPresent: false,
+      providerReachable: true,
+      commitSha: "abc1234",
+    },
+    expected: "A",
+  };
+  const rowsFor = (over: Partial<SelfTestFacts>) =>
+    Object.fromEntries(
+      buildSelfTestReport({ ...healthy, capture: capture(), ...over } as SelfTestFacts).map(
+        (r) => [r.id, r],
+      ),
+    );
+
+  it("reports where the recording stopped and what was sent", () => {
+    const r = rowsFor({});
+    expect(r.prepared.status).toBe("pass");
+    expect(r.prepared.reason).toContain("~700 ms after speech (600 ms of speech)");
+    expect(r.prepared.reason).toContain("sent 16000 Hz mono WAV, 1150 ms (from 1900 ms");
+    expect(r.prepared.reason).toContain("gain x2.4");
+  });
+
+  it("a fallback to the original recording is shown with its reason, not as a failure", () => {
+    const r = rowsFor({
+      capture: capture({
+        endReason: "max_duration",
+        speechMs: null,
+        processing: {
+          ...capture().processing!,
+          applied: false,
+          fallbackReason: "no_offline_audio_context",
+        },
+      }),
+    });
+    expect(r.prepared.status).toBe("skip");
+    expect(r.prepared.reason).toContain("no speech onset found");
+    expect(r.prepared.reason).toContain(
+      "original audio/webm;codecs=opus sent (no_offline_audio_context)",
+    );
+  });
+
+  it("an invented filler on a weak recording is reported as not heard", () => {
+    const r = rowsFor({
+      transcription: {
+        transcript: "Thank you.",
+        errorCategory: null,
+        diagnostics: {
+          providerStatus: 200,
+          providerLatencyMs: 300,
+          audioBytes: 9000,
+          mimeReceived: "audio/wav",
+          extensionSent: "wav",
+          providerError: null,
+          noSpeechProb: 0.72,
+          avgLogprob: -1.31,
+          segmentCount: 1,
+        },
+      },
+    });
+    expect(r.match).toMatchObject({ status: "fail", failureClass: "not_heard" });
+    expect(r.match.reason).toContain("whisper_no_speech");
   });
 });

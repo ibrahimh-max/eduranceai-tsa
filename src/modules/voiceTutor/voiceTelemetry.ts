@@ -47,6 +47,16 @@ export interface VoiceAttemptTelemetry {
   peakRms: number | null;
   audibleFrames: number | null;
   signalAnalysis: string | null;
+  /** M3: why recording stopped, measured speech, and what was uploaded. */
+  endReason: string | null;
+  speechMs: number | null;
+  mimeSent: string | null;
+  processingApplied: boolean | null;
+  processingFallback: string | null;
+  gain: number | null;
+  sentDurationMs: number | null;
+  analyserStartMs: number | null;
+  decodedPeakRms: number | null;
   userAgent: string | null;
   // Provider (server) + round trip (client)
   mimeReceivedByServer: string | null;
@@ -155,6 +165,15 @@ export function buildVoiceAttemptTelemetry(input: BuildTelemetryInput): VoiceAtt
     peakRms: capture ? Math.round(capture.peakRms * 10000) / 10000 : null,
     audibleFrames: capture?.audibleFrames ?? null,
     signalAnalysis: capture?.signalAnalysis ?? null,
+    endReason: capture?.endReason ?? null,
+    speechMs: capture?.speechMs ?? null,
+    mimeSent: capture?.mimeSent ?? null,
+    processingApplied: capture?.processing ? capture.processing.applied : null,
+    processingFallback: capture?.processing?.fallbackReason ?? null,
+    gain: capture?.processing?.gain ?? null,
+    sentDurationMs: capture?.processing?.outputMs ?? null,
+    analyserStartMs: capture?.analyserStartMs ?? null,
+    decodedPeakRms: capture?.processing?.peakFrameRms ?? null,
     userAgent: capture?.userAgent ? capture.userAgent.slice(0, 200) : null,
     mimeReceivedByServer: provider?.mimeReceived ?? null,
     extensionSent: provider?.extensionSent ?? null,

@@ -13,6 +13,7 @@ import {
 import type { VoiceCaptureDiagnostics } from "./useMicRecorder";
 import type { VoiceTranscription } from "./useVoiceTutor";
 import type { VoiceHealth } from "@/lib/voiceHealth";
+import { assessHeard, heardSignalsFrom } from "./heardCheck";
 
 export type SelfTestStatus = "pass" | "fail" | "skip";
 
@@ -58,6 +59,44 @@ const failRow = (id: string, label: string, failureClass: VoiceFailureClass, det
     `${failureClass}: ${VOICE_FAILURE_EXPLANATION[failureClass]}${detail ? ` (${detail})` : ""}`,
     failureClass,
   );
+
+/** End-of-speech and pre-upload processing, as one row. A fallback to the
+ *  original recording is not a failure (it is what was always sent), so it is
+ *  shown as "—" with the reason rather than FAIL. */
+function preparedRow(cap: VoiceCaptureDiagnostics): SelfTestRow {
+  const label = "Prepared for speech-to-text";
+  if (cap.detail === "silent_after_decode") {
+    return row(
+      "prepared",
+      label,
+      "skip",
+      `decoded clip had no audible sound (peak RMS ${cap.processing?.peakFrameRms ?? "n/a"}); not sent`,
+    );
+  }
+  if (cap.failure !== null || cap.bytes === 0) return row("prepared", label, "skip", "no clip");
+  const stop =
+    cap.endReason === "speech_end"
+      ? `stopped ${cap.durationMs} ms after start, ~700 ms after speech (${cap.speechMs ?? "?"} ms of speech)`
+      : `stopped at the ${cap.durationMs} ms limit${cap.speechMs === null ? ", no speech onset found" : ""}`;
+  const p = cap.processing;
+  if (!p) return row("prepared", label, "skip", `${stop}; not processed`);
+  if (!p.applied) {
+    return row(
+      "prepared",
+      label,
+      "skip",
+      `${stop}; original ${p.originalMimeType} sent (${p.fallbackReason ?? "not processed"})`,
+    );
+  }
+  return row(
+    "prepared",
+    label,
+    "pass",
+    `${stop}; sent ${p.sampleRate} Hz mono WAV, ${p.outputMs} ms (from ${p.inputMs} ms, ` +
+      `trimmed ${p.leadTrimmedMs} ms lead / ${p.tailTrimmedMs} ms tail), gain x${p.gain}` +
+      `${p.speechFound ? "" : ", no speech found so not amplified"}`,
+  );
+}
 
 export function buildSelfTestReport(f: SelfTestFacts): SelfTestRow[] {
   const rows: SelfTestRow[] = [];
@@ -143,6 +182,16 @@ export function buildSelfTestReport(f: SelfTestFacts): SelfTestRow[] {
           `peak RMS ${cap.peakRms.toFixed(4)}`,
         ),
       );
+    } else if (cap.signalAnalysis === "unavailable") {
+      rows.push(
+        row(
+          "signal",
+          "Audible signal",
+          "skip",
+          `live analyser did not cover the recording (started ${cap.analyserStartMs ?? "never"} ms in); ` +
+            `decoded clip peak RMS ${cap.processing?.peakFrameRms ?? "n/a"}`,
+        ),
+      );
     } else {
       rows.push(
         row(
@@ -153,6 +202,7 @@ export function buildSelfTestReport(f: SelfTestFacts): SelfTestRow[] {
         ),
       );
     }
+    rows.push(preparedRow(cap));
   }
 
   // Server readiness is independent of the mic and worth showing on its own.
@@ -226,15 +276,32 @@ export function buildSelfTestReport(f: SelfTestFacts): SelfTestRow[] {
       ),
     );
     const heard = f.transcription.transcript ?? "";
+    const verdict = assessHeard(
+      heard,
+      heardSignalsFrom({
+        clip: cap ? { durationMs: cap.durationMs, signalPeakRms: cap.peakRms } : null,
+        capture: cap,
+        diagnostics: d,
+        speechMs: cap?.speechMs,
+      }),
+    );
+    const doubt = `no_speech ${d?.noSpeechProb ?? "n/a"}, logprob ${d?.avgLogprob ?? "n/a"}`;
     rows.push(
-      normalizeTranscript(heard) === normalizeTranscript(f.expected)
-        ? row("match", "Heard the expected letter", "pass", `heard "${heard}"`)
-        : failRow(
+      !verdict.heard
+        ? failRow(
             "match",
             "Heard the expected letter",
-            "mismatch",
-            `heard "${heard}", wanted "${f.expected}"`,
-          ),
+            "not_heard",
+            `heard "${heard}" (${verdict.weakSignals.join(", ") || "no words"}; ${doubt})`,
+          )
+        : normalizeTranscript(heard) === normalizeTranscript(f.expected)
+          ? row("match", "Heard the expected letter", "pass", `heard "${heard}"`)
+          : failRow(
+              "match",
+              "Heard the expected letter",
+              "mismatch",
+              `heard "${heard}", wanted "${f.expected}"`,
+            ),
     );
   }
 

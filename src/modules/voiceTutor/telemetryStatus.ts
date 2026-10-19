@@ -19,6 +19,11 @@ export interface TelemetryAttemptEntry {
   avgLogprob?: number | null;
   peakRms?: number | null;
   durationMs?: number | null;
+  /** M3: why the recording stopped, and what was uploaded. */
+  endReason?: string | null;
+  mimeSent?: string | null;
+  sentDurationMs?: number | null;
+  gain?: number | null;
   /** "inserted (HTTP 201)", "failed (...)", or "skipped (reason)". */
   result: string;
 }
@@ -119,6 +124,11 @@ export interface AttemptSummary {
   avgLogprob?: number | null;
   peakRms?: number | null;
   durationMs?: number | null;
+  /** M3: why the recording stopped, and what was uploaded. */
+  endReason?: string | null;
+  mimeSent?: string | null;
+  sentDurationMs?: number | null;
+  gain?: number | null;
 }
 
 const num = (v: number | null | undefined, digits: number) =>
@@ -132,7 +142,10 @@ export function describeAttemptEntry(e: TelemetryAttemptEntry): string {
   return (
     `${head} | expected "${e.expected}", heard ${heard}` +
     ` | no_speech ${num(e.noSpeechProb, 2)}, logprob ${num(e.avgLogprob, 2)},` +
-    ` peak RMS ${num(e.peakRms, 4)}, ${e.durationMs ?? "n/a"} ms`
+    ` peak RMS ${num(e.peakRms, 4)}, ${e.durationMs ?? "n/a"} ms` +
+    (e.mimeSent
+      ? ` | stopped: ${e.endReason ?? "n/a"}, sent ${e.mimeSent} ${e.sentDurationMs ?? "?"} ms, gain x${e.gain ?? 1}`
+      : "")
   );
 }
 
