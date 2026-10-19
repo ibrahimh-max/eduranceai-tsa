@@ -15,11 +15,19 @@ export const CLIP = {
   sampleRate: 16000,
   /** Analysis frame for finding speech in the decoded clip. */
   frameMs: 20,
-  minSpeechRms: 0.005,
+  /** Quietest possible speech (the silence gate's level). */
+  minSpeechRms: 0.002,
   noiseMultiplier: 3,
   maxSpeechThreshold: 0.02,
-  /** Fraction of frames treated as the room's noise floor (quietest 20 %). */
+  /** The noise floor is the median of the first noiseWindowMs, never above the
+   *  quietest noisePercentile of the whole clip (so speech in the first moments
+   *  cannot inflate it). */
+  noiseWindowMs: 350,
   noisePercentile: 0.2,
+  /** A frame also has to be within this of the loudest frame (-20 dB) to be
+   *  part of the speech, so rising background noise after the word (auto
+   *  gain) is not sent as a long tail. */
+  peakRatio: 0.1,
   /** Kept before the first speech frame so the first syllable's onset (a soft
    *  consonant, "b" in "bee") is never clipped. */
   preRollMs: 250,
@@ -30,8 +38,10 @@ export const CLIP = {
   targetPeak: 0.89,
   /** Never amplify more than this (x8 = +18 dB). */
   maxGain: 8,
-  /** Only amplify when speech stands at least this far above the noise floor;
-   *  otherwise we would be turning room noise into "speech". */
+  /** Speech must stand at least this far above the noise floor to be sent at
+   *  all. Below it the clip is "too quiet": not sent, the child is asked to
+   *  speak up or come closer, and nothing is amplified. (Preview showed x8
+   *  gain applied to near-noise.) */
   minSpeechToNoise: 2,
   /** Trimmed clips are never shorter than this (Whisper does poorly on tiny clips). */
   minOutputMs: 600,
@@ -61,6 +71,18 @@ export function frameRmsList(pcm: Float32Array, sampleRate: number, frameMs = CL
   return { rms: out, frameSize: size };
 }
 
+/** The room's noise floor from frame RMS values: the median of the first
+ *  noiseWindowMs, capped by the clip's quietest noisePercentile. */
+export function noiseFloorOf(rms: readonly number[], c: typeof CLIP = CLIP): number {
+  if (!rms.length) return 0;
+  const windowCount = Math.max(1, Math.round(c.noiseWindowMs / c.frameMs));
+  const window = [...rms.slice(0, windowCount)].sort((a, b) => a - b);
+  const windowMedian = window[Math.floor((window.length - 1) / 2)];
+  const all = [...rms].sort((a, b) => a - b);
+  const percentile = all[Math.floor((all.length - 1) * c.noisePercentile)];
+  return Math.min(windowMedian, percentile);
+}
+
 /** First to last speech frame, or null when no frame is speech. */
 export function detectSpeechRegion(
   pcm: Float32Array,
@@ -69,17 +91,18 @@ export function detectSpeechRegion(
 ): SpeechRegion | null {
   if (pcm.length === 0) return null;
   const { rms, frameSize } = frameRmsList(pcm, sampleRate, c.frameMs);
-  const sorted = [...rms].sort((a, b) => a - b);
-  const noiseFloor = sorted[Math.floor((sorted.length - 1) * c.noisePercentile)] ?? 0;
+  const noiseFloor = noiseFloorOf(rms, c);
   const threshold = Math.max(
     c.minSpeechRms,
     Math.min(c.maxSpeechThreshold, noiseFloor * c.noiseMultiplier),
   );
-  const first = rms.findIndex((v) => v >= threshold);
+  const peak = Math.max(0, ...rms);
+  const level = Math.max(threshold, peak * c.peakRatio);
+  const first = rms.findIndex((v) => v >= level);
   if (first < 0) return null;
   let last = first;
   for (let i = rms.length - 1; i >= first; i--) {
-    if (rms[i] >= threshold) {
+    if (rms[i] >= level) {
       last = i;
       break;
     }
@@ -187,6 +210,17 @@ export interface ProcessedPcm {
   outputMs: number;
   /** Loudest analysis frame of the WHOLE decoded clip (RMS), before gain. */
   peakFrameRms: number;
+  /** Speech not clearly above the noise floor (or none found): do not send. */
+  tooQuiet: boolean;
+  /** speechRms / noiseFloor, when there is a region and a non-zero floor. */
+  speechToNoise: number | null;
+}
+
+/** Is this region's speech clearly above the noise? A zero floor (digital
+ *  silence around the speech) counts as clear. */
+export function speechToNoise(region: SpeechRegion | null): number | null {
+  if (!region || region.noiseFloor <= 0) return null;
+  return Math.round((region.speechRms / region.noiseFloor) * 100) / 100;
 }
 
 /** The whole pure pipeline on decoded 16 kHz mono PCM. No speech found: the
@@ -195,10 +229,15 @@ export function processPcm(
   pcm: Float32Array,
   sampleRate: number,
   c: typeof CLIP = CLIP,
+  /** A speech region found by another segmenter (Silero); default: by level. */
+  regionOverride?: SpeechRegion | null,
 ): ProcessedPcm {
   const inputMs = Math.round((pcm.length * 1000) / sampleRate);
   const peakFrameRms = Math.max(0, ...frameRmsList(pcm, sampleRate, c.frameMs).rms);
-  const region = detectSpeechRegion(pcm, sampleRate, c);
+  const region =
+    regionOverride === undefined ? detectSpeechRegion(pcm, sampleRate, c) : regionOverride;
+  const snr = speechToNoise(region);
+  const tooQuiet = !region || (snr !== null && snr < c.minSpeechToNoise);
   const trimmed = region
     ? trimToSpeech(pcm, sampleRate, region, c)
     : { pcm, leadTrimmedMs: 0, tailTrimmedMs: 0 };
@@ -214,6 +253,8 @@ export function processPcm(
     inputMs,
     outputMs: Math.round((out.length * 1000) / sampleRate),
     peakFrameRms: Math.round(peakFrameRms * 10000) / 10000,
+    tooQuiet,
+    speechToNoise: snr,
   };
 }
 
@@ -254,17 +295,29 @@ export interface ClipProcessingReport {
   outputMs: number | null;
   /** Loudest 20 ms frame of the decoded clip; the recorder's second silence gate. */
   peakFrameRms: number | null;
+  /** Speech too close to the noise floor (or none): the recorder does not send it. */
+  tooQuiet: boolean | null;
+  speechToNoise: number | null;
+  /** Which segmenter found the speech: "loudness", "silero", or
+   *  "loudness (silero failed: ...)" after a Silero fallback. */
+  segmenter: string | null;
   originalMimeType: string;
   originalBytes: number;
 }
 
 /** Decode, process and encode; on any failure return the original. Never throws. */
+/** Finds the speech region in decoded 16 kHz PCM another way (Silero VAD).
+ *  Throwing means "fall back to loudness". */
+export type RegionFinder = (pcm: Float32Array, sampleRate: number) => Promise<SpeechRegion | null>;
+
 export async function prepareClipForStt(
   blob: Blob,
   mimeType: string,
   decode: (blob: Blob) => Promise<Float32Array> = decodeToMono16k,
   c: typeof CLIP = CLIP,
+  findRegion?: RegionFinder,
 ): Promise<PreparedClip> {
+  let segmenterLabel = "loudness";
   const original = (fallbackReason: string): PreparedClip => ({
     blob,
     mimeType,
@@ -279,6 +332,9 @@ export async function prepareClipForStt(
       inputMs: null,
       outputMs: null,
       peakFrameRms: null,
+      tooQuiet: null,
+      speechToNoise: null,
+      segmenter: null,
       originalMimeType: mimeType,
       originalBytes: blob.size,
     },
@@ -292,7 +348,20 @@ export async function prepareClipForStt(
       }),
     ]);
     if (!pcm.length) return original("decoded_empty");
-    const result = processPcm(pcm, c.sampleRate, c);
+    let region: SpeechRegion | null | undefined;
+    if (findRegion) {
+      try {
+        region = await findRegion(pcm, c.sampleRate);
+        segmenterLabel = "silero";
+      } catch (error) {
+        // Silero failed to load or run: the loudness segmenter, as always.
+        region = undefined;
+        segmenterLabel = `loudness (silero failed: ${
+          error instanceof Error ? error.message.slice(0, 40) : "error"
+        })`;
+      }
+    }
+    const result = processPcm(pcm, c.sampleRate, c, region);
     const wav = new Blob([encodeWav(result.pcm, c.sampleRate)], { type: "audio/wav" });
     return {
       blob: wav,
@@ -308,6 +377,9 @@ export async function prepareClipForStt(
         inputMs: result.inputMs,
         outputMs: result.outputMs,
         peakFrameRms: result.peakFrameRms,
+        tooQuiet: result.tooQuiet,
+        speechToNoise: result.speechToNoise,
+        segmenter: segmenterLabel,
         originalMimeType: mimeType,
         originalBytes: blob.size,
       },
@@ -324,4 +396,11 @@ export async function prepareClipForStt(
  *  the clip was actually decoded; an undecodable clip is never called silent. */
 export function isSilentAfterDecode(report: ClipProcessingReport, minAudibleRms: number): boolean {
   return report.applied && report.peakFrameRms !== null && report.peakFrameRms < minAudibleRms;
+}
+
+/** The recorder's "too quiet" gate: speech was not clearly above the noise
+ *  floor (or no speech was found) in a clip we could decode. Not sent; the
+ *  child is asked to speak up or come closer. Never judged when undecodable. */
+export function isTooQuiet(report: ClipProcessingReport): boolean {
+  return report.applied && report.tooQuiet === true;
 }

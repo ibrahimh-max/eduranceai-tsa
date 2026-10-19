@@ -14,6 +14,7 @@ import type { VoiceCaptureDiagnostics } from "./useMicRecorder";
 import type { VoiceTranscription } from "./useVoiceTutor";
 import type { VoiceHealth } from "@/lib/voiceHealth";
 import { assessHeard, heardSignalsFrom } from "./heardCheck";
+import { CLIP } from "./clipProcessing";
 
 export type SelfTestStatus = "pass" | "fail" | "skip";
 
@@ -73,6 +74,16 @@ function preparedRow(cap: VoiceCaptureDiagnostics): SelfTestRow {
       `decoded clip had no audible sound (peak RMS ${cap.processing?.peakFrameRms ?? "n/a"}); not sent`,
     );
   }
+  if (cap.failure === "too_quiet") {
+    return row(
+      "prepared",
+      label,
+      "skip",
+      `speech not clearly above the background noise (speech/noise ${
+        cap.processing?.speechToNoise ?? "n/a"
+      }, need ${CLIP.minSpeechToNoise}); not sent - "say it a bit louder, or come closer"`,
+    );
+  }
   if (cap.failure !== null || cap.bytes === 0) return row("prepared", label, "skip", "no clip");
   const stop =
     cap.endReason === "speech_end"
@@ -92,7 +103,7 @@ function preparedRow(cap: VoiceCaptureDiagnostics): SelfTestRow {
     "prepared",
     label,
     "pass",
-    `${stop}; sent ${p.sampleRate} Hz mono WAV, ${p.outputMs} ms (from ${p.inputMs} ms, ` +
+    `${stop}; ${p.segmenter ?? "loudness"} segmenter; sent ${p.sampleRate} Hz mono WAV, ${p.outputMs} ms (from ${p.inputMs} ms, ` +
       `trimmed ${p.leadTrimmedMs} ms lead / ${p.tailTrimmedMs} ms tail), gain x${p.gain}` +
       `${p.speechFound ? "" : ", no speech found so not amplified"}`,
   );

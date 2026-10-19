@@ -12,11 +12,27 @@
 export const ENDPOINT = {
   /** The recorder samples the analyser every 30 ms. */
   frameMs: 30,
-  /** A frame this loud (RMS, 0..1) can be speech even in a silent room. Below
-   *  the recorder's "quiet but audible" band so soft children still start it. */
-  minSpeechRms: 0.005,
-  /** In a noisy room, speech must stand this far above the quietest frame seen. */
+  /** The quietest a speech onset can be (RMS, 0..1): the recorder's own
+   *  silence gate. Preview showed a very quiet mic peaking at 0.0047-0.0080,
+   *  so the old fixed 0.005 never saw speech start on two clips. */
+  minSpeechRms: 0.002,
+  /** The room's noise floor is measured over this first stretch (median of its
+   *  frames, never more than twice its quietest frame, so early speech cannot
+   *  inflate it); quieter frames later can only lower it. */
+  noiseWindowMs: 350,
+  /** Speech starts at this multiple of the noise floor... */
   noiseMultiplier: 3,
+  /** ...and is over below this multiple (hysteresis). A fixed end level is why
+   *  "end of speech" was never detected on two preview clips: room noise sat
+   *  above it, so every frame counted as speech until the 4 s limit. */
+  endNoiseMultiplier: 2,
+  /** Never treat a frame below this as speech, even in digital silence. */
+  minEndRms: 0.0015,
+  /** ...and, after onset, a frame must also be at least this fraction of the
+   *  loudest speech so far (-12 dB) to keep speech going. Noise that RISES
+   *  after the word (auto gain pumping the room up) is then still "quiet",
+   *  where a floor-relative level alone would never see the end. */
+  endPeakRatio: 0.25,
   /** But never demand more than this for an onset (a loud room must not make
    *  speech undetectable; the hard maximum covers the rest). */
   maxSpeechThreshold: 0.02,
@@ -41,6 +57,8 @@ export interface EndpointerState {
   voicedFrames: number;
   /** Current onset threshold. */
   threshold: number;
+  /** Level below which a frame after onset counts as quiet (hysteresis). */
+  endThreshold: number;
   noiseFloor: number | null;
   stopped: EndpointReason | null;
 }
@@ -61,13 +79,24 @@ export function createEndpointer(config: Partial<typeof ENDPOINT> = {}): Endpoin
     lastVoicedMs: null,
     voicedFrames: 0,
     threshold: c.minSpeechRms,
+    endThreshold: c.minEndRms,
     noiseFloor: null,
     stopped: null,
   };
   let run = 0;
+  let speechPeak = 0;
+  const windowFrames: number[] = [];
+  let quietest = Infinity;
 
-  const thresholdFor = (floor: number | null) =>
-    Math.max(c.minSpeechRms, Math.min(c.maxSpeechThreshold, (floor ?? 0) * c.noiseMultiplier));
+  const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+  /** Median of the first noiseWindowMs, at most twice its quietest frame;
+   *  any quieter frame seen later lowers it. */
+  const estimateFloor = (): number => {
+    const sorted = [...windowFrames].sort((a, b) => a - b);
+    const median = sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)] : 0;
+    const windowMin = sorted.length ? sorted[0] : 0;
+    return Math.min(median, windowMin * 2, quietest);
+  };
 
   return {
     state,
@@ -80,20 +109,35 @@ export function createEndpointer(config: Partial<typeof ENDPOINT> = {}): Endpoin
       const level = Number.isFinite(rms) && rms > 0 ? rms : 0;
 
       if (state.speechStartMs === null) {
-        // Before speech: learn the room. The quietest frame is the floor.
-        state.noiseFloor = state.noiseFloor === null ? level : Math.min(state.noiseFloor, level);
-        state.threshold = thresholdFor(state.noiseFloor);
+        // Before speech: learn the room from its first ~350 ms.
+        if (tMs <= c.noiseWindowMs || windowFrames.length === 0) windowFrames.push(level);
+        quietest = Math.min(quietest, level);
+        state.noiseFloor = estimateFloor();
+        state.threshold = clamp(
+          state.noiseFloor * c.noiseMultiplier,
+          c.minSpeechRms,
+          c.maxSpeechThreshold,
+        );
+        state.endThreshold = clamp(
+          state.noiseFloor * c.endNoiseMultiplier,
+          c.minEndRms,
+          state.threshold,
+        );
         if (level >= state.threshold) {
           run++;
           if (run >= c.speechStartFrames) {
             state.speechStartMs = tMs - (run - 1) * c.frameMs;
             state.lastVoicedMs = tMs;
             state.voicedFrames = run;
+            speechPeak = level;
           }
         } else {
           run = 0;
         }
-      } else if (level >= state.threshold) {
+      } else if (level >= Math.max(state.endThreshold, speechPeak * c.endPeakRatio)) {
+        speechPeak = Math.max(speechPeak, level);
+        // After onset, speech continues until it drops below the (lower) end
+        // level: a word's quieter tail does not end it early.
         state.lastVoicedMs = tMs;
         state.voicedFrames++;
       }

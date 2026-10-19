@@ -18,9 +18,12 @@ import { withSpeechTimeout } from "./speechTimeout";
 import { ENDPOINT, createEndpointer, type EndpointReason } from "./endpointing";
 import {
   isSilentAfterDecode,
+  isTooQuiet,
   prepareClipForStt,
   type ClipProcessingReport,
 } from "./clipProcessing";
+import { activeSttConfig, audioConstraints } from "./sttConfig";
+import { sileroRegionFinder } from "./sileroVad";
 import {
   classifyGetUserMediaError,
   classifyRecordingSignalResult,
@@ -190,7 +193,13 @@ export function useMicRecorder() {
 
     try {
       diag.stage = "permission";
-      const pendingStream = navigator.mediaDevices.getUserMedia({ audio: true });
+      // Microphone processing (auto gain, noise suppression, echo
+      // cancellation) as the active configuration says; browser defaults
+      // unless a configuration sets them.
+      const sttConfig = activeSttConfig();
+      const pendingStream = navigator.mediaDevices.getUserMedia({
+        audio: audioConstraints(sttConfig),
+      });
       cancelRef.current = () => {
         expired = true;
         stopStream();
@@ -307,7 +316,17 @@ export function useMicRecorder() {
           diag.speechMs = endpointer.speechMs();
           // Decode -> 16 kHz mono -> trim to speech -> safe gain -> WAV. Any
           // failure sends the original recording unchanged (never throws).
-          void prepareClipForStt(blob, effectiveMimeType).then((prepared) => {
+          void prepareClipForStt(
+            blob,
+            effectiveMimeType,
+            undefined,
+            undefined,
+            // Silero only when the active configuration asks for it; any
+            // failure to load or run falls back to the loudness segmenter.
+            sttConfig.capture === "silero"
+              ? sileroRegionFinder(sttConfig.sileroEndMs ?? 700)
+              : undefined,
+          ).then((prepared) => {
             diag.processing = prepared.processing;
             diag.mimeSent = prepared.mimeType;
             debugMicrophone("prepared", { ...prepared.processing, endReason });
@@ -324,6 +343,15 @@ export function useMicRecorder() {
             if (isSilentAfterDecode(prepared.processing, MIN_AUDIBLE_RMS)) {
               diag.failure = "silence";
               diag.detail = "silent_after_decode";
+              finish(null);
+              return;
+            }
+            // Speech not clearly above the room's noise (or no speech found):
+            // not sent, never amplified into "speech". The child is asked to
+            // speak up or come closer; it never counts against them.
+            if (isTooQuiet(prepared.processing)) {
+              diag.failure = "too_quiet";
+              diag.detail = `too_quiet:snr=${prepared.processing.speechToNoise ?? "n/a"}`;
               finish(null);
               return;
             }

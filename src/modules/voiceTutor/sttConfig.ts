@@ -62,6 +62,50 @@ export const STT_CONFIGS: readonly SttConfig[] = [
     description: 'As safe-default, but "you" is never accepted as the letter U',
     acceptYouForU: false,
   },
+  {
+    ...BASE,
+    name: "model-v3",
+    description: "As safe-default, but the larger whisper-large-v3 model (slower)",
+    model: "whisper-large-v3",
+  },
+  {
+    ...BASE,
+    name: "silero-400",
+    description: "Silero VAD finds the speech (end-of-speech delay 400 ms); falls back to loudness",
+    capture: "silero",
+    sileroEndMs: 400,
+  },
+  {
+    ...BASE,
+    name: "silero-700",
+    description: "Silero VAD finds the speech (end-of-speech delay 700 ms); falls back to loudness",
+    capture: "silero",
+    sileroEndMs: 700,
+  },
+  {
+    ...BASE,
+    name: "mic-all-on",
+    description: "Asks for auto gain, noise suppression and echo cancellation ON (own recording)",
+    mic: { autoGainControl: true, noiseSuppression: true, echoCancellation: true },
+  },
+  {
+    ...BASE,
+    name: "mic-all-off",
+    description: "Asks for auto gain, noise suppression and echo cancellation OFF (own recording)",
+    mic: { autoGainControl: false, noiseSuppression: false, echoCancellation: false },
+  },
+  {
+    ...BASE,
+    name: "mic-agc-off",
+    description: "Auto gain OFF; noise suppression and echo cancellation ON (own recording)",
+    mic: { autoGainControl: false, noiseSuppression: true, echoCancellation: true },
+  },
+  {
+    ...BASE,
+    name: "mic-ns-off",
+    description: "Noise suppression OFF; auto gain and echo cancellation ON (own recording)",
+    mic: { autoGainControl: true, noiseSuppression: false, echoCancellation: true },
+  },
 ];
 
 export const DEFAULT_STT_CONFIG_NAME = "safe-default";

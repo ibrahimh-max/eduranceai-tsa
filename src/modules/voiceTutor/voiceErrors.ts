@@ -26,6 +26,8 @@ export const VOICE_FAILURE_CLASSES = [
   // Whisper returned an invented filler ("Thank you.") on a weak recording:
   // we did not hear the child. Never a wrong answer.
   "not_heard",
+  // Speech was found but not clearly above the room's noise: not sent.
+  "too_quiet",
   // Distinguishable in code, so they get their own name rather than a wrong one:
   "permission_timeout", // the permission prompt was never answered
   "device_busy", // another app holds the microphone (NotReadableError)
@@ -149,6 +151,8 @@ export const VOICE_FAILURE_EXPLANATION: Record<VoiceFailureClass, string> = {
   provider_timeout: "The speech provider did not answer in time.",
   no_speech: "The provider answered but heard no words.",
   mismatch: "Speech was recognised but did not match the expected answer.",
+  too_quiet:
+    "Speech was not clearly above the background noise, so it was not sent; the child is asked to speak up or come closer.",
   not_heard:
     'The provider returned a stock filler (e.g. "Thank you.") on a weak recording; treated as not heard.',
   permission_timeout: "The microphone permission prompt was never answered.",

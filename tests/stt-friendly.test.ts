@@ -54,7 +54,10 @@ describe("M5 wording is child-friendly", () => {
   });
   it("each problem has its own line", () => {
     const bubbles = Object.values(LISTEN_ISSUE_COPY).map((c) => c.bubble);
-    expect(new Set([...bubbles, WRONG_ANSWER_COPY]).size).toBe(4);
+    // Every problem (mic blocked, not heard, too quiet, technical) and
+    // "heard but wrong" has its own line.
+    expect(new Set([...bubbles, WRONG_ANSWER_COPY]).size).toBe(bubbles.length + 1);
+    expect(bubbles.length).toBe(4);
   });
 });
 

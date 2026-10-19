@@ -61,6 +61,9 @@ export interface VoiceAttemptTelemetry {
   sentDurationMs: number | null;
   analyserStartMs: number | null;
   decodedPeakRms: number | null;
+  /** Which segmenter found the speech, and how far it stood above the noise. */
+  segmenter: string | null;
+  speechToNoise: number | null;
   userAgent: string | null;
   // Provider (server) + round trip (client)
   mimeReceivedByServer: string | null;
@@ -191,6 +194,8 @@ export function buildVoiceAttemptTelemetry(input: BuildTelemetryInput): VoiceAtt
     sentDurationMs: capture?.processing?.outputMs ?? null,
     analyserStartMs: capture?.analyserStartMs ?? null,
     decodedPeakRms: capture?.processing?.peakFrameRms ?? null,
+    segmenter: capture?.processing?.segmenter ?? null,
+    speechToNoise: capture?.processing?.speechToNoise ?? null,
     userAgent: capture?.userAgent ? capture.userAgent.slice(0, 200) : null,
     mimeReceivedByServer: provider?.mimeReceived ?? null,
     extensionSent: provider?.extensionSent ?? null,

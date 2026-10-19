@@ -13,7 +13,7 @@
 
 import type { VoiceFailureClass } from "./voiceErrors";
 
-export type ListenIssue = "mic_blocked" | "not_heard" | "technical";
+export type ListenIssue = "mic_blocked" | "not_heard" | "too_quiet" | "technical";
 
 const MIC_BLOCKED: ReadonlySet<VoiceFailureClass> = new Set([
   "permission_denied",
@@ -33,6 +33,7 @@ const NOT_HEARD: ReadonlySet<VoiceFailureClass> = new Set([
 /** A failure class (from the recorder or the classifiers) as a listen issue. */
 export function listenIssueFor(failure: VoiceFailureClass | null | undefined): ListenIssue {
   if (failure && MIC_BLOCKED.has(failure)) return "mic_blocked";
+  if (failure === "too_quiet") return "too_quiet";
   if (failure && NOT_HEARD.has(failure)) return "not_heard";
   return "technical";
 }
@@ -65,6 +66,10 @@ export const LISTEN_ISSUE_COPY: Readonly<Record<ListenIssue, IssueCopy>> = {
   },
   not_heard: {
     bubble: "I didn't hear you. Say it a bit louder!",
+    spoken: null,
+  },
+  too_quiet: {
+    bubble: "Say it a bit louder, or come closer!",
     spoken: null,
   },
   technical: {
