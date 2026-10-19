@@ -38,6 +38,7 @@ import {
 } from "@/modules/edu/dialogue";
 import { useEduPersonalization } from "@/modules/edu/personalization";
 import { reportVoiceAttempt } from "@/modules/reading/transcriptLog";
+import { heardSignalsFrom } from "@/modules/voiceTutor/heardCheck";
 import {
   EduCharacter,
   FeedbackLayer,
@@ -453,17 +454,45 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
       });
       if (requestVersion !== requestVersionRef.current) return;
       const completedAtMs = Date.now();
-      const evaluated = evaluateMathSpeech(currentItem, transcript);
+      const capture = voice.lastCapture();
+      const evaluated = evaluateMathSpeech(
+        currentItem,
+        transcript,
+        heardSignalsFrom({ clip, capture, diagnostics: transcription.diagnostics }),
+      );
       reportVoiceAttempt({
         itemId: currentItem.id,
         expectedAnswer: currentItem.label,
         attemptNumber: attempts + 1,
-        capture: voice.lastCapture(),
+        capture,
         transcription,
         roundTripMs: completedAtMs - transcribeStartedAtMs,
-        matched: evaluated.kind !== "technical_failure" && evaluated.match !== "no_match",
+        matched: evaluated.kind === "success",
+        notHeard:
+          evaluated.kind === "not_heard"
+            ? { filler: evaluated.filler, weakSignals: evaluated.weakSignals }
+            : null,
         normalizedTranscript: transcript ? normalizeTranscript(transcript) : null,
       });
+      if (evaluated.kind === "not_heard") {
+        // An invented filler on a weak recording: "I didn't hear you", never a
+        // wrong answer, and it does not use up one of the child's tries.
+        await reportTechnicalFailure(
+          createMathSpokenAttempt({
+            skillId: currentItem.skillId,
+            ...mathAttemptContext(currentItem),
+            expectedAnswer: currentItem.label,
+            transcript: evaluated.transcript,
+            matchType: "no_match",
+            attemptNumber: attempts + 1,
+            startedAt: new Date(startedAtMs).toISOString(),
+            completedAt: new Date(completedAtMs).toISOString(),
+            responseTimeMs: completedAtMs - startedAtMs,
+            technicalFailureReason: "not_heard",
+          }),
+        );
+        return;
+      }
       if (evaluated.kind === "technical_failure") {
         await reportTechnicalFailure(
           createMathSpokenAttempt({

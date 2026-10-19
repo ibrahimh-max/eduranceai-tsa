@@ -55,6 +55,10 @@ export function matchTranscript(item: ReadingItem, transcript: string | null): M
   const aliases = item.acceptedTranscripts.map(normalizeTranscript).filter(Boolean);
   if (aliases.includes(t)) return "match";
 
+  // No fuzzy tolerance for letter names: they are one edit apart from each
+  // other ("bee" / "see" / "dee" / "pee" / "tee" / "vee" / "zee"), so a
+  // one-character allowance turned a wrong letter into a "close" right one.
+  if (item.type === "letter") return "no_match";
   for (const alias of aliases) {
     if (editDistance(t, alias) <= toleranceFor(alias)) return "close";
   }

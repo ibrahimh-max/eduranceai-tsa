@@ -1426,3 +1426,104 @@ describe("Math replay works in every state that offers it", () => {
     expect(mocks.playClip.mock.calls.length).toBe(before);
   });
 });
+
+describe("M1: an invented filler on a weak recording is 'not heard', never wrong", () => {
+  const filler = (transcript = "Thank you.") =>
+    mocks.transcribe.mockResolvedValue({
+      transcript,
+      errorCategory: null,
+      diagnostics: {
+        providerStatus: 200,
+        providerLatencyMs: 300,
+        audioBytes: 9000,
+        mimeReceived: "audio/webm",
+        extensionSent: "webm",
+        providerError: null,
+        noSpeechProb: 0.72,
+        avgLogprob: -1.31,
+        segmentCount: 1,
+      },
+    });
+
+  it("Reading: shows 'try again', records a neutral not_heard attempt, uses no try", async () => {
+    filler();
+    await mountReading();
+    await click("Listen");
+    await click("Your turn");
+    const attempt = mocks.persist.mock.calls[0][0].attempt;
+    expect(attempt).toMatchObject({
+      outcome: "technical_failure",
+      success: null,
+      metadata: { technicalFailureReason: "not_heard", transcript: "Thank you." },
+    });
+    expect(JSON.stringify(root.toJSON())).toContain("couldn't hear you");
+    expect(actionButtons().map((b) => b.label)).toEqual(["Try again"]);
+    const { reportVoiceAttempt, recordUnmatchedTranscript } =
+      await import("../src/modules/reading/transcriptLog");
+    expect(vi.mocked(reportVoiceAttempt).mock.calls.at(-1)![0]).toMatchObject({
+      notHeard: { filler: "thank you" },
+      matched: false,
+    });
+    // Not a mis-transcription of an answer, so not logged as one.
+    expect(recordUnmatchedTranscript).not.toHaveBeenCalled();
+    // A real answer next time is still a first try (not attempt 2).
+    mocks.transcribe.mockResolvedValue({ transcript: "R", errorCategory: null });
+    await click("Try again");
+    expect(mocks.persist.mock.calls.at(-1)![0].attempt).toMatchObject({
+      outcome: "independent_success",
+      success: true,
+    });
+  });
+
+  it("Reading: after two 'not heard' the gentle fallback is offered", async () => {
+    filler("Okay.");
+    await mountReading();
+    await click("Listen");
+    await click("Your turn");
+    await click("Try again");
+    expect(actionButtons().map((b) => b.label)).toEqual([
+      "Try again",
+      "Continue without speech check",
+    ]);
+    expect(mocks.complete).not.toHaveBeenCalled();
+    expect(mocks.persist.mock.calls.every(([c]) => c.attempt.outcome === "technical_failure")).toBe(
+      true,
+    );
+  });
+
+  it("Reading: a real wrong answer ('see' for B) is still wrong", async () => {
+    const candidate = readingCandidates(getReadingItems()).find(
+      (c) => c.activityId === "letter-b",
+    )!;
+    mocks.restored = { candidate, fallback: candidate, completedIds: [] };
+    mocks.transcribe.mockResolvedValue({ transcript: "see", errorCategory: null });
+    await mountReading();
+    await click("Listen");
+    await click("Your turn");
+    expect(mocks.persist.mock.calls[0][0].attempt).toMatchObject({
+      outcome: "incorrect",
+      success: false,
+    });
+  });
+
+  it("Math: 'Thank you.' on a weak recording is not heard", async () => {
+    const candidate = mathCandidates(getMathItems()).find(
+      (c) => c.activityId === "number-7-recognize",
+    )!;
+    mocks.restored = { candidate, fallback: candidate, completedIds: [] };
+    filler();
+    await act(async () => {
+      root = create(<MathPage />);
+    });
+    await click("Your turn");
+    expect(mocks.persist.mock.calls[0][0].attempt).toMatchObject({
+      outcome: "technical_failure",
+      success: null,
+      metadata: { technicalFailureReason: "not_heard" },
+    });
+    expect(root.root.findByProps({ "data-math-state": "recovery" })).toBeTruthy();
+    expect(mocks.teacherHandle).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: "first_error" }),
+    );
+  });
+});

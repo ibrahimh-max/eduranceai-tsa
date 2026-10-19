@@ -75,6 +75,8 @@ export interface BuildTelemetryInput {
   roundTripMs?: number | null;
   /** The matcher's verdict, once a transcript exists. */
   matched?: boolean | null;
+  /** Set when the transcript was judged an invented filler on a weak recording. */
+  notHeard?: { filler: string | null; weakSignals: readonly string[] } | null;
   normalizedTranscript?: string | null;
   now?: Date;
 }
@@ -112,6 +114,13 @@ export function buildVoiceAttemptTelemetry(input: BuildTelemetryInput): VoiceAtt
     stage = "provider";
     failureClass = classifyTranscriptionCategory(transcription.errorCategory);
     failureDetail = provider?.providerError ?? transcription.errorCategory;
+  } else if (input.notHeard) {
+    outcome = "failure";
+    stage = "match";
+    failureClass = "not_heard";
+    failureDetail = `filler:${input.notHeard.filler ?? "none"};weak:${
+      input.notHeard.weakSignals.join(",") || "none"
+    }`.slice(0, 120);
   } else if (input.matched) {
     outcome = "success";
     stage = "done";
@@ -131,7 +140,10 @@ export function buildVoiceAttemptTelemetry(input: BuildTelemetryInput): VoiceAtt
     stage,
     failureClass,
     failureDetail,
-    matched: transcription && !transcription.errorCategory ? Boolean(input.matched) : null,
+    matched:
+      transcription && !transcription.errorCategory && !input.notHeard
+        ? Boolean(input.matched)
+        : null,
     rawTranscript: clip(transcription?.transcript ?? null),
     normalizedTranscript: clip(input.normalizedTranscript ?? null),
     secureContext: capture?.secureContext ?? null,

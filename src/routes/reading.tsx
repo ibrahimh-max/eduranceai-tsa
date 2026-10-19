@@ -44,6 +44,7 @@ import { evaluateSpeech } from "@/modules/reading/speechEvidence";
 import { matchTranscript, normalizeTranscript } from "@/modules/reading/matching";
 import { recordUnmatchedTranscript, reportVoiceAttempt } from "@/modules/reading/transcriptLog";
 import { cancelSpeech, useVoiceTutor } from "@/modules/voiceTutor";
+import { heardSignalsFrom } from "@/modules/voiceTutor/heardCheck";
 import { transcribeReadingAttempt } from "@/lib/readingSpeech.functions";
 import { DiscriminationCard } from "@/modules/reading/components/DiscriminationCard";
 import { eduStateForPhase } from "@/modules/eduTutor";
@@ -525,17 +526,45 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       });
       if (requestVersion !== requestVersionRef.current) return;
       const completedAtMs = Date.now();
-      const evaluated = evaluateSpeech(currentItem, transcript);
+      const capture = voice.lastCapture();
+      const evaluated = evaluateSpeech(
+        currentItem,
+        transcript,
+        heardSignalsFrom({ clip, capture, diagnostics: transcription.diagnostics }),
+      );
       reportVoiceAttempt({
         itemId: currentItem.id,
         expectedAnswer: currentItem.label,
         attemptNumber: attempts + 1,
-        capture: voice.lastCapture(),
+        capture,
         transcription,
         roundTripMs: completedAtMs - transcribeStartedAtMs,
-        matched: evaluated.kind !== "technical_failure" && evaluated.match !== "no_match",
+        matched: evaluated.kind === "success",
+        notHeard:
+          evaluated.kind === "not_heard"
+            ? { filler: evaluated.filler, weakSignals: evaluated.weakSignals }
+            : null,
         normalizedTranscript: transcript ? normalizeTranscript(transcript) : null,
       });
+      if (evaluated.kind === "not_heard") {
+        // An invented filler on a weak recording: "I didn't hear you", never a
+        // wrong answer, and it does not use up one of the child's tries.
+        await reportTechnicalFailure(
+          createReadingAttempt({
+            skillId: currentItem.skillId,
+            ...readingAttemptContext(currentItem),
+            expectedText: currentItem.spokenText ?? currentItem.label,
+            transcript: evaluated.transcript,
+            matchType: "no_match",
+            attemptNumber: attempts + 1,
+            startedAt: new Date(startedAtMs).toISOString(),
+            completedAt: new Date(completedAtMs).toISOString(),
+            responseTimeMs: completedAtMs - startedAtMs,
+            technicalFailureReason: "not_heard",
+          }),
+        );
+        return;
+      }
       if (evaluated.kind === "technical_failure") {
         await reportTechnicalFailure(
           createReadingAttempt({

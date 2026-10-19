@@ -546,7 +546,7 @@ export interface ReadingAttemptInput extends AttemptContextInput {
   responseTimeMs: number | null;
   provider?: "groq" | "sarvam" | "manual";
   finalFallback?: boolean;
-  technicalFailureReason?: "microphone" | "transcription" | "encoding" | "unknown";
+  technicalFailureReason?: "microphone" | "transcription" | "encoding" | "not_heard" | "unknown";
   confusedWithSkillId?: ReadingSkillId;
   activityType?: Exclude<ReadingActivityType, "reading_discrimination">;
   activityId?: string;
@@ -719,7 +719,7 @@ export interface MathSpokenAttemptInput extends AttemptContextInput {
   responseTimeMs: number | null;
   provider?: "groq" | "sarvam" | "manual";
   finalFallback?: boolean;
-  technicalFailureReason?: "microphone" | "transcription" | "encoding" | "unknown";
+  technicalFailureReason?: "microphone" | "transcription" | "encoding" | "not_heard" | "unknown";
   confusedWithSkillId?: MathSkillId;
   activityType?: MathActivityType;
   activityId?: string;
