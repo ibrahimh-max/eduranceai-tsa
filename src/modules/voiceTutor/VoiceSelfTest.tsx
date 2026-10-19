@@ -1,8 +1,11 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { transcribeReadingAttempt } from "@/lib/readingSpeech.functions";
 import type { VoiceHealth } from "@/lib/voiceHealth";
+import { SUPABASE_URL } from "@/integrations/supabase/client";
 import { useVoiceTutor } from "./useVoiceTutor";
+import { runDatabaseCheck, supabaseProjectRef } from "./databaseCheck";
+import { describeTelemetryStats, telemetryStatus } from "./telemetryStatus";
 import { buildSelfTestReport, type SelfTestFacts, type SelfTestRow } from "./selfTest";
 
 const EXPECTED = "A";
@@ -33,6 +36,83 @@ function baseFacts(): SelfTestFacts {
 /** Guided mic self-test on the real device. Diagnostic only: it records one
  *  clip, sends it through the production transcription path, and shows the
  *  result per stage. It writes nothing and touches no lesson state. */
+/** Database check: no microphone involved. Shows the project id from the URL
+ *  host (never a key) and the outcome of one real, marked test write. */
+function DatabaseCheck() {
+  const projectRef = supabaseProjectRef(SUPABASE_URL);
+  const [state, setState] = useState<{
+    status: "idle" | "running" | "pass" | "fail";
+    text: string;
+  }>({
+    status: "idle",
+    text: "Not run yet.",
+  });
+
+  const run = useCallback(async () => {
+    setState({ status: "running", text: "Writing one test row…" });
+    const { result, text } = await runDatabaseCheck();
+    setState({ status: result.ok ? "pass" : "fail", text });
+  }, []);
+
+  return (
+    <section data-section="database-check" style={{ marginTop: 40 }}>
+      <h2>Database check</h2>
+      <p>
+        Works without the microphone. Writes one row marked <code>telemetry.test = true</code> (no
+        learner data) through the same code path as real voice attempts.
+      </p>
+      <p data-field="project-id">
+        Supabase project id: <strong>{projectRef ?? "unknown"}</strong>
+      </p>
+      <button type="button" onClick={() => void run()} disabled={state.status === "running"}>
+        {state.status === "running" ? "Writing…" : "Run database check"}
+      </button>
+      <pre
+        data-field="database-result"
+        data-status={state.status}
+        style={{ whiteSpace: "pre-wrap", marginTop: 16 }}
+      >
+        {state.text}
+      </pre>
+    </section>
+  );
+}
+
+/** What happened to this tab's telemetry writes: real Reading and Math attempts
+ *  feed it, so do an attempt, open this page, and read what happened. */
+function TelemetryStatusPanel() {
+  const stats = useSyncExternalStore(
+    telemetryStatus.subscribe,
+    telemetryStatus.get,
+    telemetryStatus.get,
+  );
+  return (
+    <section data-section="telemetry-status" style={{ marginTop: 40 }}>
+      <h2>Last telemetry write</h2>
+      <p>This browser tab only. Updated by every real Reading and Math attempt.</p>
+      <pre data-field="telemetry-status" style={{ whiteSpace: "pre-wrap" }}>
+        {describeTelemetryStats(stats).map((line) => `${line}\n`)}
+      </pre>
+      <h3>Recent attempts</h3>
+      {stats.recent.length === 0 ? (
+        <p data-field="telemetry-recent-empty">No attempts reported in this tab yet.</p>
+      ) : (
+        <ol data-field="telemetry-recent">
+          {stats.recent.map((entry, i) => (
+            <li key={`${entry.at}-${i}`}>
+              {entry.itemId}: {entry.outcome}
+              {entry.failureClass ? ` (${entry.failureClass})` : ""} - {entry.result}
+            </li>
+          ))}
+        </ol>
+      )}
+      <button type="button" onClick={() => telemetryStatus.reset()}>
+        Clear
+      </button>
+    </section>
+  );
+}
+
 export function VoiceSelfTest() {
   const voice = useVoiceTutor();
   const transcribe = useServerFn(transcribeReadingAttempt);
@@ -99,6 +179,8 @@ export function VoiceSelfTest() {
           </li>
         ))}
       </ol>
+      <DatabaseCheck />
+      <TelemetryStatusPanel />
     </main>
   );
 }

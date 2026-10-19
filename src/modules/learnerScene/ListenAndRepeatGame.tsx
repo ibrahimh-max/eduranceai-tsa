@@ -60,6 +60,8 @@ export interface ListenAndRepeatGameProps {
   summary?: LessonSummaryData;
   micSupported: boolean;
   showManualFallback: boolean;
+  /** The mic is recording or transcribing; replay is inert while true. */
+  micBusy?: boolean;
   scene?: SceneDefinition;
   /** Bubble text for the learner's name moments (greeting, milestone). Visual
    *  only — the teacher audio is unchanged. */
@@ -192,6 +194,7 @@ export function ListenAndRepeatGame({
   summary,
   micSupported,
   showManualFallback,
+  micBusy,
   scene = READING_ROOM,
   personal,
   onListen,
@@ -257,6 +260,7 @@ export function ListenAndRepeatGame({
           phase={phase}
           micSupported={micSupported}
           showManualFallback={showManualFallback}
+          micBusy={micBusy}
           continueLabel={complete ? "Keep reading" : "Continue"}
           onListen={() => onListen(audio)}
           onAttempt={() => onAttempt({ expectedAnswer, skillId })}

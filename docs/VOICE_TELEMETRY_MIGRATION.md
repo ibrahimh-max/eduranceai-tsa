@@ -1,5 +1,10 @@
 # Voice attempt telemetry — schema migration (NOT APPLIED)
 
+> The SQL below now exists as an idempotent migration file,
+> `supabase/migrations/202610180001_voice_attempt_telemetry.sql`. It also
+> creates the table if production lacks it. **It has not been run.** Check it
+> from the app with the Database check on `/diagnostics/voice`.
+
 `recordVoiceAttempt` (`src/modules/reading/transcriptLog.ts`) writes one row per
 spoken attempt into the **existing** `public.reading_unmatched_transcript_log`
 table, next to the rows `recordUnmatchedTranscript` already writes. That needs
@@ -9,8 +14,11 @@ only defined in `supabase/backups/pre-adaptive-2026-09-12/schema.sql`, so
 whether production has it at all is unverified — see the audit, §3/§7).
 
 Until it is applied, nothing breaks: the telemetry insert is rejected by the
-database, the client turns the remote write off for the rest of that page view
-(one failed request, not one per attempt), and the full record is still
+database, the client pauses remote writes for 30 seconds and then tries again
+(at most one failed request per 30 s; it used to switch off for the whole page
+view, which hid later attempts after a single early rejection), every skip and
+failure is counted on the "Last telemetry write" panel of `/diagnostics/voice`,
+and the full record is still
 written to the browser console as `[voice-attempt] {...}`. The server side
 already logs `[voice-stt] {...}` per attempt to the function logs regardless.
 

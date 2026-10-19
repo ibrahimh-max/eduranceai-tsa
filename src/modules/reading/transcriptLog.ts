@@ -21,6 +21,7 @@ import {
   type BuildTelemetryInput,
   type VoiceAttemptTelemetry,
 } from "@/modules/voiceTutor/voiceTelemetry";
+import { telemetryStatus, type AttemptSummary } from "@/modules/voiceTutor/telemetryStatus";
 
 const TABLE = "reading_unmatched_transcript_log";
 
@@ -51,54 +52,140 @@ export async function recordUnmatchedTranscript(event: UnmatchedTranscriptEvent)
     timestamp: new Date().toISOString(),
   });
 
+  telemetryStatus.legacyTried();
   try {
-    const { error } = await getServerClient().from(TABLE).insert({
+    const { error, status } = await getServerClient().from(TABLE).insert({
       item_id: event.itemId,
       transcript: event.transcript,
     });
-    if (error && import.meta.env.DEV) {
-      console.warn("[reading-transcript-log] remote save failed", error.message);
+    if (error) {
+      telemetryStatus.legacyResult(false, {
+        status: typeof status === "number" ? status : null,
+        code: error.code || null,
+        message: error.message || null,
+      });
+      if (import.meta.env.DEV) {
+        console.warn("[reading-transcript-log] remote save failed", error.message);
+      }
+    } else {
+      telemetryStatus.legacyResult(true);
     }
   } catch (err) {
+    telemetryStatus.legacyResult(false, {
+      status: null,
+      code: err instanceof Error ? err.name : "unknown",
+      message: err instanceof Error ? err.message : String(err),
+    });
     if (import.meta.env.DEV) console.warn("[reading-transcript-log] remote save error", err);
   }
 }
 
 // Per-attempt voice telemetry rides on the same table and the same session-less
-// client. It needs columns the table does not have yet — see
-// docs/VOICE_TELEMETRY_MIGRATION.md. Until that migration is applied the
-// insert is rejected; the first rejection switches the remote write off for the
-// rest of the page's life, so a missing migration costs one failed request,
-// not one per attempt. The console line is always emitted.
-let voiceTelemetryRemoteDisabled = false;
+// client. It needs columns the table may not have yet -- see
+// docs/VOICE_TELEMETRY_MIGRATION.md and
+// supabase/migrations/202610180001_voice_attempt_telemetry.sql.
+//
+// A rejected write used to switch remote telemetry off for the rest of the page
+// view. That was silent, applied to real attempts only (the diagnostics check
+// bypasses it), and never recovered: one early rejection, such as an attempt
+// made before the migration was applied, meant every later real attempt wrote
+// nothing until the page was reloaded. Now a rejection only pauses writes for
+// a short cool-down, then the next attempt tries again, and every skip is
+// counted with its reason (see voiceTutor/telemetryStatus). The console line is
+// always emitted.
+export const REMOTE_COOLDOWN_MS = 30_000;
+let remoteRetryAt = 0;
 
-export async function recordVoiceAttempt(telemetry: VoiceAttemptTelemetry): Promise<void> {
-  console.log("[voice-attempt]", JSON.stringify(telemetry));
-  if (voiceTelemetryRemoteDisabled) return;
+/** Test hook: forget the cool-down and the session counters. */
+export function resetVoiceTelemetryForTests(): void {
+  remoteRetryAt = 0;
+  telemetryStatus.reset();
+}
+
+/** What the database said to one telemetry insert. Plain facts, no secrets. */
+export interface VoiceWriteResult {
+  ok: boolean;
+  /** HTTP status of the PostgREST response, or null if none was received. */
+  status: number | null;
+  code: string | null;
+  message: string | null;
+}
+
+/** The one place a telemetry row is written: same client, same table, same
+ *  row shape for real attempts and for the diagnostics database check. Never
+ *  throws. */
+export async function insertVoiceAttemptRow(
+  telemetry: VoiceAttemptTelemetry,
+): Promise<VoiceWriteResult> {
   try {
-    const { error } = await getServerClient().from(TABLE).insert({
+    const { error, status } = await getServerClient().from(TABLE).insert({
       item_id: telemetry.itemId,
       transcript: telemetry.rawTranscript,
       event_type: "voice_attempt",
       telemetry,
     });
     if (error) {
-      voiceTelemetryRemoteDisabled = true;
-      if (import.meta.env.DEV) {
-        console.warn("[voice-attempt] remote save disabled:", error.message);
-      }
+      return {
+        ok: false,
+        status: typeof status === "number" ? status : null,
+        code: error.code || null,
+        message: error.message || null,
+      };
     }
-  } catch {
-    voiceTelemetryRemoteDisabled = true;
+    return {
+      ok: true,
+      status: typeof status === "number" ? status : null,
+      code: null,
+      message: null,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      status: null,
+      code: err instanceof Error ? err.name : "unknown",
+      message: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+export async function recordVoiceAttempt(telemetry: VoiceAttemptTelemetry): Promise<void> {
+  console.log("[voice-attempt]", JSON.stringify(telemetry));
+  const summary: AttemptSummary = {
+    itemId: telemetry.itemId,
+    outcome: telemetry.outcome,
+    failureClass: telemetry.failureClass,
+  };
+  const now = Date.now();
+  if (now < remoteRetryAt) {
+    telemetryStatus.skipped("cooldown_after_rejected_write", summary);
+    return;
+  }
+  telemetryStatus.tried();
+  const result = await insertVoiceAttemptRow(telemetry);
+  if (result.ok) {
+    remoteRetryAt = 0;
+    telemetryStatus.succeeded(summary, result.status);
+    return;
+  }
+  remoteRetryAt = Date.now() + REMOTE_COOLDOWN_MS;
+  telemetryStatus.failed(summary, result);
+  if (import.meta.env.DEV) {
+    console.warn("[voice-attempt] remote save rejected:", result.message);
   }
 }
 
 /** Build + ship one attempt's telemetry. Never throws and never awaits: a
  *  telemetry fault must not touch the lesson. */
 export function reportVoiceAttempt(input: BuildTelemetryInput): void {
+  telemetryStatus.reported();
   try {
     void recordVoiceAttempt(buildVoiceAttemptTelemetry(input));
-  } catch {
-    /* telemetry is best-effort */
+  } catch (err) {
+    // Best-effort, but never silent: the diagnostics page shows this.
+    telemetryStatus.skipped(`could_not_build_record:${err instanceof Error ? err.name : "error"}`, {
+      itemId: input.itemId,
+      outcome: "unknown",
+      failureClass: null,
+    });
   }
 }

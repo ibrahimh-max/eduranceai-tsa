@@ -16,6 +16,7 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check, Mic, RotateCcw, Volume2 } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
+import { actionsFor, type Control, type ControlHandler } from "./actionTable";
 import type { LearnerPhase } from "./types";
 
 export interface PrimaryInteractionAreaProps {
@@ -27,23 +28,8 @@ export interface PrimaryInteractionAreaProps {
   onContinue: () => unknown;
   onManualContinue: () => unknown;
   continueLabel?: string;
-}
-
-type Group = "listen" | "playing" | "mic" | "continue" | "no-mic";
-
-function groupFor(phase: LearnerPhase, micSupported: boolean): Group {
-  switch (phase) {
-    case "intro":
-      return "listen";
-    case "listen":
-      return "playing";
-    case "correct":
-    case "remediation":
-    case "complete":
-      return "continue";
-    default:
-      return micSupported ? "mic" : "no-mic";
-  }
+  /** The mic is recording or transcribing — replay is inert while true. */
+  micBusy?: boolean;
 }
 
 function SoundBars({ label }: { label: string }) {
@@ -67,23 +53,18 @@ function Caption({ children }: { children: ReactNode }) {
 
 function MicControl({
   phase,
+  control,
   onAttempt,
   primaryRef,
 }: {
   phase: LearnerPhase;
+  control: Control;
   onAttempt: () => unknown;
   primaryRef: React.RefObject<HTMLButtonElement | null>;
 }) {
   const reduceMotion = useReducedMotion();
-  const busy = phase === "listening" || phase === "processing";
-  const label =
-    phase === "listening"
-      ? "Listening"
-      : phase === "processing"
-        ? "Checking your answer"
-        : phase === "ready"
-          ? "Your turn"
-          : "Try again";
+  const busy = !control.enabled;
+  const label = control.label;
   const caption =
     phase === "listening"
       ? "I'm listening…"
@@ -137,9 +118,28 @@ export function PrimaryInteractionArea({
   onContinue,
   onManualContinue,
   continueLabel = "Continue",
+  micBusy = false,
 }: PrimaryInteractionAreaProps) {
   const primaryRef = useRef<HTMLButtonElement | null>(null);
-  const group = groupFor(phase, micSupported);
+  // Which controls exist, their labels and whether they are live all come from
+  // the action table; the route's handlers read the same table.
+  const {
+    group,
+    primary,
+    secondary: secondaryControl,
+  } = actionsFor(phase, {
+    micSupported,
+    showManualFallback,
+    micBusy,
+    continueLabel,
+  });
+  const handlers: Record<ControlHandler, () => unknown> = {
+    onListen,
+    onAttempt,
+    onContinue,
+    onManualContinue,
+  };
+  const press = (control: Control) => (control.enabled ? handlers[control.handler] : undefined);
 
   useEffect(() => {
     // Programmatic focus only draws a ring for keyboard users (:focus-visible),
@@ -147,28 +147,35 @@ export function PrimaryInteractionArea({
     primaryRef.current?.focus?.({ preventScroll: true });
   }, [phase]);
 
-  const secondary =
-    phase === "ready" || phase === "remediation" ? (
-      <button type="button" className="ls-secondary" aria-label="Hear it again" onClick={onListen}>
-        <RotateCcw className="h-5 w-5" aria-hidden="true" />
-        Hear it again
-      </button>
-    ) : phase === "incorrect" ? (
-      <button type="button" className="ls-secondary" aria-label="Listen again" onClick={onListen}>
-        <Volume2 className="h-5 w-5" aria-hidden="true" />
-        Listen again
-      </button>
-    ) : phase === "technical-failure" && showManualFallback ? (
+  const secondary = secondaryControl ? (
+    secondaryControl.id === "manualContinue" ? (
       <button
         type="button"
         className="ls-fallback"
-        aria-label="Continue without speech check"
-        onClick={onManualContinue}
+        aria-label={secondaryControl.label}
+        aria-disabled={!secondaryControl.enabled || undefined}
+        onClick={press(secondaryControl)}
       >
         <Check className="h-4 w-4" aria-hidden="true" />
-        Continue without speech check
+        {secondaryControl.label}
       </button>
-    ) : null;
+    ) : (
+      <button
+        type="button"
+        className="ls-secondary"
+        aria-label={secondaryControl.label}
+        aria-disabled={!secondaryControl.enabled || undefined}
+        onClick={press(secondaryControl)}
+      >
+        {phase === "incorrect" ? (
+          <Volume2 className="h-5 w-5" aria-hidden="true" />
+        ) : (
+          <RotateCcw className="h-5 w-5" aria-hidden="true" />
+        )}
+        {secondaryControl.label}
+      </button>
+    )
+  ) : null;
 
   return (
     <div className="ls-actions">
@@ -182,14 +189,15 @@ export function PrimaryInteractionArea({
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.24, ease: [0.22, 0.9, 0.3, 1] }}
       >
-        {group === "listen" && (
+        {group === "listen" && primary && (
           <div className="flex flex-col items-center">
             <button
               ref={primaryRef}
               type="button"
               className="ls-mic"
-              aria-label="Listen"
-              onClick={onListen}
+              aria-label={primary.label}
+              aria-disabled={!primary.enabled || undefined}
+              onClick={press(primary)}
             >
               <Volume2 className="h-[42%] w-[42%]" strokeWidth={2.4} aria-hidden="true" />
             </button>
@@ -204,27 +212,34 @@ export function PrimaryInteractionArea({
             <Caption>Listen…</Caption>
           </div>
         )}
-        {group === "mic" && (
-          <MicControl phase={phase} onAttempt={onAttempt} primaryRef={primaryRef} />
+        {group === "mic" && primary && (
+          <MicControl
+            phase={phase}
+            control={primary}
+            onAttempt={onAttempt}
+            primaryRef={primaryRef}
+          />
         )}
-        {group === "no-mic" && (
+        {group === "no-mic" && primary && (
           <button
             ref={primaryRef}
             type="button"
             className="ls-primary"
-            aria-label="Continue without speech check"
-            onClick={onManualContinue}
+            aria-label={primary.label}
+            aria-disabled={!primary.enabled || undefined}
+            onClick={press(primary)}
           >
             <Check className="h-6 w-6" aria-hidden="true" />I said it!
           </button>
         )}
-        {group === "continue" && (
+        {group === "continue" && primary && (
           <button
             ref={primaryRef}
             type="button"
             className="ls-primary"
-            aria-label={continueLabel}
-            onClick={onContinue}
+            aria-label={primary.label}
+            aria-disabled={!primary.enabled || undefined}
+            onClick={press(primary)}
           >
             {continueLabel}
             <ArrowRight className="h-6 w-6" aria-hidden="true" />

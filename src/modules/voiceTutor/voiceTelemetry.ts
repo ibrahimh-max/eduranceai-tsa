@@ -24,6 +24,8 @@ export type VoiceAttemptOutcome = "success" | "mismatch" | "failure";
 export interface VoiceAttemptTelemetry {
   /** Bump if a field's meaning changes. */
   schema: 1;
+  /** Set only by the /diagnostics/voice database check. Never on a real attempt. */
+  test?: true;
   itemId: string;
   expectedAnswer: string;
   attemptNumber: number | null;

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createReadingAttempt,
   finalizeLearningAttempt,
@@ -18,7 +18,11 @@ import {
 } from "../src/modules/voiceTutor/voiceErrors";
 import { buildVoiceAttemptTelemetry } from "../src/modules/voiceTutor/voiceTelemetry";
 import { buildSelfTestReport, type SelfTestFacts } from "../src/modules/voiceTutor/selfTest";
-import { getVoiceHealth } from "../src/lib/voiceHealth";
+import {
+  PROVIDER_CHECK_CACHE_MS,
+  getVoiceHealth,
+  resetProviderCheckCache,
+} from "../src/lib/voiceHealth";
 import type { VoiceCaptureDiagnostics } from "../src/modules/voiceTutor/useMicRecorder";
 
 const domError = (name: string) => Object.assign(new Error(name), { name });
@@ -232,6 +236,8 @@ describe("voice attempt telemetry", () => {
 });
 
 describe("/api/health/voice", () => {
+  beforeEach(() => resetProviderCheckCache());
+
   it("reports booleans and a SHA, never the key", async () => {
     const probe = vi.fn().mockResolvedValue(true);
     const health = await getVoiceHealth(
@@ -269,6 +275,46 @@ describe("/api/health/voice", () => {
       elevenLabsKeyPresent: true,
       providerReachable: false,
     });
+  });
+
+  it("calls the provider once per minute, however many requests arrive", async () => {
+    const probe = vi.fn().mockResolvedValue(true);
+    let clock = 1_000_000;
+    const env = { GROQ_API_KEY: "gsk_A" };
+    const ask = () => getVoiceHealth(env, probe, () => clock);
+
+    const burst = await Promise.all([ask(), ask(), ask()]);
+    expect(burst.every((h) => h.providerReachable)).toBe(true);
+    clock += PROVIDER_CHECK_CACHE_MS - 1;
+    await ask();
+    expect(probe).toHaveBeenCalledTimes(1);
+
+    clock += 1; // 60 s have now passed
+    await ask();
+    expect(probe).toHaveBeenCalledTimes(2);
+  });
+
+  it("caches a failed check too, and re-checks when the key changes", async () => {
+    const probe = vi.fn().mockResolvedValue(false);
+    const clock = () => 5_000;
+    await getVoiceHealth({ GROQ_API_KEY: "gsk_A" }, probe, clock);
+    const again = await getVoiceHealth({ GROQ_API_KEY: "gsk_A" }, probe, clock);
+    expect(again.providerReachable).toBe(false);
+    expect(probe).toHaveBeenCalledTimes(1);
+
+    await getVoiceHealth({ GROQ_API_KEY: "gsk_B" }, probe, clock);
+    expect(probe).toHaveBeenCalledTimes(2);
+  });
+
+  it("treats a probe that throws as unreachable", async () => {
+    const health = await getVoiceHealth(
+      { GROQ_API_KEY: "k" },
+      async () => {
+        throw new Error("boom");
+      },
+      () => 1,
+    );
+    expect(health.providerReachable).toBe(false);
   });
 });
 
