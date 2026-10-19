@@ -5,7 +5,13 @@
 // timeout racing, playback) is what modules/voiceTutor/ owns instead.
 
 import { matchMathTranscript } from "./matching";
-import { assessHeard, type HeardOptions, type HeardSignals } from "@/modules/voiceTutor/heardCheck";
+import {
+  assessHeard,
+  detectEcho,
+  echoBlocks,
+  type HeardOptions,
+  type HeardSignals,
+} from "@/modules/voiceTutor/heardCheck";
 import type { MathItem } from "./types";
 
 /** `signals` (Whisper confidence, recording level and length) are only used
@@ -19,6 +25,19 @@ export function evaluateMathSpeech(
 ) {
   if (typeof transcript !== "string" || !/[\p{L}\p{N}]/u.test(transcript))
     return { kind: "technical_failure" as const, transcript: null };
+  // An echo of the prompt (or of the hint we sent) is not the child's answer:
+  // "not heard", never scored. Decided by shape, not confidence.
+  const echo = detectEcho(transcript, options.hint);
+  if (echo && echoBlocks(echo, matchMathTranscript(item, transcript.trim()) !== "no_match")) {
+    return {
+      kind: "not_heard" as const,
+      transcript: transcript.trim(),
+      reason: "hint_echo" as const,
+      echo,
+      filler: null,
+      weakSignals: [],
+    };
+  }
   const heard = assessHeard(transcript, signals, options);
   if (!heard.heard) {
     // Not a wrong answer: we did not hear the child. Never scored.

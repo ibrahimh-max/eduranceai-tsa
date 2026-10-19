@@ -1590,8 +1590,35 @@ describe("M1: an invented filler on a weak recording is 'not heard', never wrong
   });
 });
 
-describe("M2: each attempt sends its own item's Whisper hint", () => {
-  it("Reading: R then S each carry their own hint, never the previous item's", async () => {
+describe("M2/S2: Whisper hint and model come from the active configuration", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("default (safe-default): no hint is sent, turbo model, Reading and Math", async () => {
+    mocks.transcribe.mockResolvedValue({ transcript: "R", errorCategory: null });
+    await mountReading();
+    await click("Listen");
+    await click("Your turn");
+    expect(mocks.transcribe.mock.calls[0][0].data).toMatchObject({
+      hint: undefined,
+      model: "whisper-large-v3-turbo",
+    });
+    await act(async () => root.unmount());
+    const candidate = mathCandidates(getMathItems()).find(
+      (c) => c.activityId === "number-7-recognize",
+    )!;
+    mocks.restored = { candidate, fallback: candidate, completedIds: [] };
+    mocks.transcribe.mockResolvedValue({ transcript: "seven", errorCategory: null });
+    await act(async () => {
+      root = create(<MathPage />);
+    });
+    await click("Your turn");
+    expect(mocks.transcribe.mock.calls.at(-1)![0].data.hint).toBeUndefined();
+  });
+
+  it("hint-on (experiment): R then S each carry their own hint, never the previous item's", async () => {
+    vi.stubEnv("VITE_STT_CONFIG", "hint-on");
     mocks.transcribe.mockResolvedValue({ transcript: "R", errorCategory: null });
     await mountReading();
     await click("Listen");
@@ -1604,7 +1631,8 @@ describe("M2: each attempt sends its own item's Whisper hint", () => {
     expect(hints).toEqual(["A. B. C. The letter R.", "A. B. C. The letter S."]);
   });
 
-  it("Math: the number item sends a number hint", async () => {
+  it("hint-on (experiment): the Math number item sends a number hint", async () => {
+    vi.stubEnv("VITE_STT_CONFIG", "hint-on");
     const candidate = mathCandidates(getMathItems()).find(
       (c) => c.activityId === "number-7-recognize",
     )!;
@@ -1615,6 +1643,27 @@ describe("M2: each attempt sends its own item's Whisper hint", () => {
     });
     await click("Your turn");
     expect(mocks.transcribe.mock.calls[0][0].data.hint).toBe("1. 2. 3. The number 7.");
+  });
+
+  it("an echo of the hint is 'not heard', never a wrong answer (Reading)", async () => {
+    vi.stubEnv("VITE_STT_CONFIG", "hint-on");
+    mocks.transcribe.mockResolvedValue({
+      transcript: "A. B. C. The letter R.",
+      errorCategory: null,
+      diagnostics: { noSpeechProb: 0, avgLogprob: -0.29 },
+    });
+    await mountReading();
+    await click("Listen");
+    await click("Your turn");
+    expect(mocks.persist.mock.calls[0][0].attempt).toMatchObject({
+      outcome: "technical_failure",
+      success: null,
+      metadata: { technicalFailureReason: "not_heard" },
+    });
+    const { reportVoiceAttempt } = await import("../src/modules/reading/transcriptLog");
+    expect(vi.mocked(reportVoiceAttempt).mock.calls.at(-1)![0].notHeard).toMatchObject({
+      reason: "hint_echo",
+    });
   });
 });
 

@@ -90,7 +90,12 @@ export interface BuildTelemetryInput {
   /** The matcher's verdict, once a transcript exists. */
   matched?: boolean | null;
   /** Set when the transcript was judged an invented filler on a weak recording. */
-  notHeard?: { filler: string | null; weakSignals: readonly string[] } | null;
+  notHeard?: {
+    filler: string | null;
+    weakSignals: readonly string[];
+    /** e.g. "filler_with_weak_signal", "hint_echo", "too_quiet". */
+    reason?: string | null;
+  } | null;
   /** Marks for diagnostics rows (the measurement sweep). */
   marks?: { sweep: true; configName: string; sweepRound: string };
   normalizedTranscript?: string | null;
@@ -134,9 +139,9 @@ export function buildVoiceAttemptTelemetry(input: BuildTelemetryInput): VoiceAtt
     outcome = "failure";
     stage = "match";
     failureClass = "not_heard";
-    failureDetail = `filler:${input.notHeard.filler ?? "none"};weak:${
-      input.notHeard.weakSignals.join(",") || "none"
-    }`.slice(0, 120);
+    failureDetail = `${input.notHeard.reason ? `reason:${input.notHeard.reason};` : ""}filler:${
+      input.notHeard.filler ?? "none"
+    };weak:${input.notHeard.weakSignals.join(",") || "none"}`.slice(0, 120);
   } else if (input.matched) {
     outcome = "success";
     stage = "done";

@@ -40,6 +40,7 @@ import { useEduPersonalization } from "@/modules/edu/personalization";
 import { reportVoiceAttempt } from "@/modules/reading/transcriptLog";
 import { heardSignalsFrom } from "@/modules/voiceTutor/heardCheck";
 import { sttHintFor } from "@/modules/voiceTutor/sttHint";
+import { activeSttConfig } from "@/modules/voiceTutor/sttConfig";
 import {
   LISTEN_ISSUE_COPY,
   PRACTICE_COPY,
@@ -489,9 +490,12 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
       debugMathSpeech("capture-ready", { durationMs: clip.durationMs, blobSize: clip.blob.size });
       const transcribeStartedAtMs = Date.now();
       // Built from THIS attempt's item, sent with this request only.
-      const hint = sttHintFor("math-number", currentItem.label);
+      // The active configuration (voiceTutor/sttConfig) decides the model and
+      // whether a hint is sent; by default it is not (Whisper echoed it back).
+      const sttConfig = activeSttConfig();
+      const hint = sttConfig.sendHint ? sttHintFor("math-number", currentItem.label) : undefined;
       const transcription = await voice.transcribe(clip, (input) =>
-        transcribe({ data: { ...input, hint } }),
+        transcribe({ data: { ...input, hint, model: sttConfig.model } }),
       );
       const { transcript } = transcription;
       debugMathSpeech("stt-response", {
@@ -510,6 +514,7 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
           diagnostics: transcription.diagnostics,
           speechMs: clip.speechMs,
         }),
+        { hint, acceptYouForU: sttConfig.acceptYouForU },
       );
       reportVoiceAttempt({
         itemId: currentItem.id,
@@ -521,7 +526,11 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
         matched: evaluated.kind === "success",
         notHeard:
           evaluated.kind === "not_heard"
-            ? { filler: evaluated.filler, weakSignals: evaluated.weakSignals }
+            ? {
+                filler: evaluated.filler,
+                weakSignals: evaluated.weakSignals,
+                reason: evaluated.reason,
+              }
             : null,
         normalizedTranscript: transcript ? normalizeTranscript(transcript) : null,
       });

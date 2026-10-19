@@ -212,3 +212,64 @@ export function heardSignalsFrom(input: {
         : null,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Echoes. Preview telemetry showed Whisper repeating the prompt hint back as
+// the answer ("A. B. C. The letter D." for D) and returning a fragment of it
+// ("A." for E), with confident-looking numbers (no_speech 0.00, logprob
+// -0.29..-0.61). Confidence cannot catch these, so they are recognised by
+// SHAPE and by overlap with the hint that was actually sent.
+// ---------------------------------------------------------------------------
+
+export type EchoKind =
+  /** "the letter X" / "the number X" / "the word X": the hint's own phrasing. */
+  | "prompt_shape"
+  /** Three or more consecutive letters or digits: "A B C", "1 2 3". */
+  | "alphabet_run"
+  /** Contains the hint, or is mostly made of the hint's words. */
+  | "hint_copy"
+  /** One or two words, all from the hint ("A." when the hint began "A. B. C."). */
+  | "hint_fragment";
+
+const tokensOf = (s: string) => normalizeForFiller(s).split(" ").filter(Boolean);
+
+function hasRun(tokens: string[]): boolean {
+  let run = 1;
+  for (let i = 1; i < tokens.length; i++) {
+    const a = tokens[i - 1];
+    const b = tokens[i];
+    const letters =
+      /^[a-z]$/.test(a) && /^[a-z]$/.test(b) && b.charCodeAt(0) === a.charCodeAt(0) + 1;
+    const digits = /^\d+$/.test(a) && /^\d+$/.test(b) && Number(b) === Number(a) + 1;
+    run = letters || digits ? run + 1 : 1;
+    if (run >= 3) return true;
+  }
+  return false;
+}
+
+/** How the transcript looks like an echo of a prompt, or null. Independent of
+ *  Whisper's confidence. `hint` is the prompt actually sent with this attempt. */
+export function detectEcho(transcript: string, hint?: string): EchoKind | null {
+  const tokens = tokensOf(transcript);
+  if (tokens.length === 0) return null;
+  const text = tokens.join(" ");
+  if (/\bthe (letter|number|word)\b/.test(text)) return "prompt_shape";
+  if (hasRun(tokens)) return "alphabet_run";
+  if (hint) {
+    const hintTokens = tokensOf(hint);
+    if (hintTokens.length && text.includes(hintTokens.join(" "))) return "hint_copy";
+    const inHint = tokens.filter((t) => hintTokens.includes(t)).length / tokens.length;
+    if (tokens.length >= 2 && inHint >= 0.6) return "hint_copy";
+    if (tokens.length <= 2 && inHint === 1) return "hint_fragment";
+  }
+  return null;
+}
+
+/** Should this echo be treated as "not heard"? A hint fragment that IS the
+ *  expected answer ("A." for A, when the hint mentioned A) is let through: it
+ *  cannot be told apart from the real answer, and blocking it would fail every
+ *  correct child while the hint is on. Every other echo is "not heard". */
+export function echoBlocks(echo: EchoKind | null, matchesExpected: boolean): boolean {
+  if (!echo) return false;
+  return !(echo === "hint_fragment" && matchesExpected);
+}

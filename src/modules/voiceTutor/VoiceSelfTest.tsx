@@ -5,6 +5,7 @@ import type { VoiceHealth } from "@/lib/voiceHealth";
 import { SUPABASE_URL } from "@/integrations/supabase/client";
 import { useVoiceTutor } from "./useVoiceTutor";
 import { sttHintFor } from "./sttHint";
+import { activeSttConfig } from "./sttConfig";
 import { runDatabaseCheck, supabaseProjectRef } from "./databaseCheck";
 import { describeAttemptEntry, describeTelemetryStats, telemetryStatus } from "./telemetryStatus";
 import { buildSelfTestReport, type SelfTestFacts, type SelfTestRow } from "./selfTest";
@@ -141,7 +142,13 @@ export function VoiceSelfTest() {
       if (clip) {
         try {
           facts.transcription = await voice.transcribe(clip, (input) =>
-            transcribe({ data: { ...input, hint: sttHintFor("letter", EXPECTED) } }),
+            transcribe({
+              data: {
+                ...input,
+                hint: activeSttConfig().sendHint ? sttHintFor("letter", EXPECTED) : undefined,
+                model: activeSttConfig().model,
+              },
+            }),
           );
         } catch (error) {
           facts.transcribeThrown = error;
