@@ -1,0 +1,273 @@
+// Measurement sweep (on /diagnostics/voice, behind the diagnostics flag).
+// Guided: shows "Say: B", records once, runs every selected configuration on
+// that same recording, and tabulates the result. Silence and background-noise
+// rounds measure false accepts. No audio is stored; rows are marked as sweep
+// data; nothing identifies a learner.
+
+import { useCallback, useMemo, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { transcribeReadingAttempt } from "@/lib/readingSpeech.functions";
+import { reportVoiceAttempt } from "@/modules/reading/transcriptLog";
+import { STT_CONFIGS, DEFAULT_STT_CONFIG_NAME, type SttConfig } from "../sttConfig";
+import {
+  DEFAULT_PASS_BAR,
+  LETTERS,
+  NOISE_ROUND_SIZE,
+  SILENCE_ROUND_SIZE,
+  describeSummary,
+  rowsToCsv,
+  summarize,
+  targetFor,
+  type PassBar,
+  type SweepRound,
+  type SweepRow,
+} from "./sweepModel";
+import { runSweepPrompt, type TranscribeRequest } from "./sweepRunner";
+import { recordRaw, SWEEP_RECORD_MS } from "./rawCapture";
+import { MicLevelMeter } from "./MicLevelMeter";
+
+const ROUND_SIZE: Record<SweepRound, number> = {
+  letters: LETTERS.length,
+  silence: SILENCE_ROUND_SIZE,
+  noise: NOISE_ROUND_SIZE,
+};
+
+function promptText(round: SweepRound, index: number): string {
+  if (round === "letters") return `Say: ${targetFor(round, index)}`;
+  if (round === "silence") return "Stay silent";
+  return "Make background noise (talk nearby, music, a fan) but do not say a letter";
+}
+
+type Status =
+  { kind: "idle" } | { kind: "ready" | "recording" | "checking"; round: SweepRound; index: number };
+
+export function SweepPanel() {
+  const transcribe = useServerFn(transcribeReadingAttempt);
+  const [selected, setSelected] = useState<string[]>([DEFAULT_STT_CONFIG_NAME]);
+  const [bar, setBar] = useState<PassBar>(DEFAULT_PASS_BAR);
+  const [rows, setRows] = useState<SweepRow[]>([]);
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [error, setError] = useState<string | null>(null);
+  const stopRef = useRef(false);
+
+  const configs = useMemo(() => STT_CONFIGS.filter((c) => selected.includes(c.name)), [selected]);
+
+  const runRound = useCallback(
+    async (round: SweepRound) => {
+      if (!configs.length) return;
+      stopRef.current = false;
+      setError(null);
+      for (let index = 0; index < ROUND_SIZE[round]; index++) {
+        if (stopRef.current) break;
+        setStatus({ kind: "ready", round, index });
+        await new Promise((r) => setTimeout(r, 1200));
+        if (stopRef.current) break;
+        setStatus({ kind: "recording", round, index });
+        try {
+          const newRows = await runSweepPrompt(round, index, configs, {
+            record: async (config: SttConfig) => {
+              const raw = await recordRaw(config);
+              setStatus({ kind: "checking", round, index });
+              return raw;
+            },
+            transcribe: (request: TranscribeRequest) => transcribe({ data: request }),
+            onRow: (row, config, transcription) => {
+              // A sweep-marked telemetry row: no audio, no learner.
+              reportVoiceAttempt({
+                itemId: `sweep-${row.round}-${row.expected.toLowerCase()}`,
+                expectedAnswer: row.expected,
+                capture: null,
+                transcription,
+                matched: row.verdict === "accepted",
+                marks: { sweep: true, configName: config.name, sweepRound: row.round },
+              });
+            },
+          });
+          setRows((prev) => [...prev, ...newRows]);
+        } catch (e) {
+          setError(
+            `Recording failed: ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`,
+          );
+          break;
+        }
+      }
+      setStatus({ kind: "idle" });
+    },
+    [configs, transcribe],
+  );
+
+  const summaries = useMemo(() => summarize(rows, bar), [rows, bar]);
+  const csv = useMemo(() => rowsToCsv(rows), [rows]);
+  const busy = status.kind !== "idle";
+
+  return (
+    <section data-section="sweep" style={{ marginTop: 40 }}>
+      <h2>Measurement sweep</h2>
+      <p>
+        Records each prompt once ({SWEEP_RECORD_MS / 1000} s) and runs every ticked configuration on
+        that same recording. Nothing is saved except a sweep-marked result row (no audio).
+        Configurations with different microphone settings need their own recording, so they are
+        recorded one after another.
+      </p>
+      <MicLevelMeter />
+      <fieldset disabled={busy}>
+        <legend>Configurations</legend>
+        {STT_CONFIGS.map((c) => (
+          <label key={c.name} style={{ display: "block" }}>
+            <input
+              type="checkbox"
+              checked={selected.includes(c.name)}
+              onChange={(e) =>
+                setSelected((prev) =>
+                  e.target.checked ? [...prev, c.name] : prev.filter((n) => n !== c.name),
+                )
+              }
+            />{" "}
+            <strong>{c.name}</strong> - {c.description}
+          </label>
+        ))}
+      </fieldset>
+      <fieldset disabled={busy}>
+        <legend>Pass bar</legend>
+        <label>
+          A-Z accepted at least{" "}
+          <input
+            type="number"
+            min={0}
+            max={100}
+            value={bar.minAcceptedPct}
+            onChange={(e) => setBar({ ...bar, minAcceptedPct: Number(e.target.value) })}
+            style={{ width: 60 }}
+          />
+          %
+        </label>{" "}
+        <label>
+          false accepts at most{" "}
+          <input
+            type="number"
+            min={0}
+            max={100}
+            value={bar.maxFalseAcceptPct}
+            onChange={(e) => setBar({ ...bar, maxFalseAcceptPct: Number(e.target.value) })}
+            style={{ width: 60 }}
+          />
+          %
+        </label>
+      </fieldset>
+      <p>
+        <button
+          type="button"
+          disabled={busy || !configs.length}
+          onClick={() => void runRound("letters")}
+        >
+          Run A-Z
+        </button>{" "}
+        <button
+          type="button"
+          disabled={busy || !configs.length}
+          onClick={() => void runRound("silence")}
+        >
+          Run 5 silent
+        </button>{" "}
+        <button
+          type="button"
+          disabled={busy || !configs.length}
+          onClick={() => void runRound("noise")}
+        >
+          Run 5 background noise
+        </button>{" "}
+        <button type="button" disabled={!busy} onClick={() => (stopRef.current = true)}>
+          Stop
+        </button>{" "}
+        <button type="button" disabled={busy || !rows.length} onClick={() => setRows([])}>
+          Clear results
+        </button>
+      </p>
+      <div
+        data-field="sweep-prompt"
+        style={{ fontSize: "2.4rem", fontWeight: 700, minHeight: "3.2rem" }}
+        aria-live="polite"
+      >
+        {status.kind === "idle"
+          ? ""
+          : `${promptText(status.round, status.index)}${
+              status.kind === "ready"
+                ? " (get ready...)"
+                : status.kind === "recording"
+                  ? " (recording...)"
+                  : " (checking...)"
+            }`}
+      </div>
+      {error && <p data-field="sweep-error">{error}</p>}
+      <h3>Summary</h3>
+      {summaries.length === 0 ? (
+        <p>No results yet.</p>
+      ) : (
+        <ul data-field="sweep-summary">
+          {summaries.map((s) => (
+            <li key={s.config}>{describeSummary(s, bar)}</li>
+          ))}
+        </ul>
+      )}
+      <h3>Results</h3>
+      <div style={{ overflowX: "auto" }}>
+        <table data-field="sweep-table" style={{ fontSize: 13, borderCollapse: "collapse" }}>
+          <thead>
+            <tr>
+              {[
+                "round",
+                "#",
+                "config",
+                "expected",
+                "heard",
+                "result",
+                "failureClass",
+                "no_speech",
+                "logprob",
+                "peak RMS",
+                "noise floor",
+                "stop reason",
+                "clip ms",
+                "latency ms",
+                "retries",
+              ].map((h) => (
+                <th key={h} style={{ textAlign: "left", padding: "2px 6px" }}>
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={i} data-verdict={r.verdict}>
+                {[
+                  r.round,
+                  r.index + 1,
+                  r.config,
+                  r.expected,
+                  r.heard ?? "",
+                  r.verdict,
+                  r.failureClass ?? "",
+                  r.noSpeechProb ?? "",
+                  r.avgLogprob ?? "",
+                  r.peakRms ?? "",
+                  r.noiseFloor ?? "",
+                  r.stopReason ?? "",
+                  r.clipMs ?? "",
+                  r.latencyMs ?? "",
+                  r.retries ?? "",
+                ].map((v, j) => (
+                  <td key={j} style={{ padding: "2px 6px" }}>
+                    {String(v)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <h3>Copy results (CSV)</h3>
+      <textarea readOnly value={csv} rows={6} style={{ width: "100%", fontSize: 12 }} />
+    </section>
+  );
+}

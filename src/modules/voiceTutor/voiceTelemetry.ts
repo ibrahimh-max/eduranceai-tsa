@@ -26,6 +26,10 @@ export interface VoiceAttemptTelemetry {
   schema: 1;
   /** Set only by the /diagnostics/voice database check. Never on a real attempt. */
   test?: true;
+  /** Set only by the /diagnostics/voice measurement sweep. Never on a real attempt. */
+  sweep?: true;
+  configName?: string;
+  sweepRound?: string;
   itemId: string;
   expectedAnswer: string;
   attemptNumber: number | null;
@@ -87,6 +91,8 @@ export interface BuildTelemetryInput {
   matched?: boolean | null;
   /** Set when the transcript was judged an invented filler on a weak recording. */
   notHeard?: { filler: string | null; weakSignals: readonly string[] } | null;
+  /** Marks for diagnostics rows (the measurement sweep). */
+  marks?: { sweep: true; configName: string; sweepRound: string };
   normalizedTranscript?: string | null;
   now?: Date;
 }
@@ -141,8 +147,10 @@ export function buildVoiceAttemptTelemetry(input: BuildTelemetryInput): VoiceAtt
     failureClass = "mismatch";
   }
 
+  const marks = input.marks ?? {};
   return {
     schema: 1,
+    ...marks,
     itemId: input.itemId,
     expectedAnswer: input.expectedAnswer,
     attemptNumber: input.attemptNumber ?? null,

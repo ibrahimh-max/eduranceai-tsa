@@ -164,9 +164,19 @@ export function weakSignals(signals: HeardSignals): WeakSignal[] {
  * A filler with a strong, clean recording is left to the normal matcher (it is
  * then most likely a real answer — "you" for the letter U — or a real wrong one).
  */
+/** Per-attempt context for the heard check (filled in by later milestones). */
+export interface HeardOptions {
+  /** The Whisper prompt hint sent with this attempt, if any. */
+  hint?: string;
+  /** Accept "you" as U on a strong recording. */
+  acceptYouForU?: boolean;
+}
+
 export function assessHeard(
   transcript: string | null | undefined,
   signals: HeardSignals = {},
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  options: HeardOptions = {},
 ): HeardVerdict {
   const weak = weakSignals(signals);
   if (hasNoWords(transcript)) {

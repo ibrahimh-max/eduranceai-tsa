@@ -1,0 +1,190 @@
+// The measurement sweep's pure core: how one transcription is judged, and how
+// rows are summarised per configuration against the pass bar. No audio, no
+// network, no learner data. The same evaluator production uses
+// (reading/speechEvidence.evaluateSpeech) decides accepted / wrong / not heard,
+// so a sweep number is a production number.
+
+import { evaluateSpeech } from "@/modules/reading/speechEvidence";
+import { getReadingItemById } from "@/modules/reading";
+import type { HeardSignals } from "../heardCheck";
+import { classifyTranscriptionCategory } from "../voiceErrors";
+import type { VoiceTranscription } from "../useVoiceTutor";
+
+export type SweepRound = "letters" | "silence" | "noise";
+export type SweepVerdict = "accepted" | "wrong" | "not_heard" | "technical";
+
+export interface SweepRow {
+  round: SweepRound;
+  /** Position within its round (0-based). */
+  index: number;
+  config: string;
+  /** The letter asked for (letters) or used as the target (silence / noise). */
+  expected: string;
+  heard: string | null;
+  verdict: SweepVerdict;
+  failureClass: string | null;
+  noSpeechProb: number | null;
+  avgLogprob: number | null;
+  peakRms: number | null;
+  noiseFloor: number | null;
+  /** How the speech segment was found ("speech_found", "no_speech", ...). */
+  stopReason: string | null;
+  clipMs: number | null;
+  latencyMs: number | null;
+  retries: number | null;
+}
+
+export const LETTERS = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+export const SILENCE_ROUND_SIZE = 5;
+export const NOISE_ROUND_SIZE = 5;
+
+/** The letter a silence / noise attempt is checked against, cycling A, B, ... */
+export function targetFor(round: SweepRound, index: number): string {
+  return round === "letters" ? LETTERS[index % 26] : LETTERS[(index * 7) % 26];
+}
+
+/** Server categories that mean "nothing usable was heard" rather than "our
+ *  side failed". */
+const NOT_HEARD_CATEGORIES = new Set(["empty_transcript", "empty_audio", "no_speech_guard"]);
+
+export interface Judgement {
+  verdict: SweepVerdict;
+  failureClass: string | null;
+}
+
+/** Judge one transcription of `expected` exactly as production would. */
+export function judge(
+  expected: string,
+  transcription: VoiceTranscription | null,
+  signals: HeardSignals,
+  options: { hint?: string; acceptYouForU?: boolean } = {},
+): Judgement {
+  if (!transcription) return { verdict: "technical", failureClass: "network" };
+  if (transcription.errorCategory) {
+    const cls = classifyTranscriptionCategory(transcription.errorCategory);
+    return NOT_HEARD_CATEGORIES.has(transcription.errorCategory)
+      ? { verdict: "not_heard", failureClass: cls ?? "no_speech" }
+      : { verdict: "technical", failureClass: cls ?? "unknown" };
+  }
+  const item = getReadingItemById(`letter-${expected.toLowerCase()}`);
+  if (!item) return { verdict: "technical", failureClass: "unknown" };
+  const evaluated = evaluateSpeech(item, transcription.transcript, signals, options);
+  switch (evaluated.kind) {
+    case "success":
+      return { verdict: "accepted", failureClass: null };
+    case "incorrect":
+      return { verdict: "wrong", failureClass: "mismatch" };
+    case "not_heard":
+      return { verdict: "not_heard", failureClass: evaluated.reason ?? "not_heard" };
+    default:
+      return { verdict: "not_heard", failureClass: "no_speech" };
+  }
+}
+
+export interface PassBar {
+  /** Minimum % of A-Z attempts accepted. */
+  minAcceptedPct: number;
+  /** Maximum % of silence + noise attempts accepted as a correct answer. */
+  maxFalseAcceptPct: number;
+}
+export const DEFAULT_PASS_BAR: PassBar = { minAcceptedPct: 90, maxFalseAcceptPct: 2 };
+
+export interface ConfigSummary {
+  config: string;
+  letters: number;
+  acceptedPct: number | null;
+  wrongPct: number | null;
+  notHeardPct: number | null;
+  technicalPct: number | null;
+  /** Silence + noise attempts. */
+  controls: number;
+  falseAcceptPct: number | null;
+  avgLatencyMs: number | null;
+  /** null until both A-Z and the silence/noise rounds have data. */
+  meetsBar: boolean | null;
+}
+
+const pct = (n: number, d: number) => (d === 0 ? null : Math.round((n * 1000) / d) / 10);
+
+export function summarize(
+  rows: readonly SweepRow[],
+  bar: PassBar = DEFAULT_PASS_BAR,
+): ConfigSummary[] {
+  const configs = [...new Set(rows.map((r) => r.config))];
+  return configs.map((config) => {
+    const mine = rows.filter((r) => r.config === config);
+    const letters = mine.filter((r) => r.round === "letters");
+    const controls = mine.filter((r) => r.round !== "letters");
+    const count = (v: SweepVerdict) => letters.filter((r) => r.verdict === v).length;
+    const latencies = mine
+      .map((r) => r.latencyMs)
+      .filter((v): v is number => typeof v === "number");
+    const acceptedPct = pct(count("accepted"), letters.length);
+    const falseAcceptPct = pct(
+      controls.filter((r) => r.verdict === "accepted").length,
+      controls.length,
+    );
+    return {
+      config,
+      letters: letters.length,
+      acceptedPct,
+      wrongPct: pct(count("wrong"), letters.length),
+      notHeardPct: pct(count("not_heard"), letters.length),
+      technicalPct: pct(count("technical"), letters.length),
+      controls: controls.length,
+      falseAcceptPct,
+      avgLatencyMs: latencies.length
+        ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length)
+        : null,
+      meetsBar:
+        acceptedPct === null || falseAcceptPct === null
+          ? null
+          : acceptedPct >= bar.minAcceptedPct && falseAcceptPct <= bar.maxFalseAcceptPct,
+    };
+  });
+}
+
+export function describeSummary(s: ConfigSummary, bar: PassBar = DEFAULT_PASS_BAR): string {
+  const p = (v: number | null) => (v === null ? "n/a" : `${v}%`);
+  const verdict =
+    s.meetsBar === null
+      ? "pass bar: not enough data yet (run A-Z and the silence/noise rounds)"
+      : s.meetsBar
+        ? `MEETS pass bar (>= ${bar.minAcceptedPct}% accepted, <= ${bar.maxFalseAcceptPct}% false accepts)`
+        : `does NOT meet pass bar (needs >= ${bar.minAcceptedPct}% accepted, <= ${bar.maxFalseAcceptPct}% false accepts)`;
+  return (
+    `${s.config}: A-Z ${s.letters} attempts - accepted ${p(s.acceptedPct)}, wrong ${p(s.wrongPct)}, ` +
+    `not heard ${p(s.notHeardPct)}, technical ${p(s.technicalPct)}; silence/noise ${s.controls} - ` +
+    `false accepts ${p(s.falseAcceptPct)}; avg latency ${s.avgLatencyMs ?? "n/a"} ms; ${verdict}`
+  );
+}
+
+const CSV_COLUMNS: (keyof SweepRow)[] = [
+  "round",
+  "index",
+  "config",
+  "expected",
+  "heard",
+  "verdict",
+  "failureClass",
+  "noSpeechProb",
+  "avgLogprob",
+  "peakRms",
+  "noiseFloor",
+  "stopReason",
+  "clipMs",
+  "latencyMs",
+  "retries",
+];
+
+/** Plain CSV of the rows (no audio, no learner data), for copying out. */
+export function rowsToCsv(rows: readonly SweepRow[]): string {
+  const cell = (v: unknown) => {
+    const s = v === null || v === undefined ? "" : String(v);
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  return [
+    CSV_COLUMNS.join(","),
+    ...rows.map((r) => CSV_COLUMNS.map((c) => cell(r[c])).join(",")),
+  ].join("\n");
+}

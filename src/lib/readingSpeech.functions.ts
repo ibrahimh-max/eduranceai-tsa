@@ -25,6 +25,8 @@ const InputSchema = z.object({
   /** Whisper `prompt` for THIS attempt (modules/voiceTutor/sttHint.ts). Optional;
    *  length-capped and cleaned again by cleanHint before use. */
   hint: z.string().max(500).optional(),
+  /** Whisper model; only these two are allowed. Default: turbo. */
+  model: z.enum(["whisper-large-v3-turbo", "whisper-large-v3"]).optional(),
 });
 
 /** Longest prompt we forward (Whisper allows ~224 tokens; ours are a line). */
@@ -199,7 +201,7 @@ export async function runTranscription(
       new Blob([binary], { type: baseContentType(data.mimeType) }),
       `attempt.${extension}`,
     );
-    form.append("model", "whisper-large-v3-turbo");
+    form.append("model", data.model ?? "whisper-large-v3-turbo");
     // verbose_json is a superset of json (same `text`) and adds per-segment
     // no_speech_prob / avg_logprob. They are recorded, and used only to
     // recognise an invented filler as "not heard" (voiceTutor/heardCheck).

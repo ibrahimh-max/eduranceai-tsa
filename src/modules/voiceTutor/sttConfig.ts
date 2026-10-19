@@ -1,0 +1,88 @@
+// Speech-recognition configurations: the ONE place that says how a spoken
+// answer is captured, cleaned up and sent. Production uses the active
+// configuration; the /diagnostics/voice measurement sweep runs any of them on
+// the same recording so they can be compared fairly.
+//
+// To switch the production default once the sweep names a winner, change
+// DEFAULT_STT_CONFIG_NAME below, or set VITE_STT_CONFIG=<name> at build time.
+// Do not pick a winner without real recordings (docs/STT_RELIABILITY.md).
+
+export type SttModel = "whisper-large-v3-turbo" | "whisper-large-v3";
+export const STT_MODELS: readonly SttModel[] = ["whisper-large-v3-turbo", "whisper-large-v3"];
+
+/** How the speech segment is found in a recording. */
+export type CaptureMode = "loudness" | "silero";
+
+/** getUserMedia audio processing switches. null = browser defaults. */
+export interface MicConstraintSet {
+  autoGainControl: boolean;
+  noiseSuppression: boolean;
+  echoCancellation: boolean;
+}
+
+export interface SttConfig {
+  name: string;
+  description: string;
+  model: SttModel;
+  /** Send the per-item Whisper `prompt` hint. Experiments only: production
+   *  telemetry showed Whisper repeating the hint back as the answer. */
+  sendHint: boolean;
+  capture: CaptureMode;
+  /** Silero only: end-of-speech delay (ms of silence before a segment ends). */
+  sileroEndMs?: number;
+  mic: MicConstraintSet | null;
+  /** Accept "you" as the letter U (only ever on a strong recording). */
+  acceptYouForU: boolean;
+}
+
+const BASE: Omit<SttConfig, "name" | "description"> = {
+  model: "whisper-large-v3-turbo",
+  sendHint: false,
+  capture: "loudness",
+  mic: null,
+  acceptYouForU: true,
+};
+
+/** Every configuration the sweep can run. The first is the safe default. */
+export const STT_CONFIGS: readonly SttConfig[] = [
+  {
+    ...BASE,
+    name: "safe-default",
+    description: "No hint, temperature 0, loudness capture, turbo model",
+  },
+  {
+    ...BASE,
+    name: "hint-on",
+    description: "As shipped in c3d6f72: sends the expected-answer hint (experiment only)",
+    sendHint: true,
+  },
+];
+
+export const DEFAULT_STT_CONFIG_NAME = "safe-default";
+
+export function sttConfigByName(name: string | null | undefined): SttConfig | null {
+  return STT_CONFIGS.find((c) => c.name === name) ?? null;
+}
+
+/** The configuration production uses: VITE_STT_CONFIG if it names a known
+ *  configuration, otherwise DEFAULT_STT_CONFIG_NAME. */
+export function activeSttConfig(
+  override: string | undefined = typeof import.meta !== "undefined"
+    ? (import.meta.env?.VITE_STT_CONFIG as string | undefined)
+    : undefined,
+): SttConfig {
+  return sttConfigByName(override) ?? sttConfigByName(DEFAULT_STT_CONFIG_NAME)!;
+}
+
+/** A stable key for "needs its own recording": configurations with different
+ *  microphone settings cannot share one raw recording. */
+export function micKey(config: SttConfig): string {
+  if (!config.mic) return "browser-default";
+  const m = config.mic;
+  return `agc:${m.autoGainControl ? 1 : 0},ns:${m.noiseSuppression ? 1 : 0},ec:${m.echoCancellation ? 1 : 0}`;
+}
+
+/** getUserMedia audio constraints for a configuration. */
+export function audioConstraints(config: SttConfig): MediaTrackConstraints | true {
+  return config.mic ? { ...config.mic } : true;
+}

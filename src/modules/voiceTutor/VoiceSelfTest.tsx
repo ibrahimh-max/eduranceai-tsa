@@ -8,6 +8,7 @@ import { sttHintFor } from "./sttHint";
 import { runDatabaseCheck, supabaseProjectRef } from "./databaseCheck";
 import { describeAttemptEntry, describeTelemetryStats, telemetryStatus } from "./telemetryStatus";
 import { buildSelfTestReport, type SelfTestFacts, type SelfTestRow } from "./selfTest";
+import { SweepPanel } from "./sweep/SweepPanel";
 
 const EXPECTED = "A";
 
@@ -177,6 +178,7 @@ export function VoiceSelfTest() {
           </li>
         ))}
       </ol>
+      <SweepPanel />
       <DatabaseCheck />
       <TelemetryStatusPanel />
     </main>

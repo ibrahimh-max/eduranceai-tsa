@@ -40,6 +40,10 @@ export interface VoiceTranscription {
     noSpeechProb?: number | null;
     avgLogprob?: number | null;
     segmentCount?: number | null;
+    /** Provider calls made beyond the first (S3 retry). */
+    retryCount?: number | null;
+    /** What Whisper said when the server's guard judged it "not heard". */
+    guardedTranscript?: string | null;
   };
 }
 
