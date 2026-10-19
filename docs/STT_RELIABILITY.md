@@ -7,6 +7,10 @@ and a silent child, Groq Whisper returned **"Thank you."**, **"Okay."**,
 **"Yes."** — stock phrases Whisper invents on silence, quiet speech and very
 short clips — and every one was scored as a wrong answer.
 
+> **Round 2 (S1-S8, after preview testing) changed several Round 1 decisions.**
+> Start with [Round 2](#round-2--measure-then-trust-s1s8); the Round 1 sections
+> below are kept for history and carry a note where they were superseded.
+
 This document records what changed per milestone, every threshold and why it
 is where it is, the matching table, the problems hit along the way, and how to
 tune each number.
@@ -86,6 +90,10 @@ asked to repeat too often; the `/diagnostics/voice` panel and the telemetry
 ---
 
 ## M2 — What we send to Whisper
+
+> **Superseded by S2:** the hint is no longer sent by default. Preview showed
+> Whisper repeating it back as the answer. It stays only behind the `hint-on`
+> configuration for experiments.
 
 ### What changed
 
@@ -231,6 +239,10 @@ one line, and so does each "Recent attempts" entry.
 
 ## M4 — Smarter matching for letters and numbers
 
+> **Changed by S4:** the "fillers at the edges are ignored" rule is gone. Matching
+> is whole-answer only, and a longer transcript that merely contains the answer
+> is "not heard", never accepted. S4 also added "ey" for A.
+
 ### What changed
 
 - **One table** of spoken forms: `src/data/speech/spokenForms.ts`. Reading
@@ -343,6 +355,10 @@ automatically check it does not collide with another entry and is not a filler.
 
 ## M5 — Child-friendly states
 
+> **Changed by S6:** Edu never uses the browser's speech synthesiser. The M5
+> lines below are shown on screen while a recorded `technical_retry` clip plays;
+> see S6 for the clips to generate. S5 added a fourth problem, "too quiet".
+
 ### One screen and one Edu line per problem
 
 `src/modules/voiceTutor/listenIssue.ts` maps every failure class to one of
@@ -452,3 +468,347 @@ One real Groq transcription call was made, on the first real-browser M3
 self-test: the local dev server has a Groq key configured, and Groq returned
 "A." for the app's own "A" clip. Every later browser run blocked the
 transcription request in the harness, so no further provider calls were made.
+
+---
+
+# Round 2 — measure, then trust (S1–S8)
+
+Branch commit `c3d6f72` was tested on the preview. Real telemetry showed:
+
+- Whisper repeating our own hint as the answer ("A. B. C. The letter D.").
+- "A." returned for E.
+- Confident-looking numbers on those repeats (no_speech 0.00, logprob −0.29 to
+  −0.61), so confidence alone cannot catch them.
+- A very quiet microphone (peak RMS 0.0047–0.0080).
+- Speech start never detected on two clips, and speech end never detected on
+  two others.
+- ×8 gain applied to near-noise.
+- One provider timeout.
+
+Principles for this round: stay on the free stack (Groq plus pre-recorded
+ElevenLabs clips), keep the Groq key on the server, match whole answers only,
+never accept a transcript because it merely contains the expected letter, and
+**measure before trusting any change**. No accuracy figure is claimed here; the
+sweep produces the numbers.
+
+| Milestone | Commit |
+| --- | --- |
+| S1 measurement sweep | `28af34f` |
+| S2 no hint by default, echo detection | `9c8ed14` |
+| S3 server guard and one retry | `bd6d6e2` |
+| S4 whole-answer matching, "ey", you-for-U switch | `addedae` |
+| S5 capture experiments and better loudness capture | `e4ea490` |
+| S6 no browser voice for Edu | `581333e` |
+| S7 safe default and switching | `4961fb7` |
+
+## How to run the measurement sweep
+
+### Before you start (once per preview deployment)
+
+1. The diagnostics page only exists if the build had
+   `VITE_ENABLE_VOICE_DIAGNOSTICS=true` (a **Preview**-scoped variable in Vercel).
+   Without it, `/diagnostics/voice` is a 404.
+2. The preview must have `GROQ_API_KEY` in its **Preview** scope. The audit
+   found it was Production-only. Without it every row comes back `technical`
+   with `server_config`. The "Server speech configuration" row of the
+   self-test on the same page says so in one click.
+3. Every sweep row is a real Groq transcription (about 26 per configuration for
+   A–Z). That uses your Groq quota; nothing else is paid.
+
+### On a laptop
+
+1. Open `https://<preview>/diagnostics/voice` in Chrome, in a quiet room.
+2. Press **Show live mic level** and say "A" at a normal distance. "now" should
+   jump well above the "quiet recording below 0.02" mark. If it barely moves,
+   fix the microphone first (see "If the microphone is very quiet" below).
+   Stop the meter.
+3. Under **Configurations**, tick the set you want to compare (order below).
+4. Press **Run A-Z**. For each letter the big text shows "Say: B (get
+   ready...)", then "(recording...)" for 3.5 s, then "(checking...)". Say the
+   letter once, normally, during "recording". Every ticked configuration is run
+   on that same recording.
+5. Press **Run 5 silent** and stay silent for all five.
+6. Press **Run 5 background noise** and make normal room noise without saying a
+   letter: talk with someone nearby, play music, run a fan.
+7. Read **Summary** and **Safest so far**, then copy the CSV box if you want to
+   keep or share the numbers.
+
+### On a phone
+
+Same steps, in the phone's browser (Safari on iPhone, Chrome on Android):
+
+- Allow the microphone when asked.
+- Hold the phone where a child would: on the table, about an arm's length away.
+- Keep the screen on. A locked screen stops recording.
+- The `mic-*` configurations (see below) matter most on phones, because their
+  microphone processing differs most.
+
+### Which configurations, in which order
+
+Run one set per sitting, so it is the same speaker, room and microphone:
+
+1. **`safe-default` + `hint-on`**: confirms on your device that removing the
+   hint fixed the echoes (hint-on should show `hint_echo` rows).
+2. **`safe-default` + `silero-400` + `silero-700`**: segmentation, all on the
+   same recording. The first Silero use downloads about 16 MB (once per browser).
+3. **`safe-default` + `model-v3`**: model accuracy versus latency, on the same
+   recording.
+4. **`safe-default` + `you-for-u-off`**: only if the silent/noise rounds show
+   "you" being accepted as U.
+5. **`mic-all-on` + `mic-all-off` + `mic-agc-off` + `mic-ns-off`**: each needs
+   its **own recording**, so each letter is recorded once per setting. Do this
+   last, and on the phone too.
+
+Repeat a set with a second speaker (ideally a child) before trusting it.
+
+### Reading the table
+
+| Column | Meaning |
+| --- | --- |
+| `expected` | The letter asked for (silence/noise rounds: the letter it is checked against) |
+| `heard` | What Whisper returned; for a guarded result, the words it returned that were not scored |
+| `result` | `accepted`, `wrong` (heard, not the answer), `not_heard` (asked again; never counts against the child), `technical` (our side failed) |
+| `failureClass` | Why: `mismatch`, `not_heard`, `hint_echo`, `not_whole_answer`, `too_quiet`, `silence`, `no_speech`, `provider_timeout`, `network`, `server_config`… |
+| `no_speech`, `logprob` | Whisper's own doubt (worst segment) |
+| `peak RMS`, `noise floor` | Loudest and quietest-20% 20 ms frames of the raw recording (0..1) |
+| `stop reason` | How the speech was found: `speech_found`, `silero_speech (400 ms)`, `too_quiet (snr 1.4)`, `silent`, or a Silero fallback note |
+| `clip ms`, `latency ms`, `retries` | Recording length, round-trip time, server retries (0 or 1) |
+
+The **Summary** line per configuration gives the A–Z accepted, wrong, not-heard
+and technical percentages, the **false accepts** (silence and noise accepted as
+a correct answer), average latency, and whether it **meets the pass bar**. The
+default bar is at least 90% accepted on A–Z and at most 2% false accepts; you
+can change both on the page. With only 10 silent/noise attempts, one false
+accept is 10%, so run the control rounds more than once before trusting a
+"meets" verdict.
+
+### How to switch the default
+
+Once a configuration meets the bar for several speakers and on a phone, change
+**one** of these:
+
+- `DEFAULT_STT_CONFIG_NAME` in `src/modules/voiceTutor/sttConfig.ts`, or
+- the build-time variable `VITE_STT_CONFIG=<name>`. An unknown name falls back
+  to `safe-default`.
+
+Reading and Math production attempts, the self-test, and the recorder's
+microphone settings and segmenter all read this one setting.
+
+### If no configuration passes the bar
+
+Keep `safe-default`. Voice stays the main action, with the existing safety
+nets: "not heard" never counts against the child, and **Practice by tapping**
+appears after two problems (at once if the microphone is blocked). Keep
+measuring: add speakers and devices, and look at which `failureClass`
+dominates.
+
+- **Mostly `wrong`:** a missing spoken form. Check `heard`, and if it is
+  genuinely the letter, add it to `spokenForms.ts`.
+- **Mostly `not_heard` / `too_quiet`:** the microphone or the distance.
+- **Mostly `technical`:** the server or the network.
+
+---
+
+## S1 — Measurement sweep (`28af34f`)
+
+- `src/modules/voiceTutor/sttConfig.ts`: the one registry of configurations.
+- `src/modules/voiceTutor/sweep/`:
+  - `sweepModel.ts`: judging, summary, pass bar and CSV. It judges with the
+    production evaluator, so a sweep number is a production number.
+  - `sweepRunner.ts`: record once per microphone setting, then run every
+    configuration on that audio.
+  - `segmenters.ts`, `rawCapture.ts`, `SweepPanel.tsx`, `MicLevelMeter.tsx`.
+- Each row is also sent as a telemetry row marked `sweep: true` with
+  `configName` and `sweepRound`. It carries no audio and no learner.
+- The server accepts a validated `model` (turbo or v3 only).
+
+## S2 — No hint; echoes are "not heard" (`9c8ed14`)
+
+- Default: **no `prompt`**. `temperature=0` and `language=en` are unchanged.
+  The hint survives only in the `hint-on` configuration.
+- `heardCheck.detectEcho` works from shape, not confidence:
+  - `prompt_shape`: "the letter X", "the number X", "the word X";
+  - `alphabet_run`: three or more consecutive letters or digits ("A B C",
+    "1. 2. 3.");
+  - when a hint was sent: `hint_copy` (the transcript contains the hint, or 60%
+    or more of its words are the hint's) and `hint_fragment` (one or two words,
+    all from the hint).
+
+  All are `not_heard` with reason `hint_echo`. The one exception is a hint
+  fragment that is exactly the expected answer ("A." for A while the hint
+  mentioned A): it cannot be told apart, and blocking it would fail every
+  correct child while the hint is on.
+- Tested with the real strings: "A. B. C. The letter D." for D and "A." for E
+  are not heard; "see" for B stays wrong; a clean "A." stays correct.
+
+## S3 — Server guard and one retry (`bd6d6e2`)
+
+- **Hallucination guard** in `runTranscription()` (`STT_GUARD`): no_speech_prob
+  **above 0.6** or avg_logprob **below −1.2** means `no_speech_guard`. The
+  child sees "I didn't hear you" and the attempt is recorded as `not_heard`:
+  never a technical failure, never wrong. The words Whisper returned come back
+  to the client (`guardedTranscript`, for telemetry and the sweep) but are never
+  logged. The sweep may tighten the thresholds per request, within bounds.
+- **What it does not catch:** confident inventions. The preview echoes had
+  no_speech 0.00 and logprob around −0.3, comfortably inside both thresholds.
+  They are caught by S2's shape rules, and fillers on weak recordings by M1.
+  The guard is an extra net, not the main defence.
+- **Retry:** one automatic retry on timeout, dropped connection, 5xx or 429
+  (Retry-After honoured up to 1 s; otherwise 250 ms backoff). It all happens
+  within an **8 s total budget**, with the first attempt capped at 5 s. A 4xx
+  (bad key or format) is never retried. Then comes the existing friendly
+  "Oops! Let's try that again." There is one result and one telemetry row per
+  child attempt; `retryCount` and total latency are recorded.
+
+## S4 — Whole-answer matching (`addedae`)
+
+- A letter or number transcript must be **exactly** one of the item's forms,
+  word for word. Anything longer that merely contains the answer ("okay K",
+  "A. Thank you.", "B is for ball", even "A. A.") is never accepted. It is
+  `not_heard` (`not_whole_answer`): the child is asked again, never marked
+  wrong, because this is often Whisper adding words to a real answer.
+- Words are compared with their spaces, so "e e" is not squashed into "ee".
+- Added **"ey" for A**.
+- **"you" for U** is accepted only on a strong recording, and can be switched
+  off (`acceptYouForU`, configuration `you-for-u-off`). Off means `not_heard`,
+  never wrong.
+- Tests confirm "the", "eight", "okay", "yes" and "thank you" are never
+  accepted for any letter, and phrases containing the letter are never
+  accepted.
+
+## S5 — Capture experiments and a better loudness capture (`e4ea490`)
+
+### Loudness capture (the default), fixing what preview showed
+
+| Number | Value | Why |
+| --- | --- | --- |
+| Noise-floor window | first 350 ms (median; at most 2× its quietest frame; later quieter frames lower it) | Speech starts 0.3–0.5 s after the tap, so the first moments are room noise; the guards stop early speech inflating it |
+| Onset | 3 × floor, clamped 0.002–0.02 | The old fixed 0.005 never saw a mic peaking at 0.0047 (preview); 0.002 is the existing silence gate |
+| End of speech | below max(2 × floor, **25% of the speech peak**) for 700 ms | A floor-relative level alone never ends when room noise **rises** after the word (auto gain): the reproduced "end never detected" case |
+| Offline region | frames ≥ max(threshold, 10% of peak) | Same reason: a rising noisy tail is not sent as speech |
+| Too quiet | speech/noise < 2, or no speech region | Not sent and never amplified; class `too_quiet`, bubble "Say it a bit louder, or come closer!"; never wrong (preview applied ×8 to near-noise) |
+| Gain | on the trimmed speech, peak to −1 dBFS, cap ×8 | Unchanged from M3 |
+
+Each preview failure is reproduced in the tests by a faithful copy of the old
+endpointer before the fix is checked.
+
+### Silero VAD (experiment; `silero-400`, `silero-700`)
+
+- `@ricky0123/vad-web` **0.0.31**, pinned exactly. Its option names (checked
+  in the installed types) are in milliseconds: `positiveSpeechThreshold`
+  **0.35**, `negativeSpeechThreshold` **0.25**, `minSpeechMs` **96** (one frame
+  of the legacy model, which is the one `NonRealTimeVAD` uses: 1536 samples at
+  16 kHz), and `redemptionMs` **400** or **700**.
+- It runs offline on the decoded 16 kHz clip (`NonRealTimeVAD`), so the sweep
+  compares it with loudness on the same audio. In production, if selected, it
+  picks the speech inside the recording; the live stop is still the loudness
+  endpointer.
+- Measured in a browser: a segment's `end` includes the end-of-speech delay (a
+  250–750 ms tone came back as 288–1440 ms with 700 ms), so that delay is
+  subtracted.
+- The same too-quiet, trim and gain rules apply. If the VAD fails to load or
+  throws, the loudness segmenter is used, and the stop reason or telemetry says
+  so.
+- **Assets:** `scripts/copy-vad-assets.mjs` copies the model (1.8 MB) and the
+  ONNX Runtime WASM files (14 MB) into `public/vad/` before dev and every build
+  (npm `pre` hooks). The folder is git-ignored and fetched only when Silero is
+  selected. `onnxruntime-web` is aliased to its WASM-only entry in
+  `vite.config.ts`; the default entry wanted the 28 MB WebGPU build.
+- Verified in headless Chrome from both the dev server and a production build:
+  the model loads, runs and finds the speech in the fake-microphone recording.
+  Not yet verified on a phone.
+
+### Microphone settings, model, level meter
+
+- `mic-all-on`, `mic-all-off`, `mic-agc-off`, `mic-ns-off`: explicit
+  `autoGainControl` / `noiseSuppression` / `echoCancellation` constraints.
+  There is no `sampleRate` constraint (browsers ignore it); the decode
+  resamples to 16 kHz explicitly.
+- `model-v3`: `whisper-large-v3` versus the default turbo.
+- The live mic level meter (S1) shows RMS and dBFS against the silence gate and
+  the "quiet recording" level.
+
+### If the microphone is very quiet
+
+On some laptops the operating system's input level is low. Raise it in the OS
+sound settings, or compare `mic-agc-off` with `mic-all-on` in the sweep. Do not
+lower the thresholds below the silence gate: that turns room noise into
+"speech".
+
+## S6 — Edu never uses the browser voice (`581333e`)
+
+- No `speechSynthesis` call is reachable from the Edu dialogue path (tested
+  with every event, with and without a name, with every clip failing).
+- **Names:** the bubble shows the personalised line ("Hi Ayaan! I'm Edu…"),
+  while Edu says the **generic recorded line** of the same event in its own
+  voice. No clip can contain a name.
+- A dialogue line without a recorded clip is shown but not spoken. A clip that
+  fails to load is silent: Edu never switches voice.
+- Letter and number **item audio** keeps its existing fallback; it is not an
+  Edu line.
+
+### Clips to generate (ElevenLabs, same voice and settings as the existing Edu clips)
+
+| File | Text | Used for (today) |
+| --- | --- | --- |
+| `edu-demonstration-writing-01.mp3` | "Watch me trace it first." | The file exists but is marked `available: false` in `src/data/edu/dialogue.json`, so the line is silent; review or regenerate it, then set it available |
+| `edu-mic-blocked-01.mp3` | "I can't hear the microphone. Ask a grown-up to help turn it on." | Microphone-blocked screen (today: a generic `technical_retry` clip plays) |
+| `edu-too-quiet-01.mp3` | "Say it a bit louder, or come closer!" | Too-quiet screen (today: generic `technical_retry`) |
+| `edu-technical-error-01.mp3` | "Oops, something went wrong on my side. Let's try that again." | Technical-error screen (today: generic `technical_retry`) |
+
+No per-name clips are needed: names stay on screen. Wiring the three new
+clips means registering them as dialogue lines. That changes the dialogue
+bank's counts, which the pre-existing `dialogueBank` tests check, so it is left
+for when the files exist.
+
+## S7 — Defaults and switching (`4961fb7`)
+
+The production default is `safe-default`:
+- no prompt, temperature 0, `language=en`;
+- loudness capture with browser-default microphone settings;
+- **turbo** model (no sweep data yet marks another model safer);
+- "you" for U on.
+
+Every other option is off. Switch it in one place (see "How to switch the
+default"). The sweep summary names the **safest so far** (fewest false accepts,
+then most accepted) only once a configuration has data for both A–Z and the
+control rounds. No winner is picked without real recordings.
+
+## Privacy
+
+- **Audio:** children's audio goes only from the browser to the app's own
+  server function, and from there to Groq for transcription. Nothing stores
+  audio: not the browser (the sweep keeps PCM in memory for one prompt), not
+  the server, not telemetry.
+- **Keys:** the Groq key exists only on the server (`createServerFn`) and is
+  never logged or returned.
+- **Telemetry rows:** no audio, no learner id or name. The transcript is capped
+  at 120 characters. Guarded transcripts and hints are never logged
+  server-side. Sweep rows are marked `sweep: true`.
+- **Session counters:** the diagnostics panel's counters live in the browser
+  tab's sessionStorage only.
+
+## Problems hit in Round 2
+
+| # | Problem | Root cause | Resolution |
+| --- | --- | --- | --- |
+| 1 | 4 database test files timed out in the full suite | Each starts an in-process PostgreSQL in its setup; under full parallel load that exceeds the 30 s hook timeout. Proven environmental: the same 4 fail on the untouched `c3d6f72`, and pass alone or with `--maxWorkers=2` | Verified each milestone with `--maxWorkers=2`; no test or timeout changed |
+| 2 | `src/routeTree.gen.ts` rewritten by test runs and builds | The router plugin regenerates it (dropping or reformatting the Start type block) | Restored the committed file before every commit |
+| 3 | A test-file edit dropped the M5 helper constants | My block replacement extended to the next `describe` | Restored the exact block from HEAD; the diff is additive only |
+| 4 | "okay K" was accepted for K | M4's edge-filler rule | S4 whole-answer matching (`not_whole_answer` = not heard) |
+| 5 | `tsc` failed in `__root.tsx` after installing vad-web | `npm install` synced `node_modules` to the committed lockfile, whose router types a thrown error as `unknown` | Typed the error component's prop as `unknown` (it already passes it on as `unknown`) |
+| 6 | First endpointer test emulations did not reproduce the preview failures | I tuned a config instead of copying the old algorithm, and the noisy-room case was not the real mechanism | A faithful copy of the old endpointer; reproduced "end never detected" as noise rising after the word, which showed the floor-relative end rule was not enough, hence the 25%-of-peak rule |
+| 7 | Silero: "no available backend found" | vad-web imports the full onnxruntime-web, whose WASM backend is the 28 MB WebGPU build (`.jsep.mjs` was missing) | Aliased `onnxruntime-web` to `onnxruntime-web/wasm` (the 14 MB build we serve) |
+| 8 | Silero: "Failed to fetch dynamically imported module …mjs?import" | The dev server rewrites root-relative dynamic imports and refuses public files as modules | Absolute `wasmPaths` URL; also works in production |
+| 9 | Silero segments carried a 700 ms silent tail | The segment `end` includes the end-of-speech delay | Subtract it for segments closed by silence |
+| 10 | The first Silero sweep produced no rows | Vite re-optimised the new dependency on first load and reloaded the page mid-click | Re-ran after the dependency cache was warm |
+
+No milestone needed a simpler alternative, and none is blocked. No test was
+removed, skipped or loosened. Tests that encoded a Round 1 behaviour this round
+deliberately reversed were rewritten to the new contract, keeping or
+tightening their assertions: the hint default, the edge-filler rule, the
+name-to-browser-voice path, the "never acting on no_speech" wording, and A's
+exact accepted list.
+
+No real Groq calls were made in Round 2: every browser run blocked
+transcription in the harness.
