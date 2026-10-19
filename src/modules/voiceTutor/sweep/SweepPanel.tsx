@@ -8,7 +8,12 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { transcribeReadingAttempt } from "@/lib/readingSpeech.functions";
 import { reportVoiceAttempt } from "@/modules/reading/transcriptLog";
-import { STT_CONFIGS, DEFAULT_STT_CONFIG_NAME, type SttConfig } from "../sttConfig";
+import {
+  STT_CONFIGS,
+  DEFAULT_STT_CONFIG_NAME,
+  activeSttConfig,
+  type SttConfig,
+} from "../sttConfig";
 import {
   DEFAULT_PASS_BAR,
   LETTERS,
@@ -16,6 +21,7 @@ import {
   SILENCE_ROUND_SIZE,
   describeSummary,
   rowsToCsv,
+  safestConfig,
   summarize,
   targetFor,
   type PassBar,
@@ -97,12 +103,16 @@ export function SweepPanel() {
   );
 
   const summaries = useMemo(() => summarize(rows, bar), [rows, bar]);
+  const safest = useMemo(() => safestConfig(summaries), [summaries]);
   const csv = useMemo(() => rowsToCsv(rows), [rows]);
   const busy = status.kind !== "idle";
 
   return (
     <section data-section="sweep" style={{ marginTop: 40 }}>
       <h2>Measurement sweep</h2>
+      <p data-field="active-config">
+        Production uses: <strong>{activeSttConfig().name}</strong> ({activeSttConfig().description})
+      </p>
       <p>
         Records each prompt once ({SWEEP_RECORD_MS / 1000} s) and runs every ticked configuration on
         that same recording. Nothing is saved except a sweep-marked result row (no audio).
@@ -209,6 +219,11 @@ export function SweepPanel() {
           ))}
         </ul>
       )}
+      <p data-field="sweep-safest">
+        {safest
+          ? `Safest so far: ${safest.config} (fewest false accepts, then most accepted). The production default is still ${activeSttConfig().name} until it is switched on purpose.`
+          : "Safest so far: not enough data (run A-Z and the silence and noise rounds for each configuration)."}
+      </p>
       <h3>Results</h3>
       <div style={{ overflowX: "auto" }}>
         <table data-field="sweep-table" style={{ fontSize: 13, borderCollapse: "collapse" }}>

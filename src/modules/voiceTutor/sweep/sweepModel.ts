@@ -188,3 +188,18 @@ export function rowsToCsv(rows: readonly SweepRow[]): string {
     ...rows.map((r) => CSV_COLUMNS.map((c) => cell(r[c])).join(",")),
   ].join("\n");
 }
+
+/**
+ * The configuration the sweep currently marks safest, or null when no
+ * configuration has both A-Z and silence/noise data yet. Safest = fewest false
+ * accepts (a silent or noisy child marked correct is the worst outcome for a
+ * learning measurement), then most A-Z accepted. Advisory only: switching the
+ * production default is a deliberate edit (see sttConfig.ts).
+ */
+export function safestConfig(summaries: readonly ConfigSummary[]): ConfigSummary | null {
+  const complete = summaries.filter((s) => s.acceptedPct !== null && s.falseAcceptPct !== null);
+  if (!complete.length) return null;
+  return [...complete].sort(
+    (a, b) => a.falseAcceptPct! - b.falseAcceptPct! || b.acceptedPct! - a.acceptedPct!,
+  )[0];
+}
