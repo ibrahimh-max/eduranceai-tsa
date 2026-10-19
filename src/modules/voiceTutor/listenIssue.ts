@@ -40,7 +40,13 @@ export function listenIssueFor(failure: VoiceFailureClass | null | undefined): L
 /** The server function's errorCategory as a listen issue. */
 export function listenIssueForTranscription(errorCategory: string | null | undefined): ListenIssue {
   // An empty transcript means the provider heard no words.
-  if (errorCategory === "empty_transcript" || errorCategory === "empty_audio") return "not_heard";
+  if (
+    errorCategory === "empty_transcript" ||
+    errorCategory === "empty_audio" ||
+    errorCategory === "no_speech_guard"
+  ) {
+    return "not_heard";
+  }
   return "technical";
 }
 

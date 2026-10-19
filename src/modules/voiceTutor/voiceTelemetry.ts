@@ -68,6 +68,8 @@ export interface VoiceAttemptTelemetry {
   providerStatus: number | null;
   providerLatencyMs: number | null;
   providerError: string | null;
+  /** Provider calls beyond the first (server retry). */
+  retryCount: number | null;
   /** Whisper's own doubt about the clip; see TranscriptionDiagnostics. */
   noSpeechProb: number | null;
   avgLogprob: number | null;
@@ -167,7 +169,9 @@ export function buildVoiceAttemptTelemetry(input: BuildTelemetryInput): VoiceAtt
       transcription && !transcription.errorCategory && !input.notHeard
         ? Boolean(input.matched)
         : null,
-    rawTranscript: clip(transcription?.transcript ?? null),
+    // When the server's guard fired, the words Whisper returned are kept here
+    // (never scored) so the panel and the sweep can show what was "heard".
+    rawTranscript: clip(transcription?.transcript ?? provider?.guardedTranscript ?? null),
     normalizedTranscript: clip(input.normalizedTranscript ?? null),
     secureContext: capture?.secureContext ?? null,
     permissionState: capture?.permissionState ?? null,
@@ -193,6 +197,7 @@ export function buildVoiceAttemptTelemetry(input: BuildTelemetryInput): VoiceAtt
     providerStatus: provider?.providerStatus ?? null,
     providerLatencyMs: provider?.providerLatencyMs ?? null,
     providerError: provider?.providerError ?? null,
+    retryCount: provider?.retryCount ?? null,
     noSpeechProb: provider?.noSpeechProb ?? null,
     avgLogprob: provider?.avgLogprob ?? null,
     segmentCount: provider?.segmentCount ?? null,

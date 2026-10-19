@@ -27,7 +27,38 @@ const InputSchema = z.object({
   hint: z.string().max(500).optional(),
   /** Whisper model; only these two are allowed. Default: turbo. */
   model: z.enum(["whisper-large-v3-turbo", "whisper-large-v3"]).optional(),
+  /** Hallucination-guard thresholds for experiments (the sweep); defaults
+   *  are STT_GUARD. Bounded so a client cannot disable or invert it. */
+  guard: z
+    .object({
+      maxNoSpeechProb: z.number().min(0.05).max(1),
+      minAvgLogprob: z.number().min(-5).max(-0.05),
+    })
+    .optional(),
 });
+
+/** The server-side hallucination guard. A result whose highest per-segment
+ *  no_speech_prob is ABOVE maxNoSpeechProb, or whose lowest avg_logprob is
+ *  BELOW minAvgLogprob, is treated as "not heard" (never a technical failure,
+ *  never a wrong answer). An extra guard only: it does NOT catch confident
+ *  echoes of a prompt (no_speech 0.00, logprob -0.3 were seen on preview);
+ *  those are caught by shape in voiceTutor/heardCheck.detectEcho. */
+export const STT_GUARD = { maxNoSpeechProb: 0.6, minAvgLogprob: -1.2 } as const;
+
+/** One automatic retry, all inside a total budget. */
+export const STT_RETRY = {
+  /** Everything (both attempts and the backoff) finishes within this. */
+  totalBudgetMs: 8000,
+  /** The first attempt gets at most this, leaving room for a retry. */
+  firstAttemptMs: 5000,
+  /** Do not start a retry with less time than this left. */
+  minAttemptMs: 1000,
+  backoffMs: 250,
+  /** For 429: honour Retry-After, but never wait longer than this. */
+  maxRateLimitBackoffMs: 1000,
+} as const;
+
+export type RetryLimits = { [K in keyof typeof STT_RETRY]: number };
 
 /** Longest prompt we forward (Whisper allows ~224 tokens; ours are a line). */
 const MAX_HINT_CHARS = 120;
@@ -57,6 +88,8 @@ export interface ReadingTranscriptionResult {
     | "empty_transcript"
     | "timeout"
     | "request_failed"
+    /** The guard judged the result as not heard (see STT_GUARD). */
+    | "no_speech_guard"
     | null;
 }
 
@@ -82,6 +115,10 @@ export interface TranscriptionDiagnostics {
   noSpeechProb: number | null;
   avgLogprob: number | null;
   segmentCount: number | null;
+  /** Provider calls beyond the first (0 or 1). */
+  retryCount: number;
+  /** When the guard fired: what Whisper returned (for telemetry, never scored). */
+  guardedTranscript: string | null;
 }
 
 // Groq's Whisper endpoint validates the audio FORMAT by the multipart
@@ -123,12 +160,15 @@ function logAttempt(
   diagnostics: TranscriptionDiagnostics,
   transcriptLength: number,
 ) {
+  // The guarded transcript is words the child (or the room) produced: it is
+  // returned to the client for telemetry but never written to the log.
+  const { guardedTranscript, ...loggable } = diagnostics;
   const line = JSON.stringify({
     ok: category === null,
     category,
     httpStatus: diagnostics.providerStatus,
-    transcriptLength,
-    ...diagnostics,
+    transcriptLength: transcriptLength || guardedTranscript?.length || 0,
+    ...loggable,
     at: new Date().toISOString(),
   });
   if (category === null) console.log("[voice-stt]", line);
@@ -164,6 +204,7 @@ export const transcribeReadingAttempt = createServerFn({ method: "POST" })
  *  Start request context. Exported for tests only. */
 export async function runTranscription(
   data: z.infer<typeof InputSchema>,
+  limits: RetryLimits = STT_RETRY,
 ): Promise<ReadingTranscriptionResult> {
   const extension = extensionFor(data.mimeType);
   const base: TranscriptionDiagnostics = {
@@ -176,6 +217,8 @@ export async function runTranscription(
     noSpeechProb: null,
     avgLogprob: null,
     segmentCount: null,
+    retryCount: 0,
+    guardedTranscript: null,
   };
   const finish = (
     transcript: string | null,
@@ -218,17 +261,44 @@ export async function runTranscription(
     if (hint) form.append("prompt", hint);
 
     const startedAt = Date.now();
-    const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}` },
-      body: form,
-      signal: AbortSignal.timeout(12000),
-    });
+    const deadline = startedAt + limits.totalBudgetMs;
+    const guard = data.guard ?? STT_GUARD;
+    let res: Response | null = null;
+    let lastError: unknown = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const remaining = deadline - Date.now();
+      if (attempt > 0 && remaining < limits.minAttemptMs) break;
+      const timeoutMs = attempt === 0 ? Math.min(limits.firstAttemptMs, remaining) : remaining;
+      diagnostics = { ...diagnostics, retryCount: attempt };
+      res = null;
+      lastError = null;
+      try {
+        res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${key}` },
+          body: form,
+          signal: AbortSignal.timeout(Math.max(1, timeoutMs)),
+        });
+      } catch (error) {
+        lastError = error;
+      }
+      // Retry once, only for what a retry can fix: a timeout, a dropped
+      // connection, a 5xx or a 429. Never for a 4xx like a bad key or format.
+      const retryable = res ? res.status === 429 || res.status >= 500 : lastError instanceof Error;
+      if (!retryable || attempt === 1) break;
+      const retryAfter = res?.status === 429 ? Number(res.headers.get("retry-after")) * 1000 : NaN;
+      const backoff = Number.isFinite(retryAfter)
+        ? Math.min(Math.max(retryAfter, limits.backoffMs), limits.maxRateLimitBackoffMs)
+        : limits.backoffMs;
+      if (deadline - Date.now() - backoff < limits.minAttemptMs) break;
+      await new Promise((r) => setTimeout(r, backoff));
+    }
     diagnostics = {
       ...diagnostics,
-      providerStatus: res.status,
+      providerStatus: res?.status ?? null,
       providerLatencyMs: Date.now() - startedAt,
     };
+    if (!res) throw lastError ?? new Error("request_failed");
 
     if (!res.ok) {
       // Which kind of rejection (bad key / rate limit / bad format) is the
@@ -247,9 +317,20 @@ export async function runTranscription(
     const json = (await res.json()) as { text?: unknown; segments?: unknown };
     const transcript = typeof json.text === "string" ? json.text.trim() : "";
     diagnostics = { ...diagnostics, ...summarizeSegments(json.segments) };
-    return transcript
-      ? finish(transcript, null, diagnostics)
-      : finish(null, "empty_transcript", diagnostics);
+    if (!transcript) return finish(null, "empty_transcript", diagnostics);
+    // Hallucination guard: Whisper doubts there was speech, or doubts its own
+    // words. "Not heard" -- the child is asked again, nothing is scored.
+    const { noSpeechProb, avgLogprob } = diagnostics;
+    if (
+      (noSpeechProb !== null && noSpeechProb > guard.maxNoSpeechProb) ||
+      (avgLogprob !== null && avgLogprob < guard.minAvgLogprob)
+    ) {
+      return finish(null, "no_speech_guard", {
+        ...diagnostics,
+        guardedTranscript: transcript.slice(0, 120),
+      });
+    }
+    return finish(transcript, null, diagnostics);
   } catch (error) {
     // Network error, Groq outage, malformed response — all degrade the
     // same way. Nothing here is worth surfacing to the child.

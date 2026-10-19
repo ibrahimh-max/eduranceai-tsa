@@ -566,7 +566,8 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
             startedAt: new Date(startedAtMs).toISOString(),
             completedAt: new Date(completedAtMs).toISOString(),
             responseTimeMs: completedAtMs - startedAtMs,
-            technicalFailureReason: "transcription",
+            technicalFailureReason:
+              transcription.errorCategory === "no_speech_guard" ? "not_heard" : "transcription",
           }),
           transcription.errorCategory
             ? listenIssueForTranscription(transcription.errorCategory)

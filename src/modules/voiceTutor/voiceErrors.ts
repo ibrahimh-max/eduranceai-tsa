@@ -119,6 +119,9 @@ export function classifyTranscriptionCategory(
       return "provider_timeout";
     case "request_failed":
       return "network";
+    case "no_speech_guard":
+      // The server's hallucination guard: Whisper doubted there was speech.
+      return "not_heard";
     default:
       return "unknown";
   }

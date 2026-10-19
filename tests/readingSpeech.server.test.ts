@@ -30,12 +30,14 @@ describe("transcribeReadingAttempt — server diagnostics", () => {
   });
   const logged = () => [...log.mock.calls, ...err.mock.calls].flat().join("\n");
 
-  it("requests verbose_json and records the no-speech probability, never acting on it", async () => {
+  it("requests verbose_json and records the worst segment's no-speech probability and logprob", async () => {
+    // Below the S3 guard (no_speech > 0.6 or logprob < -1.2), so the transcript
+    // passes through; the guard itself is tested in "S3: server hallucination guard".
     const fetchMock = groq({
       text: " A. ",
       segments: [
         { no_speech_prob: 0.12, avg_logprob: -0.3 },
-        { no_speech_prob: 0.71, avg_logprob: -1.4 },
+        { no_speech_prob: 0.41, avg_logprob: -0.9 },
       ],
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -50,8 +52,8 @@ describe("transcribeReadingAttempt — server diagnostics", () => {
     expect(result.errorCategory).toBeNull();
     expect(result.diagnostics).toMatchObject({
       providerStatus: 200,
-      noSpeechProb: 0.71,
-      avgLogprob: -1.4,
+      noSpeechProb: 0.41,
+      avgLogprob: -0.9,
       segmentCount: 2,
       mimeReceived: "audio/mp4",
       extensionSent: "m4a",
@@ -212,5 +214,178 @@ describe("M2: what we send to Whisper", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     await runTranscription({ audioBase64: AUDIO, mimeType: "audio/mp4", hint: "The letter Q." });
     expect(log.mock.calls.flat().join(" ")).not.toContain("The letter Q.");
+  });
+});
+
+describe("S3: server hallucination guard", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    process.env.GROQ_API_KEY = KEY;
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    delete process.env.GROQ_API_KEY;
+  });
+  const reply = (text: string, segments: unknown[]) =>
+    vi.fn(
+      async () =>
+        new Response(JSON.stringify({ text, segments }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+    );
+
+  it.each([
+    [0.7, -0.3, "no_speech_guard"],
+    [0.2, -1.3, "no_speech_guard"],
+    [0.6, -0.3, null], // not ABOVE 0.6
+    [0.2, -1.2, null], // not BELOW -1.2
+  ])("no_speech %s, logprob %s -> %s", async (nsp, alp, category) => {
+    vi.stubGlobal("fetch", reply("Thank you.", [{ no_speech_prob: nsp, avg_logprob: alp }]));
+    const result = await runTranscription({ audioBase64: AUDIO, mimeType: "audio/wav" });
+    expect(result.errorCategory).toBe(category);
+    if (category) {
+      expect(result.transcript).toBeNull();
+      expect(result.diagnostics?.guardedTranscript).toBe("Thank you.");
+    } else {
+      expect(result.transcript).toBe("Thank you.");
+    }
+  });
+
+  it("thresholds are configurable per request (bounded)", async () => {
+    vi.stubGlobal("fetch", reply("A.", [{ no_speech_prob: 0.45, avg_logprob: -0.3 }]));
+    const strict = await runTranscription({
+      audioBase64: AUDIO,
+      mimeType: "audio/wav",
+      guard: { maxNoSpeechProb: 0.4, minAvgLogprob: -1.2 },
+    });
+    expect(strict.errorCategory).toBe("no_speech_guard");
+  });
+
+  it("does NOT catch a confident echo (that is detectEcho's job)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      reply("A. B. C. The letter D.", [{ no_speech_prob: 0, avg_logprob: -0.29 }]),
+    );
+    const result = await runTranscription({ audioBase64: AUDIO, mimeType: "audio/wav" });
+    expect(result.errorCategory).toBeNull();
+    expect(result.transcript).toBe("A. B. C. The letter D.");
+  });
+
+  it("the guarded words are returned for telemetry but never logged", async () => {
+    vi.stubGlobal(
+      "fetch",
+      reply("secret guarded words", [{ no_speech_prob: 0.9, avg_logprob: -2 }]),
+    );
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await runTranscription({ audioBase64: AUDIO, mimeType: "audio/wav" });
+    expect(log.mock.calls.flat().join(" ")).not.toContain("secret guarded words");
+    expect(log.mock.calls.flat().join(" ")).toContain("no_speech_guard");
+  });
+});
+
+describe("S3: one retry inside the time budget", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    process.env.GROQ_API_KEY = KEY;
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    delete process.env.GROQ_API_KEY;
+  });
+  // Small budgets so the tests run on real timers in well under a second.
+  const LIMITS = {
+    totalBudgetMs: 400,
+    firstAttemptMs: 150,
+    minAttemptMs: 60,
+    backoffMs: 20,
+    maxRateLimitBackoffMs: 60,
+  };
+  const ok = () =>
+    new Response(
+      JSON.stringify({ text: "A.", segments: [{ no_speech_prob: 0.01, avg_logprob: -0.2 }] }),
+      {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      },
+    );
+  const status = (code: number, headers: Record<string, string> = {}) =>
+    new Response(JSON.stringify({ error: { code: `e${code}` } }), { status: code, headers });
+  /** A provider that never answers: rejects when the request's signal aborts. */
+  const hang = (_url: string, init: { signal: AbortSignal }) =>
+    new Promise<Response>((_, reject) => {
+      init.signal.addEventListener("abort", () =>
+        reject(Object.assign(new Error("timed out"), { name: "TimeoutError" })),
+      );
+    });
+  const call = () => runTranscription({ audioBase64: AUDIO, mimeType: "audio/wav" }, LIMITS);
+
+  it.each([
+    ["503", () => status(503)],
+    ["500", () => status(500)],
+    ["429", () => status(429, { "retry-after": "0" })],
+  ])("%s then success: one retry, one result", async (_name, first) => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(first()).mockResolvedValueOnce(ok());
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await call();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(result).toMatchObject({ transcript: "A.", errorCategory: null });
+    expect(result.diagnostics).toMatchObject({ retryCount: 1, providerStatus: 200 });
+  });
+
+  it("a slow provider: the first attempt times out, the retry answers", async () => {
+    const fetchMock = vi.fn().mockImplementationOnce(hang).mockResolvedValueOnce(ok());
+    vi.stubGlobal("fetch", fetchMock);
+    const started = Date.now();
+    const result = await call();
+    expect(result).toMatchObject({ transcript: "A.", errorCategory: null });
+    expect(result.diagnostics?.retryCount).toBe(1);
+    expect(Date.now() - started).toBeLessThan(LIMITS.totalBudgetMs + 100);
+  });
+
+  it("a dropped connection is retried once", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("fetch failed"))
+      .mockResolvedValueOnce(ok());
+    vi.stubGlobal("fetch", fetchMock);
+    expect((await call()).transcript).toBe("A.");
+  });
+
+  it("never more than one retry, and the whole thing stays inside the budget", async () => {
+    const fetchMock = vi.fn().mockImplementation(hang);
+    vi.stubGlobal("fetch", fetchMock);
+    const started = Date.now();
+    const result = await call();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(result).toMatchObject({ transcript: null, errorCategory: "timeout" });
+    expect(result.diagnostics?.retryCount).toBe(1);
+    expect(Date.now() - started).toBeLessThan(LIMITS.totalBudgetMs + 100);
+  });
+
+  it("two 503s: one retry, then the friendly technical-error category", async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => status(503));
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await call();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(result).toMatchObject({ errorCategory: "upstream_rejected" });
+  });
+
+  it("a 4xx (bad key or format) is not retried", async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => status(401));
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await call();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result.diagnostics).toMatchObject({ retryCount: 0, providerStatus: 401 });
+  });
+
+  it("the production budget is ~8 s with at most one retry", async () => {
+    const { STT_RETRY } = await import("../src/lib/readingSpeech.functions");
+    expect(STT_RETRY.totalBudgetMs).toBe(8000);
+    expect(STT_RETRY.firstAttemptMs).toBeLessThan(STT_RETRY.totalBudgetMs);
   });
 });

@@ -77,3 +77,40 @@ describe("M5 tap practice choices", () => {
     expect(practiceChoices("K", letters)).toEqual(practiceChoices("K", letters));
   });
 });
+
+describe("S3 guard category maps to 'not heard' everywhere", () => {
+  it("failure class, listen issue and telemetry", async () => {
+    const { classifyTranscriptionCategory } = await import("../src/modules/voiceTutor/voiceErrors");
+    const { buildVoiceAttemptTelemetry } = await import("../src/modules/voiceTutor/voiceTelemetry");
+    expect(classifyTranscriptionCategory("no_speech_guard")).toBe("not_heard");
+    expect(listenIssueForTranscription("no_speech_guard")).toBe("not_heard");
+    const t = buildVoiceAttemptTelemetry({
+      itemId: "letter-a",
+      expectedAnswer: "A",
+      capture: null,
+      transcription: {
+        transcript: null,
+        errorCategory: "no_speech_guard",
+        diagnostics: {
+          providerStatus: 200,
+          providerLatencyMs: 300,
+          audioBytes: 1,
+          mimeReceived: "audio/wav",
+          extensionSent: "wav",
+          providerError: null,
+          noSpeechProb: 0.82,
+          avgLogprob: -1.5,
+          segmentCount: 1,
+          retryCount: 1,
+          guardedTranscript: "Okay.",
+        },
+      },
+    });
+    expect(t).toMatchObject({
+      failureClass: "not_heard",
+      rawTranscript: "Okay.",
+      retryCount: 1,
+      failureDetail: "no_speech_guard",
+    });
+  });
+});

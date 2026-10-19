@@ -1867,3 +1867,39 @@ describe("M5 Math: the same friendly screens and tap practice", () => {
     expect(JSON.stringify(root.toJSON())).not.toContain("speech check");
   });
 });
+
+describe("S3: a guarded result is 'not heard', never a technical failure or a wrong answer", () => {
+  it("Reading shows the not-heard screen and records reason not_heard", async () => {
+    mocks.transcribe.mockResolvedValue({
+      transcript: null,
+      errorCategory: "no_speech_guard",
+      diagnostics: { noSpeechProb: 0.82, avgLogprob: -1.5, guardedTranscript: "Okay." },
+    });
+    await mountReading();
+    await click("Listen");
+    await click("Your turn");
+    expect(JSON.stringify(root.toJSON())).toContain(LISTEN_ISSUE_COPY.not_heard.bubble);
+    expect(mocks.persist.mock.calls[0][0].attempt).toMatchObject({
+      outcome: "technical_failure",
+      success: null,
+      metadata: { technicalFailureReason: "not_heard" },
+    });
+    expect(actionButtons().map((b) => b.label)).toEqual(["Try again"]);
+  });
+
+  it("Math does the same", async () => {
+    const candidate = mathCandidates(getMathItems()).find(
+      (c) => c.activityId === "number-7-recognize",
+    )!;
+    mocks.restored = { candidate, fallback: candidate, completedIds: [] };
+    mocks.transcribe.mockResolvedValue({ transcript: null, errorCategory: "no_speech_guard" });
+    await act(async () => {
+      root = create(<MathPage />);
+    });
+    await click("Your turn");
+    expect(JSON.stringify(root.toJSON())).toContain(LISTEN_ISSUE_COPY.not_heard.bubble);
+    expect(mocks.persist.mock.calls[0][0].attempt.metadata.technicalFailureReason).toBe(
+      "not_heard",
+    );
+  });
+});
