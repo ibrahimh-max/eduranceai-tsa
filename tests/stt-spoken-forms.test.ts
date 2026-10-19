@@ -8,6 +8,8 @@ import {
 import { FILLER_PHRASES, fillerIn } from "../src/modules/voiceTutor/heardCheck";
 import { matchTranscript } from "../src/modules/reading/matching";
 import { matchMathTranscript } from "../src/modules/math/matching";
+import { evaluateSpeech } from "../src/modules/reading/speechEvidence";
+import { evaluateMathSpeech } from "../src/modules/math/speechEvidence";
 import { getReadingItemById, getReadingItems } from "../src/modules/reading";
 import { getMathItems } from "../src/modules/math";
 
@@ -157,16 +159,33 @@ describe("M4 negative cases", () => {
     }
   });
 
-  it("an answer with filler around it still counts; two different answers do not", () => {
-    expect(matchesSpokenForm("letter", "A", "A. Thank you.")).toBe(true);
-    expect(matchesSpokenForm("letter", "B", "Okay, B.")).toBe(true);
-    expect(matchesSpokenForm("letter", "B", "Bee, okay")).toBe(true);
-    expect(matchesSpokenForm("letter", "A", "A. A.")).toBe(true);
-    expect(matchesSpokenForm("number", "7", "Seven. Thank you.")).toBe(true);
+  it("S4: whole-answer only; a phrase that merely contains the answer is never accepted", () => {
+    // M4 used to accept these by ignoring fillers at the edges. S4 (reviewed
+    // plan): whole-answer matching only; such transcripts are "not heard"
+    // (asked again), never accepted and never marked wrong.
+    const contained: Array<[string, string]> = [
+      ["A", "A. Thank you."],
+      ["B", "Okay, B."],
+      ["B", "Bee, okay"],
+      ["A", "A. A."],
+      ["U", "you you"],
+    ];
+    for (const [l, said] of contained) {
+      expect(matchesSpokenForm("letter", l, said), `${said} for ${l}`).toBe(false);
+      expect(
+        evaluateSpeech(getReadingItemById(`letter-${l.toLowerCase()}`)!, said).kind,
+        `${said} for ${l}`,
+      ).toBe("not_heard");
+    }
+    expect(matchesSpokenForm("number", "7", "Seven. Thank you.")).toBe(false);
+    expect(evaluateMathSpeech(mathRecognize("7"), "Seven. Thank you.").kind).toBe("not_heard");
     expect(matchesSpokenForm("letter", "A", "A B")).toBe(false);
     expect(matchesSpokenForm("letter", "B", "A B")).toBe(false);
-    expect(matchesSpokenForm("letter", "U", "you you")).toBe(true);
     expect(matchesSpokenForm("letter", "U", "thank you thank you")).toBe(false);
+    // A real multi-word FORM is still the whole answer.
+    expect(matchesSpokenForm("letter", "W", "Double U.")).toBe(true);
+    // Squashing words together must not invent a form: "e e" is not "ee".
+    expect(matchesSpokenForm("letter", "E", "e e")).toBe(false);
   });
 
   it("words keep their own fuzzy tolerance (unchanged)", () => {

@@ -5,6 +5,7 @@
 // timeout racing, playback) is what modules/voiceTutor/ owns instead.
 
 import { matchMathTranscript } from "./matching";
+import { containsSpokenForm } from "@/data/speech/spokenForms";
 import {
   assessHeard,
   detectEcho,
@@ -50,6 +51,19 @@ export function evaluateMathSpeech(
     };
   }
   const match = matchMathTranscript(item, transcript.trim());
+  // Whole-answer matching only. A longer transcript that merely CONTAINS the
+  // answer ("A. Thank you.", "okay K", "B is for ball") is never accepted; it
+  // is "not heard" (asked again) rather than wrong, because it is often
+  // Whisper adding words to a real answer.
+  if (match === "no_match" && containsSpokenForm("number", item.label, transcript)) {
+    return {
+      kind: "not_heard" as const,
+      transcript: transcript.trim(),
+      reason: "not_whole_answer" as const,
+      filler: null,
+      weakSignals: [],
+    };
+  }
   return {
     kind: match === "no_match" ? ("incorrect" as const) : ("success" as const),
     match,

@@ -6,10 +6,12 @@
 // ReadingItem.
 
 import { matchTranscript } from "./matching";
+import { containsSpokenForm } from "@/data/speech/spokenForms";
 import {
   assessHeard,
   detectEcho,
   echoBlocks,
+  normalizeForFiller,
   type HeardOptions,
   type HeardSignals,
 } from "@/modules/voiceTutor/heardCheck";
@@ -38,6 +40,23 @@ export function evaluateSpeech(
       weakSignals: [],
     };
   }
+  // "you" is the letter U's name but also Whisper's favourite invention. With
+  // acceptYouForU off (a configuration switch), it is never accepted as U:
+  // the child is asked again ("not heard"), never marked wrong.
+  if (
+    options.acceptYouForU === false &&
+    item.type === "letter" &&
+    item.label.toUpperCase() === "U" &&
+    /^you( you)*$/.test(normalizeForFiller(transcript))
+  ) {
+    return {
+      kind: "not_heard" as const,
+      transcript: transcript.trim(),
+      reason: "you_for_u_off" as const,
+      filler: "you",
+      weakSignals: [],
+    };
+  }
   const heard = assessHeard(transcript, signals, options);
   if (!heard.heard) {
     // Not a wrong answer: we did not hear the child. Never scored.
@@ -50,6 +69,23 @@ export function evaluateSpeech(
     };
   }
   const match = matchTranscript(item, transcript.trim());
+  // Whole-answer matching only. A longer transcript that merely CONTAINS the
+  // answer ("A. Thank you.", "okay K", "B is for ball") is never accepted; it
+  // is "not heard" (asked again) rather than wrong, because it is often
+  // Whisper adding words to a real answer.
+  if (
+    match === "no_match" &&
+    (item.type === "letter" || item.type === "number") &&
+    containsSpokenForm(item.type, item.label, transcript)
+  ) {
+    return {
+      kind: "not_heard" as const,
+      transcript: transcript.trim(),
+      reason: "not_whole_answer" as const,
+      filler: null,
+      weakSignals: [],
+    };
+  }
   return {
     kind: match === "no_match" ? ("incorrect" as const) : ("success" as const),
     match,

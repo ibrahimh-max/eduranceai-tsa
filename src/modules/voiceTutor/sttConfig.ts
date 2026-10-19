@@ -56,6 +56,12 @@ export const STT_CONFIGS: readonly SttConfig[] = [
     description: "As shipped in c3d6f72: sends the expected-answer hint (experiment only)",
     sendHint: true,
   },
+  {
+    ...BASE,
+    name: "you-for-u-off",
+    description: 'As safe-default, but "you" is never accepted as the letter U',
+    acceptYouForU: false,
+  },
 ];
 
 export const DEFAULT_STT_CONFIG_NAME = "safe-default";

@@ -8,17 +8,19 @@
 //  - No filler word is a form ("okay", "yes", "thank you", "bye", "um", ...).
 //    The one deliberate exception is "you" for U: it IS the letter's name.
 //    It is only reached on a strong recording, because a weak-signal "you"
-//    is classed not_heard first (voiceTutor/heardCheck).
-//  - A transcript never matches because a filler happened to contain the
-//    letter: "okay" is not K, "thank you" is not U, "bye" is not B. Matching
-//    is on whole normalised tokens, never on substrings.
+//    is classed not_heard first (voiceTutor/heardCheck), and it can be
+//    switched off per configuration (SttConfig.acceptYouForU) if the silent
+//    and noise sweep rounds show "you" being accepted as U.
+//  - Whole-answer matching only: the entire transcript must be one form.
+//    A transcript never matches because it contains the letter: "okay" is
+//    not K, "thank you" is not U, "okay K" is not K, "B is for ball" is not B.
 //
 // Forms are written lower case; spaces are allowed ("double u").
 
-import { FILLER_PHRASES, fillerIn, normalizeForFiller } from "@/modules/voiceTutor/heardCheck";
+import { fillerIn, normalizeForFiller } from "@/modules/voiceTutor/heardCheck";
 
 export const LETTER_SPOKEN_FORMS: Readonly<Record<string, readonly string[]>> = {
-  A: ["a", "ay", "eh"],
+  A: ["a", "ay", "eh", "ey"],
   B: ["b", "bee", "be"],
   C: ["c", "see", "sea", "cee"],
   D: ["d", "dee"],
@@ -81,45 +83,15 @@ export function spokenFormsFor(kind: SpokenFormKind, key: string): readonly stri
   return table[kind === "letter" ? key.toUpperCase() : key] ?? [];
 }
 
-const squash = (s: string) => normalizeForFiller(s).replace(/ /g, "");
-
-const FILLER_TOKENS = [...FILLER_PHRASES]
-  .map((p) => p.split(" "))
-  .sort((a, b) => b.length - a.length);
-
-/** Drop whole filler phrases from the start and the end: "A. Thank you." -> ["a"]. */
-function stripEdgeFillers(tokens: string[]): string[] {
-  let start = 0;
-  let end = tokens.length;
-  let changed = true;
-  while (changed && start < end) {
-    changed = false;
-    for (const phrase of FILLER_TOKENS) {
-      if (phrase.every((w, k) => tokens[start + k] === w) && start + phrase.length <= end) {
-        start += phrase.length;
-        changed = true;
-        break;
-      }
-      if (
-        end - phrase.length >= start &&
-        phrase.every((w, k) => tokens[end - phrase.length + k] === w)
-      ) {
-        end -= phrase.length;
-        changed = true;
-        break;
-      }
-    }
-  }
-  return tokens.slice(start, end);
-}
+/** Lower case, letters/digits only, single spaces: "Double-U!" -> "double u". */
+const words = (s: string) => normalizeForFiller(s);
 
 /**
- * Does `transcript` say the item's letter/number? Exact, whole-token match
- * against that item's own forms only:
- *   1. the whole transcript is a form ("you" for U, "double u" for W), or
- *   2. what is left after removing fillers at the edges is a form
- *      ("A. Thank you." -> "a"), or the same form repeated ("A. A.").
- * Nothing left after removing fillers ("Thank you." for U) is never a match.
+ * Does `transcript` say the item's letter/number? WHOLE-ANSWER match against
+ * that item's own forms only: the entire transcript, word for word, must be one
+ * of its forms ("bee" for B, "double u" for W, "you" for U). Nothing is ever
+ * accepted because it merely contains the answer: "okay K", "A. Thank you.",
+ * "B is for ball" and even "A. A." are not matches (see containsSpokenForm).
  */
 export function matchesSpokenForm(
   kind: SpokenFormKind,
@@ -127,22 +99,33 @@ export function matchesSpokenForm(
   transcript: string | null | undefined,
 ): boolean {
   if (typeof transcript !== "string") return false;
-  const forms = new Set(spokenFormsFor(kind, key).map(squash));
-  if (forms.size === 0) return false;
-  const tokens = normalizeForFiller(transcript).split(" ").filter(Boolean);
-  if (tokens.length === 0) return false;
-  if (forms.has(tokens.join(""))) return true;
-  if (allSameForm(tokens, forms)) return true;
-  const core = stripEdgeFillers(tokens);
-  if (core.length === 0 || core.length === tokens.length) {
-    return core.length > 0 && allSameForm(core, forms);
-  }
-  return forms.has(core.join("")) || allSameForm(core, forms);
+  const said = words(transcript);
+  if (!said) return false;
+  return spokenFormsFor(kind, key).some((form) => words(form) === said);
 }
 
-/** "a a" / "bee bee": the same form said more than once. */
-function allSameForm(tokens: string[], forms: Set<string>): boolean {
-  return tokens.length > 1 && tokens.every((t) => t === tokens[0]) && forms.has(tokens[0]);
+/**
+ * Does a LONGER transcript contain one of the item's forms as whole words
+ * ("A. Thank you." contains "a"; "okay K" contains "k")? Such a transcript is
+ * never accepted; the evaluators treat it as "not heard" (ask again) rather
+ * than wrong, because it is often Whisper adding a filler to a real answer.
+ */
+export function containsSpokenForm(
+  kind: SpokenFormKind,
+  key: string,
+  transcript: string | null | undefined,
+): boolean {
+  if (typeof transcript !== "string") return false;
+  const tokens = words(transcript).split(" ").filter(Boolean);
+  if (tokens.length < 2) return false;
+  return spokenFormsFor(kind, key).some((form) => {
+    const f = words(form).split(" ").filter(Boolean);
+    if (!f.length || f.length >= tokens.length) return false;
+    for (let i = 0; i + f.length <= tokens.length; i++) {
+      if (f.every((w, k) => tokens[i + k] === w)) return true;
+    }
+    return false;
+  });
 }
 
 /** True when the transcript is entirely filler: such a transcript must never
