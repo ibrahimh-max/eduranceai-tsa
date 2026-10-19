@@ -1,14 +1,16 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { cancelClipPlayback, playClip } from "@/modules/audio/player";
-import { speak } from "@/modules/voiceTutor/speak";
 import { TeacherDialogueController } from "./teacherController";
 import type { DialogueLine } from "./types";
 
-/** The browser playback adapter: a line with a recorded clip plays that clip;
- *  anything else (including a personalized sentence, which no clip can contain)
- *  is spoken as text. Exported so the final hop is testable. */
+/** The browser playback adapter. Edu only ever speaks in its recorded voice:
+ *  a line with a recorded clip plays that clip (and stays silent if the file
+ *  fails), a line without one is not spoken at all (its words are still on
+ *  screen). The browser's speech synthesiser is never used for Edu, so Edu
+ *  never switches voice. Exported so the final hop is testable. */
 export const browserTeacherAudio = {
-  play: (entry: DialogueLine) => (entry.clipExists ? playClip(entry.id) : speak(entry.text)),
+  play: (entry: DialogueLine): Promise<void> =>
+    entry.clipExists ? playClip(entry.id, { speechFallback: false }) : Promise.resolve(),
   cancel: cancelClipPlayback,
 };
 

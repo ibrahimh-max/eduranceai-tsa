@@ -33,16 +33,23 @@ export function cancelClipPlayback(): void {
  *
  *  The returned promise settles when playback (or its TTS fallback)
  *  finishes, and never rejects. It carries no timing data — a caller that
- *  wants to highlight along with the audio gets "started"/"finished" only. */
-export async function playClip(id: string): Promise<void> {
+ *  wants to highlight along with the audio gets "started"/"finished" only.
+ *
+ *  `speechFallback: false` never uses the browser voice: a missing or failing
+ *  clip is simply silent. Edu's dialogue always passes it, so Edu never switches
+ *  to a robotic voice mid-lesson. */
+export async function playClip(
+  id: string,
+  { speechFallback = true }: { speechFallback?: boolean } = {},
+): Promise<void> {
   const clip = getAudioClip(id);
   if (!clip) return;
   cancelClipPlayback();
   const generation = playbackGeneration;
   if (clip.available === false) {
-    await speak(clip.text);
+    if (speechFallback) await speak(clip.text);
     return;
   }
   const played = await playAudioFile(`/audio/${clip.file}`, { channel: "voice" });
-  if (!played && generation === playbackGeneration) await speak(clip.text);
+  if (!played && speechFallback && generation === playbackGeneration) await speak(clip.text);
 }

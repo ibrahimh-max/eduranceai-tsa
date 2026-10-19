@@ -74,13 +74,13 @@ export class TeacherDialogueController {
       eventCounts: this.eventCounts,
     });
     if (!chosen) return null;
-    // A personalized sentence replaces the words but keeps everything else
-    // about the line (id, behavior, priority); with no recorded clip for it,
-    // playback goes through the speech synthesiser for exactly this text.
+    // A personalized sentence (the child's name) replaces the words shown on
+    // screen but keeps everything else about the line, INCLUDING its recorded
+    // clip: Edu says the generic line in its own voice ("Hi! I'm glad you're
+    // here...") while the bubble shows the name. No clip can contain a name,
+    // and the browser's robotic voice is never used for Edu.
     const personal = speakablePersonalText(event.spokenText);
-    const selected: DialogueLine = personal
-      ? { ...chosen, text: personal, clipExists: false }
-      : chosen;
+    const selected: DialogueLine = personal ? { ...chosen, text: personal } : chosen;
 
     const current = this.snapshot.currentDialogue;
     if (

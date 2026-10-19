@@ -25,7 +25,7 @@ function recorder() {
   return { audio, played };
 }
 
-describe("a personalized sentence is what gets spoken", () => {
+describe("a personalized sentence is shown; Edu speaks only its recorded voice (S6)", () => {
   it("replaces the words of the selected line but keeps its identity and behavior", async () => {
     const { audio, played } = recorder();
     const controller = new TeacherDialogueController(audio);
@@ -40,22 +40,23 @@ describe("a personalized sentence is what gets spoken", () => {
     });
     expect(played).toHaveLength(1);
     expect(played[0].text).toBe("Welcome back, Ayaan.");
-    expect(played[0].clipExists).toBe(false);
+    // S6: the generic line's recorded clip is kept (Edu's own voice).
+    expect(played[0].clipExists).toBe(generic!.clipExists);
     expect(played[0].id).toBe(generic!.id);
     expect(played[0].behavior).toBe(generic!.behavior);
     expect(played[0].priority).toBe(generic!.priority);
   });
 
-  it("reaches the speech synthesiser with the name in it — and never plays a nameless clip", async () => {
+  it("never reaches the speech synthesiser: the generic recorded clip plays, the name is on screen", async () => {
     const controller = new TeacherDialogueController(browserTeacherAudio);
-    await controller.handle({
+    const line = await controller.handle({
       type: "lesson_started",
       context: "letter",
       spokenText: "Hi Ayaan! I'm Edu. Let's learn together.",
     });
-    expect(mocks.speak).toHaveBeenCalledTimes(1);
-    expect(mocks.speak).toHaveBeenCalledWith("Hi Ayaan! I'm Edu. Let's learn together.");
-    expect(mocks.playClip).not.toHaveBeenCalled();
+    expect(mocks.speak).not.toHaveBeenCalled();
+    expect(line?.text).toBe("Hi Ayaan! I'm Edu. Let's learn together.");
+    expect(mocks.playClip).toHaveBeenCalledWith(line!.id, { speechFallback: false });
   });
 
   it("is visible to the bubble and screen readers through the snapshot", async () => {
@@ -75,8 +76,10 @@ describe("a personalized sentence is what gets spoken", () => {
     const controller = new TeacherDialogueController(browserTeacherAudio);
     const line = await controller.handle({ type: "lesson_started", context: "letter" });
     expect(line?.text).not.toMatch(/Ayaan/);
-    if (line?.clipExists) expect(mocks.playClip).toHaveBeenCalledWith(line.id);
-    else expect(mocks.speak).toHaveBeenCalledWith(line?.text);
+    if (line?.clipExists) {
+      expect(mocks.playClip).toHaveBeenCalledWith(line.id, { speechFallback: false });
+    }
+    expect(mocks.speak).not.toHaveBeenCalled();
   });
 
   it.each([
