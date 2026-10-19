@@ -4,8 +4,9 @@ import { transcribeReadingAttempt } from "@/lib/readingSpeech.functions";
 import type { VoiceHealth } from "@/lib/voiceHealth";
 import { SUPABASE_URL } from "@/integrations/supabase/client";
 import { useVoiceTutor } from "./useVoiceTutor";
+import { sttHintFor } from "./sttHint";
 import { runDatabaseCheck, supabaseProjectRef } from "./databaseCheck";
-import { describeTelemetryStats, telemetryStatus } from "./telemetryStatus";
+import { describeAttemptEntry, describeTelemetryStats, telemetryStatus } from "./telemetryStatus";
 import { buildSelfTestReport, type SelfTestFacts, type SelfTestRow } from "./selfTest";
 
 const EXPECTED = "A";
@@ -99,10 +100,7 @@ function TelemetryStatusPanel() {
       ) : (
         <ol data-field="telemetry-recent">
           {stats.recent.map((entry, i) => (
-            <li key={`${entry.at}-${i}`}>
-              {entry.itemId}: {entry.outcome}
-              {entry.failureClass ? ` (${entry.failureClass})` : ""} - {entry.result}
-            </li>
+            <li key={`${entry.at}-${i}`}>{describeAttemptEntry(entry)}</li>
           ))}
         </ol>
       )}
@@ -142,7 +140,7 @@ export function VoiceSelfTest() {
       if (clip) {
         try {
           facts.transcription = await voice.transcribe(clip, (input) =>
-            transcribe({ data: input }),
+            transcribe({ data: { ...input, hint: sttHintFor("letter", EXPECTED) } }),
           );
         } catch (error) {
           facts.transcribeThrown = error;

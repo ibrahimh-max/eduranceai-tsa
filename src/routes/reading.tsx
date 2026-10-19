@@ -45,6 +45,7 @@ import { matchTranscript, normalizeTranscript } from "@/modules/reading/matching
 import { recordUnmatchedTranscript, reportVoiceAttempt } from "@/modules/reading/transcriptLog";
 import { cancelSpeech, useVoiceTutor } from "@/modules/voiceTutor";
 import { heardSignalsFrom } from "@/modules/voiceTutor/heardCheck";
+import { sttHintFor } from "@/modules/voiceTutor/sttHint";
 import { transcribeReadingAttempt } from "@/lib/readingSpeech.functions";
 import { DiscriminationCard } from "@/modules/reading/components/DiscriminationCard";
 import { eduStateForPhase } from "@/modules/eduTutor";
@@ -133,6 +134,11 @@ function readingAttemptContext(item: ReadingItem) {
     activityId: item.id,
     learningLevel: item.level,
   } as const;
+}
+
+/** The Whisper hint for a Reading item: the name it should be said as. */
+function readingSttHint(item: ReadingItem): string | undefined {
+  return sttHintFor(item.type, item.spokenText ?? item.label);
 }
 
 function defaultExit() {
@@ -516,7 +522,11 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       });
       teacher.controller.setInputBehavior("thinking");
       const transcribeStartedAtMs = Date.now();
-      const transcription = await voice.transcribe(clip, (input) => transcribe({ data: input }));
+      // Built from THIS attempt's item, sent with this request only.
+      const hint = readingSttHint(currentItem);
+      const transcription = await voice.transcribe(clip, (input) =>
+        transcribe({ data: { ...input, hint } }),
+      );
       const { transcript } = transcription;
       debugReadingSpeech("stt-response", {
         received: true,

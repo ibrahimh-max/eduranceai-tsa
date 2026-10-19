@@ -22,7 +22,26 @@ const InputSchema = z.object({
   audioBase64: z.string().min(1),
   /** The MediaRecorder mimeType the clip was actually recorded with. */
   mimeType: z.string().default("audio/webm"),
+  /** Whisper `prompt` for THIS attempt (modules/voiceTutor/sttHint.ts). Optional;
+   *  length-capped and cleaned again by cleanHint before use. */
+  hint: z.string().max(500).optional(),
 });
+
+/** Longest prompt we forward (Whisper allows ~224 tokens; ours are a line). */
+const MAX_HINT_CHARS = 120;
+
+/** Control characters out, whitespace collapsed, length capped. The hint is
+ *  client-supplied text going into a third-party request, so it is treated
+ *  as untrusted. Returns undefined when nothing usable is left. */
+export function cleanHint(hint: string | undefined): string | undefined {
+  if (typeof hint !== "string") return undefined;
+  const clean = hint
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_HINT_CHARS);
+  return clean || undefined;
+}
 
 export interface ReadingTranscriptionResult {
   transcript: string | null;
@@ -182,12 +201,19 @@ export async function runTranscription(
     );
     form.append("model", "whisper-large-v3-turbo");
     // verbose_json is a superset of json (same `text`) and adds per-segment
-    // no_speech_prob / avg_logprob, which we record but never act on.
+    // no_speech_prob / avg_logprob. They are recorded, and used only to
+    // recognise an invented filler as "not heard" (voiceTutor/heardCheck).
     form.append("response_format", "verbose_json");
     // Reading/Math content is English. Supplying the language avoids
     // unreliable auto-detection on very short, single-word clips.
     // Groq expects bare ISO-639-1 ("en"), unlike Sarvam's "en-IN".
     form.append("language", "en");
+    // Deterministic decoding: no sampling, so a short clip cannot drift into a
+    // made-up phrase at a higher temperature.
+    form.append("temperature", "0");
+    // This attempt's own hint (e.g. "A. B. C. The letter A."), if it has one.
+    const hint = cleanHint(data.hint);
+    if (hint) form.append("prompt", hint);
 
     const startedAt = Date.now();
     const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {

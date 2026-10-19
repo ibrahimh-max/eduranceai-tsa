@@ -136,3 +136,81 @@ describe("transcribeReadingAttempt — server diagnostics", () => {
     expect(everything).toContain("invalid_api_key");
   });
 });
+
+describe("M2: what we send to Whisper", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    process.env.GROQ_API_KEY = KEY;
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    delete process.env.GROQ_API_KEY;
+  });
+  const fresh = () =>
+    vi.fn(
+      async () =>
+        new Response(JSON.stringify({ text: "A", segments: [] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+    );
+  const formOf = (fetchMock: ReturnType<typeof fresh>, call = 0) =>
+    (fetchMock.mock.calls[call] as unknown as [string, { body: FormData }])[1].body;
+
+  it("sends this attempt's hint as `prompt`, temperature 0 and language en", async () => {
+    const fetchMock = fresh();
+    vi.stubGlobal("fetch", fetchMock);
+    await runTranscription({
+      audioBase64: AUDIO,
+      mimeType: "audio/mp4",
+      hint: "A. B. C. The letter A.",
+    });
+    const form = formOf(fetchMock);
+    expect(form.get("prompt")).toBe("A. B. C. The letter A.");
+    expect(form.get("temperature")).toBe("0");
+    expect(form.get("language")).toBe("en");
+  });
+
+  it("sends no prompt when the item has no hint", async () => {
+    const fetchMock = fresh();
+    vi.stubGlobal("fetch", fetchMock);
+    await runTranscription({ audioBase64: AUDIO, mimeType: "audio/mp4" });
+    expect(formOf(fetchMock).has("prompt")).toBe(false);
+    expect(formOf(fetchMock).get("temperature")).toBe("0");
+  });
+
+  it("one request's hint never reaches the next request", async () => {
+    const fetchMock = fresh();
+    vi.stubGlobal("fetch", fetchMock);
+    await runTranscription({ audioBase64: AUDIO, mimeType: "audio/mp4", hint: "The letter A." });
+    await runTranscription({ audioBase64: AUDIO, mimeType: "audio/mp4", hint: "The number 7." });
+    await runTranscription({ audioBase64: AUDIO, mimeType: "audio/mp4" });
+    expect(formOf(fetchMock, 0).getAll("prompt")).toEqual(["The letter A."]);
+    expect(formOf(fetchMock, 1).getAll("prompt")).toEqual(["The number 7."]);
+    expect(formOf(fetchMock, 2).getAll("prompt")).toEqual([]);
+  });
+
+  it("treats the hint as untrusted: control characters out, length capped", async () => {
+    const fetchMock = fresh();
+    vi.stubGlobal("fetch", fetchMock);
+    await runTranscription({
+      audioBase64: AUDIO,
+      mimeType: "audio/mp4",
+      hint: `The letter A.\n\u0000${"x".repeat(400)}`,
+    });
+    const prompt = String(formOf(fetchMock).get("prompt"));
+    expect(prompt.startsWith("The letter A. ")).toBe(true);
+    expect(prompt).not.toMatch(/[\u0000-\u001f]/);
+    expect(prompt.length).toBeLessThanOrEqual(120);
+  });
+
+  it("the prompt is never logged", async () => {
+    const fetchMock = fresh();
+    vi.stubGlobal("fetch", fetchMock);
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    await runTranscription({ audioBase64: AUDIO, mimeType: "audio/mp4", hint: "The letter Q." });
+    expect(log.mock.calls.flat().join(" ")).not.toContain("The letter Q.");
+  });
+});

@@ -190,3 +190,26 @@ describe("telemetry records not_heard", () => {
     expect(t.failureDetail).toBe("filler:thank you;weak:whisper_no_speech,no_speech_prob_high");
   });
 });
+
+describe("diagnostics panel shows expected, heard and the signals per attempt", () => {
+  it("prints them in plain text", async () => {
+    const { describeAttemptEntry } = await import("../src/modules/voiceTutor/telemetryStatus");
+    expect(
+      describeAttemptEntry({
+        at: "2026-10-19T10:00:00.000Z",
+        itemId: "letter-a",
+        outcome: "failure",
+        failureClass: "not_heard",
+        result: "inserted (HTTP 201)",
+        expected: "A",
+        heard: "Thank you.",
+        noSpeechProb: 0.72,
+        avgLogprob: -1.31,
+        peakRms: 0.0121,
+        durationMs: 4500,
+      }),
+    ).toBe(
+      'letter-a: failure (not_heard) - inserted (HTTP 201) | expected "A", heard "Thank you." | no_speech 0.72, logprob -1.31, peak RMS 0.0121, 4500 ms',
+    );
+  });
+});

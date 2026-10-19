@@ -1527,3 +1527,31 @@ describe("M1: an invented filler on a weak recording is 'not heard', never wrong
     );
   });
 });
+
+describe("M2: each attempt sends its own item's Whisper hint", () => {
+  it("Reading: R then S each carry their own hint, never the previous item's", async () => {
+    mocks.transcribe.mockResolvedValue({ transcript: "R", errorCategory: null });
+    await mountReading();
+    await click("Listen");
+    await click("Your turn");
+    await act(async () => vi.advanceTimersByTime(1700));
+    mocks.transcribe.mockResolvedValue({ transcript: "S", errorCategory: null });
+    await click("Listen");
+    await click("Your turn");
+    const hints = mocks.transcribe.mock.calls.map(([arg]) => arg.data.hint);
+    expect(hints).toEqual(["A. B. C. The letter R.", "A. B. C. The letter S."]);
+  });
+
+  it("Math: the number item sends a number hint", async () => {
+    const candidate = mathCandidates(getMathItems()).find(
+      (c) => c.activityId === "number-7-recognize",
+    )!;
+    mocks.restored = { candidate, fallback: candidate, completedIds: [] };
+    mocks.transcribe.mockResolvedValue({ transcript: "seven", errorCategory: null });
+    await act(async () => {
+      root = create(<MathPage />);
+    });
+    await click("Your turn");
+    expect(mocks.transcribe.mock.calls[0][0].data.hint).toBe("1. 2. 3. The number 7.");
+  });
+});

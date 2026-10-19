@@ -39,6 +39,7 @@ import {
 import { useEduPersonalization } from "@/modules/edu/personalization";
 import { reportVoiceAttempt } from "@/modules/reading/transcriptLog";
 import { heardSignalsFrom } from "@/modules/voiceTutor/heardCheck";
+import { sttHintFor } from "@/modules/voiceTutor/sttHint";
 import {
   EduCharacter,
   FeedbackLayer,
@@ -446,7 +447,11 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
       teacher.controller.setInputBehavior("thinking");
       debugMathSpeech("capture-ready", { durationMs: clip.durationMs, blobSize: clip.blob.size });
       const transcribeStartedAtMs = Date.now();
-      const transcription = await voice.transcribe(clip, (input) => transcribe({ data: input }));
+      // Built from THIS attempt's item, sent with this request only.
+      const hint = sttHintFor("math-number", currentItem.label);
+      const transcription = await voice.transcribe(clip, (input) =>
+        transcribe({ data: { ...input, hint } }),
+      );
       const { transcript } = transcription;
       debugMathSpeech("stt-response", {
         rawTranscript: transcript,

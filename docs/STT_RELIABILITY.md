@@ -82,3 +82,49 @@ All numbers live in `HEARD_THRESHOLDS` in `heardCheck.ts`. Raise
 `noSpeechProbHigh` / lower `avgLogprobLow` if children who did speak are being
 asked to repeat too often; the `/diagnostics/voice` panel and the telemetry
 `failureDetail` show which signal fired. Each condition has its own test.
+
+---
+
+## M2 — What we send to Whisper
+
+### What changed
+
+- Every transcription request now sends `temperature=0` (deterministic
+  decoding: no sampling, so a short clip cannot drift into a made-up phrase) and,
+  when the item has one, a `prompt` hint built from **that attempt's own item**.
+  `language=en` is unchanged.
+- Hints are configured per item type in `STT_HINT_TEMPLATES`
+  (`src/modules/voiceTutor/sttHint.ts`):
+
+  | Item type | Hint sent |
+  | --- | --- |
+  | letter (upper and lower case) | `A. B. C. The letter K.` |
+  | number (Reading) | `1. 2. 3. The number 7.` |
+  | Math number (recognise / count) | `1. 2. 3. The number 13.` |
+  | word | `Cat. Dog. Sun. The word cat.` |
+  | sound, blend, sentence | none (a phoneme or a whole sentence in the prompt is close to dictating the answer) |
+
+- No leakage: the hint is computed inside the attempt handler from the current
+  item and passed as a field of that one request; the server has no state
+  between requests. Tests send three requests in a row (hint A, hint 7, no hint)
+  and check each request carries only its own; a Reading test does R then S.
+- The server treats the hint as untrusted text: control characters removed,
+  whitespace collapsed, capped at 120 characters (Whisper's own limit is about
+  224 tokens). It is never logged.
+- Telemetry: expected answer, heard text, `no_speech_prob`, `avg_logprob`, peak
+  RMS and clip duration were already recorded per attempt (M1 and the earlier
+  audit), so nothing new was added to the row. The `/diagnostics/voice` "Recent
+  attempts" list now shows all six per attempt, e.g.
+  `letter-a: failure (not_heard) - inserted (HTTP 201) | expected "A", heard
+  "Thank you." | no_speech 0.72, logprob -1.31, peak RMS 0.0121, 4500 ms`.
+
+### Risk: the hint names the answer
+
+As specified, the hint contains the expected answer. Whisper's prompt is
+"previous text", and it can pull the decoder toward words it contains, so a
+wrong answer might come back as the right one (a false pass). The leading
+neighbours (`A. B. C.`, `1. 2. 3.`) are there so the hint primes the **kind** of
+answer, not just the one answer. This cannot be measured without real child
+audio. If telemetry shows children passing items they should not, remove
+`${answer}` from the template first (keep the neighbour run) — one line per
+type in `STT_HINT_TEMPLATES`.
