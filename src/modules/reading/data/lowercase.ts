@@ -1,4 +1,5 @@
 import type { ReadingItem } from "../types";
+import { spokenFormsFor } from "@/data/speech/spokenForms";
 
 export const lowercaseItems: ReadingItem[] = Array.from(
   "abcdefghijklmnopqrstuvwxyz",
@@ -14,6 +15,6 @@ export const lowercaseItems: ReadingItem[] = Array.from(
     order: 270 + i * 10,
     difficultyLevel: 2,
     audio: {},
-    acceptedTranscripts: [letter],
+    acceptedTranscripts: [...spokenFormsFor("letter", letter)],
   }),
 );

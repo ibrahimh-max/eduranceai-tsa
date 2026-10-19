@@ -17,60 +17,57 @@
 
 import type { MathItem } from "../types";
 import { mathSkillIdForItem } from "../../adaptive/skills.ts";
+import { spokenFormsFor } from "@/data/speech/spokenForms";
 
 interface NumberEntry {
   value: number;
   word: string;
-  accepted: string[];
   countable: boolean;
   tapDistractors?: [number, number];
 }
 
 const NUMBERS: NumberEntry[] = [
-  { value: 0, word: "zero", accepted: ["0", "zero", "oh"], countable: false },
-  { value: 1, word: "one", accepted: ["1", "one", "won"], countable: true, tapDistractors: [2, 3] },
+  { value: 0, word: "zero", countable: false },
+  { value: 1, word: "one", countable: true, tapDistractors: [2, 3] },
   {
     value: 2,
     word: "two",
-    accepted: ["2", "two", "too", "to"],
     countable: true,
     tapDistractors: [1, 3],
   },
-  { value: 3, word: "three", accepted: ["3", "three"], countable: true, tapDistractors: [2, 4] },
+  { value: 3, word: "three", countable: true, tapDistractors: [2, 4] },
   {
     value: 4,
     word: "four",
-    accepted: ["4", "four", "for"],
     countable: true,
     tapDistractors: [3, 5],
   },
-  { value: 5, word: "five", accepted: ["5", "five"], countable: true, tapDistractors: [4, 6] },
+  { value: 5, word: "five", countable: true, tapDistractors: [4, 6] },
   // Visual confusion partner (9) deliberately included as a distractor.
-  { value: 6, word: "six", accepted: ["6", "six"], countable: true, tapDistractors: [9, 5] },
-  { value: 7, word: "seven", accepted: ["7", "seven"], countable: true, tapDistractors: [8, 6] },
+  { value: 6, word: "six", countable: true, tapDistractors: [9, 5] },
+  { value: 7, word: "seven", countable: true, tapDistractors: [8, 6] },
   {
     value: 8,
     word: "eight",
-    accepted: ["8", "eight", "ate"],
     countable: true,
     tapDistractors: [7, 9],
   },
   // Visual confusion partner (6) deliberately included as a distractor.
-  { value: 9, word: "nine", accepted: ["9", "nine"], countable: true, tapDistractors: [6, 8] },
-  { value: 10, word: "ten", accepted: ["10", "ten"], countable: true, tapDistractors: [9, 8] },
-  { value: 11, word: "eleven", accepted: ["11", "eleven"], countable: false },
-  { value: 12, word: "twelve", accepted: ["12", "twelve"], countable: false },
-  { value: 13, word: "thirteen", accepted: ["13", "thirteen"], countable: false },
-  { value: 14, word: "fourteen", accepted: ["14", "fourteen"], countable: false },
-  { value: 15, word: "fifteen", accepted: ["15", "fifteen"], countable: false },
-  { value: 16, word: "sixteen", accepted: ["16", "sixteen"], countable: false },
+  { value: 9, word: "nine", countable: true, tapDistractors: [6, 8] },
+  { value: 10, word: "ten", countable: true, tapDistractors: [9, 8] },
+  { value: 11, word: "eleven", countable: false },
+  { value: 12, word: "twelve", countable: false },
+  { value: 13, word: "thirteen", countable: false },
+  { value: 14, word: "fourteen", countable: false },
+  { value: 15, word: "fifteen", countable: false },
+  { value: 16, word: "sixteen", countable: false },
   // Verbal confusion partner of 7 ("seven"/"seventeen") — see
   // KNOWN_MATH_CONFUSION_PAIRS; caught via the same sibling-transcript
   // match Reading already uses, not new content here.
-  { value: 17, word: "seventeen", accepted: ["17", "seventeen"], countable: false },
-  { value: 18, word: "eighteen", accepted: ["18", "eighteen"], countable: false },
-  { value: 19, word: "nineteen", accepted: ["19", "nineteen"], countable: false },
-  { value: 20, word: "twenty", accepted: ["20", "twenty"], countable: false },
+  { value: 17, word: "seventeen", countable: false },
+  { value: 18, word: "eighteen", countable: false },
+  { value: 19, word: "nineteen", countable: false },
+  { value: 20, word: "twenty", countable: false },
 ];
 
 function recognizeItem(entry: NumberEntry, order: number): MathItem {
@@ -85,7 +82,7 @@ function recognizeItem(entry: NumberEntry, order: number): MathItem {
     order,
     difficultyLevel: entry.value <= 10 ? 1 : 2,
     spokenText: entry.word,
-    acceptedTranscripts: entry.accepted,
+    acceptedTranscripts: [...spokenFormsFor("number", String(entry.value))],
   };
 }
 
@@ -102,7 +99,7 @@ function countSpokenItem(entry: NumberEntry, order: number): MathItem {
     order,
     difficultyLevel: 2,
     spokenText: entry.word,
-    acceptedTranscripts: entry.accepted,
+    acceptedTranscripts: [...spokenFormsFor("number", String(entry.value))],
   };
 }
 

@@ -226,3 +226,115 @@ are cut off mid-word, and lower `minSpeechRms` if soft speech is not detected
 processing is set in `CLIP` in `clipProcessing.ts`. The `/diagnostics/voice`
 self-test shows the stop reason, speech length, trim, gain and what was sent on
 one line, and so does each "Recent attempts" entry.
+
+---
+
+## M4 — Smarter matching for letters and numbers
+
+### What changed
+
+- **One table** of spoken forms: `src/data/speech/spokenForms.ts`. Reading
+  letters (upper and lower case), Reading numbers 0–9 and Math numbers 0–20 now
+  all take their accepted answers from it. The per-item lists that used to be
+  spread over four data files are gone, so there is one place to review.
+- A form is applied **only to the item being asked**, on **whole normalised
+  tokens** (never a substring):
+  1. the whole transcript is one of that item's forms ("you" for U, "double u"
+     for W), or
+  2. what is left after removing filler phrases at the start or end is a form
+     ("A. Thank you." counts as A; "Okay, B." counts as B), or
+  3. the same form said twice ("A. A.", "you you").
+
+  Nothing left after removing fillers is never a match: "Thank you." is not U,
+  "Okay" is not K, "Bye" is not B.
+- **No fuzzy tolerance for letters or numbers.** Writing the tests showed the
+  old one-edit allowance made different answers match each other:
+  - letters: "see" matched B (one edit from "bee"); fixed in M1;
+  - numbers (Math): **"seven" matched 11** ("eleven", two edits, and a 6-letter
+    form allowed two), and **"fifteen" and "sixteen" matched each other**.
+
+  Words keep their existing fuzzy tolerance ("bat" is still close to "cat").
+- A transcript that is entirely a filler is never fuzzy-matched into a word.
+
+### The table (for review)
+
+| Letter | Accepted forms |
+| --- | --- |
+| A | a, ay, eh |
+| B | b, bee, be |
+| C | c, see, sea, cee |
+| D | d, dee |
+| E | e, ee |
+| F | f, eff, ef |
+| G | g, gee, jee |
+| H | h, aitch, eitch, **haitch** |
+| I | i, eye, ai, **aye** |
+| J | j, jay |
+| K | k, kay |
+| L | l, el, ell, **elle** |
+| M | m, em |
+| N | n, en |
+| O | o, oh, **owe** |
+| P | p, pee, **pea** |
+| Q | q, cue, queue |
+| R | r, are, ar |
+| S | s, es, ess |
+| T | t, tee, **tea** |
+| U | u, you, yoo |
+| V | v, vee |
+| W | w, double u, **double you**, dubya |
+| X | x, ex, eks |
+| Y | y, why, wy |
+| Z | z, zee, zed |
+
+| Number | Accepted forms |
+| --- | --- |
+| 0 | 0, zero, oh |
+| 1 | 1, one, won |
+| 2 | 2, two, too, to |
+| 3 | 3, three, **tree** |
+| 4 | 4, four, for, **fore** |
+| 5 | 5, five |
+| 6 | 6, six |
+| 7 | 7, seven |
+| 8 | 8, eight, ate |
+| 9 | 9, nine |
+| 10–20 | the digits and the word (ten, eleven, twelve, thirteen, fourteen, fifteen, sixteen, seventeen, eighteen, nineteen, twenty) |
+
+**Bold** marks forms new in this branch; the rest were already accepted. Lower
+case letters used to accept only the bare letter ("a"); they now accept the
+same forms as their capital.
+
+Choices to review:
+
+- **"you" for U** is the only filler that is also a form. It is the letter's
+  name. It only counts on a strong recording, because a weak-signal "you" is
+  classed `not_heard` first (M1).
+- **"tree" for 3** is a common accent form. It is not a number, so it cannot be
+  confused with another answer.
+- **Considered and left out:** "hey" for A (Whisper's frequent spelling of a
+  short "A", but it is a real word a child might say), "we" for V (a common
+  accent form, but a common word too), "ji" for G. Each is a one-line addition
+  if field data shows children being marked wrong for them.
+
+### Tests
+
+`tests/stt-spoken-forms.test.ts` (135 tests):
+
+- every form matches its own letter or number, through both the table and the
+  real Reading/Math matchers (upper- and lower-case letter items, Reading 0–9,
+  Math 0–20);
+- every form fails for every other letter or number;
+- no form is in two entries;
+- no form is a filler except "you";
+- every filler fails for every letter (except "you" for U), every number and
+  every Reading word;
+- the "filler contains the letter" traps fail (okay/K, bye/B, yes/S, hmm and
+  um/M, thank you/U, yay/A, hello/O and L);
+- real wrong answers stay wrong (see/B, bee/C, tea/D, eight/A, sixty/6,
+  seventy/17, thirty/13, seven/11, fifteen/16).
+
+### Tuning
+
+Add a form to the entry's array in `spokenForms.ts`. The tests then
+automatically check it does not collide with another entry and is not a filler.

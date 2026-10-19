@@ -4,6 +4,7 @@
 // only ever branches on outcome !== "no_match".
 
 import type { ReadingItem } from "./types";
+import { isOnlyFiller, matchesSpokenForm } from "@/data/speech/spokenForms";
 
 export function normalizeTranscript(s: string): string {
   return s
@@ -52,13 +53,25 @@ export function matchTranscript(item: ReadingItem, transcript: string | null): M
   const t = normalizeTranscript(transcript);
   if (!t) return "no_match";
 
+  // Letters and numbers: the spoken-form table (data/speech/spokenForms.ts),
+  // for THIS item only, on whole tokens ("A. Thank you." is A; "Okay." is not K).
+  if (
+    (item.type === "letter" || item.type === "number") &&
+    matchesSpokenForm(item.type, item.label, transcript)
+  ) {
+    return "match";
+  }
+
   const aliases = item.acceptedTranscripts.map(normalizeTranscript).filter(Boolean);
   if (aliases.includes(t)) return "match";
 
   // No fuzzy tolerance for letter names: they are one edit apart from each
   // other ("bee" / "see" / "dee" / "pee" / "tee" / "vee" / "zee"), so a
   // one-character allowance turned a wrong letter into a "close" right one.
-  if (item.type === "letter") return "no_match";
+  // Numbers likewise ("seven" ~ "eleven"); the spoken-form table covers them.
+  if (item.type === "letter" || item.type === "number") return "no_match";
+  // A filler is never fuzzy-matched into an answer ("okay" is one edit from "kay").
+  if (isOnlyFiller(transcript)) return "no_match";
   for (const alias of aliases) {
     if (editDistance(t, alias) <= toleranceFor(alias)) return "close";
   }
