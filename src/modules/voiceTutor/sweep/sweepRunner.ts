@@ -12,7 +12,7 @@
 
 import { encodeWav, frameRmsList } from "../clipProcessing";
 import { heardSignalsFrom } from "../heardCheck";
-import { sttHintFor } from "../sttHint";
+import { sttPromptFor } from "../sttHint";
 import { micKey, STT_CLIENT_TIMEOUT_MS, type SttConfig } from "../sttConfig";
 import type { VoiceTranscription } from "../useVoiceTutor";
 import { judge, targetFor, type SweepRound, type SweepRow } from "./sweepModel";
@@ -271,7 +271,7 @@ async function judgeRecording(
       },
     };
   }
-  const hint = config.sendHint ? sttHintFor("letter", expected) : undefined;
+  const hint = sttPromptFor(config, "letter", expected);
   const wav = encodeWav(segmented.pcm, raw.sampleRate);
   const call = await pacedTranscribe(
     { audioBase64: toBase64(wav), mimeType: "audio/wav", hint, model: config.model },

@@ -34,6 +34,23 @@ export const STT_HINT_TEMPLATES: Record<HintItemType, ((answer: string) => strin
   sentence: null,
 };
 
+/** T2: a fixed prompt that primes "a letter name" without naming the expected
+ *  letter. Exactly this text; it must never contain the answer on its own. */
+export const ALPHABET_PROMPT =
+  "A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z.";
+
+/** The prompt one attempt sends, from its configuration. A configuration's
+ *  fixed letter prompt applies to letter items only (never numbers or words);
+ *  otherwise the per-item hint, when the configuration sends hints. */
+export function sttPromptFor(
+  config: { sendHint: boolean; letterPrompt?: string },
+  type: HintItemType,
+  answer: string,
+): string | undefined {
+  if (type === "letter" && config.letterPrompt) return config.letterPrompt;
+  return config.sendHint ? sttHintFor(type, answer) : undefined;
+}
+
 /** The hint for one item, or undefined when its type sends none. */
 export function sttHintFor(type: HintItemType, answer: string): string | undefined {
   const template = STT_HINT_TEMPLATES[type];

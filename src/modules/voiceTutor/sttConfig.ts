@@ -7,6 +7,8 @@
 // DEFAULT_STT_CONFIG_NAME below, or set VITE_STT_CONFIG=<name> at build time.
 // Do not pick a winner without real recordings (docs/STT_RELIABILITY.md).
 
+import { ALPHABET_PROMPT } from "./sttHint";
+
 export type SttModel = "whisper-large-v3-turbo" | "whisper-large-v3";
 export const STT_MODELS: readonly SttModel[] = ["whisper-large-v3-turbo", "whisper-large-v3"];
 
@@ -27,6 +29,9 @@ export interface SttConfig {
   /** Send the per-item Whisper `prompt` hint. Experiments only: production
    *  telemetry showed Whisper repeating the hint back as the answer. */
   sendHint: boolean;
+  /** A fixed Whisper prompt for letter items (never names the expected
+   *  letter). Takes the place of the per-item hint for letters. */
+  letterPrompt?: string;
   capture: CaptureMode;
   /** Silero only: end-of-speech delay (ms of silence before a segment ends). */
   sileroEndMs?: number;
@@ -67,6 +72,20 @@ export const STT_CONFIGS: readonly SttConfig[] = [
     name: "model-v3",
     description: "As safe-default, but the larger whisper-large-v3 model (slower)",
     model: "whisper-large-v3",
+  },
+  {
+    ...BASE,
+    name: "alphabet-prompt",
+    description:
+      'Turbo, temperature 0, prompt "A, B, C, ... Z." on letters (never the expected letter)',
+    letterPrompt: ALPHABET_PROMPT,
+  },
+  {
+    ...BASE,
+    name: "alphabet-prompt-v3",
+    description: "As alphabet-prompt, but the larger whisper-large-v3 model (slower)",
+    model: "whisper-large-v3",
+    letterPrompt: ALPHABET_PROMPT,
   },
   {
     ...BASE,

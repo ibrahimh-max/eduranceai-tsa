@@ -45,8 +45,8 @@ import { matchTranscript, normalizeTranscript } from "@/modules/reading/matching
 import { recordUnmatchedTranscript, reportVoiceAttempt } from "@/modules/reading/transcriptLog";
 import { cancelSpeech, useVoiceTutor } from "@/modules/voiceTutor";
 import { heardSignalsFrom } from "@/modules/voiceTutor/heardCheck";
-import { sttHintFor } from "@/modules/voiceTutor/sttHint";
-import { activeSttConfig } from "@/modules/voiceTutor/sttConfig";
+import { sttPromptFor } from "@/modules/voiceTutor/sttHint";
+import { activeSttConfig, type SttConfig } from "@/modules/voiceTutor/sttConfig";
 import {
   LISTEN_ISSUE_COPY,
   PRACTICE_COPY,
@@ -145,9 +145,10 @@ function readingAttemptContext(item: ReadingItem) {
   } as const;
 }
 
-/** The Whisper hint for a Reading item: the name it should be said as. */
-function readingSttHint(item: ReadingItem): string | undefined {
-  return sttHintFor(item.type, item.spokenText ?? item.label);
+/** The Whisper prompt for a Reading item under a configuration: its fixed
+ *  letter prompt, or the hint naming how the item should be said. */
+function readingSttHint(config: SttConfig, item: ReadingItem): string | undefined {
+  return sttPromptFor(config, item.type, item.spokenText ?? item.label);
 }
 
 function defaultExit() {
@@ -562,7 +563,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       // The active configuration (voiceTutor/sttConfig) decides the model and
       // whether a hint is sent; by default it is not (Whisper echoed it back).
       const sttConfig = activeSttConfig();
-      const hint = sttConfig.sendHint ? readingSttHint(currentItem) : undefined;
+      const hint = readingSttHint(sttConfig, currentItem);
       const transcription = await voice.transcribe(clip, (input) =>
         transcribe({ data: { ...input, hint, model: sttConfig.model } }),
       );

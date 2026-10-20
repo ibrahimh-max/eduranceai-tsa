@@ -233,7 +233,17 @@ export type EchoKind =
 
 const tokensOf = (s: string) => normalizeForFiller(s).split(" ").filter(Boolean);
 
+/** "abc", "defg": one token that is itself three or more consecutive letters. */
+function isPackedRun(token: string): boolean {
+  if (!/^[a-z]{3,}$/.test(token)) return false;
+  for (let i = 1; i < token.length; i++) {
+    if (token.charCodeAt(i) !== token.charCodeAt(i - 1) + 1) return false;
+  }
+  return true;
+}
+
 function hasRun(tokens: string[]): boolean {
+  if (tokens.some(isPackedRun)) return true;
   let run = 1;
   for (let i = 1; i < tokens.length; i++) {
     const a = tokens[i - 1];
@@ -247,6 +257,11 @@ function hasRun(tokens: string[]): boolean {
   return false;
 }
 
+/** A prompt that is the letters of the alphabet (in order) and nothing else. */
+export function isAlphabetHint(hint: string): boolean {
+  return tokensOf(hint).join("") === "abcdefghijklmnopqrstuvwxyz";
+}
+
 /** How the transcript looks like an echo of a prompt, or null. Independent of
  *  Whisper's confidence. `hint` is the prompt actually sent with this attempt. */
 export function detectEcho(transcript: string, hint?: string): EchoKind | null {
@@ -255,6 +270,13 @@ export function detectEcho(transcript: string, hint?: string): EchoKind | null {
   const text = tokens.join(" ");
   if (/\bthe (letter|number|word)\b/.test(text)) return "prompt_shape";
   if (hasRun(tokens)) return "alphabet_run";
+  // The alphabet prompt names every letter, so "made of the hint's words"
+  // would call every lone letter an echo. Only a copy of the prompt, or a run
+  // (above), is one; a lone letter goes on to the normal heard check and its
+  // weak-signal guard, like an attempt with no prompt.
+  if (hint && isAlphabetHint(hint)) {
+    return text.includes(tokensOf(hint).join(" ")) ? "hint_copy" : null;
+  }
   if (hint) {
     const hintTokens = tokensOf(hint);
     if (hintTokens.length && text.includes(hintTokens.join(" "))) return "hint_copy";

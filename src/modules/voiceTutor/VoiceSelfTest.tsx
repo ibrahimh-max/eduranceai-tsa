@@ -4,7 +4,7 @@ import { transcribeReadingAttempt } from "@/lib/readingSpeech.functions";
 import type { VoiceHealth } from "@/lib/voiceHealth";
 import { SUPABASE_URL } from "@/integrations/supabase/client";
 import { useVoiceTutor } from "./useVoiceTutor";
-import { sttHintFor } from "./sttHint";
+import { sttPromptFor } from "./sttHint";
 import { activeSttConfig } from "./sttConfig";
 import { runDatabaseCheck, supabaseProjectRef } from "./databaseCheck";
 import { describeAttemptEntry, describeTelemetryStats, telemetryStatus } from "./telemetryStatus";
@@ -145,7 +145,7 @@ export function VoiceSelfTest() {
             transcribe({
               data: {
                 ...input,
-                hint: activeSttConfig().sendHint ? sttHintFor("letter", EXPECTED) : undefined,
+                hint: sttPromptFor(activeSttConfig(), "letter", EXPECTED),
                 model: activeSttConfig().model,
               },
             }),
