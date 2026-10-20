@@ -9,6 +9,7 @@ import { getReadingItemById } from "@/modules/reading";
 import type { HeardSignals } from "../heardCheck";
 import { classifyTranscriptionCategory } from "../voiceErrors";
 import type { VoiceTranscription } from "../useVoiceTutor";
+import { matchesWordModeAnswer } from "./exampleWords";
 
 export type SweepRound = "letters" | "silence" | "noise";
 export type SweepVerdict = "accepted" | "wrong" | "not_heard" | "technical";
@@ -54,6 +55,8 @@ export interface SweepRow {
   rateLimitWaitMs: number | null;
   /** Whether "Q! Q!" (one form 2-3 times) was scored as an answer (T3). */
   acceptRepeats: boolean;
+  /** "letter" ("Say: B") or "word" (T4, "Say: B ... ball"). */
+  mode: "letter" | "word";
 }
 
 export const LETTERS = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
@@ -72,6 +75,14 @@ export function targetFor(round: SweepRound, index: number): string {
  *  side failed". */
 const NOT_HEARD_CATEGORIES = new Set(["empty_transcript", "empty_audio", "no_speech_guard"]);
 
+/** Not-heard reasons word mode never overrides. */
+const WORD_MODE_KEEPS_NOT_HEARD = new Set([
+  "no_words",
+  "filler_with_weak_signal",
+  "hint_echo",
+  "you_for_u_off",
+]);
+
 export interface Judgement {
   verdict: SweepVerdict;
   failureClass: string | null;
@@ -82,7 +93,13 @@ export function judge(
   expected: string,
   transcription: VoiceTranscription | null,
   signals: HeardSignals,
-  options: { hint?: string; acceptYouForU?: boolean; acceptRepeats?: boolean } = {},
+  options: {
+    hint?: string;
+    acceptYouForU?: boolean;
+    acceptRepeats?: boolean;
+    /** T4: also accept the example word, or the letter then the word. */
+    wordMode?: boolean;
+  } = {},
 ): Judgement {
   if (!transcription) return { verdict: "technical", failureClass: "network" };
   if (transcription.errorCategory) {
@@ -94,6 +111,17 @@ export function judge(
   const item = getReadingItemById(`letter-${expected.toLowerCase()}`);
   if (!item) return { verdict: "technical", failureClass: "unknown" };
   const evaluated = evaluateSpeech(item, transcription.transcript, signals, options);
+  // Word mode: "ball" or "B ball" for B is a whole answer too, unless the
+  // heard check already said we did not hear the child (filler on a weak
+  // clip, an echo, no words).
+  if (options.wordMode && evaluated.kind !== "success") {
+    const unheard =
+      evaluated.kind === "not_heard" &&
+      WORD_MODE_KEEPS_NOT_HEARD.has(String(evaluated.reason));
+    if (!unheard && matchesWordModeAnswer(expected, transcription.transcript)) {
+      return { verdict: "accepted", failureClass: null };
+    }
+  }
   switch (evaluated.kind) {
     case "success":
       return { verdict: "accepted", failureClass: null };
@@ -211,6 +239,7 @@ const CSV_COLUMNS: (keyof SweepRow)[] = [
   "attemptMs",
   "rateLimitWaitMs",
   "acceptRepeats",
+  "mode",
 ];
 
 /** Plain CSV of the rows (no audio, no learner data), for copying out. */

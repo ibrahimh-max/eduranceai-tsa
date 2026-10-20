@@ -13,7 +13,7 @@
 import { encodeWav, frameRmsList } from "../clipProcessing";
 import { heardSignalsFrom } from "../heardCheck";
 import { sttPromptFor } from "../sttHint";
-import { micKey, STT_CLIENT_TIMEOUT_MS, type SttConfig } from "../sttConfig";
+import { recordingKey, STT_CLIENT_TIMEOUT_MS, type SttConfig } from "../sttConfig";
 import type { VoiceTranscription } from "../useVoiceTutor";
 import { judge, targetFor, type SweepRound, type SweepRow } from "./sweepModel";
 import { segmentForConfig, type Segmented } from "./segmenters";
@@ -261,6 +261,7 @@ async function judgeRecording(
     attemptMs: null,
     rateLimitWaitMs: null,
     acceptRepeats,
+    mode: config.wordMode ? ("word" as const) : ("letter" as const),
   } satisfies Omit<SweepRow, "heard" | "verdict" | "failureClass" | "latencyMs" | "retries">;
   // Nothing worth sending: judged exactly like production's "not heard".
   if (!segmented.pcm) {
@@ -294,6 +295,7 @@ async function judgeRecording(
     hint,
     acceptYouForU: config.acceptYouForU,
     acceptRepeats,
+    wordMode: config.wordMode === true,
   });
   return {
     transcription,
@@ -321,8 +323,8 @@ async function judgeRecording(
 }
 
 /** One prompt across all selected configurations: one recording per distinct
- *  microphone setting, every configuration run on its group's recording, one
- *  call at a time. */
+ *  microphone setting and prompt (letter / word mode), every configuration run
+ *  on its group's recording, one call at a time. */
 export async function runSweepPrompt(
   round: SweepRound,
   index: number,
@@ -333,7 +335,9 @@ export async function runSweepPrompt(
   // One pacing state for the whole prompt when the caller did not share one.
   const paced = deps.pacing ? deps : { ...deps, pacing: newPacingState() };
   const groups = new Map<string, SttConfig[]>();
-  for (const c of configs) groups.set(micKey(c), [...(groups.get(micKey(c)) ?? []), c]);
+  for (const c of configs) {
+    groups.set(recordingKey(c), [...(groups.get(recordingKey(c)) ?? []), c]);
+  }
   const rows: SweepRow[] = [];
   for (const group of groups.values()) {
     const raw = await paced.record(group[0]);

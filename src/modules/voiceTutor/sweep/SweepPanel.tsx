@@ -38,6 +38,7 @@ import {
 } from "./sweepRunner";
 import { recordRaw, SWEEP_RECORD_MS } from "./rawCapture";
 import { MicLevelMeter } from "./MicLevelMeter";
+import { exampleWordFor } from "./exampleWords";
 
 const ROUND_SIZE: Record<SweepRound, number> = {
   letters: LETTERS.length,
@@ -45,9 +46,17 @@ const ROUND_SIZE: Record<SweepRound, number> = {
   noise: NOISE_ROUND_SIZE,
 };
 
-function promptText(round: SweepRound, index: number, take: number, takes: number): string {
+function promptText(
+  round: SweepRound,
+  index: number,
+  take: number,
+  takes: number,
+  wordMode = false,
+): string {
   const of = takes > 1 ? ` (take ${take} of ${takes})` : "";
-  if (round === "letters") return `Say: ${targetFor(round, index)}${of}`;
+  const letter = targetFor(round, index);
+  if (round === "letters" && wordMode) return `Say: ${letter} ... ${exampleWordFor(letter)}${of}`;
+  if (round === "letters") return `Say: ${letter}${of}`;
   if (round === "silence") return "Stay silent";
   return "Make background noise (talk nearby, music, a fan) but do not say a letter";
 }
@@ -60,6 +69,7 @@ type Status =
       index: number;
       take: number;
       waitMs?: number;
+      wordMode?: boolean;
     };
 
 export function SweepPanel() {
@@ -91,10 +101,6 @@ export function SweepPanel() {
       for (const { index, take } of prompts) {
         if (stopRef.current) break;
         const at = { round, index, take };
-        setStatus({ kind: "ready", ...at });
-        await new Promise((r) => setTimeout(r, 1200));
-        if (stopRef.current) break;
-        setStatus({ kind: "recording", ...at });
         try {
           const deps: SweepDeps = {
             pacing,
@@ -106,9 +112,15 @@ export function SweepPanel() {
                   ? { kind: "rate_limit", ...at, waitMs: ms }
                   : { kind: "checking", ...at },
               ),
+            // Every recording is announced with its own prompt: a second
+            // microphone group, or word mode, records separately.
             record: async (config: SttConfig) => {
+              const prompt = { ...at, wordMode: config.wordMode === true };
+              setStatus({ kind: "ready", ...prompt });
+              await new Promise((r) => setTimeout(r, 1200));
+              setStatus({ kind: "recording", ...prompt });
               const raw = await recordRaw(config);
-              setStatus({ kind: "checking", ...at });
+              setStatus({ kind: "checking", ...prompt });
               return raw;
             },
             transcribe: async (request: TranscribeRequest) => {
@@ -280,7 +292,7 @@ export function SweepPanel() {
       >
         {status.kind === "idle"
           ? ""
-          : `${promptText(status.round, status.index, status.take, status.round === "letters" ? takes : 1)}${
+          : `${promptText(status.round, status.index, status.take, status.round === "letters" ? takes : 1, status.wordMode)}${
               status.kind === "ready"
                 ? " (get ready...)"
                 : status.kind === "recording"
@@ -344,6 +356,7 @@ export function SweepPanel() {
                 "attempt ms",
                 "rate-limit wait ms",
                 "repeats",
+                "mode",
               ].map((h) => (
                 <th key={h} style={{ textAlign: "left", padding: "2px 6px" }}>
                   {h}
@@ -381,6 +394,7 @@ export function SweepPanel() {
                   r.attemptMs ?? "",
                   r.rateLimitWaitMs ?? "",
                   r.acceptRepeats ? "on" : "off",
+                  r.mode,
                 ].map((v, j) => (
                   <td key={j} style={{ padding: "2px 6px" }}>
                     {String(v)}

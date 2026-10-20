@@ -43,6 +43,9 @@ export interface SttConfig {
    *  the sweep scores repeats with its own switch. Set true on a
    *  configuration to adopt it. */
   acceptRepeats?: boolean;
+  /** T4, sweep only: the prompt is "Say: B ... ball" and the letter, the word,
+   *  or the letter then the word is accepted. Production never reads this. */
+  wordMode?: boolean;
 }
 
 const BASE: Omit<SttConfig, "name" | "description"> = {
@@ -91,6 +94,13 @@ export const STT_CONFIGS: readonly SttConfig[] = [
     description: "As alphabet-prompt, but the larger whisper-large-v3 model (slower)",
     model: "whisper-large-v3",
     letterPrompt: ALPHABET_PROMPT,
+  },
+  {
+    ...BASE,
+    name: "word-mode",
+    description:
+      'Sweep only: "Say: B ... ball"; accepts the letter, the word, or both (own recording)',
+    wordMode: true,
   },
   {
     ...BASE,
@@ -159,6 +169,12 @@ export function micKey(config: SttConfig): string {
   if (!config.mic) return "browser-default";
   const m = config.mic;
   return `agc:${m.autoGainControl ? 1 : 0},ns:${m.noiseSuppression ? 1 : 0},ec:${m.echoCancellation ? 1 : 0}`;
+}
+
+/** Configurations that can share one recording: same microphone settings AND
+ *  the same thing to say (word mode asks for "B ... ball", not "B"). */
+export function recordingKey(config: SttConfig): string {
+  return `${micKey(config)}|${config.wordMode ? "word" : "letter"}`;
 }
 
 /** getUserMedia audio constraints for a configuration. */
