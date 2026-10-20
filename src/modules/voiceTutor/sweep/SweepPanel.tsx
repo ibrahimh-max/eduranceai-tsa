@@ -17,6 +17,7 @@ import {
 import {
   DEFAULT_PASS_BAR,
   LETTERS,
+  MIN_TRUSTED_CONTROLS,
   NOISE_ROUND_SIZE,
   SILENCE_ROUND_SIZE,
   describeSummary,
@@ -28,7 +29,13 @@ import {
   type SweepRound,
   type SweepRow,
 } from "./sweepModel";
-import { runSweepPrompt, type TranscribeRequest } from "./sweepRunner";
+import {
+  newPacingState,
+  runSweepPrompt,
+  SWEEP_GAP_MS,
+  type SweepDeps,
+  type TranscribeRequest,
+} from "./sweepRunner";
 import { recordRaw, SWEEP_RECORD_MS } from "./rawCapture";
 import { MicLevelMeter } from "./MicLevelMeter";
 
@@ -38,14 +45,22 @@ const ROUND_SIZE: Record<SweepRound, number> = {
   noise: NOISE_ROUND_SIZE,
 };
 
-function promptText(round: SweepRound, index: number): string {
-  if (round === "letters") return `Say: ${targetFor(round, index)}`;
+function promptText(round: SweepRound, index: number, take: number, takes: number): string {
+  const of = takes > 1 ? ` (take ${take} of ${takes})` : "";
+  if (round === "letters") return `Say: ${targetFor(round, index)}${of}`;
   if (round === "silence") return "Stay silent";
   return "Make background noise (talk nearby, music, a fan) but do not say a letter";
 }
 
 type Status =
-  { kind: "idle" } | { kind: "ready" | "recording" | "checking"; round: SweepRound; index: number };
+  | { kind: "idle" }
+  | {
+      kind: "ready" | "recording" | "checking" | "rate_limit";
+      round: SweepRound;
+      index: number;
+      take: number;
+      waitMs?: number;
+    };
 
 export function SweepPanel() {
   const transcribe = useServerFn(transcribeReadingAttempt);
@@ -54,6 +69,8 @@ export function SweepPanel() {
   const [rows, setRows] = useState<SweepRow[]>([]);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [error, setError] = useState<string | null>(null);
+  const [gapMs, setGapMs] = useState(SWEEP_GAP_MS);
+  const [takes, setTakes] = useState(1);
   const stopRef = useRef(false);
 
   const configs = useMemo(() => STT_CONFIGS.filter((c) => selected.includes(c.name)), [selected]);
@@ -63,20 +80,39 @@ export function SweepPanel() {
       if (!configs.length) return;
       stopRef.current = false;
       setError(null);
-      for (let index = 0; index < ROUND_SIZE[round]; index++) {
+      // One pacing state per round: calls stay one at a time, gapMs apart,
+      // and a rate-limit wait carries over to the next prompt.
+      const pacing = newPacingState();
+      const roundTakes = round === "letters" ? takes : 1;
+      const prompts: { index: number; take: number }[] = [];
+      for (let index = 0; index < ROUND_SIZE[round]; index++)
+        for (let take = 1; take <= roundTakes; take++) prompts.push({ index, take });
+      for (const { index, take } of prompts) {
         if (stopRef.current) break;
-        setStatus({ kind: "ready", round, index });
+        const at = { round, index, take };
+        setStatus({ kind: "ready", ...at });
         await new Promise((r) => setTimeout(r, 1200));
         if (stopRef.current) break;
-        setStatus({ kind: "recording", round, index });
+        setStatus({ kind: "recording", ...at });
         try {
-          const newRows = await runSweepPrompt(round, index, configs, {
+          const deps: SweepDeps = {
+            pacing,
+            gapMs,
+            onWait: (reason: "gap" | "rate_limit", ms: number) =>
+              setStatus(
+                reason === "rate_limit"
+                  ? { kind: "rate_limit", ...at, waitMs: ms }
+                  : { kind: "checking", ...at },
+              ),
             record: async (config: SttConfig) => {
               const raw = await recordRaw(config);
-              setStatus({ kind: "checking", round, index });
+              setStatus({ kind: "checking", ...at });
               return raw;
             },
-            transcribe: (request: TranscribeRequest) => transcribe({ data: request }),
+            transcribe: async (request: TranscribeRequest) => {
+              setStatus({ kind: "checking", ...at });
+              return transcribe({ data: request });
+            },
             onRow: (row, config, transcription) => {
               // A sweep-marked telemetry row: no audio, no learner.
               reportVoiceAttempt({
@@ -88,7 +124,8 @@ export function SweepPanel() {
                 marks: { sweep: true, configName: config.name, sweepRound: row.round },
               });
             },
-          });
+          };
+          const newRows = await runSweepPrompt(round, index, configs, deps, take);
           setRows((prev) => [...prev, ...newRows]);
         } catch (e) {
           setError(
@@ -99,13 +136,18 @@ export function SweepPanel() {
       }
       setStatus({ kind: "idle" });
     },
-    [configs, transcribe],
+    [configs, transcribe, gapMs, takes],
   );
 
   const summaries = useMemo(() => summarize(rows, bar), [rows, bar]);
   const safest = useMemo(() => safestConfig(summaries), [summaries]);
   const csv = useMemo(() => rowsToCsv(rows), [rows]);
   const busy = status.kind !== "idle";
+  const controlsRun = useMemo(() => rows.filter((r) => r.round !== "letters").length, [rows]);
+  const controlsPerConfig = useMemo(
+    () => Math.min(...summaries.map((s) => s.controls)),
+    [summaries],
+  );
 
   return (
     <section data-section="sweep" style={{ marginTop: 40 }}>
@@ -164,6 +206,34 @@ export function SweepPanel() {
           %
         </label>
       </fieldset>
+      <fieldset disabled={busy}>
+        <legend>Pacing and takes</legend>
+        <label>
+          Gap between calls{" "}
+          <input
+            type="number"
+            min={0}
+            max={20000}
+            step={250}
+            value={gapMs}
+            onChange={(e) => setGapMs(Math.max(0, Number(e.target.value) || 0))}
+            style={{ width: 80 }}
+          />{" "}
+          ms
+        </label>{" "}
+        <label>
+          <input
+            type="checkbox"
+            checked={takes === 3}
+            onChange={(e) => setTakes(e.target.checked ? 3 : 1)}
+          />{" "}
+          3 takes per letter
+        </label>
+        <p style={{ margin: "4px 0 0" }}>
+          Every ticked configuration runs in every round (A-Z, silent, background noise). Calls are
+          sent one at a time.
+        </p>
+      </fieldset>
       <p>
         <button
           type="button"
@@ -177,14 +247,14 @@ export function SweepPanel() {
           disabled={busy || !configs.length}
           onClick={() => void runRound("silence")}
         >
-          Run 5 silent
+          Run {SILENCE_ROUND_SIZE} silent
         </button>{" "}
         <button
           type="button"
           disabled={busy || !configs.length}
           onClick={() => void runRound("noise")}
         >
-          Run 5 background noise
+          Run {NOISE_ROUND_SIZE} background noise
         </button>{" "}
         <button type="button" disabled={!busy} onClick={() => (stopRef.current = true)}>
           Stop
@@ -200,12 +270,14 @@ export function SweepPanel() {
       >
         {status.kind === "idle"
           ? ""
-          : `${promptText(status.round, status.index)}${
+          : `${promptText(status.round, status.index, status.take, status.round === "letters" ? takes : 1)}${
               status.kind === "ready"
                 ? " (get ready...)"
                 : status.kind === "recording"
                   ? " (recording...)"
-                  : " (checking...)"
+                  : status.kind === "rate_limit"
+                    ? ` (waiting for rate limit, about ${Math.ceil((status.waitMs ?? 0) / 1000)} s...)`
+                    : " (checking...)"
             }`}
       </div>
       {error && <p data-field="sweep-error">{error}</p>}
@@ -218,6 +290,12 @@ export function SweepPanel() {
             <li key={s.config}>{describeSummary(s, bar)}</li>
           ))}
         </ul>
+      )}
+      {controlsRun > 0 && controlsPerConfig < MIN_TRUSTED_CONTROLS && (
+        <p data-field="sweep-small-sample">
+          Sample too small to trust: {controlsPerConfig} silence/noise attempts per configuration;
+          at least {MIN_TRUSTED_CONTROLS} are needed before a false-accept rate means anything.
+        </p>
       )}
       <p data-field="sweep-safest">
         {safest
@@ -245,6 +323,16 @@ export function SweepPanel() {
                 "clip ms",
                 "latency ms",
                 "retries",
+                "take",
+                "model",
+                "http",
+                "provider error",
+                "provider message",
+                "rate-limit left",
+                "rate-limit reset",
+                "server ms",
+                "attempt ms",
+                "rate-limit wait ms",
               ].map((h) => (
                 <th key={h} style={{ textAlign: "left", padding: "2px 6px" }}>
                   {h}
@@ -271,6 +359,16 @@ export function SweepPanel() {
                   r.clipMs ?? "",
                   r.latencyMs ?? "",
                   r.retries ?? "",
+                  r.take,
+                  r.model,
+                  r.httpStatus ?? "",
+                  r.providerError ?? "",
+                  r.providerMessage ?? "",
+                  r.rateLimitRemaining ?? "",
+                  r.rateLimitReset ?? "",
+                  r.serverMs ?? "",
+                  r.attemptMs ?? "",
+                  r.rateLimitWaitMs ?? "",
                 ].map((v, j) => (
                   <td key={j} style={{ padding: "2px 6px" }}>
                     {String(v)}

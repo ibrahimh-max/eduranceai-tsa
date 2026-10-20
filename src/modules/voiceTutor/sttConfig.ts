@@ -110,6 +110,11 @@ export const STT_CONFIGS: readonly SttConfig[] = [
 
 export const DEFAULT_STT_CONFIG_NAME = "safe-default";
 
+/** How long the browser waits for one transcription before giving up: the
+ *  server's whole retry budget (STT_RETRY.totalBudgetMs, 8 s) plus 3 s for the
+ *  upload, the platform and the reply. Nothing can be slower than this. */
+export const STT_CLIENT_TIMEOUT_MS = 11000;
+
 export function sttConfigByName(name: string | null | undefined): SttConfig | null {
   return STT_CONFIGS.find((c) => c.name === name) ?? null;
 }

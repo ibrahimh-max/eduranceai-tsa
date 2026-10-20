@@ -19,6 +19,7 @@ import { useCallback, useMemo, useState } from "react";
 import { blobToBase64 } from "./audioEncoding";
 import { cancelSpeech, speak, speakWithFallback } from "./speak";
 import { withSpeechTimeout } from "./speechTimeout";
+import { STT_CLIENT_TIMEOUT_MS } from "./sttConfig";
 import { useMicRecorder, type RecordedClip, type VoiceCaptureDiagnostics } from "./useMicRecorder";
 import { playClip } from "@/modules/audio/player";
 import { playSfx } from "@/modules/audio/sfx";
@@ -44,6 +45,11 @@ export interface VoiceTranscription {
     retryCount?: number | null;
     /** What Whisper said when the server's guard judged it "not heard". */
     guardedTranscript?: string | null;
+    model?: string;
+    providerErrorMessage?: string | null;
+    rateLimit?: Record<string, string> | null;
+    attemptMs?: number[];
+    serverTotalMs?: number | null;
   };
 }
 
@@ -115,7 +121,7 @@ export function useVoiceTutor(): UseVoiceTutorResult {
         audioBase64: string;
         mimeType: string;
       }) => Promise<VoiceTranscription>,
-      timeoutMs?: number,
+      timeoutMs: number = STT_CLIENT_TIMEOUT_MS,
     ) => {
       setState("processing");
       try {

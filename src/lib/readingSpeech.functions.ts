@@ -119,6 +119,50 @@ export interface TranscriptionDiagnostics {
   retryCount: number;
   /** When the guard fired: what Whisper returned (for telemetry, never scored). */
   guardedTranscript: string | null;
+  /** The Whisper model asked for. */
+  model: string;
+  /** Groq's own error message when it rejected (key-shaped text redacted). */
+  providerErrorMessage: string | null;
+  /** Groq's rate-limit headers on the last response (x-ratelimit-*, retry-after). */
+  rateLimit: Record<string, string> | null;
+  /** How long each provider attempt took, in order. */
+  attemptMs: number[];
+  /** Time spent inside this server function, start to finish. The client's
+   *  round trip minus this is network + platform (e.g. a cold start). */
+  serverTotalMs: number | null;
+}
+
+/** Rate-limit headers worth keeping (all small strings, none sensitive). */
+export function rateLimitHeaders(headers: Headers): Record<string, string> | null {
+  const out: Record<string, string> = {};
+  headers.forEach((value, name) => {
+    const n = name.toLowerCase();
+    if (n.startsWith("x-ratelimit-") || n === "retry-after") out[n] = value.slice(0, 40);
+  });
+  return Object.keys(out).length ? out : null;
+}
+
+/** A provider error message, short and with anything key-shaped removed. */
+export function safeProviderMessage(message: unknown): string | null {
+  if (typeof message !== "string" || !message) return null;
+  return message
+    .replace(/\b(gsk_|sk-|sb_[a-z]+_)[\w-]+/gi, "[redacted]")
+    .replace(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g, "[redacted]")
+    .slice(0, 160);
+}
+
+/** Rejects with a TimeoutError once `deadline` (epoch ms) has passed. */
+function beforeDeadline<T>(promise: Promise<T>, deadline: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(
+        () => reject(Object.assign(new Error("budget exceeded"), { name: "TimeoutError" })),
+        Math.max(0, deadline - Date.now()),
+      );
+    }),
+  ]).finally(() => clearTimeout(timer));
 }
 
 // Groq's Whisper endpoint validates the audio FORMAT by the multipart
@@ -219,14 +263,21 @@ export async function runTranscription(
     segmentCount: null,
     retryCount: 0,
     guardedTranscript: null,
+    model: data.model ?? "whisper-large-v3-turbo",
+    providerErrorMessage: null,
+    rateLimit: null,
+    attemptMs: [],
+    serverTotalMs: null,
   };
+  const serverStartedAt = Date.now();
   const finish = (
     transcript: string | null,
     errorCategory: ReadingTranscriptionResult["errorCategory"],
     diagnostics: TranscriptionDiagnostics,
   ): ReadingTranscriptionResult => {
-    logAttempt(errorCategory, diagnostics, transcript?.length ?? 0);
-    return { transcript, errorCategory, diagnostics };
+    const done = { ...diagnostics, serverTotalMs: Date.now() - serverStartedAt };
+    logAttempt(errorCategory, done, transcript?.length ?? 0);
+    return { transcript, errorCategory, diagnostics: done };
   };
 
   const key = process.env.GROQ_API_KEY;
@@ -272,6 +323,7 @@ export async function runTranscription(
       diagnostics = { ...diagnostics, retryCount: attempt };
       res = null;
       lastError = null;
+      const attemptStartedAt = Date.now();
       try {
         res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
           method: "POST",
@@ -282,6 +334,10 @@ export async function runTranscription(
       } catch (error) {
         lastError = error;
       }
+      diagnostics = {
+        ...diagnostics,
+        attemptMs: [...diagnostics.attemptMs, Date.now() - attemptStartedAt],
+      };
       // Retry once, only for what a retry can fix: a timeout, a dropped
       // connection, a 5xx or a 429. Never for a 4xx like a bad key or format.
       const retryable = res ? res.status === 429 || res.status >= 500 : lastError instanceof Error;
@@ -297,6 +353,7 @@ export async function runTranscription(
       ...diagnostics,
       providerStatus: res?.status ?? null,
       providerLatencyMs: Date.now() - startedAt,
+      rateLimit: res ? rateLimitHeaders(res.headers) : null,
     };
     if (!res) throw lastError ?? new Error("request_failed");
 
@@ -304,17 +361,30 @@ export async function runTranscription(
       // Which kind of rejection (bad key / rate limit / bad format) is the
       // single most useful fact when this fails in production.
       let providerError: string | null = `http_${res.status}`;
+      let providerErrorMessage: string | null = null;
       try {
-        const body = (await res.json()) as { error?: { type?: unknown; code?: unknown } };
+        const body = (await beforeDeadline(res.json(), deadline)) as {
+          error?: { type?: unknown; code?: unknown; message?: unknown };
+        };
         const detail = body?.error?.code ?? body?.error?.type;
         if (typeof detail === "string" && detail.length < 80) providerError = detail;
+        providerErrorMessage = safeProviderMessage(body?.error?.message);
       } catch {
         /* keep the status-only reason */
       }
-      return finish(null, "upstream_rejected", { ...diagnostics, providerError });
+      return finish(null, "upstream_rejected", {
+        ...diagnostics,
+        providerError,
+        providerErrorMessage,
+      });
     }
 
-    const json = (await res.json()) as { text?: unknown; segments?: unknown };
+    // The body read is bounded by the same budget: a provider that sends
+    // headers and then stalls cannot hold the attempt past it.
+    const json = (await beforeDeadline(res.json(), deadline)) as {
+      text?: unknown;
+      segments?: unknown;
+    };
     const transcript = typeof json.text === "string" ? json.text.trim() : "";
     diagnostics = { ...diagnostics, ...summarizeSegments(json.segments) };
     if (!transcript) return finish(null, "empty_transcript", diagnostics);

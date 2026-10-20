@@ -32,11 +32,34 @@ export interface SweepRow {
   clipMs: number | null;
   latencyMs: number | null;
   retries: number | null;
+  /** Which take of this prompt (1-based; "3 takes per letter" gives 1-3). */
+  take: number;
+  /** The Whisper model the configuration asked for. */
+  model: string;
+  /** Groq's HTTP status (null when no response, e.g. a timeout). */
+  httpStatus: number | null;
+  /** Groq's error code/type, or the server's own reason (e.g. TimeoutError). */
+  providerError: string | null;
+  /** Groq's error message, key-shaped text redacted by the server. */
+  providerMessage: string | null;
+  /** Groq's x-ratelimit-remaining-requests / x-ratelimit-reset-requests. */
+  rateLimitRemaining: string | null;
+  rateLimitReset: string | null;
+  /** Time inside the server function; latencyMs minus this is network and
+   *  platform (upload, cold start, queueing). */
+  serverMs: number | null;
+  /** Each provider attempt's duration, "4980+2950" when the server retried. */
+  attemptMs: string | null;
+  /** How long the sweep waited for Groq's rate limit before this row. */
+  rateLimitWaitMs: number | null;
 }
 
 export const LETTERS = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
-export const SILENCE_ROUND_SIZE = 5;
-export const NOISE_ROUND_SIZE = 5;
+export const SILENCE_ROUND_SIZE = 10;
+export const NOISE_ROUND_SIZE = 10;
+/** Fewer silence + noise attempts than this cannot show a 2% false-accept
+ *  rate (one false accept in 10 is already 10%). */
+export const MIN_TRUSTED_CONTROLS = 20;
 
 /** The letter a silence / noise attempt is checked against, cycling A, B, ... */
 export function targetFor(round: SweepRound, index: number): string {
@@ -175,6 +198,16 @@ const CSV_COLUMNS: (keyof SweepRow)[] = [
   "clipMs",
   "latencyMs",
   "retries",
+  "take",
+  "model",
+  "httpStatus",
+  "providerError",
+  "providerMessage",
+  "rateLimitRemaining",
+  "rateLimitReset",
+  "serverMs",
+  "attemptMs",
+  "rateLimitWaitMs",
 ];
 
 /** Plain CSV of the rows (no audio, no learner data), for copying out. */

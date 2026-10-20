@@ -245,7 +245,7 @@ describe("S1 levels, CSV and meter", () => {
       },
     ]);
     expect(csv.split("\n")[0]).toBe(
-      "round,index,config,expected,heard,verdict,failureClass,noSpeechProb,avgLogprob,peakRms,noiseFloor,stopReason,clipMs,latencyMs,retries",
+      "round,index,config,expected,heard,verdict,failureClass,noSpeechProb,avgLogprob,peakRms,noiseFloor,stopReason,clipMs,latencyMs,retries,take,model,httpStatus,providerError,providerMessage,rateLimitRemaining,rateLimitReset,serverMs,attemptMs,rateLimitWaitMs",
     );
     expect(csv).toContain('"Thank you, ""A"""');
   });
