@@ -4,7 +4,7 @@
 // rounds measure false accepts. No audio is stored; rows are marked as sweep
 // data; nothing identifies a learner.
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { transcribeReadingAttempt } from "@/lib/readingSpeech.functions";
 import { reportVoiceAttempt } from "@/modules/reading/transcriptLog";
@@ -22,8 +22,10 @@ import {
   SILENCE_ROUND_SIZE,
   combineEngines,
   describeSummary,
+  describeBar,
   rowsToCsv,
   safestConfig,
+  summaryToCsv,
   summarize,
   targetFor,
   type PassBar,
@@ -90,7 +92,10 @@ export function SweepPanel() {
   const [takes, setTakes] = useState(1);
   const [acceptRepeats, setAcceptRepeats] = useState(true);
   const [browserSelected, setBrowserSelected] = useState<string[]>(["browser-en-IN"]);
-  const browserSupported = useMemo(() => isBrowserRecognitionSupported(), []);
+  // Checked after mount: the server render has no window, and a different
+  // first render would not hydrate.
+  const [browserSupported, setBrowserSupported] = useState(false);
+  useEffect(() => setBrowserSupported(isBrowserRecognitionSupported()), []);
   const stopRef = useRef(false);
 
   const configs = useMemo(() => STT_CONFIGS.filter((c) => selected.includes(c.name)), [selected]);
@@ -208,6 +213,7 @@ export function SweepPanel() {
   }, [rows, bar]);
   const safest = useMemo(() => safestConfig(summaries), [summaries]);
   const csv = useMemo(() => rowsToCsv(rows), [rows]);
+  const summaryCsv = useMemo(() => summaryToCsv(summaries), [summaries]);
   const busy = status.kind !== "idle";
   const controlsRun = useMemo(() => rows.filter((r) => r.round !== "letters").length, [rows]);
   const controlsPerConfig = useMemo(
@@ -412,11 +418,64 @@ export function SweepPanel() {
       {summaries.length === 0 ? (
         <p>No results yet.</p>
       ) : (
-        <ul data-field="sweep-summary">
-          {summaries.map((s) => (
-            <li key={s.config}>{describeSummary(s, bar)}</li>
-          ))}
-        </ul>
+        <>
+          <ul data-field="sweep-summary">
+            {summaries.map((s) => (
+              <li key={s.config}>{describeSummary(s, bar)}</li>
+            ))}
+          </ul>
+          <div style={{ overflowX: "auto" }}>
+            <table
+              data-field="sweep-round-summary"
+              style={{ fontSize: 13, borderCollapse: "collapse" }}
+            >
+              <thead>
+                <tr>
+                  {[
+                    "config",
+                    "round",
+                    "attempts",
+                    "accepted (false accepts in silence/noise)",
+                    "wrong",
+                    "not heard",
+                    "technical",
+                    "avg ms",
+                    "slowest ms",
+                    "pass bar",
+                  ].map((h) => (
+                    <th key={h} style={{ textAlign: "left", padding: "2px 6px" }}>
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {summaries.flatMap((s) =>
+                  s.byRound.map((r, i) => (
+                    <tr key={`${s.config}|${r.round}`} data-round={r.round}>
+                      {[
+                        s.config,
+                        r.round,
+                        r.attempts,
+                        `${r.accepted} (${r.acceptedPct ?? "n/a"}%)`,
+                        `${r.wrong} (${r.wrongPct ?? "n/a"}%)`,
+                        `${r.notHeard} (${r.notHeardPct ?? "n/a"}%)`,
+                        `${r.technical} (${r.technicalPct ?? "n/a"}%)`,
+                        r.avgLatencyMs ?? "",
+                        r.slowestLatencyMs ?? "",
+                        i === 0 ? describeBar(s, bar) : "",
+                      ].map((v, j) => (
+                        <td key={j} style={{ padding: "2px 6px" }}>
+                          {String(v)}
+                        </td>
+                      ))}
+                    </tr>
+                  )),
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
       {controlsRun > 0 && controlsPerConfig < MIN_TRUSTED_CONTROLS && (
         <p data-field="sweep-small-sample">
@@ -524,6 +583,14 @@ export function SweepPanel() {
           </tbody>
         </table>
       </div>
+      <h3>Copy summary (CSV)</h3>
+      <textarea
+        readOnly
+        value={summaryCsv}
+        rows={4}
+        data-field="sweep-summary-csv"
+        style={{ width: "100%", fontSize: 12 }}
+      />
       <h3>Copy results (CSV)</h3>
       <textarea readOnly value={csv} rows={6} style={{ width: "100%", fontSize: 12 }} />
     </section>
