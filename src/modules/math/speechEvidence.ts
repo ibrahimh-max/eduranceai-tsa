@@ -5,7 +5,7 @@
 // timeout racing, playback) is what modules/voiceTutor/ owns instead.
 
 import { matchMathTranscript } from "./matching";
-import { containsSpokenForm } from "@/data/speech/spokenForms";
+import { containsSpokenForm, isTooLongForOneAnswer } from "@/data/speech/spokenForms";
 import {
   assessHeard,
   detectEcho,
@@ -28,8 +28,12 @@ export function evaluateMathSpeech(
     return { kind: "technical_failure" as const, transcript: null };
   // An echo of the prompt (or of the hint we sent) is not the child's answer:
   // "not heard", never scored. Decided by shape, not confidence.
+  const forms = { repeats: options.acceptRepeats === true };
   const echo = detectEcho(transcript, options.hint);
-  if (echo && echoBlocks(echo, matchMathTranscript(item, transcript.trim()) !== "no_match")) {
+  if (
+    echo &&
+    echoBlocks(echo, matchMathTranscript(item, transcript.trim(), forms) !== "no_match")
+  ) {
     return {
       kind: "not_heard" as const,
       transcript: transcript.trim(),
@@ -50,7 +54,17 @@ export function evaluateMathSpeech(
       weakSignals: heard.weakSignals,
     };
   }
-  const match = matchMathTranscript(item, transcript.trim());
+  const match = matchMathTranscript(item, transcript.trim(), forms);
+  // T3: more than 3 words for one number is background speech: not heard.
+  if (match === "no_match" && isTooLongForOneAnswer(transcript)) {
+    return {
+      kind: "not_heard" as const,
+      transcript: transcript.trim(),
+      reason: "too_many_words" as const,
+      filler: null,
+      weakSignals: [],
+    };
+  }
   // Whole-answer matching only. A longer transcript that merely CONTAINS the
   // answer ("A. Thank you.", "okay K", "B is for ball") is never accepted; it
   // is "not heard" (asked again) rather than wrong, because it is often

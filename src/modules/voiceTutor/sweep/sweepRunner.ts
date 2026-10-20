@@ -54,6 +54,9 @@ export interface SweepDeps {
   /** Shared across the prompts of one round so the gap and a rate-limit
    *  block carry over from one prompt to the next. */
   pacing?: PacingState;
+  /** T3: score one form said 2-3 times as that answer, for every
+   *  configuration alike (a configuration's own acceptRepeats wins). */
+  acceptRepeats?: boolean;
 }
 
 /** Default gap between sweep calls (about 2 s, configurable on the page). */
@@ -232,6 +235,7 @@ async function judgeRecording(
   take: number,
 ): Promise<{ row: SweepRow; transcription: VoiceTranscription | null }> {
   const expected = targetFor(round, index);
+  const acceptRepeats = config.acceptRepeats ?? deps.acceptRepeats ?? false;
   const levels = levelsOf(raw);
   const clipMs = Math.round((raw.pcm.length * 1000) / raw.sampleRate);
   const segmented: Segmented = await segmentForConfig(raw, config);
@@ -256,6 +260,7 @@ async function judgeRecording(
     serverMs: null,
     attemptMs: null,
     rateLimitWaitMs: null,
+    acceptRepeats,
   } satisfies Omit<SweepRow, "heard" | "verdict" | "failureClass" | "latencyMs" | "retries">;
   // Nothing worth sending: judged exactly like production's "not heard".
   if (!segmented.pcm) {
@@ -288,6 +293,7 @@ async function judgeRecording(
   const verdict = judge(expected, transcription, signals, {
     hint,
     acceptYouForU: config.acceptYouForU,
+    acceptRepeats,
   });
   return {
     transcription,

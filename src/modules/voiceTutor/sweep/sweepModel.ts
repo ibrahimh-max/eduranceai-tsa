@@ -52,6 +52,8 @@ export interface SweepRow {
   attemptMs: string | null;
   /** How long the sweep waited for Groq's rate limit before this row. */
   rateLimitWaitMs: number | null;
+  /** Whether "Q! Q!" (one form 2-3 times) was scored as an answer (T3). */
+  acceptRepeats: boolean;
 }
 
 export const LETTERS = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
@@ -80,7 +82,7 @@ export function judge(
   expected: string,
   transcription: VoiceTranscription | null,
   signals: HeardSignals,
-  options: { hint?: string; acceptYouForU?: boolean } = {},
+  options: { hint?: string; acceptYouForU?: boolean; acceptRepeats?: boolean } = {},
 ): Judgement {
   if (!transcription) return { verdict: "technical", failureClass: "network" };
   if (transcription.errorCategory) {
@@ -208,6 +210,7 @@ const CSV_COLUMNS: (keyof SweepRow)[] = [
   "serverMs",
   "attemptMs",
   "rateLimitWaitMs",
+  "acceptRepeats",
 ];
 
 /** Plain CSV of the rows (no audio, no learner data), for copying out. */

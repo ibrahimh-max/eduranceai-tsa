@@ -6,7 +6,7 @@
 // ReadingItem.
 
 import { matchTranscript } from "./matching";
-import { containsSpokenForm } from "@/data/speech/spokenForms";
+import { containsSpokenForm, isTooLongForOneAnswer } from "@/data/speech/spokenForms";
 import {
   assessHeard,
   detectEcho,
@@ -29,8 +29,9 @@ export function evaluateSpeech(
     return { kind: "technical_failure" as const, transcript: null };
   // An echo of the prompt (or of the hint we sent) is not the child's answer:
   // "not heard", never scored. Decided by shape, not confidence.
+  const forms = { repeats: options.acceptRepeats === true };
   const echo = detectEcho(transcript, options.hint);
-  if (echo && echoBlocks(echo, matchTranscript(item, transcript.trim()) !== "no_match")) {
+  if (echo && echoBlocks(echo, matchTranscript(item, transcript.trim(), forms) !== "no_match")) {
     return {
       kind: "not_heard" as const,
       transcript: transcript.trim(),
@@ -68,7 +69,22 @@ export function evaluateSpeech(
       weakSignals: heard.weakSignals,
     };
   }
-  const match = matchTranscript(item, transcript.trim());
+  const match = matchTranscript(item, transcript.trim(), forms);
+  // T3: more than 3 words on a single letter or number is someone else
+  // talking (a background conversation), never an answer: not heard.
+  if (
+    match === "no_match" &&
+    (item.type === "letter" || item.type === "number") &&
+    isTooLongForOneAnswer(transcript)
+  ) {
+    return {
+      kind: "not_heard" as const,
+      transcript: transcript.trim(),
+      reason: "too_many_words" as const,
+      filler: null,
+      weakSignals: [],
+    };
+  }
   // Whole-answer matching only. A longer transcript that merely CONTAINS the
   // answer ("A. Thank you.", "okay K", "B is for ball") is never accepted; it
   // is "not heard" (asked again) rather than wrong, because it is often

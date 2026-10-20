@@ -38,6 +38,11 @@ export interface SttConfig {
   mic: MicConstraintSet | null;
   /** Accept "you" as the letter U (only ever on a strong recording). */
   acceptYouForU: boolean;
+  /** T3: accept one form said 2-3 times ("Q! Q!", "T. T.") as that answer.
+   *  Unset (off) in every configuration, so production keeps the S4 rule;
+   *  the sweep scores repeats with its own switch. Set true on a
+   *  configuration to adopt it. */
+  acceptRepeats?: boolean;
 }
 
 const BASE: Omit<SttConfig, "name" | "description"> = {

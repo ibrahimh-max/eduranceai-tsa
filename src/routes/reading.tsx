@@ -586,7 +586,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
           diagnostics: transcription.diagnostics,
           speechMs: clip.speechMs,
         }),
-        { hint, acceptYouForU: sttConfig.acceptYouForU },
+        { hint, acceptYouForU: sttConfig.acceptYouForU, acceptRepeats: sttConfig.acceptRepeats },
       );
       reportVoiceAttempt({
         itemId: currentItem.id,

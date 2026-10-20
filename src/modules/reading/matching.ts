@@ -4,7 +4,12 @@
 // only ever branches on outcome !== "no_match".
 
 import type { ReadingItem } from "./types";
-import { isOnlyFiller, matchesSpokenForm } from "@/data/speech/spokenForms";
+import {
+  isNeverLetterAnswer,
+  isOnlyFiller,
+  matchesSpokenForm,
+  type SpokenFormOptions,
+} from "@/data/speech/spokenForms";
 
 export function normalizeTranscript(s: string): string {
   return s
@@ -48,16 +53,22 @@ export type MatchOutcome = "match" | "close" | "no_match";
  *  "no_match", same as a genuinely wrong answer; the caller decides what
  *  to do with that (retry once, then celebrate-and-advance regardless —
  *  this function has no opinion on attempts or advancing). */
-export function matchTranscript(item: ReadingItem, transcript: string | null): MatchOutcome {
+export function matchTranscript(
+  item: ReadingItem,
+  transcript: string | null,
+  options: SpokenFormOptions = {},
+): MatchOutcome {
   if (!transcript) return "no_match";
   const t = normalizeTranscript(transcript);
   if (!t) return "no_match";
+  // "okay", "hey", "hedge", ... are never a letter (spokenForms.NEVER_LETTER_ANSWERS).
+  if (item.type === "letter" && isNeverLetterAnswer(transcript)) return "no_match";
 
   // Letters and numbers: the spoken-form table (data/speech/spokenForms.ts),
   // for THIS item only, on whole tokens ("A. Thank you." is A; "Okay." is not K).
   if (
     (item.type === "letter" || item.type === "number") &&
-    matchesSpokenForm(item.type, item.label, transcript)
+    matchesSpokenForm(item.type, item.label, transcript, options)
   ) {
     return "match";
   }

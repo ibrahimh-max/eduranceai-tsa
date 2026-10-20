@@ -14,6 +14,11 @@
 //  - Whole-answer matching only: the entire transcript must be one form.
 //    A transcript never matches because it contains the letter: "okay" is
 //    not K, "thank you" is not U, "okay K" is not K, "B is for ball" is not B.
+//  - T3: the same form said up to 3 times ("Q! Q!", "T. T.") is that one
+//    answer, but only with the acceptRepeats switch (off in production until
+//    a configuration sets it; the sweep's "accept repeats" option scores it).
+//    Without it the S4 rule holds: "A. A." is not A.
+//  - T3: NEVER_LETTER_ANSWERS are never a letter, whatever else matches.
 //
 // Forms are written lower case; spaces are allowed ("double u").
 
@@ -35,13 +40,13 @@ export const LETTER_SPOKEN_FORMS: Readonly<Record<string, readonly string[]>> = 
   M: ["m", "em"],
   N: ["n", "en"],
   O: ["o", "oh", "owe"],
-  P: ["p", "pee", "pea"],
+  P: ["p", "pee", "pea", "pe"],
   Q: ["q", "cue", "queue"],
   R: ["r", "are", "ar"],
   S: ["s", "es", "ess"],
   T: ["t", "tee", "tea"],
   U: ["u", "you", "yoo"],
-  V: ["v", "vee"],
+  V: ["v", "vee", "ve"],
   W: ["w", "double u", "double you", "dubya"],
   X: ["x", "ex", "eks"],
   Y: ["y", "why", "wy"],
@@ -73,6 +78,54 @@ export const NUMBER_SPOKEN_FORMS: Readonly<Record<string, readonly string[]>> = 
   "20": ["20", "twenty"],
 };
 
+/** Spelling variants too open-ended to list, per letter. Whole token only. */
+export const LETTER_SPOKEN_PATTERNS: Readonly<Record<string, readonly RegExp[]>> = {
+  // The "zed" family as Whisper spells a drawn-out zed: zed, zad, zaad,
+  // zaaaaad, zeed, zedd. Always z, then only a/e, then only d.
+  Z: [/^z[ae]+d+$/],
+};
+
+/**
+ * T3: what Whisper heard instead of a letter in the Round 2 sweep, or invents
+ * on silence. Never accepted as ANY letter, by any form, pattern or repeat.
+ * ("eight" is still the number 8; this list is for letters only.)
+ */
+export const NEVER_LETTER_ANSWERS: readonly string[] = [
+  "okay",
+  "ok",
+  "hey",
+  "hedge",
+  "the",
+  "eight",
+  "yes",
+  "bye",
+  "thank you",
+];
+
+/** How many times one form may be repeated and still be that one answer. */
+export const MAX_FORM_REPEATS = 3;
+/** On a single-letter or single-number item, a transcript longer than this is
+ *  someone else talking (or a whole sentence), never an answer: not heard. */
+export const MAX_ANSWER_WORDS = 3;
+
+/**
+ * T3 additions after the Round 2 sweep, in one reviewed list (each tested in
+ * tests/stt-matching-t3.test.ts, including what must NOT match).
+ */
+export const T3_TABLE_ADDITIONS: readonly { letter: string; adds: string; seen: string }[] = [
+  { letter: "P", adds: 'form "pe"', seen: "PE" },
+  { letter: "V", adds: 'form "ve"', seen: "VE" },
+  { letter: "Z", adds: "pattern z[a|e]+d+ (zed, zad, zaad, zaaaaad, zeed, zedd)", seen: "Zaaaaad" },
+  { letter: "any", adds: "the same form 2-3 times is one answer (acceptRepeats)", seen: "Q! Q! / T. T." },
+  { letter: "any", adds: "more than 3 words on a letter/number item is not heard", seen: "background talk" },
+  { letter: "any", adds: "never: " + "okay, ok, hey, hedge, the, eight, yes, bye, thank you", seen: "Okay / Hey / Hedge! / Bye" },
+];
+
+export interface SpokenFormOptions {
+  /** Accept the same form said 2..MAX_FORM_REPEATS times ("q q"). */
+  repeats?: boolean;
+}
+
 /** The forms that are fillers on purpose (see the header). */
 export const FILLER_FORM_EXCEPTIONS: Readonly<Record<string, string>> = { you: "U" };
 
@@ -97,11 +150,58 @@ export function matchesSpokenForm(
   kind: SpokenFormKind,
   key: string,
   transcript: string | null | undefined,
+  options: SpokenFormOptions = {},
 ): boolean {
   if (typeof transcript !== "string") return false;
   const said = words(transcript);
   if (!said) return false;
-  return spokenFormsFor(kind, key).some((form) => words(form) === said);
+  if (kind === "letter" && isNeverLetterAnswer(said)) return false;
+  const isForm = (s: string) =>
+    spokenFormsFor(kind, key).some((form) => words(form) === s) ||
+    (kind === "letter" &&
+      !s.includes(" ") &&
+      (LETTER_SPOKEN_PATTERNS[key.toUpperCase()] ?? []).some((re) => re.test(s)));
+  if (isForm(said)) return true;
+  return options.repeats === true && isRepeatedForm(said, isForm);
+}
+
+/** "q q" / "t t t": one form (never a filler like "you"), 2-3 times. */
+function isRepeatedForm(said: string, isForm: (s: string) => boolean): boolean {
+  const tokens = said.split(" ");
+  for (let times = 2; times <= MAX_FORM_REPEATS; times++) {
+    if (tokens.length % times !== 0) continue;
+    const size = tokens.length / times;
+    const first = tokens.slice(0, size).join(" ");
+    let same = true;
+    for (let k = 1; k < times && same; k++) {
+      same = tokens.slice(k * size, (k + 1) * size).join(" ") === first;
+    }
+    if (same && isForm(first) && !(first in FILLER_FORM_EXCEPTIONS)) return true;
+  }
+  return false;
+}
+
+/** One of NEVER_LETTER_ANSWERS, alone or repeated, spaced or squashed. */
+export function isNeverLetterAnswer(transcript: string | null | undefined): boolean {
+  if (typeof transcript !== "string") return false;
+  const said = words(transcript);
+  if (!said) return false;
+  const squashed = said.replace(/ /g, "");
+  return NEVER_LETTER_ANSWERS.some((never) => {
+    const n = words(never);
+    const nSquashed = n.replace(/ /g, "");
+    return (
+      said === n ||
+      new RegExp(`^(${n})( ${n})+$`).test(said) ||
+      new RegExp(`^(${nSquashed})+$`).test(squashed)
+    );
+  });
+}
+
+/** More words than any letter or number answer has: someone else talking. */
+export function isTooLongForOneAnswer(transcript: string | null | undefined): boolean {
+  if (typeof transcript !== "string") return false;
+  return words(transcript).split(" ").filter(Boolean).length > MAX_ANSWER_WORDS;
 }
 
 /**

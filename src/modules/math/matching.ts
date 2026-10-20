@@ -6,7 +6,7 @@
 // fuzzy fallback (see the note in matchMathTranscript).
 
 import type { MathItem } from "./types";
-import { matchesSpokenForm } from "@/data/speech/spokenForms";
+import { matchesSpokenForm, type SpokenFormOptions } from "@/data/speech/spokenForms";
 
 export function normalizeTranscript(s: string): string {
   return s
@@ -20,13 +20,17 @@ export type MathMatchOutcome = "match" | "close" | "no_match";
 /** Compares a transcript against one Math item's accepted answers. Never
  *  throws — a null/empty transcript is simply "no_match", same as a
  *  genuinely wrong answer; the caller decides what to do with that. */
-export function matchMathTranscript(item: MathItem, transcript: string | null): MathMatchOutcome {
+export function matchMathTranscript(
+  item: MathItem,
+  transcript: string | null,
+  options: SpokenFormOptions = {},
+): MathMatchOutcome {
   if (!transcript) return "no_match";
   const t = normalizeTranscript(transcript);
   if (!t) return "no_match";
 
   // The spoken-form table, for THIS number only, on whole tokens.
-  if (matchesSpokenForm("number", item.label, transcript)) return "match";
+  if (matchesSpokenForm("number", item.label, transcript, options)) return "match";
 
   const aliases = item.acceptedTranscripts.map(normalizeTranscript).filter(Boolean);
   if (aliases.includes(t)) return "match";

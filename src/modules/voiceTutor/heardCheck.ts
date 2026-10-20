@@ -170,6 +170,8 @@ export interface HeardOptions {
   hint?: string;
   /** Accept "you" as U on a strong recording. */
   acceptYouForU?: boolean;
+  /** T3: accept one form said 2-3 times ("Q! Q!") as that answer. */
+  acceptRepeats?: boolean;
 }
 
 export function assessHeard(

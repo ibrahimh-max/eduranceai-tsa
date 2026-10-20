@@ -71,6 +71,7 @@ export function SweepPanel() {
   const [error, setError] = useState<string | null>(null);
   const [gapMs, setGapMs] = useState(SWEEP_GAP_MS);
   const [takes, setTakes] = useState(1);
+  const [acceptRepeats, setAcceptRepeats] = useState(true);
   const stopRef = useRef(false);
 
   const configs = useMemo(() => STT_CONFIGS.filter((c) => selected.includes(c.name)), [selected]);
@@ -98,6 +99,7 @@ export function SweepPanel() {
           const deps: SweepDeps = {
             pacing,
             gapMs,
+            acceptRepeats,
             onWait: (reason: "gap" | "rate_limit", ms: number) =>
               setStatus(
                 reason === "rate_limit"
@@ -136,7 +138,7 @@ export function SweepPanel() {
       }
       setStatus({ kind: "idle" });
     },
-    [configs, transcribe, gapMs, takes],
+    [configs, transcribe, gapMs, takes, acceptRepeats],
   );
 
   const summaries = useMemo(() => summarize(rows, bar), [rows, bar]);
@@ -228,6 +230,14 @@ export function SweepPanel() {
             onChange={(e) => setTakes(e.target.checked ? 3 : 1)}
           />{" "}
           3 takes per letter
+        </label>{" "}
+        <label>
+          <input
+            type="checkbox"
+            checked={acceptRepeats}
+            onChange={(e) => setAcceptRepeats(e.target.checked)}
+          />{" "}
+          Accept repeats (&quot;Q! Q!&quot; as Q; not yet in production)
         </label>
         <p style={{ margin: "4px 0 0" }}>
           Every ticked configuration runs in every round (A-Z, silent, background noise). Calls are
@@ -333,6 +343,7 @@ export function SweepPanel() {
                 "server ms",
                 "attempt ms",
                 "rate-limit wait ms",
+                "repeats",
               ].map((h) => (
                 <th key={h} style={{ textAlign: "left", padding: "2px 6px" }}>
                   {h}
@@ -369,6 +380,7 @@ export function SweepPanel() {
                   r.serverMs ?? "",
                   r.attemptMs ?? "",
                   r.rateLimitWaitMs ?? "",
+                  r.acceptRepeats ? "on" : "off",
                 ].map((v, j) => (
                   <td key={j} style={{ padding: "2px 6px" }}>
                     {String(v)}
