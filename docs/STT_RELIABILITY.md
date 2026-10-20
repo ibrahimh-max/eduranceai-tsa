@@ -503,6 +503,10 @@ sweep produces the numbers.
 
 ## How to run the measurement sweep
 
+> Round 3 changed the rounds (10 silent and 10 noise by default, paced calls,
+> 3 takes, word mode, the browser pass). For the current order and the decision
+> rule, see **"How to run Round 3"** at the end of this file.
+
 ### Before you start (once per preview deployment)
 
 1. The diagnostics page only exists if the build had
@@ -527,8 +531,8 @@ sweep produces the numbers.
    ready...)", then "(recording...)" for 3.5 s, then "(checking...)". Say the
    letter once, normally, during "recording". Every ticked configuration is run
    on that same recording.
-5. Press **Run 5 silent** and stay silent for all five.
-6. Press **Run 5 background noise** and make normal room noise without saying a
+5. Press **Run 10 silent** and stay silent for all ten.
+6. Press **Run 10 background noise** and make normal room noise without saying a
    letter: talk with someone nearby, play music, run a fan.
 7. Read **Summary** and **Safest so far**, then copy the CSV box if you want to
    keep or share the numbers.
@@ -812,3 +816,358 @@ exact accepted list.
 
 No real Groq calls were made in Round 2: every browser run blocked
 transcription in the harness.
+
+---
+
+# Round 3 — decide with numbers (T1–T7)
+
+The Round 2 sweep on the preview gave these results:
+- **Setup:** an adult speaker on a healthy microphone, peaks 0.16–0.51.
+- **Accuracy:** about 52% accepted on A–Z for `safe-default` and `silero-400`.
+- **False accepts:** 0 in 10 silence/noise attempts.
+
+**What went wrong:**
+- **Real mishearings:**
+  - A "and" and E "and";
+  - F "S";
+  - H "Hedge!" and "Hey";
+  - K "Okay";
+  - L "A";
+  - R "Ah";
+  - Y "Bye".
+- **Spelling and repeat variants the table rejected:**
+  - P "PE" and V "VE";
+  - Z "Zaaaaad";
+  - Q "Q! Q!" and T "T. T.".
+- **Provider oddities:**
+  - turbo's `no_speech` was exactly 0 on every row;
+  - eight `silero-700` calls were `provider_rejected` from the 15th letter on;
+  - two calls took about 20 s.
+- **Scoring:** one noise row transcribed a whole background conversation and was scored "wrong".
+
+The goal of this round is to decide quickly, and with numbers, which approach can
+reach the pass bar: at least 90% accepted on A–Z and at most 2% false accepts.
+No accuracy figure is claimed here; the sweep produces the numbers.
+
+| Milestone | Commit |
+| --- | --- |
+| T1 sweep hygiene | `7d36320` |
+| T2 alphabet-prompt configurations, alphabet echoes | `9f95850` |
+| T3 matching additions and not-heard rules | `1059604` |
+| T4 word mode | `5ef2bd6` |
+| T5 browser recognizer, combined view | `f166601` |
+| T6 reporting | `ba9ec15` |
+| T7 these docs | this commit |
+
+## T1 — Sweep hygiene
+
+**Every technical failure now says why.** Each row records:
+- `httpStatus`, `providerError` (Groq's error code) and `providerMessage`
+  (Groq's message, with anything key- or token-shaped redacted on the server);
+- the `model` asked for;
+- Groq's rate-limit headers: `rateLimitRemaining` (`x-ratelimit-remaining-requests`)
+  and `rateLimitReset` (`x-ratelimit-reset-requests`). The server keeps every
+  `x-ratelimit-*` header and `retry-after`.
+
+**Pacing:**
+- **Gap:** sweep calls go out one at a time. After each call the sweep waits a
+  configurable gap (default 2 s, on the page) before the next one.
+- **429:** the prompt line shows "waiting for rate limit, about N s". The sweep
+  waits the time Groq names (Retry-After, else the request reset; at most 60 s,
+  or 10 s if Groq says nothing), then retries once. The wait appears in
+  `rateLimitWaitMs`.
+- **No requests left:** when a reply says 0 requests remain, the next call waits
+  for the reset.
+- **Why the `silero-700` calls failed:** they were the third call per letter
+  with no gap, so a 20-requests-a-minute limit runs out around the 15th letter.
+  That matches the eight `provider_rejected` rows, but the old CSV had no status
+  code to prove it. The new columns will show 429 and Groq's message if it
+  happens again.
+
+**The two 20 s latencies.** `latency ms` is the browser's round trip to the
+app's server function. Within that round trip:
+- **Provider attempts:** the server's retry loop has been bounded to 8 s total
+  since S3 (tested).
+- **Response body:** it was read without our own deadline. The fetch's abort
+  signal normally covers the body too, but a provider that sends headers and
+  then stalls could, in principle, outlast the budget. The body read is now
+  bounded by the same deadline, and a test that ignores the abort signal shows
+  it.
+- **Client limit:** the sweep had no time limit of its own on the call. Neither
+  did production, apart from the 15 s speech timeout.
+
+The old CSV had no server-side time, so it cannot say which part of the 20 s
+was spent where. Since the provider attempts were bounded to 8 s, the rest was
+outside the server's provider wait: the upload, the Vercel function starting
+(cold start) or queueing, and the reply. This is the most likely cause; it is
+not proven.
+
+Three new columns separate the parts from now on:
+- `serverMs`: time inside the server function;
+- `attemptMs`: each provider attempt, e.g. `4980+2950` when it retried;
+- `latency ms − serverMs`: the network and the platform.
+
+No call can now take longer than **11 s**: the 8 s server budget plus 3 s.
+After that the row is `technical` / `client_timeout`. Production uses the
+same 11 s limit instead of 15 s.
+
+**Rounds:**
+- Every ticked configuration runs in every round (letters, silent, background
+  noise).
+- **3 takes per letter** asks for each letter three times (the `take` column).
+- The silent and noise rounds default to **10 attempts each**.
+- Below 20 silence/noise attempts per configuration, the page warns
+  **"Sample too small to trust"**. One false accept in 10 is already 10%.
+
+## T2 — Alphabet prompt
+
+| Configuration | Model | Prompt (letters only) |
+| --- | --- | --- |
+| `alphabet-prompt` | whisper-large-v3-turbo | `A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z.` |
+| `alphabet-prompt-v3` | whisper-large-v3 | the same |
+| `model-v3` | whisper-large-v3 | none |
+
+All three are off by default. All use temperature 0 and `language=en`, which
+the server always sets.
+
+The prompt never names the expected letter on its own. It is the same for
+every letter, and it is never sent for numbers or words. One helper,
+`sttPromptFor`, picks the prompt for the sweep, the self-test and Reading. So
+if one of these ever becomes the default, production really sends it.
+
+**Echoes:**
+- A transcript that copies the alphabet prompt, or contains a run of three or
+  more consecutive letters (`A B C`, `X, Y, Z.`, also packed as `ABC`), is
+  `not_heard` / `hint_echo`, whatever Whisper's confidence.
+- The earlier real echoes still count: "A. B. C. The letter D.", and "A." for
+  E with the old hint.
+- Under the alphabet prompt, a **lone letter is not an echo**, even though the
+  prompt names every letter. It goes through the normal heard check and its
+  weak-signal guard. A clearly heard wrong letter therefore stays `wrong`, and
+  a filler on a weak clip stays `not_heard`.
+
+## T3 — Matching additions (one reviewed table)
+
+`spokenForms.T3_TABLE_ADDITIONS`, each entry tested in
+`tests/stt-matching-t3.test.ts`, including what it must not match:
+
+| Letter | Added | Seen in the sweep |
+| --- | --- | --- |
+| P | form `pe` | "PE" |
+| V | form `ve` | "VE" |
+| Z | pattern `z[ae]+d+`: zed, zad, zaad, zaaaaad, zeed, zedd | "Zaaaaad" |
+| any | one form said 2–3 times is that one answer ("Q! Q!", "T. T.", "bee bee") | "Q! Q!", "T. T." |
+| any | more than 3 words on a single letter or number item is `not_heard` (`too_many_words`), never `wrong` | the noise row with a background conversation |
+| any | **never** any letter: okay, ok, hey, hedge, the, eight, yes, bye, thank you (alone, repeated, spaced or squashed: "O.K.") | Okay / Hey / Hedge! / Bye |
+
+**Negative tests** (all must stay unaccepted):
+- **The Round 2 mishearings:**
+  - "and" for A and for E;
+  - "S" for F;
+  - "Hedge!" and "Hey" for H;
+  - "Okay" for K;
+  - "A" for L;
+  - "Ah" for R;
+  - "Bye" for Y.
+- **The Z pattern** for any other letter, and the near misses "zebra", "zoo",
+  "zap", "zid", "zod", "zeds", "zade", "said".
+- **"pe" and "ve"** for any other letter.
+- **Repeats that are not the same form said 2–3 times:**
+  - mixed forms ("bee B");
+  - four times ("T T T T");
+  - "you you" for U ("you" is the filler exception, so it never repeats).
+- **"eight"** stays the number 8; the never-list is for letters only.
+
+**The repeat rule is a switch, and production keeps it off.** The reviewed S4
+rule says "A. A." is not A, and the S7 test pins the production default
+exactly. So `acceptRepeats` is unset in every configuration, and production
+still says "not heard" to "Q! Q!". The sweep scores repeats with its own
+**Accept repeats** option (on by default). It applies to every configuration
+alike, and each row records it in `acceptRepeats`. To adopt the rule, set
+`acceptRepeats: true` on the chosen configuration.
+
+The other T3 rules are live everywhere, in production too: the forms, the
+pattern, the never-list and the more-than-3-words rule.
+
+## T4 — Word mode (sweep only)
+
+The `word-mode` configuration shows **"Say: B ... ball"**. It accepts:
+- the letter's name;
+- the word;
+- the letter then the word ("B ball", "B, ball", "B for ball").
+
+Each is accepted only as the **whole** answer. The never-list and every
+not-heard rule still apply.
+
+Word mode has its own recording, because the speaker says something different,
+and its own summary line. Read its accuracy and false accepts there. No learner
+screen changed, and production never reads it.
+
+The words live in one file, `src/modules/voiceTutor/sweep/exampleWords.ts`:
+
+| | | | | | | | | |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A apple | B ball | C cat | D dog | E egg | F fish | G goat | H hat | I ink |
+| J jug | K kite | L lion | M mango | N nest | O orange | P pen | Q queen | R rat |
+| S sun | T tiger | U umbrella | V van | W watch | X x-ray | Y yak | Z zebra | |
+
+X accepts "x-ray", "x ray" and "xray". Tests check that no word is a filler, a
+never-accept word, or any letter's spoken form.
+
+## T5 — Browser speech recognizer (free second opinion)
+
+**Browser pass: A-Z / silent / background noise** runs the browser's own
+recognizer (Web Speech API) over the same prompts:
+- The default is `browser-en-IN`. `browser-en-US` is a flagged comparison
+  option, not a recommendation.
+- It asks for up to 5 alternatives. A prompt is accepted if **any**
+  alternative is a whole answer, and every alternative is shown in the
+  `alternatives` column.
+- **Outcomes:** a refused microphone stops the pass with a message. Silence is
+  `not_heard`. An unsupported browser, a network failure or an 8 s hang is
+  `technical` (`browser_*`).
+
+**It cannot share the recording.** The API offers no way to hand it audio. It
+listens for itself, so it hears a **new take** of each prompt, not the clip
+Whisper heard. In Chrome, its audio goes to Google's recognition service.
+
+**Combined view:** for each Whisper configuration and each browser
+configuration with data, the page pairs prompts by round, letter and take. It
+then shows three summaries, each with its own false-accept rate:
+- **Whisper only**;
+- **browser only**;
+- **either accepts**.
+
+Safari's recognizer and Firefox's absence will differ. The page says when the
+browser has none.
+
+## T6 — Reporting
+
+**Per configuration:** the summary line gives:
+- the A–Z accepted, wrong, not-heard and technical **counts and percentages**;
+- the false accepts (count and percentage);
+- average and **slowest** latency;
+- a plain pass-bar line:
+  - **MEETS pass bar**: at least 90% of a full A–Z (26 or more attempts) and at
+    most 2% false accepts over **20 or more** silence/noise attempts;
+  - **does NOT meet pass bar**: the numbers so far already miss it;
+  - **sample too small to trust**: the numbers are within the bar, but there
+    are fewer than 26 A–Z or 20 silence/noise attempts;
+  - **not enough data yet**: a round is missing.
+
+**Per round:** a table gives each configuration in each round: attempts,
+accepted, wrong, not heard, technical, average and slowest latency. In the
+silence and noise rounds, "accepted" is a false accept.
+
+**Copy summary (CSV)** has one line per configuration and round, plus a
+`pass_bar` line that carries:
+- the A–Z counts;
+- the `controls` count and false accepts;
+- `barStatus`.
+
+**Copy results (CSV)** has every row with every column above:
+- `take`, `model`, `httpStatus`, `providerError`, `providerMessage`;
+- `rateLimitRemaining`, `rateLimitReset`, `serverMs`, `attemptMs`,
+  `rateLimitWaitMs`;
+- `acceptRepeats`, `mode`, `engine`, `alternatives`.
+
+## How to run Round 3
+
+### Before you start
+
+These are the same as Round 2 (see "Before you start" above):
+- `VITE_ENABLE_VOICE_DIAGNOSTICS=true` and `GROQ_API_KEY` must both be in the
+  **Preview** scope.
+- Leave **Gap between calls** at 2000 ms.
+- Leave **Accept repeats** ticked.
+- Use Chrome on the laptop and Android if you can: the browser pass needs
+  Chrome or Edge, and Safari's recognizer differs.
+
+### Order (laptop first, then the phone; same steps on both)
+
+1. **Whisper set.** Tick `safe-default`, `silero-400`, `alphabet-prompt`,
+   `alphabet-prompt-v3` and `model-v3`. All five share one recording per letter.
+   - **Run A-Z:** about 26 × 20 s ≈ **9 min**.
+   - **Run 10 silent:** about 3 min. Stay silent.
+   - **Run 10 background noise:** about 3 min. Talk nearby, play music or run a
+     fan, but say no letter.
+2. **Word mode.** Untick everything, then tick `word-mode` only.
+   - **Run A-Z:** say the letter and the word, e.g. "B ... ball". About 4 min.
+   - Then 10 silent and 10 noise: about 2 min each.
+3. **Browser pass.** Tick `browser-en-IN` under Browser recognizer. Press
+   **Browser pass: A-Z**, then **10 silent**, then **10 background noise**:
+   about 2 + 1 + 1 min. Allow the microphone when asked.
+4. **Only for configurations within about 10 points of the bar.** Tick just
+   those, plus `safe-default`, and turn on **3 takes per letter**. Run A-Z
+   (about 15 min for two configurations), then 10 silent and 10 noise again.
+   This gives 78 letter attempts and 40 controls.
+
+Steps 1–3 take about **25–30 minutes** per device.
+
+### What to send back
+
+**For each device:**
+- the **Copy summary (CSV)** box and the **Copy results (CSV)** box;
+- the device and browser, e.g. "Pixel 7, Chrome 129";
+- the microphone (built-in or headset) and the room (quiet or noisy);
+- the speaker: adult or child, and an age if it is a child. No names.
+
+### The decision rule
+
+Adopt a configuration **only if it meets both the accuracy bar and the
+false-accept bar on both the laptop and the phone**: **MEETS pass bar** on
+both, each with a full A–Z and at least 20 silence/noise attempts. Then:
+- set it as the default in one place (`DEFAULT_STT_CONFIG_NAME` or
+  `VITE_STT_CONFIG`; see "How to switch the default");
+- set `acceptRepeats: true` on it if the run used **Accept repeats**.
+
+`word-mode` and the browser recognizer can only be adopted with a product
+change: word mode needs a learner prompt, and the browser recognizer needs a
+production path. A pass for either is a reason to build that change, not a
+switch to flip.
+
+### If none passes
+
+- **Keep `safe-default`.** Voice stays the main action, with the existing
+  safety nets: "not heard" never counts against the child, and **Practice by
+  tapping** appears after two problems (at once if the microphone is blocked).
+- **Consider a paid provider** built for short utterances or kids' speech, and
+  run it through this same sweep before switching. The sweep's shape
+  (configurations, rounds, pass bar) does not depend on the provider.
+- **Look at what dominates the misses in the CSV:**
+  - **`wrong`** with a plausible `heard`: a missing spoken form. Review it the
+    T3 way: one table, with a negative test.
+  - **`not_heard` / `too_quiet`:** the microphone or the distance.
+  - **`technical` with `httpStatus` 429:** raise the gap.
+  - **`client_timeout`, or a large `latency ms − serverMs`:** the platform (a
+    cold start).
+
+## Known, not yet acted on
+
+- **turbo's `no_speech` is always 0** (Round 2 rows). The server guard's
+  no-speech arm therefore never fires for turbo; only its logprob arm can.
+  large-v3 gives real values. This is one reason the `model-v3` and
+  `alphabet-prompt-v3` rows matter.
+- **The self-test hydrates with a mismatch.** The "secure context" stage reads
+  `window` during the server render, so the page logs a hydration warning and
+  re-renders. This predates this round and is harmless; it is not changed here.
+
+## Problems hit in Round 3
+
+| # | Problem | Root cause | Resolution |
+| --- | --- | --- | --- |
+| 1 | Shell heredocs failed twice while patching | Apostrophes in the patch text ended bash's quoting | Patch scripts written to files first, then run |
+| 2 | The exact CSV-header test failed after each new column | It pins the whole header, and T1, T3, T4 and T5 add columns as asked | Updated that one expectation to the full new header each time; still an exact match |
+| 3 | A stalled response body could hold the server past its budget | Only `fetch` itself had the time limit | `beforeDeadline` on both body reads; a test proves it fails without the fix |
+| 4 | Under the alphabet prompt, every lone wrong letter came back `hint_echo` | The prompt contains every letter, and the "made of the hint's words" rule treats that as an echo | Only a copy or a run counts as an echo of an alphabet prompt; a lone letter goes through the normal checks |
+| 5 | The repeat rule broke the S7 default test | Turning `acceptRepeats` on in every configuration changed the pinned default; it also reversed the reviewed S4 rule | A switch, off in production; the sweep scores it with its own option |
+| 6 | One patch wrote `spokenForms.ts` with CRLF line endings | A Python script wrote in Windows text mode | Converted back to LF, and every later patch checks for LF |
+| 7 | I reverted my own uncommitted T3 edits in `sttConfig.ts` while restarting a patch | `git checkout --` on the file | Re-applied by hand; nothing committed was lost |
+| 8 | The sweep panel would not hydrate cleanly | Browser-recognizer support was read during render (false on the server) | Read after mount |
+| 9 | The summary CSV's per-configuration line mixed A–Z counts with all-round attempts | It was written as an "all" line | Made it a `pass_bar` line with an explicit `controls` column, found in a browser run |
+| 10 | The harness's fake silent microphone produced undecodable audio | The stream had no source | A near-zero-gain oscillator |
+
+No milestone needed a simpler alternative, and none is blocked. No test was
+deleted, skipped or loosened. No real Groq call was made: the one browser run
+used the silent round, which sends nothing, with server-function requests
+blocked in the harness.
