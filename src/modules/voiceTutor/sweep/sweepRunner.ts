@@ -15,7 +15,12 @@ import { heardSignalsFrom } from "../heardCheck";
 import { sttPromptFor } from "../sttHint";
 import { recordingKey, STT_CLIENT_TIMEOUT_MS, type SttConfig } from "../sttConfig";
 import type { VoiceTranscription } from "../useVoiceTutor";
-import { judge, targetFor, type SweepRound, type SweepRow } from "./sweepModel";
+import { judge, judgeBrowser, targetFor, type SweepRound, type SweepRow } from "./sweepModel";
+import {
+  formatAlternatives,
+  type BrowserRecognition,
+  type BrowserRecognizerConfig,
+} from "./browserRecognizer";
 import { segmentForConfig, type Segmented } from "./segmenters";
 
 export const SWEEP_SAMPLE_RATE = 16000;
@@ -262,6 +267,8 @@ async function judgeRecording(
     rateLimitWaitMs: null,
     acceptRepeats,
     mode: config.wordMode ? ("word" as const) : ("letter" as const),
+    engine: "whisper" as const,
+    alternatives: null,
   } satisfies Omit<SweepRow, "heard" | "verdict" | "failureClass" | "latencyMs" | "retries">;
   // Nothing worth sending: judged exactly like production's "not heard".
   if (!segmented.pcm) {
@@ -320,6 +327,61 @@ async function judgeRecording(
       rateLimitWaitMs: call.rateLimitWaitMs,
     },
   };
+}
+
+/** T5: one prompt through the browser recognizer, which listens for itself. */
+export async function runBrowserPrompt(
+  round: SweepRound,
+  index: number,
+  config: BrowserRecognizerConfig,
+  deps: {
+    recognize: (config: BrowserRecognizerConfig) => Promise<BrowserRecognition>;
+    acceptRepeats?: boolean;
+    onRow?: (row: SweepRow) => void;
+  },
+  take = 1,
+): Promise<SweepRow> {
+  const expected = targetFor(round, index);
+  const result = await deps.recognize(config);
+  const transcripts = result.alternatives.map((a) => a.transcript);
+  const acceptRepeats = deps.acceptRepeats ?? false;
+  const verdict = judgeBrowser(expected, transcripts, result.error, { acceptRepeats });
+  const row: SweepRow = {
+    round,
+    index,
+    take,
+    config: config.name,
+    model: `browser ${config.lang}`,
+    expected,
+    heard:
+      verdict.acceptedAlternative !== null
+        ? transcripts[verdict.acceptedAlternative]
+        : (transcripts[0] ?? null),
+    verdict: verdict.verdict,
+    failureClass: verdict.failureClass,
+    noSpeechProb: null,
+    avgLogprob: null,
+    peakRms: null,
+    noiseFloor: null,
+    stopReason: result.error,
+    clipMs: null,
+    latencyMs: result.latencyMs,
+    retries: null,
+    httpStatus: null,
+    providerError: result.error,
+    providerMessage: null,
+    rateLimitRemaining: null,
+    rateLimitReset: null,
+    serverMs: null,
+    attemptMs: null,
+    rateLimitWaitMs: null,
+    acceptRepeats,
+    mode: "letter",
+    engine: "browser",
+    alternatives: formatAlternatives(result.alternatives),
+  };
+  deps.onRow?.(row);
+  return row;
 }
 
 /** One prompt across all selected configurations: one recording per distinct

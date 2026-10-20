@@ -57,6 +57,10 @@ export interface SweepRow {
   acceptRepeats: boolean;
   /** "letter" ("Say: B") or "word" (T4, "Say: B ... ball"). */
   mode: "letter" | "word";
+  /** Which recognizer produced the row (T5). */
+  engine: "whisper" | "browser";
+  /** Browser recognizer only: every alternative, "a | b (0.82) | c". */
+  alternatives: string | null;
 }
 
 export const LETTERS = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
@@ -134,6 +138,32 @@ export function judge(
   }
 }
 
+/**
+ * T5: judge the browser recognizer. Accepted when ANY alternative is a whole
+ * answer for `expected` (each judged exactly like a Whisper transcript, with
+ * no confidence numbers, which the API does not give). Otherwise the top
+ * alternative's verdict. Silence is not heard; a refused microphone, a
+ * network failure or a hang is technical.
+ */
+export function judgeBrowser(
+  expected: string,
+  alternatives: readonly string[],
+  error: string | null,
+  options: { acceptRepeats?: boolean; wordMode?: boolean } = {},
+): Judgement & { acceptedAlternative: number | null } {
+  if (!alternatives.length) {
+    return error && error !== "no_speech"
+      ? { verdict: "technical", failureClass: `browser_${error}`, acceptedAlternative: null }
+      : { verdict: "not_heard", failureClass: "no_speech", acceptedAlternative: null };
+  }
+  const verdicts = alternatives.map((t) =>
+    judge(expected, { transcript: t, errorCategory: null }, {}, options),
+  );
+  const hit = verdicts.findIndex((v) => v.verdict === "accepted");
+  if (hit >= 0) return { verdict: "accepted", failureClass: null, acceptedAlternative: hit };
+  return { ...verdicts[0], acceptedAlternative: null };
+}
+
 export interface PassBar {
   /** Minimum % of A-Z attempts accepted. */
   minAcceptedPct: number;
@@ -197,6 +227,42 @@ export function summarize(
   });
 }
 
+/**
+ * T5 combined view over the prompts both engines answered (same round, index
+ * and take): Whisper alone, the browser alone, and "either accepts". Each is
+ * summarised like a configuration, false accepts included. The browser heard
+ * its own recording of the same prompt, not the same clip.
+ */
+export function combineEngines(
+  rows: readonly SweepRow[],
+  whisperConfig: string,
+  browserConfig: string,
+  bar: PassBar = DEFAULT_PASS_BAR,
+): ConfigSummary[] {
+  const key = (r: SweepRow) => `${r.round}|${r.index}|${r.take}`;
+  const browser = new Map(rows.filter((r) => r.config === browserConfig).map((r) => [key(r), r]));
+  const pairs = rows
+    .filter((r) => r.config === whisperConfig && browser.has(key(r)))
+    .map((w) => [w, browser.get(key(w))!] as const);
+  const whisperName = `whisper-only: ${whisperConfig}`;
+  const browserName = `browser-only: ${browserConfig}`;
+  const eitherName = `either accepts: ${whisperConfig} + ${browserConfig}`;
+  const combined: SweepRow[] = pairs.flatMap(([w, b]) => {
+    const eitherAccepted = w.verdict === "accepted" || b.verdict === "accepted";
+    return [
+      { ...w, config: whisperName },
+      { ...b, config: browserName },
+      {
+        ...w,
+        config: eitherName,
+        verdict: eitherAccepted ? "accepted" : w.verdict,
+        latencyMs: null,
+      },
+    ];
+  });
+  return summarize(combined, bar);
+}
+
 export function describeSummary(s: ConfigSummary, bar: PassBar = DEFAULT_PASS_BAR): string {
   const p = (v: number | null) => (v === null ? "n/a" : `${v}%`);
   const verdict =
@@ -240,6 +306,8 @@ const CSV_COLUMNS: (keyof SweepRow)[] = [
   "rateLimitWaitMs",
   "acceptRepeats",
   "mode",
+  "engine",
+  "alternatives",
 ];
 
 /** Plain CSV of the rows (no audio, no learner data), for copying out. */

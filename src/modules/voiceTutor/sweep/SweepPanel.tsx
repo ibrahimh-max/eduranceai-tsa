@@ -20,6 +20,7 @@ import {
   MIN_TRUSTED_CONTROLS,
   NOISE_ROUND_SIZE,
   SILENCE_ROUND_SIZE,
+  combineEngines,
   describeSummary,
   rowsToCsv,
   safestConfig,
@@ -31,6 +32,7 @@ import {
 } from "./sweepModel";
 import {
   newPacingState,
+  runBrowserPrompt,
   runSweepPrompt,
   SWEEP_GAP_MS,
   type SweepDeps,
@@ -38,6 +40,11 @@ import {
 } from "./sweepRunner";
 import { recordRaw, SWEEP_RECORD_MS } from "./rawCapture";
 import { MicLevelMeter } from "./MicLevelMeter";
+import {
+  BROWSER_RECOGNIZER_CONFIGS,
+  isBrowserRecognitionSupported,
+  recognizeOnce,
+} from "./browserRecognizer";
 import { exampleWordFor } from "./exampleWords";
 
 const ROUND_SIZE: Record<SweepRound, number> = {
@@ -64,7 +71,7 @@ function promptText(
 type Status =
   | { kind: "idle" }
   | {
-      kind: "ready" | "recording" | "checking" | "rate_limit";
+      kind: "ready" | "recording" | "checking" | "rate_limit" | "listening";
       round: SweepRound;
       index: number;
       take: number;
@@ -82,6 +89,8 @@ export function SweepPanel() {
   const [gapMs, setGapMs] = useState(SWEEP_GAP_MS);
   const [takes, setTakes] = useState(1);
   const [acceptRepeats, setAcceptRepeats] = useState(true);
+  const [browserSelected, setBrowserSelected] = useState<string[]>(["browser-en-IN"]);
+  const browserSupported = useMemo(() => isBrowserRecognitionSupported(), []);
   const stopRef = useRef(false);
 
   const configs = useMemo(() => STT_CONFIGS.filter((c) => selected.includes(c.name)), [selected]);
@@ -153,7 +162,50 @@ export function SweepPanel() {
     [configs, transcribe, gapMs, takes, acceptRepeats],
   );
 
+  // T5: the browser recognizer's own pass over the same prompts. It listens
+  // for itself, so it cannot hear the exact recording Whisper heard.
+  const runBrowserRound = useCallback(
+    async (round: SweepRound) => {
+      const chosen = BROWSER_RECOGNIZER_CONFIGS.filter((c) => browserSelected.includes(c.name));
+      if (!chosen.length) return;
+      stopRef.current = false;
+      setError(null);
+      const roundTakes = round === "letters" ? takes : 1;
+      for (let index = 0; index < ROUND_SIZE[round] && !stopRef.current; index++) {
+        for (let take = 1; take <= roundTakes && !stopRef.current; take++) {
+          for (const config of chosen) {
+            if (stopRef.current) break;
+            const at = { round, index, take };
+            setStatus({ kind: "ready", ...at });
+            await new Promise((r) => setTimeout(r, 1200));
+            if (stopRef.current) break;
+            setStatus({ kind: "listening", ...at });
+            const row = await runBrowserPrompt(
+              round,
+              index,
+              config,
+              { recognize: (c) => recognizeOnce({ lang: c.lang }), acceptRepeats },
+              take,
+            );
+            setRows((prev) => [...prev, row]);
+            if (row.failureClass === "browser_permission_denied") {
+              setError("The browser recognizer was refused the microphone. Allow it and run again.");
+              stopRef.current = true;
+            }
+          }
+        }
+      }
+      setStatus({ kind: "idle" });
+    },
+    [browserSelected, takes, acceptRepeats],
+  );
+
   const summaries = useMemo(() => summarize(rows, bar), [rows, bar]);
+  const combined = useMemo(() => {
+    const whisper = [...new Set(rows.filter((r) => r.engine === "whisper").map((r) => r.config))];
+    const browser = [...new Set(rows.filter((r) => r.engine === "browser").map((r) => r.config))];
+    return whisper.flatMap((w) => browser.map((b) => ({ w, b, s: combineEngines(rows, w, b, bar) })));
+  }, [rows, bar]);
   const safest = useMemo(() => safestConfig(summaries), [summaries]);
   const csv = useMemo(() => rowsToCsv(rows), [rows]);
   const busy = status.kind !== "idle";
@@ -256,6 +308,57 @@ export function SweepPanel() {
           sent one at a time.
         </p>
       </fieldset>
+      <fieldset disabled={busy}>
+        <legend>Browser recognizer (separate pass, free second opinion)</legend>
+        {browserSupported ? (
+          <>
+            {BROWSER_RECOGNIZER_CONFIGS.map((c) => (
+              <label key={c.name} style={{ display: "block" }}>
+                <input
+                  type="checkbox"
+                  checked={browserSelected.includes(c.name)}
+                  onChange={(e) =>
+                    setBrowserSelected((prev) =>
+                      e.target.checked ? [...prev, c.name] : prev.filter((n) => n !== c.name),
+                    )
+                  }
+                />{" "}
+                <strong>{c.name}</strong> - {c.description}
+              </label>
+            ))}
+            <p style={{ margin: "4px 0" }}>
+              It records for itself, so it hears a new take of each prompt, not the recording
+              Whisper heard. Run it after (or before) the Whisper rounds; the combined view pairs
+              them by prompt.
+            </p>
+            <button
+              type="button"
+              disabled={busy || !browserSelected.length}
+              onClick={() => void runBrowserRound("letters")}
+            >
+              Browser pass: A-Z
+            </button>{" "}
+            <button
+              type="button"
+              disabled={busy || !browserSelected.length}
+              onClick={() => void runBrowserRound("silence")}
+            >
+              Browser pass: {SILENCE_ROUND_SIZE} silent
+            </button>{" "}
+            <button
+              type="button"
+              disabled={busy || !browserSelected.length}
+              onClick={() => void runBrowserRound("noise")}
+            >
+              Browser pass: {NOISE_ROUND_SIZE} background noise
+            </button>
+          </>
+        ) : (
+          <p data-field="browser-unsupported">
+            This browser has no speech recognizer (SpeechRecognition). Chrome and Edge do.
+          </p>
+        )}
+      </fieldset>
       <p>
         <button
           type="button"
@@ -299,7 +402,9 @@ export function SweepPanel() {
                   ? " (recording...)"
                   : status.kind === "rate_limit"
                     ? ` (waiting for rate limit, about ${Math.ceil((status.waitMs ?? 0) / 1000)} s...)`
-                    : " (checking...)"
+                    : status.kind === "listening"
+                      ? " (browser recognizer listening...)"
+                      : " (checking...)"
             }`}
       </div>
       {error && <p data-field="sweep-error">{error}</p>}
@@ -324,6 +429,16 @@ export function SweepPanel() {
           ? `Safest so far: ${safest.config} (fewest false accepts, then most accepted). The production default is still ${activeSttConfig().name} until it is switched on purpose.`
           : "Safest so far: not enough data (run A-Z and the silence and noise rounds for each configuration)."}
       </p>
+      {combined.length > 0 && (
+        <>
+          <h3>Combined view (Whisper and browser recognizer, paired by prompt)</h3>
+          <ul data-field="sweep-combined">
+            {combined.flatMap(({ w, b, s }) =>
+              s.map((one) => <li key={`${w}|${b}|${one.config}`}>{describeSummary(one, bar)}</li>),
+            )}
+          </ul>
+        </>
+      )}
       <h3>Results</h3>
       <div style={{ overflowX: "auto" }}>
         <table data-field="sweep-table" style={{ fontSize: 13, borderCollapse: "collapse" }}>
@@ -357,6 +472,8 @@ export function SweepPanel() {
                 "rate-limit wait ms",
                 "repeats",
                 "mode",
+                "engine",
+                "alternatives",
               ].map((h) => (
                 <th key={h} style={{ textAlign: "left", padding: "2px 6px" }}>
                   {h}
@@ -395,6 +512,8 @@ export function SweepPanel() {
                   r.rateLimitWaitMs ?? "",
                   r.acceptRepeats ? "on" : "off",
                   r.mode,
+                  r.engine,
+                  r.alternatives ?? "",
                 ].map((v, j) => (
                   <td key={j} style={{ padding: "2px 6px" }}>
                     {String(v)}
