@@ -172,6 +172,9 @@ export interface HeardOptions {
   acceptYouForU?: boolean;
   /** T3: accept one form said 2-3 times ("Q! Q!") as that answer. */
   acceptRepeats?: boolean;
+  /** G3: accept the experimental error-aliases (spokenForms.EXPERIMENTAL_LETTER_ALIASES).
+   *  Comes from the server's STT_EXPERIMENTAL_ALIASES via the diagnostics. */
+  experimentalAliases?: boolean;
 }
 
 export function assessHeard(

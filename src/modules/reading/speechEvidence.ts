@@ -6,7 +6,11 @@
 // ReadingItem.
 
 import { matchTranscript } from "./matching";
-import { containsSpokenForm, isTooLongForOneAnswer } from "@/data/speech/spokenForms";
+import {
+  containsSpokenForm,
+  experimentalAliasFor,
+  isTooLongForOneAnswer,
+} from "@/data/speech/spokenForms";
 import {
   assessHeard,
   detectEcho,
@@ -70,6 +74,19 @@ export function evaluateSpeech(
     };
   }
   const match = matchTranscript(item, transcript.trim(), forms);
+  // G3: an experimental error-alias ("two" for O). Accepted only with the
+  // switch on; either way it is reported, so telemetry shows how often it
+  // would fire.
+  const experimentalAlias =
+    match === "no_match" && item.type === "letter" ? experimentalAliasFor(item.label, transcript) : null;
+  if (experimentalAlias && options.experimentalAliases) {
+    return {
+      kind: "success" as const,
+      match: "match" as const,
+      transcript: transcript.trim(),
+      experimentalAlias,
+    };
+  }
   // T3: more than 3 words on a single letter or number is someone else
   // talking (a background conversation), never an answer: not heard.
   if (
@@ -106,5 +123,6 @@ export function evaluateSpeech(
     kind: match === "no_match" ? ("incorrect" as const) : ("success" as const),
     match,
     transcript: transcript.trim(),
+    experimentalAlias,
   };
 }

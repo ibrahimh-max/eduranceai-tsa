@@ -316,6 +316,7 @@ async function judgeRecording(
     acceptYouForU: config.acceptYouForU,
     acceptRepeats,
     wordMode: config.wordMode === true,
+    experimentalAliases: d?.experimentalAliases === true,
   });
   return {
     transcription,

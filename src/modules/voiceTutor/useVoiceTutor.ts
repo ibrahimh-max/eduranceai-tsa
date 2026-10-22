@@ -61,6 +61,13 @@ export interface VoiceTranscription {
     signalPeakRms?: number | null;
     /** No words although the clip was clearly audible (still "not heard"). */
     emptyOnStrongSignal?: boolean;
+    fallbackUsed?: boolean;
+    fallbackFrom?: string | null;
+    overrideRequested?: boolean;
+    overrideApplied?: boolean;
+    paddedRetry?: "transcript" | "empty" | "failed" | null;
+    /** The server's STT_EXPERIMENTAL_ALIASES switch. */
+    experimentalAliases?: boolean;
   };
 }
 

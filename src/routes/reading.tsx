@@ -593,7 +593,13 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
           diagnostics: transcription.diagnostics,
           speechMs: clip.speechMs,
         }),
-        { hint, acceptYouForU: sttConfig.acceptYouForU, acceptRepeats: sttConfig.acceptRepeats },
+        {
+          hint,
+          acceptYouForU: sttConfig.acceptYouForU,
+          acceptRepeats: sttConfig.acceptRepeats,
+          // The server's STT_EXPERIMENTAL_ALIASES, sent with the result.
+          experimentalAliases: transcription.diagnostics?.experimentalAliases === true,
+        },
       );
       reportVoiceAttempt({
         itemId: currentItem.id,
@@ -612,6 +618,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
               }
             : null,
         normalizedTranscript: transcript ? normalizeTranscript(transcript) : null,
+        experimentalAlias: "experimentalAlias" in evaluated ? evaluated.experimentalAlias : null,
       });
       if (evaluated.kind === "not_heard") {
         // An invented filler on a weak recording: "I didn't hear you", never a

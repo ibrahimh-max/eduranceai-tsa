@@ -103,6 +103,9 @@ export interface TranscriptionDiagnostics {
   overrideApplied: boolean;
   /** DEEPGRAM_RETRY_EMPTY_PADDED: what the padded retry produced. */
   paddedRetry: "transcript" | "empty" | "failed" | null;
+  /** STT_EXPERIMENTAL_ALIASES, passed to the client's scorer with every
+   *  result so it can be switched in Vercel without a rebuild. */
+  experimentalAliases: boolean;
 }
 
 /** Rate-limit headers worth keeping (all small strings, none sensitive). */

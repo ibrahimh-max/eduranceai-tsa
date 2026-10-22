@@ -78,6 +78,11 @@ export interface VoiceAttemptTelemetry {
   avgLogprob: number | null;
   segmentCount: number | null;
   roundTripMs: number | null;
+  /** G3: an experimental error-alias ("two" for O) was / would have been the
+   *  answer; experimentalAliasesOn says whether it was accepted. */
+  experimentalAliasMatched: boolean;
+  experimentalAlias: string | null;
+  experimentalAliasesOn: boolean | null;
   at: string;
 }
 
@@ -103,6 +108,8 @@ export interface BuildTelemetryInput {
   } | null;
   /** Marks for diagnostics rows (the measurement sweep). */
   marks?: { sweep: true; configName: string; sweepRound: string };
+  /** The experimental alias the transcript matched (accepted or not). */
+  experimentalAlias?: string | null;
   normalizedTranscript?: string | null;
   now?: Date;
 }
@@ -207,6 +214,9 @@ export function buildVoiceAttemptTelemetry(input: BuildTelemetryInput): VoiceAtt
     avgLogprob: provider?.avgLogprob ?? null,
     segmentCount: provider?.segmentCount ?? null,
     roundTripMs: input.roundTripMs ?? null,
+    experimentalAliasMatched: Boolean(input.experimentalAlias),
+    experimentalAlias: input.experimentalAlias ?? null,
+    experimentalAliasesOn: provider?.experimentalAliases ?? null,
     at: (input.now ?? new Date()).toISOString(),
   };
 }

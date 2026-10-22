@@ -45,11 +45,11 @@ export const LETTER_SPOKEN_FORMS: Readonly<Record<string, readonly string[]>> = 
   R: ["r", "are", "ar"],
   S: ["s", "es", "ess"],
   T: ["t", "tee", "tea"],
-  U: ["u", "you", "yoo"],
+  U: ["u", "you", "yoo", "yew"],
   V: ["v", "vee", "ve"],
   W: ["w", "double u", "double you", "dubya"],
   X: ["x", "ex", "eks"],
-  Y: ["y", "why", "wy"],
+  Y: ["y", "why", "wy", "wye"],
   Z: ["z", "zee", "zed"],
 };
 
@@ -121,9 +121,39 @@ export const T3_TABLE_ADDITIONS: readonly { letter: string; adds: string; seen: 
   { letter: "any", adds: "never: " + "okay, ok, hey, hedge, the, eight, yes, bye, thank you", seen: "Okay / Hey / Hedge! / Bye" },
 ];
 
+/** G3 review: genuine extra spellings of letter names (not recognition errors). */
+export const G3_TABLE_ADDITIONS: readonly { letter: string; adds: string; why: string }[] = [
+  { letter: "Y", adds: 'form "wye"', why: "the dictionary spelling of the letter's name" },
+  { letter: "U", adds: 'form "yew"', why: "a homophone of the name, like sea/tea/pea already are" },
+];
+
 export interface SpokenFormOptions {
   /** Accept the same form said 2..MAX_FORM_REPEATS times ("q q"). */
   repeats?: boolean;
+}
+
+/**
+ * G3: words a recognizer returned INSTEAD of a letter in a live Deepgram
+ * test ("and" for N, "two" for O and Q, "d" for T). They are recognition
+ * errors, not ways to say the letter, so they are NOT in LETTER_SPOKEN_FORMS
+ * and are off by default. STT_EXPERIMENTAL_ALIASES=true (server) turns them
+ * on; off, telemetry still records experimentalAliasMatched whenever one
+ * would have matched the expected letter. Letter items only, whole answer
+ * only; they deliberately overlap ("two" for both O and Q, "d" is D's own
+ * form), which is why they can never join the main table.
+ */
+export const EXPERIMENTAL_LETTER_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  N: ["and", "an"],
+  O: ["two", "to"],
+  Q: ["two", "to"],
+  T: ["d"],
+};
+
+/** The experimental alias the WHOLE transcript is for this letter, or null. */
+export function experimentalAliasFor(letter: string, transcript: string | null | undefined): string | null {
+  if (typeof transcript !== "string") return null;
+  const said = normalizeForFiller(transcript);
+  return (EXPERIMENTAL_LETTER_ALIASES[letter.toUpperCase()] ?? []).find((a) => a === said) ?? null;
 }
 
 /** The forms that are fillers on purpose (see the header). */

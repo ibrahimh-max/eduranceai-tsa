@@ -285,6 +285,7 @@ export async function runTranscription(
     overrideRequested: data.override !== undefined,
     overrideApplied: applied,
     paddedRetry: null,
+    experimentalAliases: settings.experimentalAliases,
   };
   const finish = (result: ReadingTranscriptionResult): ReadingTranscriptionResult => {
     const done = { ...(result.diagnostics ?? base), serverTotalMs: Date.now() - serverStartedAt };

@@ -105,6 +105,8 @@ export function judge(
     acceptRepeats?: boolean;
     /** T4: also accept the example word, or the letter then the word. */
     wordMode?: boolean;
+    /** G3: the server's STT_EXPERIMENTAL_ALIASES (from the diagnostics). */
+    experimentalAliases?: boolean;
   } = {},
 ): Judgement {
   if (!transcription) return { verdict: "technical", failureClass: "network" };
