@@ -12,7 +12,7 @@ import { buildSelfTestReport, type SelfTestFacts, type SelfTestRow } from "./sel
 import { SweepPanel } from "./sweep/SweepPanel";
 import { CaptureDetails } from "./CaptureDetails";
 import { CONSTRAINT_PRESETS, constraintPreset } from "./captureDebug";
-import type { VoiceCaptureDiagnostics } from "./useMicRecorder";
+import type { RecordedClip, VoiceCaptureDiagnostics } from "./useMicRecorder";
 
 const EXPECTED = "A";
 
@@ -123,6 +123,7 @@ export function VoiceSelfTest() {
   const [rows, setRows] = useState<SelfTestRow[]>(() => buildSelfTestReport(baseFacts()));
   // Diagnostics only: the last attempt's capture facts, for CaptureDetails.
   const [capture, setCapture] = useState<VoiceCaptureDiagnostics | null>(null);
+  const [lastClip, setLastClip] = useState<RecordedClip | null>(null);
   // D2: microphone processing to try (diagnostics only; default = production).
   const [presetId, setPresetId] = useState("default");
 
@@ -142,12 +143,12 @@ export function VoiceSelfTest() {
       }
       setRows(buildSelfTestReport(facts));
 
+      // Diagnostics: keep the original recording too, for the download button.
       const preset = constraintPreset(presetId);
-      const clip = preset.constraints
-        ? await voice.record({ constraints: preset.constraints })
-        : await voice.record();
+      const clip = await voice.record({ constraints: preset.constraints, keepOriginal: true });
       facts.capture = voice.lastCapture();
       setCapture(facts.capture);
+      setLastClip(clip);
       setRows(buildSelfTestReport(facts));
 
       if (clip) {
@@ -214,7 +215,7 @@ export function VoiceSelfTest() {
           </li>
         ))}
       </ol>
-      <CaptureDetails capture={capture} />
+      <CaptureDetails capture={capture} clip={lastClip} />
       <SweepPanel />
       <DatabaseCheck />
       <TelemetryStatusPanel />

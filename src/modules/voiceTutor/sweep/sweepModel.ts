@@ -76,6 +76,14 @@ export interface SweepRow {
   micApplied?: string | null;
   recorderMimeType?: string | null;
   recordingMode?: string | null;
+  /** D3: what the sent clip's header says, its level, and the trim. */
+  clipHeader?: string | null;
+  clipStats?: string | null;
+  vadTrimmed?: string | null;
+  /** D3: the exact clip sent and the original recording, in browser memory
+   *  only (for download); never in the CSV, never uploaded anywhere else. */
+  sentClip?: Blob;
+  originalClip?: Blob;
 }
 
 export const LETTERS = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
@@ -518,6 +526,9 @@ export const DEBUG_CSV_COLUMNS: (keyof SweepRow)[] = [
   "micApplied",
   "recorderMimeType",
   "recordingMode",
+  "clipHeader",
+  "clipStats",
+  "vadTrimmed",
 ];
 
 /** Plain CSV of the rows (no audio, no learner data), for copying out.

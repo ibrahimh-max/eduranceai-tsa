@@ -12,7 +12,14 @@
 
 import { encodeWav, frameRmsList } from "../clipProcessing";
 import { heardSignalsFrom } from "../heardCheck";
-import { describeTrackSettings, type AppliedTrackSettings } from "../captureDebug";
+import {
+  describeHeader,
+  describeStats,
+  describeTrackSettings,
+  inspectAudioHeader,
+  pcmStats,
+  type AppliedTrackSettings,
+} from "../captureDebug";
 import { experimentalAliasFor } from "@/data/speech/spokenForms";
 import { sttPromptFor } from "../sttHint";
 import { recordingKey, STT_CLIENT_TIMEOUT_MS, sttRequestFacts, type SttConfig } from "../sttConfig";
@@ -308,6 +315,21 @@ async function judgeRecording(
   }
   const hint = sttPromptFor(config, "letter", expected);
   const wav = encodeWav(segmented.pcm, raw.sampleRate);
+  // D3 (diagnostics): the exact clip sent, kept in memory for download, and
+  // what is in it. The raw recording is what the segmenter trimmed from.
+  const sentClip = new Blob([wav], { type: "audio/wav" });
+  const rawMs = Math.round((raw.pcm.length * 1000) / raw.sampleRate);
+  const sentMs = Math.round((segmented.pcm.length * 1000) / raw.sampleRate);
+  const clipFacts = {
+    sentClip,
+    originalClip: raw.capture?.originalBlob,
+    clipHeader: describeHeader(inspectAudioHeader(new Uint8Array(wav))),
+    clipStats: describeStats(pcmStats(segmented.pcm, raw.sampleRate)),
+    vadTrimmed:
+      sentMs < rawMs
+        ? `trimmed ${rawMs} -> ${sentMs} ms (${segmented.stopReason}), gain x${segmented.gain ?? 1}`
+        : `not trimmed (${rawMs} ms), gain x${segmented.gain ?? 1}`,
+  };
   const call = await pacedTranscribe(
     {
       audioBase64: toBase64(wav),
@@ -365,6 +387,7 @@ async function judgeRecording(
           ? experimentalAliasFor(expected, transcription?.transcript)
           : null,
       overrideApplied: d?.overrideApplied ?? null,
+      ...clipFacts,
     },
   };
 }

@@ -285,3 +285,185 @@ describe("D2 diagnostics-only microphone processing switch", () => {
     expect(DEFAULT_STT_CONFIG_NAME).toBe("safe-default");
   });
 });
+
+// ---------------------------------------------------------------- D3
+import {
+  analyseClip,
+  clipFileName,
+  describeHeader,
+  describeTrim,
+  inspectAudioHeader,
+  pcmStats,
+  trimSummary,
+  wavSamples,
+} from "../src/modules/voiceTutor/captureDebug";
+import { clipAnalysisRows } from "../src/modules/voiceTutor/CaptureDetails";
+
+function wavBytes(samples: number[], { rate = 16000, channels = 1, bits = 16, declared }: { rate?: number; channels?: number; bits?: number; declared?: number } = {}) {
+  const data = samples.length * 2;
+  const b = Buffer.alloc(44 + data);
+  b.write("RIFF", 0);
+  b.writeUInt32LE(36 + data, 4);
+  b.write("WAVEfmt ", 8);
+  b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20);
+  b.writeUInt16LE(channels, 22);
+  b.writeUInt32LE(rate, 24);
+  b.writeUInt32LE(rate * channels * (bits / 8), 28);
+  b.writeUInt16LE(channels * (bits / 8), 32);
+  b.writeUInt16LE(bits, 34);
+  b.write("data", 36);
+  b.writeUInt32LE(declared ?? data, 40);
+  samples.forEach((s, i) => b.writeInt16LE(Math.round(s * 32767), 44 + i * 2));
+  return new Uint8Array(b);
+}
+const tone = (n: number, amp: number) => Array.from({ length: n }, (_, i) => amp * Math.sin((2 * Math.PI * 220 * i) / 16000));
+
+describe("D3 header check", () => {
+  it("WAV: sample rate, channels, bit depth, declared vs actual data length, duration", () => {
+    const h = inspectAudioHeader(wavBytes(tone(6400, 0.3)));
+    expect(h).toMatchObject({
+      container: "wav",
+      sampleRate: 16000,
+      channels: 1,
+      bitDepth: 16,
+      formatCode: 1,
+      declaredDataBytes: 12800,
+      actualDataBytes: 12800,
+      dataLengthMatches: true,
+      durationMs: 400,
+      notes: [],
+    });
+    expect(describeHeader(h)).toBe("wav 16000 Hz 1 ch 16-bit PCM data 12800/12800 bytes (ok) 400 ms");
+  });
+
+  it("WAV: a truncated or mis-declared data chunk is flagged", () => {
+    const bad = inspectAudioHeader(wavBytes(tone(1000, 0.3), { declared: 4000 }));
+    expect(bad).toMatchObject({ declaredDataBytes: 4000, actualDataBytes: 2000, dataLengthMatches: false });
+    expect(describeHeader(bad)).toContain("MISMATCH");
+    const cut = wavBytes(tone(1000, 0.3)).subarray(0, 1044);
+    expect(inspectAudioHeader(cut)).toMatchObject({ dataLengthMatches: false, actualDataBytes: 1000 });
+    expect(inspectAudioHeader(cut).notes[0]).toMatch(/RIFF size says 2044 bytes, file has 1044/);
+  });
+
+  it("WebM: sampling frequency, channels, bit depth and the live segment size", () => {
+    const f64 = Buffer.alloc(8);
+    f64.writeDoubleBE(48000);
+    const webm = new Uint8Array([
+      0x1a, 0x45, 0xdf, 0xa3, 0x84, 0x42, 0x82, 0x84, 0x77,
+      0x18, 0x53, 0x80, 0x67, 0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+      0xb5, 0x88, ...f64,
+      0x9f, 0x81, 0x01,
+      0x62, 0x64, 0x81, 0x20,
+    ]);
+    const h = inspectAudioHeader(webm);
+    expect(h).toMatchObject({ container: "webm", sampleRate: 48000, channels: 1, bitDepth: 32, declaredDataBytes: null });
+    expect(h.notes.join(" ")).toContain("segment size unknown");
+  });
+
+  it("Ogg Opus: channels and input sample rate from OpusHead; MP4 and unknown are named", () => {
+    const ogg = Buffer.alloc(64);
+    ogg.write("OggS", 0);
+    ogg.write("OpusHead", 28);
+    ogg[36] = 1;
+    ogg[37] = 2;
+    ogg.writeUInt32LE(48000, 40);
+    expect(inspectAudioHeader(new Uint8Array(ogg))).toMatchObject({ container: "ogg", channels: 2, sampleRate: 48000 });
+    const mp4 = Buffer.alloc(16);
+    mp4.write("ftypM4A ", 4);
+    expect(inspectAudioHeader(new Uint8Array(mp4)).container).toBe("mp4");
+    expect(inspectAudioHeader(new Uint8Array([1, 2, 3])).container).toBe("unknown");
+  });
+});
+
+describe("D3 level, trim and the clip analysis", () => {
+  it("duration, peak sample, overall RMS and loudest 20 ms frame", () => {
+    const pcm = new Float32Array(16000);
+    for (let i = 0; i < 3200; i++) pcm[i] = 0.5;
+    expect(pcmStats(pcm, 16000)).toEqual({ durationMs: 1000, peak: 0.5, rms: 0.2236, peakFrameRms: 0.5 });
+    const back = wavSamples(wavBytes(tone(320, 0.25)))!;
+    expect(back.sampleRate).toBe(16000);
+    expect(back.pcm.length).toBe(320);
+    expect(Math.max(...back.pcm)).toBeCloseTo(0.25, 2);
+  });
+
+  it("trim: trimmed / not trimmed / original sent", () => {
+    const processed = { applied: true, leadTrimmedMs: 600, tailTrimmedMs: 900, inputMs: 4500, outputMs: 1300, segmenter: "loudness", gain: 2.5 };
+    expect(trimSummary(processed)).toMatchObject({ trimmed: true, processed: true });
+    expect(describeTrim(trimSummary(processed))).toBe("TRIMMED: 4500 ms -> 1300 ms (lead 600 ms, tail 900 ms), segmenter loudness, gain x2.5");
+    expect(describeTrim(trimSummary({ ...processed, leadTrimmedMs: 0, tailTrimmedMs: 0 }))).toMatch(/^not trimmed/);
+    expect(describeTrim(trimSummary({ ...processed, applied: false }))).toBe("not processed: the original recording was sent");
+    expect(describeTrim(trimSummary(null))).toBe("unknown");
+  });
+
+  it("analyses a WAV from its samples, a compressed clip by decoding it, and survives a decode failure", async () => {
+    const wav = await analyseClip(new Blob([wavBytes(tone(6400, 0.3))]), "audio/wav", null);
+    expect(wav).toMatchObject({ bytes: 12844, statsSource: "wav", header: { container: "wav", sampleRate: 16000 } });
+    expect(wav.stats!.peak).toBeCloseTo(0.3, 2);
+    const webm = new Blob([new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0])]);
+    const decoded = await analyseClip(webm, "audio/webm", null, async () => new Float32Array(8000).fill(0.1));
+    expect(decoded.statsSource).toBe("decoded");
+    expect(decoded.stats).toMatchObject({ durationMs: 500 });
+    expect(decoded.stats!.peak).toBeCloseTo(0.1, 4);
+    const failed = await analyseClip(webm, "audio/webm", null, async () => {
+      throw new Error("no decoder");
+    });
+    expect(failed).toMatchObject({ statsSource: null, stats: null, header: { container: "webm" } });
+    const rows = Object.fromEntries(clipAnalysisRows(wav, decoded));
+    expect(rows["Sent clip: header check"]).toContain("16000 Hz 1 ch 16-bit PCM");
+    expect(rows["Original recording: duration, peak, RMS"]).toContain("(decoded)");
+  });
+
+  it("file names follow the type", () => {
+    expect(clipFileName("audio/wav", "sent 2026")).toBe("sent-2026.wav");
+    expect(clipFileName("audio/webm;codecs=opus", "original")).toBe("original.webm");
+    expect(clipFileName("audio/ogg;codecs=opus", "x")).toBe("x.ogg");
+    expect(clipFileName("audio/mp4", "x")).toBe("x.m4a");
+  });
+});
+
+describe("D3 the exact clip, in memory only", () => {
+  it("the recorder returns the original recording only when diagnostics ask for it", async () => {
+    const mic = await recorderHook();
+    let plain: RecordedClip | null = null;
+    let kept: RecordedClip | null = null;
+    await act(async () => {
+      plain = await mic().record();
+    });
+    await act(async () => {
+      kept = await mic().record({ keepOriginal: true });
+    });
+    expect(plain!.originalBlob).toBeUndefined();
+    expect(kept!.originalBlob).toBeInstanceOf(Blob);
+    expect(kept!.originalBlob!.size).toBe(8);
+    expect(fake.constraints.at(-1)).toEqual({ audio: true });
+  });
+
+  it("each sweep row keeps the exact WAV it sent (the same bytes as the request) and describes it; the CSV never holds audio", async () => {
+    const pcm = new Float32Array(32000);
+    for (let i = 0; i < 6400; i++) pcm[9600 + i] = 0.2 * Math.sin((2 * Math.PI * 220 * i) / 16000);
+    const sent: string[] = [];
+    const original = new Blob([new Uint8Array([0x1a, 0x45, 0xdf, 0xa3])], { type: "audio/webm" });
+    const rows = await runSweepPrompt("letters", 0, [sttConfigByName("safe-default")!], {
+      record: async () => ({
+        pcm,
+        sampleRate: 16000,
+        capture: { constraintsRequested: "browser-default", trackSettings: null, recorderMimeType: "audio/webm", recordingMode: "single_blob", chunkCount: 1, originalBlob: original },
+      }),
+      transcribe: async (r) => {
+        sent.push(r.audioBase64);
+        return { transcript: "A", errorCategory: null };
+      },
+    });
+    const r = rows[0];
+    expect(r.sentClip).toBeInstanceOf(Blob);
+    expect(Buffer.from(await r.sentClip!.arrayBuffer()).toString("base64")).toBe(sent[0]);
+    expect(r.originalClip).toBe(original);
+    expect(r.clipHeader).toMatch(/^wav 16000 Hz 1 ch 16-bit PCM data \d+\/\d+ bytes \(ok\)/);
+    expect(r.clipStats).toMatch(/ms, peak 0\.\d+, RMS 0\.\d+, loudest 20 ms 0\.\d+/);
+    expect(r.vadTrimmed).toMatch(/^trimmed 2000 -> \d+ ms \(speech_found\)/);
+    const csv = rowsToCsv(rows, true, true);
+    expect(csv).not.toContain("[object Blob]");
+    expect(csv).toContain("clipHeader,clipStats,vadTrimmed");
+  });
+});

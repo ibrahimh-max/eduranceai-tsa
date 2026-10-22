@@ -43,6 +43,7 @@ import {
 import { recordRaw, SWEEP_RECORD_MS } from "./rawCapture";
 import { MicLevelMeter } from "./MicLevelMeter";
 import type { VoiceHealthReport } from "@/lib/voiceHealth";
+import { clipFileName, downloadBlob } from "../captureDebug";
 import {
   BROWSER_RECOGNIZER_CONFIGS,
   isBrowserRecognitionSupported,
@@ -570,6 +571,10 @@ export function SweepPanel() {
                 "mic applied",
                 "recorder mime",
                 "recording",
+                "clip header",
+                "clip level",
+                "VAD / trim",
+                "clips",
               ].map((h) => (
                 <th key={h} style={{ textAlign: "left", padding: "2px 6px" }}>
                   {h}
@@ -621,11 +626,36 @@ export function SweepPanel() {
                   r.micApplied ?? "",
                   r.recorderMimeType ?? "",
                   r.recordingMode ?? "",
+                  r.clipHeader ?? "",
+                  r.clipStats ?? "",
+                  r.vadTrimmed ?? "",
                 ].map((v, j) => (
                   <td key={j} style={{ padding: "2px 6px" }}>
                     {String(v)}
                   </td>
                 ))}
+                <td style={{ padding: "2px 6px", whiteSpace: "nowrap" }}>
+                  {r.sentClip && (
+                    <button
+                      type="button"
+                      data-field="download-sent"
+                      onClick={() => downloadBlob(r.sentClip!, clipFileName("audio/wav", `sent-${r.config}-${r.expected}-${i}`))}
+                    >
+                      sent
+                    </button>
+                  )}{" "}
+                  {r.originalClip && (
+                    <button
+                      type="button"
+                      data-field="download-original"
+                      onClick={() =>
+                        downloadBlob(r.originalClip!, clipFileName(r.originalClip!.type, `original-${r.expected}-${i}`))
+                      }
+                    >
+                      original
+                    </button>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

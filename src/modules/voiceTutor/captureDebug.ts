@@ -326,3 +326,89 @@ export function trimSummary(
     processed: p.applied,
   };
 }
+
+// ---------------------------------------------------------------------------
+// D3: one clip, analysed for the diagnostics page
+
+export interface ClipAnalysis {
+  bytes: number;
+  mimeType: string;
+  header: AudioHeaderCheck;
+  /** From the WAV samples, or from decoding (webm/ogg/mp4), or null. */
+  stats: PcmStats | null;
+  statsSource: "wav" | "decoded" | null;
+  trim: TrimSummary;
+}
+
+/** Header, level and trim facts for one clip. Never throws. `decode` turns
+ *  a compressed clip into 16 kHz mono PCM (the browser's decoder). */
+export async function analyseClip(
+  blob: Blob,
+  mimeType: string,
+  processing: Parameters<typeof trimSummary>[0],
+  decode?: (blob: Blob) => Promise<Float32Array>,
+): Promise<ClipAnalysis> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const header = inspectAudioHeader(bytes);
+  let stats: PcmStats | null = null;
+  let statsSource: ClipAnalysis["statsSource"] = null;
+  const wav = wavSamples(bytes);
+  if (wav) {
+    stats = pcmStats(wav.pcm, wav.sampleRate);
+    statsSource = "wav";
+  } else if (decode) {
+    try {
+      stats = pcmStats(await decode(blob), 16000);
+      statsSource = "decoded";
+    } catch {
+      stats = null;
+    }
+  }
+  return { bytes: bytes.length, mimeType, header, stats, statsSource, trim: trimSummary(processing) };
+}
+
+/** "wav 16000 Hz 1 ch 16-bit PCM data 12800/12800 bytes (ok) 400 ms". */
+export function describeHeader(h: AudioHeaderCheck): string {
+  const parts: string[] = [h.container];
+  if (h.sampleRate !== null) parts.push(`${h.sampleRate} Hz`);
+  if (h.channels !== null) parts.push(`${h.channels} ch`);
+  if (h.bitDepth !== null) parts.push(`${h.bitDepth}-bit${h.formatCode === 1 ? " PCM" : h.formatCode !== null ? ` (format ${h.formatCode})` : ""}`);
+  if (h.declaredDataBytes !== null && h.actualDataBytes !== null) {
+    parts.push(`data ${h.declaredDataBytes}/${h.actualDataBytes} bytes (${h.dataLengthMatches ? "ok" : "MISMATCH"})`);
+  } else if (h.declaredDataBytes !== null) {
+    parts.push(`segment ${h.declaredDataBytes} bytes`);
+  }
+  if (h.durationMs !== null) parts.push(`${h.durationMs} ms`);
+  return parts.join(" ") + (h.notes.length ? `; ${h.notes.join("; ")}` : "");
+}
+
+export function describeStats(s: PcmStats | null): string {
+  return s ? `${s.durationMs} ms, peak ${s.peak}, RMS ${s.rms}, loudest 20 ms ${s.peakFrameRms}` : "not measured";
+}
+
+export function describeTrim(t: TrimSummary): string {
+  if (t.processed === null) return "unknown";
+  if (!t.processed) return "not processed: the original recording was sent";
+  return `${t.trimmed ? "TRIMMED" : "not trimmed"}: ${t.inputMs ?? "?"} ms -> ${t.outputMs ?? "?"} ms (lead ${
+    t.leadTrimmedMs ?? 0
+  } ms, tail ${t.tailTrimmedMs ?? 0} ms), segmenter ${t.segmenter ?? "?"}, gain x${t.gain ?? 1}`;
+}
+
+/** A file name for a downloaded clip, by its type. */
+export function clipFileName(mimeType: string, label: string): string {
+  const m = mimeType.toLowerCase();
+  const ext = m.includes("wav") ? "wav" : m.includes("ogg") ? "ogg" : m.includes("mp4") || m.includes("m4a") ? "m4a" : m.includes("webm") ? "webm" : "bin";
+  return `${label.replace(/[^a-z0-9-]+/gi, "-")}.${ext}`;
+}
+
+/** Save a blob from the browser's memory as a file (no upload anywhere). */
+export function downloadBlob(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

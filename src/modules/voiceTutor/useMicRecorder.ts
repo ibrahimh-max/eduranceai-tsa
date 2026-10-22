@@ -158,12 +158,18 @@ export interface RecordedClip {
   speechMs?: number | null;
   endReason?: EndpointReason;
   processing?: ClipProcessingReport;
+  /** Diagnostics only (RecordOptions.keepOriginal): the recording as the
+   *  browser produced it, before any processing. Never uploaded. */
+  originalBlob?: Blob;
 }
 
 /** Diagnostics only (/diagnostics/voice). Production never passes these. */
 export interface RecordOptions {
   /** D2: try other microphone processing for this one recording. */
   constraints?: MediaTrackConstraints | null;
+  /** D3: also return the original recording (before trim/gain/WAV), in
+   *  memory only, for the "download" button. */
+  keepOriginal?: boolean;
 }
 
 export function useMicRecorder() {
@@ -394,6 +400,7 @@ export function useMicRecorder() {
               speechMs: endpointer.speechMs(),
               endReason,
               processing: prepared.processing,
+              ...(options?.keepOriginal ? { originalBlob: blob } : {}),
             });
           });
         };
