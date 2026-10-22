@@ -176,6 +176,12 @@ export const STT_CONFIGS: readonly SttConfig[] = [
   },
   {
     ...BASE,
+    name: "mic-ns-agc-off",
+    description: "Noise suppression OFF and auto gain OFF; echo cancellation ON (own recording)",
+    mic: { autoGainControl: false, noiseSuppression: false, echoCancellation: true },
+  },
+  {
+    ...BASE,
     name: "mic-ns-off",
     description: "Noise suppression OFF; auto gain and echo cancellation ON (own recording)",
     mic: { autoGainControl: true, noiseSuppression: false, echoCancellation: true },

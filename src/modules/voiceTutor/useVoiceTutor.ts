@@ -20,7 +20,7 @@ import { blobToBase64 } from "./audioEncoding";
 import { cancelSpeech, speak, speakWithFallback } from "./speak";
 import { withSpeechTimeout } from "./speechTimeout";
 import { STT_CLIENT_TIMEOUT_MS } from "./sttConfig";
-import { useMicRecorder, type RecordedClip, type VoiceCaptureDiagnostics } from "./useMicRecorder";
+import { useMicRecorder, type RecordedClip, type VoiceCaptureDiagnostics, type RecordOptions } from "./useMicRecorder";
 import { playClip } from "@/modules/audio/player";
 import { playSfx } from "@/modules/audio/sfx";
 import type { SfxId } from "@/data/audio/sfx";
@@ -85,7 +85,7 @@ export interface UseVoiceTutorResult {
    *  one combined "listen" call) so a caller can still check for a stale
    *  request between the two steps, exactly as routes/reading.tsx already
    *  does. */
-  record: () => Promise<RecordedClip | null>;
+  record: (options?: RecordOptions) => Promise<RecordedClip | null>;
   /** How the most recent `record()` ended — stage reached, mime, bytes,
    *  level and a named failure class. Diagnostics only. May be absent in test
    *  doubles that replace the recorder. */
@@ -116,10 +116,11 @@ export function useVoiceTutor(): UseVoiceTutorResult {
   const mic = useMicRecorder();
   const [state, setState] = useState<VoiceTutorState>("idle");
 
-  const record = useCallback(async () => {
+  const record = useCallback(async (options?: RecordOptions) => {
     setState("listening");
     try {
-      return await mic.record();
+      // Options are diagnostics-only; production calls record() as before.
+      return await (options ? mic.record(options) : mic.record());
     } finally {
       setState("idle");
     }

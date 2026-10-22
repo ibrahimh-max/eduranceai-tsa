@@ -11,6 +11,7 @@ import { describeAttemptEntry, describeTelemetryStats, telemetryStatus } from ".
 import { buildSelfTestReport, type SelfTestFacts, type SelfTestRow } from "./selfTest";
 import { SweepPanel } from "./sweep/SweepPanel";
 import { CaptureDetails } from "./CaptureDetails";
+import { CONSTRAINT_PRESETS, constraintPreset } from "./captureDebug";
 import type { VoiceCaptureDiagnostics } from "./useMicRecorder";
 
 const EXPECTED = "A";
@@ -122,6 +123,8 @@ export function VoiceSelfTest() {
   const [rows, setRows] = useState<SelfTestRow[]>(() => buildSelfTestReport(baseFacts()));
   // Diagnostics only: the last attempt's capture facts, for CaptureDetails.
   const [capture, setCapture] = useState<VoiceCaptureDiagnostics | null>(null);
+  // D2: microphone processing to try (diagnostics only; default = production).
+  const [presetId, setPresetId] = useState("default");
 
   const run = useCallback(async () => {
     setRunning(true);
@@ -139,7 +142,10 @@ export function VoiceSelfTest() {
       }
       setRows(buildSelfTestReport(facts));
 
-      const clip = await voice.record();
+      const preset = constraintPreset(presetId);
+      const clip = preset.constraints
+        ? await voice.record({ constraints: preset.constraints })
+        : await voice.record();
       facts.capture = voice.lastCapture();
       setCapture(facts.capture);
       setRows(buildSelfTestReport(facts));
@@ -164,7 +170,7 @@ export function VoiceSelfTest() {
     } finally {
       setRunning(false);
     }
-  }, [voice, transcribe]);
+  }, [voice, transcribe, presetId]);
 
   return (
     <main style={{ maxWidth: 720, margin: "0 auto", padding: 24, fontFamily: "system-ui" }}>
@@ -172,6 +178,23 @@ export function VoiceSelfTest() {
       <p>
         Press start, allow the microphone, then clearly say the letter <strong>“{EXPECTED}”</strong>{" "}
         when recording begins (about 4 seconds). Nothing is saved.
+      </p>
+      <p>
+        <label>
+          Microphone processing (diagnostics only):{" "}
+          <select
+            data-field="constraint-preset"
+            value={presetId}
+            disabled={running}
+            onChange={(e) => setPresetId(e.target.value)}
+          >
+            {CONSTRAINT_PRESETS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </label>
       </p>
       <button type="button" onClick={() => void run()} disabled={running}>
         {running ? (voice.recording ? "Listening… say “A”" : "Working…") : "Start self-test"}

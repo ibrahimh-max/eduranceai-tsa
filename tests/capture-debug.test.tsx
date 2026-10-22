@@ -228,3 +228,60 @@ describe("D1 constraints requested, settings applied, recorder format", () => {
   });
 });
 
+
+// ---------------------------------------------------------------- D2
+describe("D2 diagnostics-only microphone processing switch", () => {
+  it("presets: the default is production's; the combinations are explicit", () => {
+    expect(CONSTRAINT_PRESETS[0]).toEqual({ id: "default", label: "As production (default)", constraints: null });
+    expect(Object.fromEntries(CONSTRAINT_PRESETS.map((p) => [p.id, p.constraints]))).toEqual({
+      default: null,
+      "ns-off": { noiseSuppression: false },
+      "agc-off": { autoGainControl: false },
+      "ns-agc-off": { noiseSuppression: false, autoGainControl: false },
+      "all-off": { noiseSuppression: false, autoGainControl: false, echoCancellation: false },
+      "all-on": { noiseSuppression: true, autoGainControl: true, echoCancellation: true },
+    });
+    expect(constraintPreset("nonsense").id).toBe("default");
+    expect(constraintPreset(undefined).id).toBe("default");
+  });
+
+  it("an override is used for that one recording and recorded as such; without one nothing changes", async () => {
+    const mic = await recorderHook();
+    fake.settings = { ...SETTINGS, noiseSuppression: false, autoGainControl: false };
+    await act(async () => {
+      await mic().record({ constraints: { noiseSuppression: false, autoGainControl: false } });
+    });
+    expect(fake.constraints.at(-1)).toEqual({ audio: { noiseSuppression: false, autoGainControl: false } });
+    expect(mic().lastCapture()).toMatchObject({
+      constraintsRequested: { noiseSuppression: false, autoGainControl: false },
+      constraintsSource: "diagnostics",
+      trackSettings: { noiseSuppression: false, autoGainControl: false },
+    });
+    await act(async () => {
+      await mic().record();
+    });
+    expect(fake.constraints.at(-1)).toEqual({ audio: true });
+    expect(mic().lastCapture()).toMatchObject({ constraintsRequested: "browser-default", constraintsSource: "config" });
+    await act(async () => {
+      await mic().record({ constraints: null });
+    });
+    expect(fake.constraints.at(-1)).toEqual({ audio: true });
+  });
+
+  it("no learner screen passes options: Reading and Math still call record() with nothing", async () => {
+    const { readFileSync } = await import("node:fs");
+    for (const file of ["src/routes/reading.tsx", "src/routes/math.tsx"]) {
+      const src = readFileSync(file, "utf8");
+      expect(src, file).toMatch(/voice\.record\(\)/);
+      expect(src, file).not.toMatch(/voice\.record\(\s*\{/);
+    }
+  });
+
+  it("the sweep can compare noise suppression + auto gain off on its own recording", async () => {
+    const { audioConstraints, micKey, DEFAULT_STT_CONFIG_NAME } = await import("../src/modules/voiceTutor/sttConfig");
+    const c = sttConfigByName("mic-ns-agc-off")!;
+    expect(audioConstraints(c)).toEqual({ autoGainControl: false, noiseSuppression: false, echoCancellation: true });
+    expect(micKey(c)).not.toBe(micKey(sttConfigByName("safe-default")!));
+    expect(DEFAULT_STT_CONFIG_NAME).toBe("safe-default");
+  });
+});

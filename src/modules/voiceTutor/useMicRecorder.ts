@@ -160,6 +160,12 @@ export interface RecordedClip {
   processing?: ClipProcessingReport;
 }
 
+/** Diagnostics only (/diagnostics/voice). Production never passes these. */
+export interface RecordOptions {
+  /** D2: try other microphone processing for this one recording. */
+  constraints?: MediaTrackConstraints | null;
+}
+
 export function useMicRecorder() {
   const [recording, setRecording] = useState(false);
   const supported =
@@ -184,7 +190,7 @@ export function useMicRecorder() {
 
   /** Records one short clip. Permission denial, mute, silence, cancellation,
    *  and recorder failures resolve to null and remain neutral to learning. */
-  const record = useCallback(async (): Promise<RecordedClip | null> => {
+  const record = useCallback(async (options?: RecordOptions): Promise<RecordedClip | null> => {
     const diag = newDiagnostics();
     lastCaptureRef.current = diag;
     if (!supported) {
@@ -213,10 +219,12 @@ export function useMicRecorder() {
       // Microphone processing (auto gain, noise suppression, echo
       // cancellation) as the active configuration says; browser defaults
       // unless a configuration sets them.
+      // A diagnostics override (D2) replaces them for this one recording.
       const sttConfig = activeSttConfig();
-      const constraints = audioConstraints(sttConfig);
+      const override = options?.constraints ?? null;
+      const constraints = override ?? audioConstraints(sttConfig);
       diag.constraintsRequested = describeConstraints(constraints);
-      diag.constraintsSource = "config";
+      diag.constraintsSource = override ? "diagnostics" : "config";
       const pendingStream = navigator.mediaDevices.getUserMedia({ audio: constraints });
       cancelRef.current = () => {
         expired = true;
