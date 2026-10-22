@@ -225,7 +225,7 @@ export function SweepPanel() {
     return whisper.flatMap((w) => browser.map((b) => ({ w, b, s: combineEngines(rows, w, b, bar) })));
   }, [rows, bar]);
   const safest = useMemo(() => safestConfig(summaries), [summaries]);
-  const csv = useMemo(() => rowsToCsv(rows, true), [rows]);
+  const csv = useMemo(() => rowsToCsv(rows, true, true), [rows]);
   const summaryCsv = useMemo(() => summaryToCsv(summaries), [summaries]);
   const busy = status.kind !== "idle";
   const controlsRun = useMemo(() => rows.filter((r) => r.round !== "letters").length, [rows]);
@@ -566,6 +566,10 @@ export function SweepPanel() {
                 "empty on strong",
                 "experimental alias",
                 "override applied",
+                "mic requested",
+                "mic applied",
+                "recorder mime",
+                "recording",
               ].map((h) => (
                 <th key={h} style={{ textAlign: "left", padding: "2px 6px" }}>
                   {h}
@@ -613,6 +617,10 @@ export function SweepPanel() {
                   r.emptyOnStrongSignal ? "yes" : "",
                   r.experimentalAlias ?? "",
                   r.overrideApplied === null || r.overrideApplied === undefined ? "" : r.overrideApplied ? "yes" : "no",
+                  r.micRequested ?? "",
+                  r.micApplied ?? "",
+                  r.recorderMimeType ?? "",
+                  r.recordingMode ?? "",
                 ].map((v, j) => (
                   <td key={j} style={{ padding: "2px 6px" }}>
                     {String(v)}

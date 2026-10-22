@@ -24,6 +24,7 @@ import {
 } from "./clipProcessing";
 import { activeSttConfig, audioConstraints } from "./sttConfig";
 import { sileroRegionFinder } from "./sileroVad";
+import { appliedTrackSettings, describeConstraints, type AppliedTrackSettings } from "./captureDebug";
 import {
   classifyGetUserMediaError,
   classifyRecordingSignalResult,
@@ -102,6 +103,16 @@ export interface VoiceCaptureDiagnostics {
   analyserStartMs: number | null;
   userAgent: string;
   startedAt: string;
+  /** D1 (diagnostics only): the audio constraints asked for, where they came
+   *  from, and what the browser actually applied (track.getSettings()). */
+  constraintsRequested: Record<string, unknown> | "browser-default" | null;
+  constraintsSource: "config" | "diagnostics" | null;
+  trackSettings: AppliedTrackSettings | null;
+  /** MediaRecorder.mimeType once recording started (the browser's choice). */
+  recorderMimeType: string | null;
+  /** start() with no timeslice gives one blob; with a timeslice, chunks. */
+  recordingMode: "single_blob" | "timesliced" | null;
+  chunkCount: number | null;
 }
 
 function newDiagnostics(): VoiceCaptureDiagnostics {
@@ -125,6 +136,12 @@ function newDiagnostics(): VoiceCaptureDiagnostics {
     analyserStartMs: null,
     userAgent: typeof navigator !== "undefined" ? navigator.userAgent : "",
     startedAt: new Date().toISOString(),
+    constraintsRequested: null,
+    constraintsSource: null,
+    trackSettings: null,
+    recorderMimeType: null,
+    recordingMode: null,
+    chunkCount: null,
   };
 }
 
@@ -197,9 +214,10 @@ export function useMicRecorder() {
       // cancellation) as the active configuration says; browser defaults
       // unless a configuration sets them.
       const sttConfig = activeSttConfig();
-      const pendingStream = navigator.mediaDevices.getUserMedia({
-        audio: audioConstraints(sttConfig),
-      });
+      const constraints = audioConstraints(sttConfig);
+      diag.constraintsRequested = describeConstraints(constraints);
+      diag.constraintsSource = "config";
+      const pendingStream = navigator.mediaDevices.getUserMedia({ audio: constraints });
       cancelRef.current = () => {
         expired = true;
         stopStream();
@@ -220,6 +238,7 @@ export function useMicRecorder() {
       diag.stage = "recorder";
 
       streamRef.current = stream;
+      diag.trackSettings = appliedTrackSettings(stream);
       const tracks = stream.getAudioTracks();
       if (!tracks.length || tracks.some((track) => !track.enabled || track.readyState !== "live")) {
         debugMicrophone("unusable-track", {
@@ -296,6 +315,8 @@ export function useMicRecorder() {
           });
 
           diag.mimeActual = effectiveMimeType;
+          diag.recorderMimeType = recorder.mimeType || null;
+          diag.chunkCount = chunks.length;
           diag.bytes = blob.size;
           diag.durationMs = durationMs;
           diag.peakRms = signalPeakRms;
@@ -387,7 +408,10 @@ export function useMicRecorder() {
 
         // Start capture before initializing AudioContext. AudioContext.resume()
         // can be delayed by browser policy; it is only an advisory silence gate.
+        // No timeslice: the whole recording arrives as one blob at stop().
         recorder.start();
+        diag.recordingMode = "single_blob";
+        diag.recorderMimeType = recorder.mimeType || null;
         diag.stage = "capture";
         setRecording(true);
         debugMicrophone("started", {

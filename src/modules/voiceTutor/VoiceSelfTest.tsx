@@ -10,6 +10,8 @@ import { runDatabaseCheck, supabaseProjectRef } from "./databaseCheck";
 import { describeAttemptEntry, describeTelemetryStats, telemetryStatus } from "./telemetryStatus";
 import { buildSelfTestReport, type SelfTestFacts, type SelfTestRow } from "./selfTest";
 import { SweepPanel } from "./sweep/SweepPanel";
+import { CaptureDetails } from "./CaptureDetails";
+import type { VoiceCaptureDiagnostics } from "./useMicRecorder";
 
 const EXPECTED = "A";
 
@@ -118,6 +120,8 @@ export function VoiceSelfTest() {
   const transcribe = useServerFn(transcribeReadingAttempt);
   const [running, setRunning] = useState(false);
   const [rows, setRows] = useState<SelfTestRow[]>(() => buildSelfTestReport(baseFacts()));
+  // Diagnostics only: the last attempt's capture facts, for CaptureDetails.
+  const [capture, setCapture] = useState<VoiceCaptureDiagnostics | null>(null);
 
   const run = useCallback(async () => {
     setRunning(true);
@@ -137,6 +141,7 @@ export function VoiceSelfTest() {
 
       const clip = await voice.record();
       facts.capture = voice.lastCapture();
+      setCapture(facts.capture);
       setRows(buildSelfTestReport(facts));
 
       if (clip) {
@@ -186,6 +191,7 @@ export function VoiceSelfTest() {
           </li>
         ))}
       </ol>
+      <CaptureDetails capture={capture} />
       <SweepPanel />
       <DatabaseCheck />
       <TelemetryStatusPanel />

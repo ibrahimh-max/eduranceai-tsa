@@ -12,6 +12,7 @@
 
 import { encodeWav, frameRmsList } from "../clipProcessing";
 import { heardSignalsFrom } from "../heardCheck";
+import { describeTrackSettings, type AppliedTrackSettings } from "../captureDebug";
 import { experimentalAliasFor } from "@/data/speech/spokenForms";
 import { sttPromptFor } from "../sttHint";
 import { recordingKey, STT_CLIENT_TIMEOUT_MS, sttRequestFacts, type SttConfig } from "../sttConfig";
@@ -30,6 +31,16 @@ export const SWEEP_SAMPLE_RATE = 16000;
 export interface RawRecording {
   pcm: Float32Array;
   sampleRate: number;
+  /** Diagnostics only: how it was captured (absent in tests). The original
+   *  blob is kept in memory for the "download" button, never uploaded. */
+  capture?: {
+    constraintsRequested: Record<string, unknown> | "browser-default";
+    trackSettings: AppliedTrackSettings | null;
+    recorderMimeType: string | null;
+    recordingMode: "single_blob" | "timesliced";
+    chunkCount: number;
+    originalBlob?: Blob;
+  };
 }
 
 export interface TranscribeRequest {
@@ -272,6 +283,10 @@ async function judgeRecording(
     serverMs: null,
     attemptMs: null,
     rateLimitWaitMs: null,
+    micApplied: raw.capture ? describeTrackSettings(raw.capture.trackSettings) : null,
+    micRequested: raw.capture ? JSON.stringify(raw.capture.constraintsRequested) : null,
+    recorderMimeType: raw.capture?.recorderMimeType ?? null,
+    recordingMode: raw.capture ? `${raw.capture.recordingMode} (${raw.capture.chunkCount} chunk${raw.capture.chunkCount === 1 ? "" : "s"})` : null,
     acceptRepeats,
     mode: config.wordMode ? ("word" as const) : ("letter" as const),
     engine: "whisper" as const,

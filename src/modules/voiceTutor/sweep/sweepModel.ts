@@ -71,6 +71,11 @@ export interface SweepRow {
   experimentalAlias?: string | null;
   /** The configuration's provider override was applied by the server. */
   overrideApplied?: boolean | null;
+  /** D1: microphone processing asked for / applied, and the recorder's format. */
+  micRequested?: string | null;
+  micApplied?: string | null;
+  recorderMimeType?: string | null;
+  recordingMode?: string | null;
 }
 
 export const LETTERS = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
@@ -507,10 +512,22 @@ export const PROVIDER_CSV_COLUMNS: (keyof SweepRow)[] = [
   "overrideApplied",
 ];
 
+/** Capture-debug columns (diagnostics): how each recording was made. */
+export const DEBUG_CSV_COLUMNS: (keyof SweepRow)[] = [
+  "micRequested",
+  "micApplied",
+  "recorderMimeType",
+  "recordingMode",
+];
+
 /** Plain CSV of the rows (no audio, no learner data), for copying out.
- *  `withProvider` adds PROVIDER_CSV_COLUMNS at the end. */
-export function rowsToCsv(rows: readonly SweepRow[], withProvider = false): string {
-  const columns = withProvider ? [...CSV_COLUMNS, ...PROVIDER_CSV_COLUMNS] : CSV_COLUMNS;
+ *  `withProvider` adds PROVIDER_CSV_COLUMNS, `withDebug` DEBUG_CSV_COLUMNS. */
+export function rowsToCsv(rows: readonly SweepRow[], withProvider = false, withDebug = false): string {
+  const columns = [
+    ...CSV_COLUMNS,
+    ...(withProvider ? PROVIDER_CSV_COLUMNS : []),
+    ...(withDebug ? DEBUG_CSV_COLUMNS : []),
+  ];
   const cell = (v: unknown) => {
     const s = v === null || v === undefined ? "" : String(v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;

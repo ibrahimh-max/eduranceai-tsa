@@ -97,6 +97,17 @@ export interface VoiceAttemptTelemetry {
   emptyOnStrongSignal: boolean | null;
   paddedRetry: string | null;
   overrideApplied: boolean | null;
+  /** D1: microphone processing asked for and applied, recorder format. */
+  constraintsRequested: string | null;
+  constraintsSource: string | null;
+  trackEchoCancellation: boolean | null;
+  trackNoiseSuppression: boolean | null;
+  trackAutoGainControl: boolean | null;
+  trackSampleRate: number | null;
+  trackChannelCount: number | null;
+  recorderMimeType: string | null;
+  recordingMode: string | null;
+  chunkCount: number | null;
   at: string;
 }
 
@@ -242,6 +253,17 @@ export function buildVoiceAttemptTelemetry(input: BuildTelemetryInput): VoiceAtt
     emptyOnStrongSignal: provider?.emptyOnStrongSignal ?? null,
     paddedRetry: provider?.paddedRetry ?? null,
     overrideApplied: provider?.overrideApplied ?? null,
+    constraintsRequested:
+      capture?.constraintsRequested == null ? null : JSON.stringify(capture.constraintsRequested).slice(0, 200),
+    constraintsSource: capture?.constraintsSource ?? null,
+    trackEchoCancellation: capture?.trackSettings?.echoCancellation ?? null,
+    trackNoiseSuppression: capture?.trackSettings?.noiseSuppression ?? null,
+    trackAutoGainControl: capture?.trackSettings?.autoGainControl ?? null,
+    trackSampleRate: capture?.trackSettings?.sampleRate ?? null,
+    trackChannelCount: capture?.trackSettings?.channelCount ?? null,
+    recorderMimeType: capture?.recorderMimeType ?? null,
+    recordingMode: capture?.recordingMode ?? null,
+    chunkCount: capture?.chunkCount ?? null,
     at: (input.now ?? new Date()).toISOString(),
   };
 }

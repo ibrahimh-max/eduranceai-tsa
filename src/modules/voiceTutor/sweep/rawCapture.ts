@@ -4,6 +4,7 @@
 // decode resamples explicitly). The PCM stays in memory; nothing is stored.
 
 import { decodeToMono16k } from "../clipProcessing";
+import { appliedTrackSettings, describeConstraints } from "../captureDebug";
 import { audioConstraints, type SttConfig } from "../sttConfig";
 import type { RawRecording } from "./sweepRunner";
 
@@ -20,8 +21,10 @@ export async function recordRaw(
   config: SttConfig,
   ms: number = SWEEP_RECORD_MS,
 ): Promise<RawRecording> {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints(config) });
+  const constraints = audioConstraints(config);
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: constraints });
   try {
+    const trackSettings = appliedTrackSettings(stream);
     const mimeType = pickMime();
     const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
     const chunks: BlobPart[] = [];
@@ -37,7 +40,18 @@ export async function recordRaw(
     await stopped;
     const blob = new Blob(chunks, { type: recorder.mimeType || mimeType || "audio/webm" });
     const pcm = await decodeToMono16k(blob);
-    return { pcm, sampleRate: 16000 };
+    return {
+      pcm,
+      sampleRate: 16000,
+      capture: {
+        constraintsRequested: describeConstraints(constraints),
+        trackSettings,
+        recorderMimeType: recorder.mimeType || mimeType || null,
+        recordingMode: "single_blob",
+        chunkCount: chunks.length,
+        originalBlob: blob,
+      },
+    };
   } finally {
     stream.getTracks().forEach((t) => t.stop());
   }
