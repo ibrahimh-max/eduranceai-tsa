@@ -46,7 +46,7 @@ import { recordUnmatchedTranscript, reportVoiceAttempt } from "@/modules/reading
 import { cancelSpeech, useVoiceTutor } from "@/modules/voiceTutor";
 import { heardSignalsFrom } from "@/modules/voiceTutor/heardCheck";
 import { sttPromptFor } from "@/modules/voiceTutor/sttHint";
-import { activeSttConfig, type SttConfig } from "@/modules/voiceTutor/sttConfig";
+import { activeSttConfig, sttRequestFacts, type SttConfig } from "@/modules/voiceTutor/sttConfig";
 import {
   LISTEN_ISSUE_COPY,
   PRACTICE_COPY,
@@ -565,7 +565,14 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       const sttConfig = activeSttConfig();
       const hint = readingSttHint(sttConfig, currentItem);
       const transcription = await voice.transcribe(clip, (input) =>
-        transcribe({ data: { ...input, hint, model: sttConfig.model } }),
+        transcribe({
+          data: {
+            ...input,
+            hint,
+            model: sttConfig.model,
+            ...sttRequestFacts(currentItem.type, clip.signalPeakRms),
+          },
+        }),
       );
       const { transcript } = transcription;
       debugReadingSpeech("stt-response", {

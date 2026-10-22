@@ -163,6 +163,19 @@ export function activeSttConfig(
   return sttConfigByName(override) ?? sttConfigByName(DEFAULT_STT_CONFIG_NAME)!;
 }
 
+/** Facts sent with every transcription request: the item's kind (only a
+ *  letter turns on the provider's letter-name boosting) and the recorder's
+ *  raw loudest-frame level (so an empty transcript from a clearly audible
+ *  clip can be counted). A level that is not a 0..1 number is left out. */
+export function sttRequestFacts(
+  itemKind: string,
+  signalPeakRms: number | null | undefined,
+): { itemKind: string; signalPeakRms?: number } {
+  return typeof signalPeakRms === "number" && Number.isFinite(signalPeakRms) && signalPeakRms >= 0
+    ? { itemKind, signalPeakRms: Math.min(1, signalPeakRms) }
+    : { itemKind };
+}
+
 /** A stable key for "needs its own recording": configurations with different
  *  microphone settings cannot share one raw recording. */
 export function micKey(config: SttConfig): string {

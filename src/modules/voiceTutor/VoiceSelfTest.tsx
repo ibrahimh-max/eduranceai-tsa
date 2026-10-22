@@ -5,7 +5,7 @@ import type { VoiceHealth } from "@/lib/voiceHealth";
 import { SUPABASE_URL } from "@/integrations/supabase/client";
 import { useVoiceTutor } from "./useVoiceTutor";
 import { sttPromptFor } from "./sttHint";
-import { activeSttConfig } from "./sttConfig";
+import { activeSttConfig, sttRequestFacts } from "./sttConfig";
 import { runDatabaseCheck, supabaseProjectRef } from "./databaseCheck";
 import { describeAttemptEntry, describeTelemetryStats, telemetryStatus } from "./telemetryStatus";
 import { buildSelfTestReport, type SelfTestFacts, type SelfTestRow } from "./selfTest";
@@ -147,6 +147,7 @@ export function VoiceSelfTest() {
                 ...input,
                 hint: sttPromptFor(activeSttConfig(), "letter", EXPECTED),
                 model: activeSttConfig().model,
+                ...sttRequestFacts("letter", clip.signalPeakRms),
               },
             }),
           );

@@ -50,6 +50,17 @@ export interface VoiceTranscription {
     rateLimit?: Record<string, string> | null;
     attemptMs?: number[];
     serverTotalMs?: number | null;
+    /** Which provider answered (deepgram | groq), and how it was asked. */
+    provider?: string;
+    language?: string | null;
+    boosting?: boolean | null;
+    boostTermCount?: number | null;
+    /** Deepgram only; diagnostics, never used to decide. */
+    confidence?: number | null;
+    wordConfidences?: number[] | null;
+    signalPeakRms?: number | null;
+    /** No words although the clip was clearly audible (still "not heard"). */
+    emptyOnStrongSignal?: boolean;
   };
 }
 

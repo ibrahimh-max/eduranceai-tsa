@@ -13,7 +13,7 @@
 import { encodeWav, frameRmsList } from "../clipProcessing";
 import { heardSignalsFrom } from "../heardCheck";
 import { sttPromptFor } from "../sttHint";
-import { recordingKey, STT_CLIENT_TIMEOUT_MS, type SttConfig } from "../sttConfig";
+import { recordingKey, STT_CLIENT_TIMEOUT_MS, sttRequestFacts, type SttConfig } from "../sttConfig";
 import type { VoiceTranscription } from "../useVoiceTutor";
 import { judge, judgeBrowser, targetFor, type SweepRound, type SweepRow } from "./sweepModel";
 import {
@@ -36,6 +36,10 @@ export interface TranscribeRequest {
   mimeType: string;
   hint?: string;
   model: SttConfig["model"];
+  /** Always "letter" in the sweep (turns on letter-name boosting). */
+  itemKind?: string;
+  /** The raw recording's loudest frame (for emptyOnStrongSignal). */
+  signalPeakRms?: number;
 }
 
 export interface SweepDeps {
@@ -287,7 +291,13 @@ async function judgeRecording(
   const hint = sttPromptFor(config, "letter", expected);
   const wav = encodeWav(segmented.pcm, raw.sampleRate);
   const call = await pacedTranscribe(
-    { audioBase64: toBase64(wav), mimeType: "audio/wav", hint, model: config.model },
+    {
+      audioBase64: toBase64(wav),
+      mimeType: "audio/wav",
+      hint,
+      model: config.model,
+      ...sttRequestFacts("letter", levels.peakRms),
+    },
     deps,
   );
   const { transcription, latencyMs } = call;

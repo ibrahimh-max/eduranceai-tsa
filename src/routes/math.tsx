@@ -40,7 +40,7 @@ import { useEduPersonalization } from "@/modules/edu/personalization";
 import { reportVoiceAttempt } from "@/modules/reading/transcriptLog";
 import { heardSignalsFrom } from "@/modules/voiceTutor/heardCheck";
 import { sttHintFor } from "@/modules/voiceTutor/sttHint";
-import { activeSttConfig } from "@/modules/voiceTutor/sttConfig";
+import { activeSttConfig, sttRequestFacts } from "@/modules/voiceTutor/sttConfig";
 import {
   LISTEN_ISSUE_COPY,
   PRACTICE_COPY,
@@ -495,7 +495,14 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
       const sttConfig = activeSttConfig();
       const hint = sttConfig.sendHint ? sttHintFor("math-number", currentItem.label) : undefined;
       const transcription = await voice.transcribe(clip, (input) =>
-        transcribe({ data: { ...input, hint, model: sttConfig.model } }),
+        transcribe({
+          data: {
+            ...input,
+            hint,
+            model: sttConfig.model,
+            ...sttRequestFacts("number", clip.signalPeakRms),
+          },
+        }),
       );
       const { transcript } = transcription;
       debugMathSpeech("stt-response", {

@@ -7,15 +7,39 @@
 // is a createServerFn, and relocating or renaming one risks changing its
 // RPC identity for no benefit — see docs/VOICE_TUTOR_SYSTEM.md.
 //
-// Provider: Groq's hosted Whisper (whisper-large-v3-turbo), swapped in
-// from Sarvam 2026-09-21. This is a provider swap only — the neutral-
-// failure contract is unchanged: missing configuration, silence, network
-// errors, and timeouts all return { transcript: null, errorCategory }.
-// The UI must offer retry or explicit unmeasured progression; only a
-// usable measured transcript can celebrate.
+// Providers (lib/stt): Deepgram (the default when DEEPGRAM_API_KEY is set)
+// and Groq's hosted Whisper (whisper-large-v3-turbo; the default before,
+// and the fallback). STT_PROVIDER selects one; docs/STT_RELIABILITY.md lists
+// every setting. Whatever the provider, the neutral-failure contract is
+// unchanged: missing configuration, silence, network errors, and timeouts
+// all return { transcript: null, errorCategory }. The UI must offer retry
+// or explicit unmeasured progression; only a usable measured transcript
+// can celebrate.
 
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { HEARD_THRESHOLDS } from "@/modules/voiceTutor/heardCheck";
+import {
+  STT_RETRY,
+  beforeDeadline,
+  rateLimitHeaders,
+  safeProviderMessage,
+  type ReadingTranscriptionResult,
+  type RetryLimits,
+  type TranscriptionDiagnostics,
+} from "./stt/common";
+import { transcribeWithDeepgram } from "./stt/deepgram";
+import { readSttSettings, type SttProviderName, type SttSettings } from "./stt/settings";
+import { wavPeakRms } from "./stt/wav";
+
+export {
+  STT_RETRY,
+  rateLimitHeaders,
+  safeProviderMessage,
+  type ReadingTranscriptionResult,
+  type RetryLimits,
+  type TranscriptionDiagnostics,
+};
 
 const InputSchema = z.object({
   /** Base64-encoded audio, no data: URL prefix. */
@@ -35,6 +59,13 @@ const InputSchema = z.object({
       minAvgLogprob: z.number().min(-5).max(-0.05),
     })
     .optional(),
+  /** What kind of item is answered ("letter", "number", "word", ...). Only
+   *  "letter" turns on Deepgram's letter-name boosting. */
+  itemKind: z.string().max(32).optional().catch(undefined),
+  /** The recorder's raw loudest-frame level (0..1), before any gain: decides
+   *  whether an empty transcript came from a clearly audible clip. Both are
+   *  dropped (never a failed request) when malformed. */
+  signalPeakRms: z.number().min(0).max(1).optional().catch(undefined),
 });
 
 /** The server-side hallucination guard. A result whose highest per-segment
@@ -44,21 +75,6 @@ const InputSchema = z.object({
  *  echoes of a prompt (no_speech 0.00, logprob -0.3 were seen on preview);
  *  those are caught by shape in voiceTutor/heardCheck.detectEcho. */
 export const STT_GUARD = { maxNoSpeechProb: 0.6, minAvgLogprob: -1.2 } as const;
-
-/** One automatic retry, all inside a total budget. */
-export const STT_RETRY = {
-  /** Everything (both attempts and the backoff) finishes within this. */
-  totalBudgetMs: 8000,
-  /** The first attempt gets at most this, leaving room for a retry. */
-  firstAttemptMs: 5000,
-  /** Do not start a retry with less time than this left. */
-  minAttemptMs: 1000,
-  backoffMs: 250,
-  /** For 429: honour Retry-After, but never wait longer than this. */
-  maxRateLimitBackoffMs: 1000,
-} as const;
-
-export type RetryLimits = { [K in keyof typeof STT_RETRY]: number };
 
 /** Longest prompt we forward (Whisper allows ~224 tokens; ours are a line). */
 const MAX_HINT_CHARS = 120;
@@ -74,95 +90,6 @@ export function cleanHint(hint: string | undefined): string | undefined {
     .trim()
     .slice(0, MAX_HINT_CHARS);
   return clean || undefined;
-}
-
-export interface ReadingTranscriptionResult {
-  transcript: string | null;
-  /** Diagnostics only — never used for learning decisions. All optional so
-   *  every existing caller and test double keeps working. */
-  diagnostics?: TranscriptionDiagnostics;
-  errorCategory:
-    | "missing_configuration"
-    | "empty_audio"
-    | "upstream_rejected"
-    | "empty_transcript"
-    | "timeout"
-    | "request_failed"
-    /** The guard judged the result as not heard (see STT_GUARD). */
-    | "no_speech_guard"
-    | null;
-}
-
-/** What the server saw and what the provider said. No secrets, no audio. */
-export interface TranscriptionDiagnostics {
-  /** HTTP status Groq answered with, or null if no response was received. */
-  providerStatus: number | null;
-  /** Server-measured time spent waiting for the provider. */
-  providerLatencyMs: number | null;
-  /** Size of the decoded audio the server received. */
-  audioBytes: number;
-  /** The mime type the client reported, and the file extension we sent. */
-  mimeReceived: string;
-  extensionSent: string;
-  /** Short machine reason, e.g. a Groq error `type`/`code` when it rejected. */
-  providerError: string | null;
-  /** From Whisper's `verbose_json` segments. Diagnostics only: nothing decides
-   *  on these. `noSpeechProb` is the HIGHEST per-segment probability that the
-   *  segment contained no speech (high + a confident-looking transcript is the
-   *  signature of Whisper hallucinating on silence or noise); `avgLogprob` is
-   *  the LOWEST (least confident) segment's mean log-probability. Null when the
-   *  provider returned no segments. */
-  noSpeechProb: number | null;
-  avgLogprob: number | null;
-  segmentCount: number | null;
-  /** Provider calls beyond the first (0 or 1). */
-  retryCount: number;
-  /** When the guard fired: what Whisper returned (for telemetry, never scored). */
-  guardedTranscript: string | null;
-  /** The Whisper model asked for. */
-  model: string;
-  /** Groq's own error message when it rejected (key-shaped text redacted). */
-  providerErrorMessage: string | null;
-  /** Groq's rate-limit headers on the last response (x-ratelimit-*, retry-after). */
-  rateLimit: Record<string, string> | null;
-  /** How long each provider attempt took, in order. */
-  attemptMs: number[];
-  /** Time spent inside this server function, start to finish. The client's
-   *  round trip minus this is network + platform (e.g. a cold start). */
-  serverTotalMs: number | null;
-}
-
-/** Rate-limit headers worth keeping (all small strings, none sensitive). */
-export function rateLimitHeaders(headers: Headers): Record<string, string> | null {
-  const out: Record<string, string> = {};
-  headers.forEach((value, name) => {
-    const n = name.toLowerCase();
-    if (n.startsWith("x-ratelimit-") || n === "retry-after") out[n] = value.slice(0, 40);
-  });
-  return Object.keys(out).length ? out : null;
-}
-
-/** A provider error message, short and with anything key-shaped removed. */
-export function safeProviderMessage(message: unknown): string | null {
-  if (typeof message !== "string" || !message) return null;
-  return message
-    .replace(/\b(gsk_|sk-|sb_[a-z]+_)[\w-]+/gi, "[redacted]")
-    .replace(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g, "[redacted]")
-    .slice(0, 160);
-}
-
-/** Rejects with a TimeoutError once `deadline` (epoch ms) has passed. */
-function beforeDeadline<T>(promise: Promise<T>, deadline: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  return Promise.race([
-    promise,
-    new Promise<never>((_, reject) => {
-      timer = setTimeout(
-        () => reject(Object.assign(new Error("budget exceeded"), { name: "TimeoutError" })),
-        Math.max(0, deadline - Date.now()),
-      );
-    }),
-  ]).finally(() => clearTimeout(timer));
 }
 
 // Groq's Whisper endpoint validates the audio FORMAT by the multipart
@@ -240,55 +167,129 @@ function summarizeSegments(segments: unknown): {
   };
 }
 
+/** The server function's input validation (exported for tests). */
+export function parseTranscriptionInput(data: unknown) {
+  return InputSchema.parse(data);
+}
+
 export const transcribeReadingAttempt = createServerFn({ method: "POST" })
-  .validator((data: unknown) => InputSchema.parse(data))
+  .validator((data: unknown) => parseTranscriptionInput(data))
   .handler(({ data }) => runTranscription(data));
+
+type TranscriptionInput = z.infer<typeof InputSchema>;
+
+function keyFor(provider: SttProviderName): string | undefined {
+  const key = provider === "groq" ? process.env.GROQ_API_KEY : process.env.DEEPGRAM_API_KEY;
+  return key && key.trim() ? key.trim() : undefined;
+}
+
+/** A clearly audible clip: the client's raw level when it sent one (the WAV
+ *  may carry gain), else the WAV's own loudest frame. */
+function strongSignal(data: TranscriptionInput, binary: Buffer<ArrayBuffer>): { peak: number | null; strong: boolean } {
+  const peak = typeof data.signalPeakRms === "number" ? data.signalPeakRms : wavPeakRms(binary);
+  return { peak, strong: peak !== null && peak >= HEARD_THRESHOLDS.weakPeakRms };
+}
+
+/** One provider call (no logging). */
+async function callProvider(
+  provider: SttProviderName,
+  settings: SttSettings,
+  data: TranscriptionInput,
+  limits: RetryLimits,
+  key: string,
+  binary: Buffer<ArrayBuffer>,
+  base: TranscriptionDiagnostics,
+): Promise<ReadingTranscriptionResult> {
+  if (provider === "groq") {
+    return transcribeWithGroq(data, limits, key, binary, { ...base, provider: "groq", model: data.model ?? "whisper-large-v3-turbo" });
+  }
+  return transcribeWithDeepgram({
+    audio: binary,
+    contentType: baseContentType(data.mimeType),
+    key,
+    settings: settings.deepgram,
+    itemKind: data.itemKind,
+    limits,
+    diagnostics: { ...base, provider: "deepgram" },
+  });
+}
 
 /** The handler body, as a plain function so it can be exercised without a
  *  Start request context. Exported for tests only. */
 export async function runTranscription(
-  data: z.infer<typeof InputSchema>,
+  data: TranscriptionInput,
   limits: RetryLimits = STT_RETRY,
 ): Promise<ReadingTranscriptionResult> {
-  const extension = extensionFor(data.mimeType);
+  const serverStartedAt = Date.now();
+  const settings = readSttSettings(process.env);
+  const provider = settings.provider;
   const base: TranscriptionDiagnostics = {
     providerStatus: null,
     providerLatencyMs: null,
     audioBytes: 0,
     mimeReceived: data.mimeType,
-    extensionSent: extension,
+    extensionSent: extensionFor(data.mimeType),
     providerError: null,
     noSpeechProb: null,
     avgLogprob: null,
     segmentCount: null,
     retryCount: 0,
     guardedTranscript: null,
-    model: data.model ?? "whisper-large-v3-turbo",
+    model: provider === "groq" ? (data.model ?? "whisper-large-v3-turbo") : settings.deepgram.model,
     providerErrorMessage: null,
     rateLimit: null,
     attemptMs: [],
     serverTotalMs: null,
+    provider,
+    language: null,
+    boosting: null,
+    boostTermCount: null,
+    confidence: null,
+    wordConfidences: null,
+    signalPeakRms: null,
+    emptyOnStrongSignal: false,
   };
-  const serverStartedAt = Date.now();
+  const finish = (result: ReadingTranscriptionResult): ReadingTranscriptionResult => {
+    const done = { ...(result.diagnostics ?? base), serverTotalMs: Date.now() - serverStartedAt };
+    logAttempt(result.errorCategory, done, result.transcript?.length ?? 0);
+    return { ...result, diagnostics: done };
+  };
+
+  const key = keyFor(provider);
+  if (!key) return finish({ transcript: null, errorCategory: "missing_configuration", diagnostics: base });
+
+  const binary = Buffer.from(data.audioBase64, "base64");
+  const withAudio = { ...base, audioBytes: binary.byteLength };
+  if (binary.byteLength === 0) return finish({ transcript: null, errorCategory: "empty_audio", diagnostics: withAudio });
+
+  const result = await callProvider(provider, settings, data, limits, key, binary, withAudio);
+  if (result.errorCategory === "empty_transcript" && result.diagnostics) {
+    // Still "not heard" for the child; counted so it can be seen.
+    const { peak, strong } = strongSignal(data, binary);
+    result.diagnostics = { ...result.diagnostics, signalPeakRms: peak, emptyOnStrongSignal: strong };
+  }
+  return finish(result);
+}
+
+/** Groq's hosted Whisper: the original provider, unchanged in behaviour (one
+ *  retry inside the budget, the hallucination guard). Never logs; the caller
+ *  writes the one log line per attempt. */
+async function transcribeWithGroq(
+  data: TranscriptionInput,
+  limits: RetryLimits,
+  key: string,
+  binary: Buffer<ArrayBuffer>,
+  base: TranscriptionDiagnostics,
+): Promise<ReadingTranscriptionResult> {
+  const extension = extensionFor(data.mimeType);
   const finish = (
     transcript: string | null,
     errorCategory: ReadingTranscriptionResult["errorCategory"],
     diagnostics: TranscriptionDiagnostics,
-  ): ReadingTranscriptionResult => {
-    const done = { ...diagnostics, serverTotalMs: Date.now() - serverStartedAt };
-    logAttempt(errorCategory, done, transcript?.length ?? 0);
-    return { transcript, errorCategory, diagnostics: done };
-  };
+  ): ReadingTranscriptionResult => ({ transcript, errorCategory, diagnostics });
 
-  const key = process.env.GROQ_API_KEY;
-  if (!key) return finish(null, "missing_configuration", base);
-
-  let diagnostics = base;
+  let diagnostics: TranscriptionDiagnostics = { ...base, language: "en" };
   try {
-    const binary = Buffer.from(data.audioBase64, "base64");
-    diagnostics = { ...base, audioBytes: binary.byteLength };
-    if (binary.byteLength === 0) return finish(null, "empty_audio", diagnostics);
-
     const form = new FormData();
     form.append(
       "file",
