@@ -22,6 +22,7 @@ import { HEARD_THRESHOLDS } from "@/modules/voiceTutor/heardCheck";
 import {
   STT_RETRY,
   beforeDeadline,
+  isFallbackWorthy,
   rateLimitHeaders,
   safeProviderMessage,
   type ReadingTranscriptionResult,
@@ -29,8 +30,15 @@ import {
   type TranscriptionDiagnostics,
 } from "./stt/common";
 import { transcribeWithDeepgram } from "./stt/deepgram";
-import { readSttSettings, type SttProviderName, type SttSettings } from "./stt/settings";
-import { wavPeakRms } from "./stt/wav";
+import {
+  DEEPGRAM_OVERRIDE_MODELS,
+  STT_PROVIDERS,
+  applyOverride,
+  readSttSettings,
+  type SttProviderName,
+  type SttSettings,
+} from "./stt/settings";
+import { padWav, wavPeakRms } from "./stt/wav";
 
 export {
   STT_RETRY,
@@ -66,6 +74,16 @@ const InputSchema = z.object({
    *  whether an empty transcript came from a clearly audible clip. Both are
    *  dropped (never a failed request) when malformed. */
   signalPeakRms: z.number().min(0).max(1).optional().catch(undefined),
+  /** Diagnostics only: provider / Deepgram model / boosting for THIS request.
+   *  Ignored unless the server has STT_ALLOW_OVERRIDE=true. */
+  override: z
+    .object({
+      provider: z.enum(STT_PROVIDERS as unknown as [SttProviderName, ...SttProviderName[]]).optional(),
+      model: z.enum(DEEPGRAM_OVERRIDE_MODELS).optional(),
+      boosting: z.boolean().optional(),
+    })
+    .optional()
+    .catch(undefined),
 });
 
 /** The server-side hallucination guard. A result whose highest per-segment
@@ -214,6 +232,19 @@ async function callProvider(
   });
 }
 
+/** Share of the budget kept for the fallback provider when one exists (3 s
+ *  of 8 s), so a primary timeout can still fall back inside the client's
+ *  limit (STT_CLIENT_TIMEOUT_MS). */
+const FALLBACK_SHARE = 0.375;
+/** Silence added on each side for the padded retry. */
+const PAD_MS = 400;
+
+const withBudget = (limits: RetryLimits, totalMs: number): RetryLimits => ({
+  ...limits,
+  totalBudgetMs: totalMs,
+  firstAttemptMs: Math.min(limits.firstAttemptMs, totalMs),
+});
+
 /** The handler body, as a plain function so it can be exercised without a
  *  Start request context. Exported for tests only. */
 export async function runTranscription(
@@ -221,7 +252,8 @@ export async function runTranscription(
   limits: RetryLimits = STT_RETRY,
 ): Promise<ReadingTranscriptionResult> {
   const serverStartedAt = Date.now();
-  const settings = readSttSettings(process.env);
+  const deadline = serverStartedAt + limits.totalBudgetMs;
+  const { settings, applied } = applyOverride(readSttSettings(process.env), data.override);
   const provider = settings.provider;
   const base: TranscriptionDiagnostics = {
     providerStatus: null,
@@ -248,6 +280,11 @@ export async function runTranscription(
     wordConfidences: null,
     signalPeakRms: null,
     emptyOnStrongSignal: false,
+    fallbackUsed: false,
+    fallbackFrom: null,
+    overrideRequested: data.override !== undefined,
+    overrideApplied: applied,
+    paddedRetry: null,
   };
   const finish = (result: ReadingTranscriptionResult): ReadingTranscriptionResult => {
     const done = { ...(result.diagnostics ?? base), serverTotalMs: Date.now() - serverStartedAt };
@@ -256,17 +293,65 @@ export async function runTranscription(
   };
 
   const key = keyFor(provider);
-  if (!key) return finish({ transcript: null, errorCategory: "missing_configuration", diagnostics: base });
+  const fallback = settings.fallback;
+  if (!key && !fallback) {
+    return finish({ transcript: null, errorCategory: "missing_configuration", diagnostics: base });
+  }
 
   const binary = Buffer.from(data.audioBase64, "base64");
   const withAudio = { ...base, audioBytes: binary.byteLength };
   if (binary.byteLength === 0) return finish({ transcript: null, errorCategory: "empty_audio", diagnostics: withAudio });
 
-  const result = await callProvider(provider, settings, data, limits, key, binary, withAudio);
-  if (result.errorCategory === "empty_transcript" && result.diagnostics) {
-    // Still "not heard" for the child; counted so it can be seen.
-    const { peak, strong } = strongSignal(data, binary);
-    result.diagnostics = { ...result.diagnostics, signalPeakRms: peak, emptyOnStrongSignal: strong };
+  // The primary provider, leaving the fallback its share of the budget.
+  const primaryBudget = fallback ? limits.totalBudgetMs - Math.round(limits.totalBudgetMs * FALLBACK_SHARE) : limits.totalBudgetMs;
+  let result: ReadingTranscriptionResult = key
+    ? await callProvider(provider, settings, data, withBudget(limits, primaryBudget), key, binary, withAudio)
+    : { transcript: null, errorCategory: "missing_configuration", diagnostics: withAudio };
+
+  // Still "not heard" for the child; counted so it can be seen.
+  const signal = () => strongSignal(data, binary);
+  const flagEmpty = (r: ReadingTranscriptionResult): ReadingTranscriptionResult => {
+    if (r.errorCategory !== "empty_transcript" || !r.diagnostics) return r;
+    const { peak, strong } = signal();
+    return { ...r, diagnostics: { ...r.diagnostics, signalPeakRms: peak, emptyOnStrongSignal: strong } };
+  };
+  result = flagEmpty(result);
+
+  // DEEPGRAM_RETRY_EMPTY_PADDED: an empty transcript from a clearly audible
+  // clip is tried once more with ~400 ms of silence on each side.
+  if (
+    provider === "deepgram" &&
+    key &&
+    settings.deepgram.retryEmptyPadded &&
+    result.diagnostics?.emptyOnStrongSignal
+  ) {
+    const padded = padWav(binary, PAD_MS);
+    const remaining = deadline - Date.now();
+    if (!padded || remaining < limits.minAttemptMs) {
+      result = { ...result, diagnostics: { ...result.diagnostics, paddedRetry: "failed" } };
+    } else {
+      const again = await callProvider(provider, settings, data, withBudget(limits, remaining), key, Buffer.from(padded), withAudio);
+      const outcome = again.transcript ? "transcript" : again.errorCategory === "empty_transcript" ? "empty" : "failed";
+      result =
+        outcome === "transcript"
+          ? { ...again, diagnostics: { ...again.diagnostics!, emptyOnStrongSignal: true, signalPeakRms: result.diagnostics.signalPeakRms, paddedRetry: outcome } }
+          : { ...result, diagnostics: { ...result.diagnostics, paddedRetry: outcome } };
+    }
+  }
+
+  // The fallback, once, and only after a technical failure (never for an
+  // empty transcript, a guarded result or any answer, right or wrong).
+  if (fallback && isFallbackWorthy(result)) {
+    const fallbackKey = keyFor(fallback);
+    const remaining = deadline - Date.now();
+    if (fallbackKey && remaining >= limits.minAttemptMs) {
+      const d = result.diagnostics;
+      const from = `${provider}:${result.errorCategory}:${d?.providerStatus ?? "-"}`;
+      const second = flagEmpty(
+        await callProvider(fallback, settings, data, withBudget(limits, remaining), fallbackKey, binary, withAudio),
+      );
+      result = { ...second, diagnostics: { ...second.diagnostics!, fallbackUsed: true, fallbackFrom: from } };
+    }
   }
   return finish(result);
 }

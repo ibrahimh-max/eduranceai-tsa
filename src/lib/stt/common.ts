@@ -94,6 +94,15 @@ export interface TranscriptionDiagnostics {
   /** The provider returned no words although the clip was clearly audible.
    *  The child still sees "not heard"; this makes it countable. */
   emptyOnStrongSignal: boolean;
+  /** The first provider failed technically and the fallback answered. */
+  fallbackUsed: boolean;
+  /** What failed first, e.g. "deepgram:upstream_rejected:401". */
+  fallbackFrom: string | null;
+  /** A diagnostics override was sent / was applied (STT_ALLOW_OVERRIDE). */
+  overrideRequested: boolean;
+  overrideApplied: boolean;
+  /** DEEPGRAM_RETRY_EMPTY_PADDED: what the padded retry produced. */
+  paddedRetry: "transcript" | "empty" | "failed" | null;
 }
 
 /** Rate-limit headers worth keeping (all small strings, none sensitive). */

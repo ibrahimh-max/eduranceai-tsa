@@ -40,6 +40,8 @@ export interface TranscribeRequest {
   itemKind?: string;
   /** The raw recording's loudest frame (for emptyOnStrongSignal). */
   signalPeakRms?: number;
+  /** A configuration's provider override (applied only if the server allows). */
+  override?: SttConfig["providerOverride"];
 }
 
 export interface SweepDeps {
@@ -297,6 +299,7 @@ async function judgeRecording(
       hint,
       model: config.model,
       ...sttRequestFacts("letter", levels.peakRms),
+      ...(config.providerOverride ? { override: config.providerOverride } : {}),
     },
     deps,
   );

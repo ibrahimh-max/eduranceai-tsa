@@ -46,6 +46,16 @@ export interface SttConfig {
   /** T4, sweep only: the prompt is "Say: B ... ball" and the letter, the word,
    *  or the letter then the word is accepted. Production never reads this. */
   wordMode?: boolean;
+  /** G2, sweep only: ask the server for this provider / Deepgram model /
+   *  boosting on each request. The server ignores it unless
+   *  STT_ALLOW_OVERRIDE=true (rows then show overrideApplied: false). */
+  providerOverride?: SttProviderOverride;
+}
+
+export interface SttProviderOverride {
+  provider?: "deepgram" | "groq";
+  model?: "nova-2" | "nova-3";
+  boosting?: boolean;
 }
 
 const BASE: Omit<SttConfig, "name" | "description"> = {
@@ -101,6 +111,36 @@ export const STT_CONFIGS: readonly SttConfig[] = [
     description:
       'Sweep only: "Say: B ... ball"; accepts the letter, the word, or both (own recording)',
     wordMode: true,
+  },
+  {
+    ...BASE,
+    name: "deepgram-nova-2",
+    description: "Sweep only: Deepgram nova-2 with keyword boosting (needs STT_ALLOW_OVERRIDE)",
+    providerOverride: { provider: "deepgram", model: "nova-2", boosting: true },
+  },
+  {
+    ...BASE,
+    name: "deepgram-nova-2-plain",
+    description: "Sweep only: Deepgram nova-2, no boosting (needs STT_ALLOW_OVERRIDE)",
+    providerOverride: { provider: "deepgram", model: "nova-2", boosting: false },
+  },
+  {
+    ...BASE,
+    name: "deepgram-nova-3",
+    description: "Sweep only: Deepgram nova-3 with keyterm boosting (needs STT_ALLOW_OVERRIDE)",
+    providerOverride: { provider: "deepgram", model: "nova-3", boosting: true },
+  },
+  {
+    ...BASE,
+    name: "deepgram-nova-3-plain",
+    description: "Sweep only: Deepgram nova-3, no boosting (needs STT_ALLOW_OVERRIDE)",
+    providerOverride: { provider: "deepgram", model: "nova-3", boosting: false },
+  },
+  {
+    ...BASE,
+    name: "groq-whisper",
+    description: "Sweep only: Groq Whisper turbo, whatever the server default (needs STT_ALLOW_OVERRIDE)",
+    providerOverride: { provider: "groq" },
   },
   {
     ...BASE,
