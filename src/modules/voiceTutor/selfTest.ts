@@ -12,7 +12,7 @@ import {
 } from "./voiceErrors";
 import type { VoiceCaptureDiagnostics } from "./useMicRecorder";
 import type { VoiceTranscription } from "./useVoiceTutor";
-import type { VoiceHealth } from "@/lib/voiceHealth";
+import type { VoiceHealthReport as VoiceHealth } from "@/lib/voiceHealth";
 import { assessHeard, heardSignalsFrom } from "./heardCheck";
 import { CLIP } from "./clipProcessing";
 
@@ -224,7 +224,8 @@ export function buildSelfTestReport(f: SelfTestFacts): SelfTestRow[] {
   } else if (!f.health) {
     rows.push(row("server", "Server speech configuration", "skip", "not checked yet"));
   } else if (!f.health.sttKeyPresent) {
-    rows.push(failRow("server", "Server speech configuration", "server_config", "no GROQ_API_KEY"));
+    const missing = f.health.sttProvider === "deepgram" ? "DEEPGRAM_API_KEY" : "GROQ_API_KEY";
+    rows.push(failRow("server", "Server speech configuration", "server_config", `no ${missing}`));
   } else if (!f.health.providerReachable) {
     rows.push(
       failRow(
@@ -240,7 +241,7 @@ export function buildSelfTestReport(f: SelfTestFacts): SelfTestRow[] {
         "server",
         "Server speech configuration",
         "pass",
-        `key present, provider reachable, build ${f.health.commitSha?.slice(0, 7) ?? "unknown"}`,
+        `${f.health.sttProvider ? `${f.health.sttProvider} ${f.health.model ?? ""} `.replace("  ", " ") : ""}key present, provider reachable, build ${f.health.commitSha?.slice(0, 7) ?? "unknown"}`,
       ),
     );
   }
@@ -283,7 +284,7 @@ export function buildSelfTestReport(f: SelfTestFacts): SelfTestRow[] {
         "stt",
         "Speech-to-text round trip",
         "pass",
-        `provider ${d?.providerStatus ?? "?"} in ${d?.providerLatencyMs ?? "?"} ms`,
+        `${d?.provider ? `${d.provider} ${d.model ?? ""}${d.fallbackUsed ? " (fallback)" : ""}, ` : ""}provider ${d?.providerStatus ?? "?"} in ${d?.providerLatencyMs ?? "?"} ms`,
       ),
     );
     const heard = f.transcription.transcript ?? "";

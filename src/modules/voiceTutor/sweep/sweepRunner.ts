@@ -12,6 +12,7 @@
 
 import { encodeWav, frameRmsList } from "../clipProcessing";
 import { heardSignalsFrom } from "../heardCheck";
+import { experimentalAliasFor } from "@/data/speech/spokenForms";
 import { sttPromptFor } from "../sttHint";
 import { recordingKey, STT_CLIENT_TIMEOUT_MS, sttRequestFacts, type SttConfig } from "../sttConfig";
 import type { VoiceTranscription } from "../useVoiceTutor";
@@ -339,6 +340,16 @@ async function judgeRecording(
       serverMs: d?.serverTotalMs ?? null,
       attemptMs: d?.attemptMs?.length ? d.attemptMs.join("+") : null,
       rateLimitWaitMs: call.rateLimitWaitMs,
+      provider: d?.provider ?? null,
+      language: d?.language ?? null,
+      boosting: d?.boosting ?? null,
+      fallbackUsed: d?.fallbackUsed ?? null,
+      emptyOnStrongSignal: d?.emptyOnStrongSignal ?? null,
+      experimentalAlias:
+        verdict.verdict === "accepted" || verdict.verdict === "wrong"
+          ? experimentalAliasFor(expected, transcription?.transcript)
+          : null,
+      overrideApplied: d?.overrideApplied ?? null,
     },
   };
 }

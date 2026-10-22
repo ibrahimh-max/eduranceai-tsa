@@ -61,6 +61,16 @@ export interface SweepRow {
   engine: "whisper" | "browser";
   /** Browser recognizer only: every alternative, "a | b (0.82) | c". */
   alternatives: string | null;
+  /** G4: the provider that answered (deepgram | groq), as the server reports. */
+  provider?: string | null;
+  language?: string | null;
+  boosting?: boolean | null;
+  fallbackUsed?: boolean | null;
+  emptyOnStrongSignal?: boolean | null;
+  /** The experimental error-alias the answer was (accepted or not). */
+  experimentalAlias?: string | null;
+  /** The configuration's provider override was applied by the server. */
+  overrideApplied?: boolean | null;
 }
 
 export const LETTERS = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
@@ -486,16 +496,26 @@ const CSV_COLUMNS: (keyof SweepRow)[] = [
   "alternatives",
 ];
 
-/** Plain CSV of the rows (no audio, no learner data), for copying out. */
-export function rowsToCsv(rows: readonly SweepRow[]): string {
+/** G4: the provider columns, added to the panel's CSV. */
+export const PROVIDER_CSV_COLUMNS: (keyof SweepRow)[] = [
+  "provider",
+  "language",
+  "boosting",
+  "fallbackUsed",
+  "emptyOnStrongSignal",
+  "experimentalAlias",
+  "overrideApplied",
+];
+
+/** Plain CSV of the rows (no audio, no learner data), for copying out.
+ *  `withProvider` adds PROVIDER_CSV_COLUMNS at the end. */
+export function rowsToCsv(rows: readonly SweepRow[], withProvider = false): string {
+  const columns = withProvider ? [...CSV_COLUMNS, ...PROVIDER_CSV_COLUMNS] : CSV_COLUMNS;
   const cell = (v: unknown) => {
     const s = v === null || v === undefined ? "" : String(v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  return [
-    CSV_COLUMNS.join(","),
-    ...rows.map((r) => CSV_COLUMNS.map((c) => cell(r[c])).join(",")),
-  ].join("\n");
+  return [columns.join(","), ...rows.map((r) => columns.map((c) => cell(r[c])).join(","))].join("\n");
 }
 
 /**

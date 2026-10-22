@@ -1171,3 +1171,40 @@ No milestone needed a simpler alternative, and none is blocked. No test was
 deleted, skipped or loosened. No real Groq call was made: the one browser run
 used the silent round, which sends nothing, with server-function requests
 blocked in the harness.
+
+---
+
+# Round 4 — Deepgram as the default (G1–G5)
+
+A live test with Deepgram accepted about 69% of A–Z:
+
+| Model | Letters | Accepted | Wrong | Empty |
+| --- | --- | --- | --- | --- |
+| nova-2 | A–N | 9 of 14 | "and" for N | 4: A, E, G, L, at healthy microphone levels |
+| nova-3 | O–Z | 9 of 12 | "two" for O, "two" for Q, "d" for T | none |
+
+- The wrong answers came back at 0.73 to 0.99 confidence, so confidence cannot filter them.
+- Latency was 1.3 to 2.8 s.
+
+This round makes Deepgram the default provider and keeps Groq as a
+selectable fallback. Both keys stay on the server.
+
+## Environment variables (server, Vercel)
+
+All of these are optional except a provider key. A value that does not
+parse falls back to the default shown.
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `DEEPGRAM_API_KEY` | (none) | Deepgram's key. With it set, Deepgram is the default provider. Server only. |
+| `STT_PROVIDER` | Unset: `deepgram` when `DEEPGRAM_API_KEY` is set, else `groq` | `deepgram` or `groq`: which provider serves every request. |
+| `STT_FALLBACK` | `groq` when `GROQ_API_KEY` is set (behind Deepgram) | `groq`, `deepgram` or `none`. Used once, only after a technical failure of the first provider: network, timeout, 5xx, 429 (after the normal retry), 401, 402, or Deepgram selected without its key. |
+| `DEEPGRAM_MODEL` | `nova-2` | The Deepgram model, for example `nova-2` or `nova-3`. |
+| `DEEPGRAM_LANGUAGE` | `en-IN` | The Deepgram language. nova-2 and nova-3 both list en-IN. |
+| `DEEPGRAM_BOOSTING` | `true` | Letter-name boosting on letter items: nova-2 `keywords`, nova-3 `keyterm`. Never on number or word items. |
+| `DEEPGRAM_KEYWORD_WEIGHT` | `2` | The nova-2 keyword intensifier (0 to 10). Higher also raises false positives. |
+| `DEEPGRAM_MIP_OPT_OUT` | `true` | Sends `mip_opt_out=true`, opting requests out of Deepgram's Model Improvement Program. **Check Deepgram's pricing for the effect of opting out**: Deepgram says to check the pricing impact before setting it to true. Set `false` to stay in the programme. |
+| `DEEPGRAM_RETRY_EMPTY_PADDED` | `false` | On an empty transcript from a clearly audible clip, retry once with about 400 ms of silence on each side. |
+| `STT_ALLOW_OVERRIDE` | `false` | Lets the /diagnostics/voice sweep override provider, Deepgram model and boosting for a single request. With it off, any override is ignored. |
+| `STT_EXPERIMENTAL_ALIASES` | `false` | Accepts the experimental error-aliases: "and"/"an" for N, "two"/"to" for O and Q, "d" for T. With it off they are only counted (`experimentalAliasMatched`). |
+| `GROQ_API_KEY` | (none) | Groq's key. Since this round it is the fallback, and the default only when there is no Deepgram key. |

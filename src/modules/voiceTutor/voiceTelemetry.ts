@@ -83,6 +83,20 @@ export interface VoiceAttemptTelemetry {
   experimentalAliasMatched: boolean;
   experimentalAlias: string | null;
   experimentalAliasesOn: boolean | null;
+  /** G4: which provider answered, and how it was asked. */
+  sttProvider: string | null;
+  sttModel: string | null;
+  sttLanguage: string | null;
+  boosting: boolean | null;
+  boostTermCount: number | null;
+  /** Deepgram's own confidence: diagnostics only, never used to decide. */
+  sttConfidence: number | null;
+  fallbackUsed: boolean | null;
+  fallbackFrom: string | null;
+  /** No words from a clearly audible clip (the child saw "not heard"). */
+  emptyOnStrongSignal: boolean | null;
+  paddedRetry: string | null;
+  overrideApplied: boolean | null;
   at: string;
 }
 
@@ -217,6 +231,17 @@ export function buildVoiceAttemptTelemetry(input: BuildTelemetryInput): VoiceAtt
     experimentalAliasMatched: Boolean(input.experimentalAlias),
     experimentalAlias: input.experimentalAlias ?? null,
     experimentalAliasesOn: provider?.experimentalAliases ?? null,
+    sttProvider: provider?.provider ?? null,
+    sttModel: provider?.model ?? null,
+    sttLanguage: provider?.language ?? null,
+    boosting: provider?.boosting ?? null,
+    boostTermCount: provider?.boostTermCount ?? null,
+    sttConfidence: provider?.confidence ?? null,
+    fallbackUsed: provider?.fallbackUsed ?? null,
+    fallbackFrom: provider?.fallbackFrom ?? null,
+    emptyOnStrongSignal: provider?.emptyOnStrongSignal ?? null,
+    paddedRetry: provider?.paddedRetry ?? null,
+    overrideApplied: provider?.overrideApplied ?? null,
     at: (input.now ?? new Date()).toISOString(),
   };
 }

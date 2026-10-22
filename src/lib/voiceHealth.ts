@@ -4,8 +4,11 @@
 //
 // `check` is injectable so the logic is testable without the network.
 
+import { readSttSettings, resolveProvider, type SttProviderName } from "./stt/settings";
+
 export interface VoiceHealth {
-  /** GROQ_API_KEY is set to a non-empty value. */
+  /** The ACTIVE provider's key is set (DEEPGRAM_API_KEY or GROQ_API_KEY;
+   *  see sttProvider in SttHealth). */
   sttKeyPresent: boolean;
   /** ELEVENLABS_API_KEY is set. Runtime speech does not need it (clips are
    *  prerecorded); reported so a missing key is visible, not assumed. */
@@ -19,6 +22,7 @@ export interface VoiceHealth {
 type Env = Record<string, string | undefined>;
 
 const PROVIDER_MODELS_URL = "https://api.groq.com/openai/v1/models";
+const DEEPGRAM_PROJECTS_URL = "https://api.deepgram.com/v1/projects";
 const PROVIDER_TIMEOUT_MS = 4000;
 
 function present(value: string | undefined): boolean {
@@ -37,6 +41,21 @@ export async function probeProvider(
       signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
     });
     return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/** Deepgram: list the key's projects (no transcription, nothing billed). A
+ *  403 means the key was recognised but may not list projects, which still
+ *  proves the network path and the key; 401 is a bad key. Never throws. */
+export async function probeDeepgram(key: string, fetchImpl: typeof fetch = fetch): Promise<boolean> {
+  try {
+    const res = await fetchImpl(DEEPGRAM_PROJECTS_URL, {
+      headers: { Authorization: `Token ${key}` },
+      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+    });
+    return res.ok || res.status === 403;
   } catch {
     return false;
   }
@@ -91,10 +110,11 @@ function cachedProbe(
 
 export async function getVoiceHealth(
   env: Env = process.env,
-  probe: (key: string) => Promise<boolean> = probeProvider,
+  probe: (key: string) => Promise<boolean> = resolveProvider(env) === "deepgram" ? probeDeepgram : probeProvider,
   now: () => number = Date.now,
 ): Promise<VoiceHealth> {
-  const key = env.GROQ_API_KEY;
+  // The provider that will actually serve requests (lib/stt/settings).
+  const key = resolveProvider(env) === "deepgram" ? env.DEEPGRAM_API_KEY : env.GROQ_API_KEY;
   const sttKeyPresent = present(key);
   return {
     sttKeyPresent,
@@ -103,3 +123,39 @@ export async function getVoiceHealth(
     commitSha: present(env.VERCEL_GIT_COMMIT_SHA) ? (env.VERCEL_GIT_COMMIT_SHA as string) : null,
   };
 }
+
+/** Which speech provider and settings this deployment uses. Names, booleans
+ *  and model ids only, never a key. Served by /api/health/voice next to
+ *  VoiceHealth. */
+export interface SttHealth {
+  sttProvider: SttProviderName;
+  /** The model the provider is asked for (Deepgram's DEEPGRAM_MODEL, or
+   *  Groq's default Whisper model). */
+  model: string;
+  language: string;
+  boosting: boolean | null;
+  sttFallback: SttProviderName | null;
+  deepgramKeyPresent: boolean;
+  groqKeyPresent: boolean;
+  overrideAllowed: boolean;
+  experimentalAliases: boolean;
+}
+
+export function getSttHealth(env: Env = process.env): SttHealth {
+  const s = readSttSettings(env);
+  const deepgram = s.provider === "deepgram";
+  return {
+    sttProvider: s.provider,
+    model: deepgram ? s.deepgram.model : "whisper-large-v3-turbo",
+    language: deepgram ? s.deepgram.language : "en",
+    boosting: deepgram ? s.deepgram.boosting : null,
+    sttFallback: s.fallback,
+    deepgramKeyPresent: present(env.DEEPGRAM_API_KEY),
+    groqKeyPresent: present(env.GROQ_API_KEY),
+    overrideAllowed: s.allowOverride,
+    experimentalAliases: s.experimentalAliases,
+  };
+}
+
+/** What /api/health/voice returns. */
+export type VoiceHealthReport = VoiceHealth & Partial<SttHealth>;

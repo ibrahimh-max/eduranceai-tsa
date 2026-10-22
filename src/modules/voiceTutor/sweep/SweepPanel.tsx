@@ -42,6 +42,7 @@ import {
 } from "./sweepRunner";
 import { recordRaw, SWEEP_RECORD_MS } from "./rawCapture";
 import { MicLevelMeter } from "./MicLevelMeter";
+import type { VoiceHealthReport } from "@/lib/voiceHealth";
 import {
   BROWSER_RECOGNIZER_CONFIGS,
   isBrowserRecognitionSupported,
@@ -96,6 +97,18 @@ export function SweepPanel() {
   // first render would not hydrate.
   const [browserSupported, setBrowserSupported] = useState(false);
   useEffect(() => setBrowserSupported(isBrowserRecognitionSupported()), []);
+  // Which provider the server uses (names and booleans only, never a key).
+  const [server, setServer] = useState<VoiceHealthReport | null | "checking">("checking");
+  useEffect(() => {
+    let live = true;
+    fetch("/api/health/voice", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((h) => live && setServer(h))
+      .catch(() => live && setServer(null));
+    return () => {
+      live = false;
+    };
+  }, []);
   const stopRef = useRef(false);
 
   const configs = useMemo(() => STT_CONFIGS.filter((c) => selected.includes(c.name)), [selected]);
@@ -212,7 +225,7 @@ export function SweepPanel() {
     return whisper.flatMap((w) => browser.map((b) => ({ w, b, s: combineEngines(rows, w, b, bar) })));
   }, [rows, bar]);
   const safest = useMemo(() => safestConfig(summaries), [summaries]);
-  const csv = useMemo(() => rowsToCsv(rows), [rows]);
+  const csv = useMemo(() => rowsToCsv(rows, true), [rows]);
   const summaryCsv = useMemo(() => summaryToCsv(summaries), [summaries]);
   const busy = status.kind !== "idle";
   const controlsRun = useMemo(() => rows.filter((r) => r.round !== "letters").length, [rows]);
@@ -226,6 +239,19 @@ export function SweepPanel() {
       <h2>Measurement sweep</h2>
       <p data-field="active-config">
         Production uses: <strong>{activeSttConfig().name}</strong> ({activeSttConfig().description})
+      </p>
+      <p data-field="server-provider">
+        {server === "checking"
+          ? "Server speech provider: checking..."
+          : server?.sttProvider
+          ? `Server speech provider: ${server.sttProvider} ${server.model ?? ""} (${server.language ?? ""}, boosting ${
+              server.boosting === null || server.boosting === undefined ? "n/a" : server.boosting ? "on" : "off"
+            }); fallback ${server.sttFallback ?? "none"}; Deepgram key ${server.deepgramKeyPresent ? "set" : "missing"}, Groq key ${
+              server.groqKeyPresent ? "set" : "missing"
+            }; per-configuration override ${server.overrideAllowed ? "ALLOWED" : "off (deepgram-* / groq-whisper rows use the server default)"}; experimental aliases ${
+              server.experimentalAliases ? "on" : "off"
+            }.`
+          : "Server speech provider: unknown (/api/health/voice did not answer)."}
       </p>
       <p>
         Records each prompt once ({SWEEP_RECORD_MS / 1000} s) and runs every ticked configuration on
@@ -533,6 +559,13 @@ export function SweepPanel() {
                 "mode",
                 "engine",
                 "alternatives",
+                "provider",
+                "language",
+                "boosting",
+                "fallback",
+                "empty on strong",
+                "experimental alias",
+                "override applied",
               ].map((h) => (
                 <th key={h} style={{ textAlign: "left", padding: "2px 6px" }}>
                   {h}
@@ -573,6 +606,13 @@ export function SweepPanel() {
                   r.mode,
                   r.engine,
                   r.alternatives ?? "",
+                  r.provider ?? "",
+                  r.language ?? "",
+                  r.boosting === null || r.boosting === undefined ? "" : r.boosting ? "on" : "off",
+                  r.fallbackUsed ? "yes" : "",
+                  r.emptyOnStrongSignal ? "yes" : "",
+                  r.experimentalAlias ?? "",
+                  r.overrideApplied === null || r.overrideApplied === undefined ? "" : r.overrideApplied ? "yes" : "no",
                 ].map((v, j) => (
                   <td key={j} style={{ padding: "2px 6px" }}>
                     {String(v)}
