@@ -588,6 +588,10 @@ accept is 10%, so run the control rounds more than once before trusting a
 
 ### How to switch the default
 
+> The speech **provider** (Deepgram or Groq) is switched with server variables;
+> see "How to switch provider and model in Vercel" in Round 4. This section is
+> about the browser-side capture configuration.
+
 Once a configuration meets the bar for several speakers and on a phone, change
 **one** of these:
 
@@ -1189,6 +1193,15 @@ A live test with Deepgram accepted about 69% of A–Z:
 This round makes Deepgram the default provider and keeps Groq as a
 selectable fallback. Both keys stay on the server.
 
+| Milestone | Commit |
+| --- | --- |
+| G1 provider layer and Deepgram adapter | `babcd31` |
+| G2 fallback, diagnostics override, padded retry | `ac7ae80` |
+| G3 aliases (main table, experimental list) | `a78bb20` |
+| G4 telemetry, diagnostics and health visibility | `1f02711` |
+| G5 tests and these docs | this commit |
+
+
 ## Environment variables (server, Vercel)
 
 All of these are optional except a provider key. A value that does not
@@ -1208,3 +1221,258 @@ parse falls back to the default shown.
 | `STT_ALLOW_OVERRIDE` | `false` | Lets the /diagnostics/voice sweep override provider, Deepgram model and boosting for a single request. With it off, any override is ignored. |
 | `STT_EXPERIMENTAL_ALIASES` | `false` | Accepts the experimental error-aliases: "and"/"an" for N, "two"/"to" for O and Q, "d" for T. With it off they are only counted (`experimentalAliasMatched`). |
 | `GROQ_API_KEY` | (none) | Groq's key. Since this round it is the fallback, and the default only when there is no Deepgram key. |
+
+## G1 — Provider layer and the Deepgram adapter
+
+`src/lib/stt/` holds the provider layer:
+
+| File | Contents |
+| --- | --- |
+| `settings.ts` | Every variable, parsed and bounded |
+| `common.ts` | The result contract, the retry budget, redaction |
+| `deepgram.ts` | The adapter |
+| `wav.ts` | WAV level and padding |
+
+`runTranscription` picks the provider and writes the one log line per attempt.
+Groq's code moved behind it unchanged: the same request, the same one retry,
+and the same hallucination guard.
+
+**The Deepgram request**
+
+`POST https://api.deepgram.com/v1/listen` (REST, no SDK), with:
+- the header `Authorization: Token <DEEPGRAM_API_KEY>`;
+- the browser's 16 kHz mono WAV as the body;
+- the parameters `model`, `language`, `smart_format=false`, `punctuate=false`,
+  `numerals=false` and `mip_opt_out`.
+
+`endpointing` and `utterance_end_ms` are streaming-only, so they are never
+sent.
+
+**Boosting**
+
+Boosting applies to letter items only. The browser now sends `itemKind`, and
+Math and number items are never boosted. The terms are letters' spoken forms
+only:
+
+> ay, bee, see, dee, ee, eff, gee, aitch, haitch, eye, jay, kay, el, em, en,
+> pee, cue, ar, ess, tee, vee, double u (nova-3 only), ex, why, zed, zee.
+
+- Bare single letters are never sent.
+- Common words and fillers are never sent either (you, oh, be, are, sea, tea).
+  Boosting them would raise false accepts on silence. So U and O have no boost
+  term.
+- **nova-2:** `keywords=term:weight` (weight `DEEPGRAM_KEYWORD_WEIGHT`, single
+  words only).
+- **nova-3:** `keyterm=term`, the parameter repeated per term, with no
+  weights; "double u" is sent as `double%20u`.
+
+**The result**
+
+- **Read from the reply:** transcript, confidence, and each word's confidence
+  (shown, never used to decide), plus the provider, model, language and
+  latency.
+- **Empty transcript:** `empty_transcript`, so the child sees "I didn't hear
+  you". It is also flagged `emptyOnStrongSignal` when the clip was clearly
+  audible: the recorder's raw peak is at least 0.02. The browser sends that
+  peak as `signalPeakRms`; if it is missing, the WAV's own level is used.
+- **401, 402, 403:** `upstream_rejected` (provider_rejected), never retried,
+  and the HTTP status and Deepgram's `err_code` show in telemetry.
+- **429, 5xx, timeouts, dropped connections:** the existing one-retry budget.
+- **No Whisper-only checks:** Deepgram has no `no_speech_prob` or
+  `avg_logprob`, so the server's Whisper guard never runs on its results and
+  the browser's weak-signal checks see no Whisper signals. The filler,
+  whole-answer, more-than-3-words and echo rules apply as before.
+
+## G2 — Fallback, diagnostics override, padded retry
+
+**Fallback (`STT_FALLBACK`)**
+- It is used **once**, and **only** after a technical failure:
+  - a timeout or a dropped connection;
+  - a 5xx;
+  - a 429 after the normal retry;
+  - a 401 or 402;
+  - Deepgram selected without its key.
+- It is never used for an empty transcript, a guarded result, a 403 or 400,
+  or any answer, right or wrong.
+- The fallback keeps 37.5% of the 8 s budget (3 s), so even a Deepgram
+  timeout falls back within the browser's 11 s limit.
+- `fallbackUsed` and `fallbackFrom` record it (for example
+  `deepgram:upstream_rejected:401`).
+
+**Override (`STT_ALLOW_OVERRIDE`)**
+- With the flag on, one request may choose its provider, its Deepgram model
+  (`nova-2` or `nova-3`) and boosting. Unknown values are dropped.
+- With the flag off, every override is ignored. `overrideRequested` and
+  `overrideApplied` say which happened.
+- The sweep configurations that use it, none of them a default:
+  - `deepgram-nova-2` and `deepgram-nova-2-plain`;
+  - `deepgram-nova-3` and `deepgram-nova-3-plain`;
+  - `groq-whisper`.
+- They run on the same recording, so nova-2 and nova-3 can be compared in
+  production without a redeploy.
+
+**Padded retry (`DEEPGRAM_RETRY_EMPTY_PADDED`)**
+- When on, a clearly audible clip that comes back empty is retried once, with
+  about 400 ms of silence added on each side.
+- `paddedRetry` records the outcome: `transcript`, `empty` or `failed`.
+
+## G3 — Aliases
+
+**The main table**
+
+It gains only genuine spellings of the letter names:
+- "wye" for Y;
+- "yew" for U, a homophone like the existing sea, tea and pea.
+
+Tests now fail if:
+- any normalised alias, with or without repeats, is accepted for more than
+  one letter ("dee" is D only, never T);
+- letter and number forms share anything but the documented "oh" (O, and
+  zero);
+- any letter-only alias is accepted on a Reading or Math number item.
+
+**The experimental list** (`EXPERIMENTAL_LETTER_ALIASES`, off by default)
+
+| Letter | Aliases |
+| --- | --- |
+| N | and, an |
+| O | two, to |
+| Q | two, to |
+| T | d |
+
+- These are the live test's recognition errors, so they never join the main
+  table.
+- `STT_EXPERIMENTAL_ALIASES=true` on the server turns them on. The switch
+  travels with each result, so it needs no rebuild.
+- With it off, the answer stays wrong but telemetry records
+  `experimentalAliasMatched` (and the alias). That shows how often each one
+  would fire.
+- They apply to letter items only, as the whole answer only. The scorer is
+  otherwise unchanged.
+
+## G4 — Where to see it
+
+**Telemetry** (`reading_unmatched_transcript_log.telemetry`, one row per
+attempt, where `event_type = 'voice_attempt'`) gains these fields:
+- `sttProvider`, `sttModel`, `sttLanguage`;
+- `boosting`, `boostTermCount`, `sttConfidence`;
+- `fallbackUsed`, `fallbackFrom`;
+- `emptyOnStrongSignal`, `paddedRetry`, `overrideApplied`;
+- `experimentalAliasMatched`, `experimentalAlias`, `experimentalAliasesOn`.
+
+They sit next to the existing `providerStatus`, `providerError`,
+`providerLatencyMs` and `roundTripMs`. The server log line (`[voice-stt]` and
+`[voice-stt-failure]` in Vercel Logs) carries the same provider facts, never
+the key, the audio or the transcript.
+
+**`/api/health/voice`** adds:
+- `sttProvider`, `model`, `language`, `boosting`, `sttFallback`;
+- `deepgramKeyPresent`, `groqKeyPresent`;
+- `overrideAllowed`, `experimentalAliases`.
+
+These are names and booleans only. `sttKeyPresent` and `providerReachable`
+now follow the active provider. Deepgram is probed by listing projects, which
+transcribes nothing; a 403 there still counts as a recognised key.
+
+**`/diagnostics/voice`**
+- It shows the server's provider and settings.
+- The self-test names the provider and any missing key.
+- The sweep's table and CSV add provider, language, boosting, fallback,
+  empty-on-strong, experimental alias and override applied.
+
+## How to switch provider and model in Vercel
+
+1. Vercel, then the project, then **Settings** and **Environment Variables**.
+2. Add `DEEPGRAM_API_KEY` (mark it **Sensitive**) for the scopes that should
+   use Deepgram: Preview first, then Production. Keep `GROQ_API_KEY`; it is the
+   fallback.
+3. Optionally set `STT_PROVIDER=deepgram`. Without it, Deepgram is used
+   whenever its key is set.
+4. Model: `DEEPGRAM_MODEL=nova-2` (default) or `nova-3`. Boosting:
+   `DEEPGRAM_BOOSTING=true` (default) or `false`.
+5. **Redeploy** the deployment you changed. Server environment variables take
+   effect only on a new deployment.
+6. Check `https://<deployment>/api/health/voice`. It must show
+   `"sttProvider":"deepgram"`, `"deepgramKeyPresent":true`,
+   `"providerReachable":true` and the model.
+7. To go back to Groq without deleting anything, set `STT_PROVIDER=groq` and
+   redeploy.
+
+To compare models without redeploying each time:
+- set `STT_ALLOW_OVERRIDE=true` on the preview, and redeploy once;
+- on `/diagnostics/voice`, tick `deepgram-nova-2` and `deepgram-nova-3` (and
+  their `-plain` forms) in the sweep;
+- check that rows show `override applied: yes`;
+- turn the flag off again before production.
+
+## How to read the telemetry
+
+The examples are SQL for the Supabase SQL editor. Every row is an attempt,
+with no learner id or audio. Filter out sweep and test rows:
+
+```sql
+-- Outcome by provider and model over the last 7 days (real attempts only)
+select telemetry->>'sttProvider' as provider, telemetry->>'sttModel' as model,
+       telemetry->>'outcome' as outcome, count(*)
+from reading_unmatched_transcript_log
+where event_type = 'voice_attempt'
+  and (telemetry->>'sweep') is distinct from 'true'
+  and (telemetry->>'test') is distinct from 'true'
+  and created_at > now() - interval '7 days'
+group by 1, 2, 3 order by 1, 2, 3;
+
+-- Empty transcripts on clearly audible clips, per expected letter
+select telemetry->>'expectedAnswer' as letter, count(*)
+from reading_unmatched_transcript_log
+where event_type = 'voice_attempt' and (telemetry->>'emptyOnStrongSignal') = 'true'
+group by 1 order by 2 desc;
+
+-- How often the experimental aliases would fire (switch off)
+select telemetry->>'expectedAnswer' as letter, telemetry->>'experimentalAlias' as alias, count(*)
+from reading_unmatched_transcript_log
+where event_type = 'voice_attempt' and (telemetry->>'experimentalAliasMatched') = 'true'
+group by 1, 2 order by 3 desc;
+
+-- Fallbacks and why
+select telemetry->>'fallbackFrom' as first_failure, count(*)
+from reading_unmatched_transcript_log
+where event_type = 'voice_attempt' and (telemetry->>'fallbackUsed') = 'true'
+group by 1 order by 2 desc;
+```
+
+How to read them:
+- **Many `emptyOnStrongSignal`:** Deepgram is dropping short clips. Try
+  `DEEPGRAM_RETRY_EMPTY_PADDED=true` on the preview and compare `paddedRetry`.
+- **Many `fallbackUsed`:** look at `fallbackFrom`. 401 means a bad key, 402
+  means no credit, 429 means a rate limit.
+- **A letter's experimental alias firing often, and nothing else:** that
+  suggests turning `STT_EXPERIMENTAL_ALIASES` on. Check first that the same
+  word does not show up on the silence and noise sweep rounds.
+
+## Problems hit in Round 4
+
+| # | Problem | Root cause | Resolution |
+| --- | --- | --- | --- |
+| 1 | `tsc`: a `Buffer` is not a `BlobPart` after moving the Groq call into a function | The parameter was typed `Buffer` (`ArrayBufferLike`), while `Buffer.from(base64)` is `Buffer<ArrayBuffer>` | Typed the parameter as `Buffer<ArrayBuffer>` |
+| 2 | A schema test passed for the wrong reason | It called `runTranscription` directly, which skips validation | Exported the parser (`parseTranscriptionInput`) and tested it |
+| 3 | The sweep panel said "did not answer" while the health check was still running | One state served both "not yet" and "failed" | Added a "checking..." state; verified in the dev preview |
+| 4 | Four wrong assertions in my new tests | The self-test row field is `reason`, not `detail`; "provider" is a substring of `providerError`; a stray `transcript: undefined`; a quoting slip in a patch script | Fixed the assertions; no product change |
+| 5 | Existing tests pin `getVoiceHealth()`'s exact shape and the sweep CSV header | The new fields would have changed both | Health fields are merged in by the route (`getSttHealth`); the panel's CSV adds the provider columns with `rowsToCsv(rows, true)`. No existing test was changed |
+
+No milestone needed a simpler alternative, and none is blocked. No test was
+deleted, skipped, loosened or changed. No real Deepgram or Groq call was made:
+every provider reply in the tests is a mock. The one browser check rendered
+/diagnostics/voice, whose health check lists Groq's models (non-billable), as
+before.
+
+## Not verified without real calls and voices
+
+- **Recognition quality:** how often nova-2 or nova-3 hears a child's letter,
+  with or without boosting.
+- **Deepgram's API details:**
+  - the exact `err_code` strings (the tests use plausible ones; the code keys
+    on the HTTP status);
+  - whether listing projects answers 2xx or 403 for a usage-only key;
+  - the effect of `mip_opt_out=true` on pricing.
+- **Padded retry:** whether padding actually turns empty transcripts into
+  words.
