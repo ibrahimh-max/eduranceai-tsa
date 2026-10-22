@@ -1476,3 +1476,180 @@ before.
   - the effect of `mip_opt_out=true` on pricing.
 - **Padded retry:** whether padding actually turns empty transcripts into
   words.
+
+---
+
+# Round 5 — Why does the app do worse than Deepgram's playground? (D1–D5)
+
+The same speech gets better results in Deepgram's playground than through the
+app. This round adds **diagnostics only**, to find out why. No production
+behaviour or default changed:
+- the learner screens request the same microphone settings as before;
+- they record the same way;
+- they send the same audio;
+- they score it the same way.
+
+| Milestone | Commit |
+| --- | --- |
+| D1 constraints requested / applied, recorder format | `59021fc` |
+| D2 diagnostics-only microphone processing switch | `9e818fd` |
+| D3 download the exact clip; header, level and trim checks | `2b64e29` |
+| D4 exact provider request, raw provider text, scorer verdict | `c5914cd` |
+| D5 tests and these docs | this commit |
+
+## What can differ between the app and the playground
+
+The app does not send what the microphone recorded. The browser records
+(with its own noise suppression and auto gain), and then the app processes
+the clip before sending it:
+- it decodes it to 16 kHz mono;
+- it trims it to the speech;
+- it applies a safe gain (up to ×8);
+- it sends it as a 16-bit WAV.
+
+The playground gets whatever file you give it. Each of these steps can change
+what Deepgram hears, and the new fields show each one.
+
+**Seen while building this.** In a quick check in a Chromium browser with a
+synthetic microphone:
+- **Container:** the production recorder's preference list chose
+  `audio/mp4;codecs=opus`. The sweep's own recorder prefers WebM. So check
+  `MediaRecorder.mimeType` on your devices.
+- **Trim and gain:** the processed clip was trimmed from 1960 to 1070 ms and
+  amplified ×2.89. That raised its peak from 0.31 to 0.89.
+
+Neither is proof of a cause. They are exactly what the comparison below is
+for.
+
+## How to run the comparison test
+
+You need a preview with:
+- `VITE_ENABLE_VOICE_DIAGNOSTICS=true`;
+- `DEEPGRAM_API_KEY` (and the Round 4 variables).
+
+Use the device and browser where the app does worse.
+
+1. Open `https://<preview>/diagnostics/voice`.
+2. Leave **Microphone processing** on *As production (default)*. Press
+   **Start self-test** and say "A" clearly.
+3. Under **Capture details**, read:
+   - **Applied by the browser:** were noise suppression and auto gain on?
+     What sample rate?
+   - **MediaRecorder.mimeType:** webm, ogg or mp4?
+   - **Sent clip: header check:** it should be `wav 16000 Hz 1 ch 16-bit PCM`
+     with `data N/N bytes (ok)`. A `MISMATCH` means a broken WAV.
+   - **VAD / trim:** how much was cut, and the gain.
+   - **Provider and scorer:** what Deepgram said, and what the app decided.
+4. Press **Download exact clip sent** and **Download original recording**.
+   Both come from the browser's memory; nothing is stored on a server.
+5. In Deepgram's playground, upload **both** files with the same settings as
+   the app. Copy them from **Query sent (no key)**: model, language,
+   `smart_format=false`, `punctuate=false`, `numerals=false`, and the
+   keywords. The playground's defaults differ (it formats and punctuates by
+   default).
+6. Repeat steps 2–5 with **Noise suppression OFF**, **Auto gain OFF** and
+   **Noise suppression OFF + auto gain OFF**.
+7. For many letters at once: in the sweep, tick these configurations:
+   - `safe-default`;
+   - `mic-ns-off`, `mic-agc-off`, `mic-ns-agc-off`, `mic-all-off`;
+   - with `STT_ALLOW_OVERRIDE=true`: `deepgram-nova-2` / `deepgram-nova-3`.
+
+   Then run A–Z. Every row has **sent** and **original** download buttons, and
+   the debug columns are in the CSV.
+
+**How to read the result:**
+
+| What you see | What it means | Where to look next |
+| --- | --- | --- |
+| The playground is right on the **original** and wrong on the **sent** clip | Our processing changes the audio for the worse | VAD / trim (cut too much?), gain (peak near 1.0?), the 16 kHz conversion |
+| The playground is wrong on **both**, but right on the same speech recorded in the playground itself | The capture: the browser's processing or the container | Try the D2 presets; compare **Applied by the browser** and **MediaRecorder.mimeType** |
+| The playground and the app get the same text | The audio is fine; the difference is the request | Compare **Query sent** with the playground's settings (keywords, model, language, formatting) |
+| **Provider's own text** is the right letter, but **Scorer decision** is `not_heard` or `wrong` | Deepgram heard it; our rules rejected it | **Scorer reason** (e.g. `not_whole_answer`, `hint_echo`, `filler_with_weak_signal`) |
+| **Provider's own text** is wrong or `""` | Deepgram heard it wrong, or heard nothing | the audio checks above |
+
+## What each new field means
+
+**D1: capture.** These are on telemetry, in Capture details, and in the sweep
+(as `micRequested`/`micApplied`).
+
+| Field | Meaning |
+| --- | --- |
+| `constraintsRequested` | The audio constraints passed to `getUserMedia` (`"browser-default"` means `audio: true`, today's production setting) |
+| `constraintsSource` | `config` (the active configuration, as production) or `diagnostics` (a D2 preset) |
+| `trackEchoCancellation`, `trackNoiseSuppression`, `trackAutoGainControl` | What the browser says it applied (`track.getSettings()`). It can differ from what was asked; null means not reported |
+| `trackSampleRate`, `trackChannelCount` | The microphone track's rate and channels as the browser reports them |
+| `recorderMimeType` | `MediaRecorder.mimeType`: the container and codec actually recorded |
+| `recordingMode`, `chunkCount` | `single_blob` (start() without a timeslice, one chunk at stop) or `timesliced` |
+
+The device id and group id are never kept.
+
+**D2: switch.** On `/diagnostics/voice`, the **Microphone processing**
+selector offers these presets, for that one self-test recording only:
+- *As production (default)*;
+- NS off;
+- AGC off;
+- NS+AGC off;
+- all off;
+- all on.
+
+The sweep has `mic-ns-agc-off` next to the existing `mic-*` configurations.
+Learner screens call `record()` with no options, exactly as before; a test
+checks this.
+
+**D3: the clip.** These are on /diagnostics/voice, and the sweep columns
+`clipHeader`, `clipStats` and `vadTrimmed`.
+
+| Field | Meaning |
+| --- | --- |
+| Download exact clip sent | The very bytes that were base64-encoded and uploaded |
+| Download original recording | What MediaRecorder produced, before trim, gain and WAV |
+| Header check | WAV: sample rate, channels, bit depth, PCM format, declared vs actual data length (and RIFF size), duration. WebM: sampling frequency, channels, bit depth, live segment size. Ogg: OpusHead channels and input rate. MP4: named, not parsed |
+| Duration, peak, RMS | From the WAV samples, or by decoding: duration, the loudest sample (1.0 is clipping), overall RMS, and the loudest 20 ms frame |
+| VAD / trim | `TRIMMED: in -> out ms (lead, tail)`, the segmenter and gain; or "not processed: the original recording was sent" |
+
+Clips stay in browser memory until the page is closed or the results are
+cleared. They are never in the CSV, and never stored on a server.
+
+**D4: provider and scorer.** These are on telemetry, in the self-test
+"Provider and scorer" table, and in the sweep columns.
+
+| Field | Meaning |
+| --- | --- |
+| `providerQuery` | Deepgram: the exact query string sent (the key is only in the Authorization header). Groq: its form fields, with the prompt shown only by its length |
+| `contentTypeSent` | The Content-Type of the audio sent (`audio/wav` for a processed clip) |
+| `providerTranscript` | The provider's own text before any guard or scoring (untrimmed, up to 200 characters). `""` means it returned nothing. Never in the server log |
+| `scorerDecision` | What the app decided: `accepted`, `wrong`, `not_heard` or `technical` |
+| `scorerReason` | Why. For example: `match`, `mismatch`, `mismatch (experimental alias "two" is off)`, `not_whole_answer`, `hint_echo`, `filler_with_weak_signal`, `empty_transcript`, `upstream_rejected` |
+
+**Telemetry query.** This separates "Deepgram heard it wrong" from "we
+rejected it":
+
+```sql
+select telemetry->>'expectedAnswer' as letter,
+       telemetry->>'providerTranscript' as deepgram_said,
+       telemetry->>'scorerDecision' as decision,
+       telemetry->>'scorerReason' as reason,
+       telemetry->>'recorderMimeType' as mime,
+       telemetry->>'trackNoiseSuppression' as ns,
+       telemetry->>'trackAutoGainControl' as agc
+from reading_unmatched_transcript_log
+where event_type = 'voice_attempt'
+  and (telemetry->>'sweep') is distinct from 'true'
+order by created_at desc
+limit 200;
+```
+
+## Problems hit in Round 5
+
+| # | Problem | Root cause | Resolution |
+| --- | --- | --- | --- |
+| 1 | An existing test failed: "the prompt is never logged" | My Groq `providerQuery` included the Whisper prompt, and the query is on the log line | The query records only the prompt's length |
+| 2 | An existing G1 test failed | It pins `parseDeepgram()`'s exact output, and I had added a field | The raw text is read by a separate `deepgramRawTranscript()`; `parseDeepgram` is unchanged |
+| 3 | A patch anchor matched twice in the sweep runner | The Whisper row and the browser-recognizer row build the same fields | Anchored on the line after it |
+| 4 | A test file append failed in the shell | Apostrophes in a heredoc | Wrote the block to a file and appended it |
+| 5 | The constant-tone browser check produced no clip | A steady tone has no speech above the noise floor, so the too-quiet gate correctly refused it | Re-ran with a tone burst between silences; the clip, its analysis and both downloads worked |
+| 6 | The header note called an MP4 recording "AAC" | Chrome records MP4 with Opus | Neutral note: the codec is in `MediaRecorder.mimeType` |
+
+No test was deleted, weakened or changed; all new tests are in
+`tests/capture-debug.test.tsx`. No provider was called: the browser check
+blocked the transcription request.
