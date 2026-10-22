@@ -68,6 +68,10 @@ export interface VoiceTranscription {
     paddedRetry?: "transcript" | "empty" | "failed" | null;
     /** The server's STT_EXPERIMENTAL_ALIASES switch. */
     experimentalAliases?: boolean;
+    /** D4: what was asked of the provider, and its own text before scoring. */
+    providerQuery?: string | null;
+    contentTypeSent?: string | null;
+    providerTranscript?: string | null;
   };
 }
 

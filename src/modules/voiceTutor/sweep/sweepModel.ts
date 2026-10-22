@@ -80,6 +80,11 @@ export interface SweepRow {
   clipHeader?: string | null;
   clipStats?: string | null;
   vadTrimmed?: string | null;
+  /** D4: what the provider was asked and its own text before scoring
+   *  (verdict / failureClass are the scorer's decision and reason). */
+  providerQuery?: string | null;
+  contentTypeSent?: string | null;
+  providerTranscript?: string | null;
   /** D3: the exact clip sent and the original recording, in browser memory
    *  only (for download); never in the CSV, never uploaded anywhere else. */
   sentClip?: Blob;
@@ -529,6 +534,9 @@ export const DEBUG_CSV_COLUMNS: (keyof SweepRow)[] = [
   "clipHeader",
   "clipStats",
   "vadTrimmed",
+  "providerQuery",
+  "contentTypeSent",
+  "providerTranscript",
 ];
 
 /** Plain CSV of the rows (no audio, no learner data), for copying out.

@@ -574,6 +574,9 @@ export function SweepPanel() {
                 "clip header",
                 "clip level",
                 "VAD / trim",
+                "query sent",
+                "content-type sent",
+                "provider text",
                 "clips",
               ].map((h) => (
                 <th key={h} style={{ textAlign: "left", padding: "2px 6px" }}>
@@ -629,6 +632,9 @@ export function SweepPanel() {
                   r.clipHeader ?? "",
                   r.clipStats ?? "",
                   r.vadTrimmed ?? "",
+                  r.providerQuery ?? "",
+                  r.contentTypeSent ?? "",
+                  r.providerTranscript === null || r.providerTranscript === undefined ? "" : JSON.stringify(r.providerTranscript),
                 ].map((v, j) => (
                   <td key={j} style={{ padding: "2px 6px" }}>
                     {String(v)}

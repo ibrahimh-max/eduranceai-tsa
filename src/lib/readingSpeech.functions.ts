@@ -23,6 +23,7 @@ import {
   STT_RETRY,
   beforeDeadline,
   isFallbackWorthy,
+  MAX_PROVIDER_TRANSCRIPT,
   rateLimitHeaders,
   safeProviderMessage,
   type ReadingTranscriptionResult,
@@ -151,7 +152,8 @@ function logAttempt(
 ) {
   // The guarded transcript is words the child (or the room) produced: it is
   // returned to the client for telemetry but never written to the log.
-  const { guardedTranscript, ...loggable } = diagnostics;
+  // providerTranscript is the same kind of text (D4): never logged either.
+  const { guardedTranscript, providerTranscript, ...loggable } = diagnostics;
   const line = JSON.stringify({
     ok: category === null,
     category,
@@ -286,6 +288,9 @@ export async function runTranscription(
     overrideApplied: applied,
     paddedRetry: null,
     experimentalAliases: settings.experimentalAliases,
+    providerQuery: null,
+    contentTypeSent: null,
+    providerTranscript: null,
   };
   const finish = (result: ReadingTranscriptionResult): ReadingTranscriptionResult => {
     const done = { ...(result.diagnostics ?? base), serverTotalMs: Date.now() - serverStartedAt };
@@ -397,6 +402,19 @@ async function transcribeWithGroq(
     // This attempt's own hint (e.g. "A. B. C. The letter A."), if it has one.
     const hint = cleanHint(data.hint);
     if (hint) form.append("prompt", hint);
+    // D4: what was asked (form fields; the key is in the Authorization header).
+    diagnostics = {
+      ...diagnostics,
+      providerQuery: [
+        `model=${data.model ?? "whisper-large-v3-turbo"}`,
+        "response_format=verbose_json",
+        "language=en",
+        "temperature=0",
+        // The prompt text itself is never logged (M2); only that one was sent.
+        ...(hint ? [`prompt=<${hint.length} chars>`] : []),
+      ].join("&"),
+      contentTypeSent: `${baseContentType(data.mimeType)} (multipart file attempt.${extension})`,
+    };
 
     const startedAt = Date.now();
     const deadline = startedAt + limits.totalBudgetMs;
@@ -473,7 +491,11 @@ async function transcribeWithGroq(
       segments?: unknown;
     };
     const transcript = typeof json.text === "string" ? json.text.trim() : "";
-    diagnostics = { ...diagnostics, ...summarizeSegments(json.segments) };
+    diagnostics = {
+      ...diagnostics,
+      ...summarizeSegments(json.segments),
+      providerTranscript: typeof json.text === "string" ? json.text.slice(0, MAX_PROVIDER_TRANSCRIPT) : null,
+    };
     if (!transcript) return finish(null, "empty_transcript", diagnostics);
     // Hallucination guard: Whisper doubts there was speech, or doubts its own
     // words. "Not heard" -- the child is asked again, nothing is scored.

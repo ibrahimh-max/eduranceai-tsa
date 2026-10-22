@@ -17,6 +17,7 @@ import {
   type VoiceStage,
 } from "./voiceErrors";
 import type { VoiceCaptureDiagnostics } from "./useMicRecorder";
+import { listenIssueForTranscription } from "./listenIssue";
 import type { VoiceTranscription } from "./useVoiceTutor";
 
 export type VoiceAttemptOutcome = "success" | "mismatch" | "failure";
@@ -108,6 +109,15 @@ export interface VoiceAttemptTelemetry {
   recorderMimeType: string | null;
   recordingMode: string | null;
   chunkCount: number | null;
+  /** D4: exactly what the provider was asked (never the key) and the
+   *  Content-Type sent; the provider's own text before any guard or scoring;
+   *  and what our scorer decided and why. "Heard it wrong" vs "we rejected
+   *  it" is the difference between providerTranscript and scorerDecision. */
+  providerQuery: string | null;
+  contentTypeSent: string | null;
+  providerTranscript: string | null;
+  scorerDecision: string | null;
+  scorerReason: string | null;
   at: string;
 }
 
@@ -135,6 +145,8 @@ export interface BuildTelemetryInput {
   marks?: { sweep: true; configName: string; sweepRound: string };
   /** The experimental alias the transcript matched (accepted or not). */
   experimentalAlias?: string | null;
+  /** D4: the scorer's decision and reason (see scorerVerdict). */
+  scorer?: ScorerVerdict | null;
   normalizedTranscript?: string | null;
   now?: Date;
 }
@@ -264,6 +276,42 @@ export function buildVoiceAttemptTelemetry(input: BuildTelemetryInput): VoiceAtt
     recorderMimeType: capture?.recorderMimeType ?? null,
     recordingMode: capture?.recordingMode ?? null,
     chunkCount: capture?.chunkCount ?? null,
+    providerQuery: provider?.providerQuery ? provider.providerQuery.slice(0, 2000) : null,
+    contentTypeSent: provider?.contentTypeSent ?? null,
+    providerTranscript: clip(provider?.providerTranscript ?? null),
+    scorerDecision: input.scorer?.decision ?? null,
+    scorerReason: input.scorer?.reason ?? null,
     at: (input.now ?? new Date()).toISOString(),
   };
+}
+
+/** D4: the scorer's decision in plain terms. */
+export interface ScorerVerdict {
+  /** accepted | wrong | not_heard | technical */
+  decision: "accepted" | "wrong" | "not_heard" | "technical";
+  reason: string | null;
+}
+
+/**
+ * What evaluateSpeech / evaluateMathSpeech decided, and why. With no
+ * transcript (technical_failure) the decision follows what the child is
+ * shown: an empty transcript is "not heard", anything else is technical.
+ */
+export function scorerVerdict(
+  evaluated: { kind: string; match?: string; reason?: string; experimentalAlias?: string | null },
+  errorCategory: string | null | undefined,
+): ScorerVerdict {
+  const alias = evaluated.experimentalAlias ?? null;
+  switch (evaluated.kind) {
+    case "success":
+      return { decision: "accepted", reason: alias ? `experimental_alias:${alias}` : evaluated.match === "close" ? "close_match" : "match" };
+    case "incorrect":
+      return { decision: "wrong", reason: alias ? `mismatch (experimental alias "${alias}" is off)` : "mismatch" };
+    case "not_heard":
+      return { decision: "not_heard", reason: evaluated.reason ?? null };
+    default:
+      return listenIssueForTranscription(errorCategory) === "not_heard"
+        ? { decision: "not_heard", reason: errorCategory ?? null }
+        : { decision: "technical", reason: errorCategory ?? "no_transcript" };
+  }
 }

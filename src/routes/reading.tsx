@@ -45,6 +45,7 @@ import { matchTranscript, normalizeTranscript } from "@/modules/reading/matching
 import { recordUnmatchedTranscript, reportVoiceAttempt } from "@/modules/reading/transcriptLog";
 import { cancelSpeech, useVoiceTutor } from "@/modules/voiceTutor";
 import { heardSignalsFrom } from "@/modules/voiceTutor/heardCheck";
+import { scorerVerdict } from "@/modules/voiceTutor/voiceTelemetry";
 import { sttPromptFor } from "@/modules/voiceTutor/sttHint";
 import { activeSttConfig, sttRequestFacts, type SttConfig } from "@/modules/voiceTutor/sttConfig";
 import {
@@ -619,6 +620,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
             : null,
         normalizedTranscript: transcript ? normalizeTranscript(transcript) : null,
         experimentalAlias: "experimentalAlias" in evaluated ? evaluated.experimentalAlias : null,
+        scorer: scorerVerdict(evaluated, transcription.errorCategory),
       });
       if (evaluated.kind === "not_heard") {
         // An invented filler on a weak recording: "I didn't hear you", never a

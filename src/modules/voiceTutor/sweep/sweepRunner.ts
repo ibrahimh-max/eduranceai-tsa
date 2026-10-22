@@ -387,6 +387,9 @@ async function judgeRecording(
           ? experimentalAliasFor(expected, transcription?.transcript)
           : null,
       overrideApplied: d?.overrideApplied ?? null,
+      providerQuery: d?.providerQuery ?? null,
+      contentTypeSent: d?.contentTypeSent ?? null,
+      providerTranscript: d?.providerTranscript ?? null,
       ...clipFacts,
     },
   };

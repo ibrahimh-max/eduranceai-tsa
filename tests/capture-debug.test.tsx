@@ -467,3 +467,153 @@ describe("D3 the exact clip, in memory only", () => {
     expect(csv).toContain("clipHeader,clipStats,vadTrimmed");
   });
 });
+
+// ---------------------------------------------------------------- D4
+import { runTranscription } from "../src/lib/readingSpeech.functions";
+import { scorerVerdict } from "../src/modules/voiceTutor/voiceTelemetry";
+import { providerRows } from "../src/modules/voiceTutor/CaptureDetails";
+import { evaluateSpeech } from "../src/modules/reading/speechEvidence";
+import { getReadingItemById } from "../src/modules/reading";
+
+const DG_KEY = "0123456789abcdef0123456789abcdef01234567";
+const GROQ_KEY = "gsk_TEST_GROQ_SECRET_DO_NOT_LOG";
+const WAV_B64 = Buffer.from(wavBytes(tone(6400, 0.3))).toString("base64");
+
+describe("D4 server: exactly what was asked, and the provider's own text", () => {
+  let log: ReturnType<typeof vi.spyOn>;
+  let err: ReturnType<typeof vi.spyOn>;
+  const logged = () => [...log.mock.calls, ...err.mock.calls].flat().join("\n");
+  beforeEach(() => {
+    log = vi.spyOn(console, "log").mockImplementation(() => {});
+    err = vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    for (const k of ["DEEPGRAM_API_KEY", "GROQ_API_KEY", "STT_PROVIDER"]) delete process.env[k];
+  });
+
+  it("Deepgram: the query string exactly as sent (no key), the Content-Type, the untrimmed text; the text is never logged", async () => {
+    process.env.DEEPGRAM_API_KEY = DG_KEY;
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ results: { channels: [{ alternatives: [{ transcript: " okay. ", confidence: 0.97 }] }] } }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const r = await runTranscription({ audioBase64: WAV_B64, mimeType: "audio/wav", itemKind: "letter" } as never);
+    const sentUrl = String(fetchMock.mock.calls[0][0]);
+    expect(r.diagnostics!.providerQuery).toBe(sentUrl.split("?")[1]);
+    expect(r.diagnostics!.providerQuery).toMatch(/^model=nova-2&language=en-IN&smart_format=false&punctuate=false&numerals=false&mip_opt_out=true&keywords=/);
+    expect(r.diagnostics!.providerQuery).not.toContain(DG_KEY);
+    expect(r.diagnostics).toMatchObject({ contentTypeSent: "audio/wav", providerTranscript: " okay. " });
+    expect(r.transcript).toBe("okay.");
+    expect(logged()).not.toContain("okay");
+    expect(logged()).not.toContain(DG_KEY);
+    expect(JSON.parse(String(log.mock.calls[0][1]))).toMatchObject({ providerQuery: r.diagnostics!.providerQuery, contentTypeSent: "audio/wav" });
+  });
+
+  it("Deepgram: an empty reply is recorded as empty text (\"\"), not as missing", async () => {
+    process.env.DEEPGRAM_API_KEY = DG_KEY;
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ results: { channels: [{ alternatives: [{ transcript: "" }] }] } }), { status: 200 })));
+    const r = await runTranscription({ audioBase64: WAV_B64, mimeType: "audio/wav" } as never);
+    expect(r).toMatchObject({ errorCategory: "empty_transcript", diagnostics: { providerTranscript: "" } });
+  });
+
+  it("Groq: the form fields (the prompt only by its length), the Content-Type, and the text even when the guard drops it", async () => {
+    process.env.GROQ_API_KEY = GROQ_KEY;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(JSON.stringify({ text: " Thank you. ", segments: [{ no_speech_prob: 0.9, avg_logprob: -1.5 }] }), { status: 200 })),
+    );
+    const r = await runTranscription({ audioBase64: WAV_B64, mimeType: "audio/wav", hint: "A. B. C. The letter A." } as never);
+    expect(r.errorCategory).toBe("no_speech_guard"); // our guard rejected it...
+    expect(r.diagnostics).toMatchObject({
+      providerQuery: "model=whisper-large-v3-turbo&response_format=verbose_json&language=en&temperature=0&prompt=<22 chars>",
+      contentTypeSent: "audio/wav (multipart file attempt.wav)",
+      providerTranscript: " Thank you. ", // ...but this is what Whisper heard
+    });
+    expect(logged()).not.toContain("The letter A");
+    expect(logged()).not.toContain("Thank you");
+  });
+});
+
+describe("D4 scorer decision and reason", () => {
+  const STRONG = { noSpeechProb: null, avgLogprob: null, peakRms: 0.2, durationMs: 2000 };
+  const letter = (l: string) => getReadingItemById(`letter-${l.toLowerCase()}`)!;
+  it("accepted / wrong / not_heard / technical, with the reason", () => {
+    expect(scorerVerdict(evaluateSpeech(letter("B"), "bee", STRONG), null)).toEqual({ decision: "accepted", reason: "match" });
+    expect(scorerVerdict(evaluateSpeech(letter("K"), "Okay", STRONG), null)).toEqual({ decision: "wrong", reason: "mismatch" });
+    expect(scorerVerdict(evaluateSpeech(letter("O"), "two", STRONG), null)).toEqual({ decision: "wrong", reason: 'mismatch (experimental alias "two" is off)' });
+    expect(scorerVerdict(evaluateSpeech(letter("O"), "two", STRONG, { experimentalAliases: true }), null)).toEqual({ decision: "accepted", reason: "experimental_alias:two" });
+    expect(scorerVerdict(evaluateSpeech(letter("K"), "okay K", STRONG), null)).toEqual({ decision: "not_heard", reason: "not_whole_answer" });
+    expect(scorerVerdict(evaluateSpeech(letter("B"), "A B C", STRONG), null)).toEqual({ decision: "not_heard", reason: "hint_echo" });
+    expect(scorerVerdict(evaluateSpeech(letter("A"), null, STRONG), "empty_transcript")).toEqual({ decision: "not_heard", reason: "empty_transcript" });
+    expect(scorerVerdict(evaluateSpeech(letter("A"), null, STRONG), "no_speech_guard")).toEqual({ decision: "not_heard", reason: "no_speech_guard" });
+    expect(scorerVerdict(evaluateSpeech(letter("A"), null, STRONG), "upstream_rejected")).toEqual({ decision: "technical", reason: "upstream_rejected" });
+  });
+
+  it("telemetry separates what the provider heard from what the scorer decided", () => {
+    const t = buildVoiceAttemptTelemetry({
+      itemId: "letter-k",
+      expectedAnswer: "K",
+      capture: null,
+      transcription: {
+        transcript: "okay K",
+        errorCategory: null,
+        diagnostics: { provider: "deepgram", providerQuery: "model=nova-2&language=en-IN", contentTypeSent: "audio/wav", providerTranscript: "okay K" } as never,
+      },
+      notHeard: { filler: null, weakSignals: [], reason: "not_whole_answer" },
+      scorer: { decision: "not_heard", reason: "not_whole_answer" },
+    });
+    expect(t).toMatchObject({
+      providerQuery: "model=nova-2&language=en-IN",
+      contentTypeSent: "audio/wav",
+      providerTranscript: "okay K",
+      scorerDecision: "not_heard",
+      scorerReason: "not_whole_answer",
+    });
+  });
+
+  it("Reading and Math report the scorer's verdict with every attempt", async () => {
+    const { readFileSync } = await import("node:fs");
+    for (const file of ["src/routes/reading.tsx", "src/routes/math.tsx"]) {
+      expect(readFileSync(file, "utf8"), file).toContain("scorer: scorerVerdict(evaluated, transcription.errorCategory),");
+    }
+  });
+
+  it("/diagnostics/voice shows both side by side", () => {
+    const rows = Object.fromEntries(
+      providerRows(
+        {
+          transcript: null,
+          errorCategory: "empty_transcript",
+          diagnostics: { provider: "deepgram", model: "nova-2", providerStatus: 200, providerLatencyMs: 1500, providerQuery: "model=nova-2", contentTypeSent: "audio/wav", providerTranscript: "", confidence: null } as never,
+        },
+        { decision: "not_heard", reason: "empty_transcript" },
+      ),
+    );
+    expect(rows).toMatchObject({
+      "Provider / model": "deepgram nova-2",
+      "Query sent (no key)": "model=nova-2",
+      "Content-Type sent": "audio/wav",
+      "Provider's own text (before scoring)": '""',
+      "Server result": "empty_transcript",
+      "Scorer decision": "not_heard",
+      "Scorer reason": "empty_transcript",
+    });
+  });
+
+  it("sweep rows and the debug CSV carry the query, content type and provider text", async () => {
+    const pcm = new Float32Array(32000);
+    for (let i = 0; i < 6400; i++) pcm[9600 + i] = 0.2 * Math.sin((2 * Math.PI * 220 * i) / 16000);
+    const rows = await runSweepPrompt("letters", 10, [sttConfigByName("safe-default")!], {
+      record: async () => ({ pcm, sampleRate: 16000 }),
+      transcribe: async () => ({
+        transcript: "okay",
+        errorCategory: null,
+        diagnostics: { providerQuery: "model=nova-2&language=en-IN", contentTypeSent: "audio/wav", providerTranscript: "okay" } as never,
+      }),
+    });
+    expect(rows[0]).toMatchObject({ expected: "K", verdict: "wrong", providerQuery: "model=nova-2&language=en-IN", contentTypeSent: "audio/wav", providerTranscript: "okay" });
+    const [header, line] = rowsToCsv(rows, true, true).split("\n");
+    expect(header.endsWith(",providerQuery,contentTypeSent,providerTranscript")).toBe(true);
+    expect(line.endsWith(",model=nova-2&language=en-IN,audio/wav,okay")).toBe(true);
+  });
+});

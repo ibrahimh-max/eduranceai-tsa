@@ -14,6 +14,7 @@
 
 import { LETTER_SPOKEN_FORMS } from "@/data/speech/spokenForms";
 import {
+  MAX_PROVIDER_TRANSCRIPT,
   beforeDeadline,
   rateLimitHeaders,
   safeProviderMessage,
@@ -126,6 +127,14 @@ export function parseDeepgram(json: unknown): {
   };
 }
 
+/** D4: the first alternative's text exactly as Deepgram returned it
+ *  (untrimmed), or null when the reply has none. */
+export function deepgramRawTranscript(json: unknown): string | null {
+  const t = (json as { results?: { channels?: { alternatives?: { transcript?: unknown }[] }[] } })?.results?.channels?.[0]
+    ?.alternatives?.[0]?.transcript;
+  return typeof t === "string" ? t : null;
+}
+
 /**
  * One Deepgram transcription with the shared retry rules: retry once, inside
  * `limits`, only for a timeout, a dropped connection, a 5xx or a 429 (Retry-
@@ -154,6 +163,8 @@ export async function transcribeWithDeepgram(args: {
     boostTermCount: boost ? Math.min(boost.terms.length, 100) : 0,
   };
   const url = deepgramUrl(settings, args.itemKind);
+  // D4: the exact query string and Content-Type (the key is only in the header).
+  diagnostics = { ...diagnostics, providerQuery: url.slice(url.indexOf("?") + 1), contentTypeSent: args.contentType };
   const startedAt = Date.now();
   const deadline = startedAt + limits.totalBudgetMs;
   try {
@@ -214,8 +225,15 @@ export async function transcribeWithDeepgram(args: {
       };
     }
 
-    const parsed = parseDeepgram(await beforeDeadline(res.json(), deadline));
-    diagnostics = { ...diagnostics, confidence: parsed.confidence, wordConfidences: parsed.wordConfidences };
+    const body = await beforeDeadline(res.json(), deadline);
+    const parsed = parseDeepgram(body);
+    const raw = deepgramRawTranscript(body);
+    diagnostics = {
+      ...diagnostics,
+      confidence: parsed.confidence,
+      wordConfidences: parsed.wordConfidences,
+      providerTranscript: raw === null ? null : raw.slice(0, MAX_PROVIDER_TRANSCRIPT),
+    };
     if (!parsed.transcript) return { transcript: null, errorCategory: "empty_transcript", diagnostics };
     return { transcript: parsed.transcript, errorCategory: null, diagnostics };
   } catch (error) {

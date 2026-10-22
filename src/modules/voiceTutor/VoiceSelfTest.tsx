@@ -11,6 +11,11 @@ import { describeAttemptEntry, describeTelemetryStats, telemetryStatus } from ".
 import { buildSelfTestReport, type SelfTestFacts, type SelfTestRow } from "./selfTest";
 import { SweepPanel } from "./sweep/SweepPanel";
 import { CaptureDetails } from "./CaptureDetails";
+import { scorerVerdict, type ScorerVerdict } from "./voiceTelemetry";
+import type { VoiceTranscription } from "./useVoiceTutor";
+import { heardSignalsFrom } from "./heardCheck";
+import { getReadingItemById } from "@/modules/reading";
+import { evaluateSpeech } from "@/modules/reading/speechEvidence";
 import { CONSTRAINT_PRESETS, constraintPreset } from "./captureDebug";
 import type { RecordedClip, VoiceCaptureDiagnostics } from "./useMicRecorder";
 
@@ -124,6 +129,8 @@ export function VoiceSelfTest() {
   // Diagnostics only: the last attempt's capture facts, for CaptureDetails.
   const [capture, setCapture] = useState<VoiceCaptureDiagnostics | null>(null);
   const [lastClip, setLastClip] = useState<RecordedClip | null>(null);
+  const [lastTranscription, setLastTranscription] = useState<VoiceTranscription | null>(null);
+  const [lastScorer, setLastScorer] = useState<ScorerVerdict | null>(null);
   // D2: microphone processing to try (diagnostics only; default = production).
   const [presetId, setPresetId] = useState("default");
 
@@ -149,6 +156,8 @@ export function VoiceSelfTest() {
       facts.capture = voice.lastCapture();
       setCapture(facts.capture);
       setLastClip(clip);
+      setLastTranscription(null);
+      setLastScorer(null);
       setRows(buildSelfTestReport(facts));
 
       if (clip) {
@@ -163,6 +172,23 @@ export function VoiceSelfTest() {
               },
             }),
           );
+          // D4: what the Reading screen's scorer would decide for this answer.
+          const t = facts.transcription;
+          setLastTranscription(t);
+          const item = getReadingItemById(`letter-${EXPECTED.toLowerCase()}`);
+          if (item) {
+            const evaluated = evaluateSpeech(
+              item,
+              t.transcript,
+              heardSignalsFrom({ clip, capture: facts.capture, diagnostics: t.diagnostics, speechMs: clip.speechMs }),
+              {
+                acceptYouForU: activeSttConfig().acceptYouForU,
+                acceptRepeats: activeSttConfig().acceptRepeats,
+                experimentalAliases: t.diagnostics?.experimentalAliases === true,
+              },
+            );
+            setLastScorer(scorerVerdict(evaluated, t.errorCategory));
+          }
         } catch (error) {
           facts.transcribeThrown = error;
         }
@@ -215,7 +241,7 @@ export function VoiceSelfTest() {
           </li>
         ))}
       </ol>
-      <CaptureDetails capture={capture} clip={lastClip} />
+      <CaptureDetails capture={capture} clip={lastClip} transcription={lastTranscription} scorer={lastScorer} />
       <SweepPanel />
       <DatabaseCheck />
       <TelemetryStatusPanel />

@@ -106,7 +106,19 @@ export interface TranscriptionDiagnostics {
   /** STT_EXPERIMENTAL_ALIASES, passed to the client's scorer with every
    *  result so it can be switched in Vercel without a rebuild. */
   experimentalAliases: boolean;
+  /** D4 (diagnostics): exactly what was asked of the provider - Deepgram's
+   *  query string (the key travels in a header, never here) or Groq's form
+   *  fields - and the Content-Type of the audio sent. */
+  providerQuery: string | null;
+  contentTypeSent: string | null;
+  /** D4: the provider's own text, before any guard or scoring (capped at
+   *  200 characters). Returned to the client for telemetry; never written
+   *  to the server log. */
+  providerTranscript: string | null;
 }
+
+/** Longest provider text kept in the diagnostics. */
+export const MAX_PROVIDER_TRANSCRIPT = 200;
 
 /** Rate-limit headers worth keeping (all small strings, none sensitive). */
 export function rateLimitHeaders(headers: Headers): Record<string, string> | null {

@@ -39,6 +39,7 @@ import {
 import { useEduPersonalization } from "@/modules/edu/personalization";
 import { reportVoiceAttempt } from "@/modules/reading/transcriptLog";
 import { heardSignalsFrom } from "@/modules/voiceTutor/heardCheck";
+import { scorerVerdict } from "@/modules/voiceTutor/voiceTelemetry";
 import { sttHintFor } from "@/modules/voiceTutor/sttHint";
 import { activeSttConfig, sttRequestFacts } from "@/modules/voiceTutor/sttConfig";
 import {
@@ -540,6 +541,7 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
               }
             : null,
         normalizedTranscript: transcript ? normalizeTranscript(transcript) : null,
+        scorer: scorerVerdict(evaluated, transcription.errorCategory),
       });
       if (evaluated.kind === "not_heard") {
         // An invented filler on a weak recording: "I didn't hear you", never a

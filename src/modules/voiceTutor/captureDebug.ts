@@ -231,7 +231,7 @@ export function inspectAudioHeader(bytes: Uint8Array): AudioHeaderCheck {
       return checkWebm(bytes);
     }
     if (bytes.length >= 4 && ascii(bytes, 0, 4) === "OggS") return checkOgg(bytes);
-    if (bytes.length >= 8 && ascii(bytes, 4, 4) === "ftyp") return empty("mp4", ["MP4/AAC header not parsed"]);
+    if (bytes.length >= 8 && ascii(bytes, 4, 4) === "ftyp") return empty("mp4", ["MP4 header not parsed (the codec is in MediaRecorder.mimeType)"]);
     return empty("unknown", ["unrecognised header"]);
   } catch (error) {
     return empty("unknown", [`header check failed: ${error instanceof Error ? error.message : "error"}`]);

@@ -17,6 +17,8 @@ import {
 } from "./captureDebug";
 import { decodeToMono16k } from "./clipProcessing";
 import type { RecordedClip, VoiceCaptureDiagnostics } from "./useMicRecorder";
+import type { VoiceTranscription } from "./useVoiceTutor";
+import type { ScorerVerdict } from "./voiceTelemetry";
 
 const yesNo = (v: boolean | null | undefined) => (v === null || v === undefined ? "?" : v ? "on" : "off");
 
@@ -58,6 +60,23 @@ export function clipAnalysisRows(a: ClipAnalysis, original: ClipAnalysis | null)
   return rows;
 }
 
+/** D4 rows: what the provider was asked, what it said, what we decided
+ *  (exported for tests). */
+export function providerRows(t: VoiceTranscription | null, scorer: ScorerVerdict | null): [string, string][] {
+  const d = t?.diagnostics;
+  return [
+    ["Provider / model", d?.provider ? `${d.provider} ${d.model ?? ""}${d.fallbackUsed ? ` (fallback after ${d.fallbackFrom})` : ""}` : "?"],
+    ["Query sent (no key)", d?.providerQuery ?? "?"],
+    ["Content-Type sent", d?.contentTypeSent ?? "?"],
+    ["HTTP status, latency", d ? `${d.providerStatus ?? "no response"}, ${d.providerLatencyMs ?? "?"} ms` : "?"],
+    ["Provider's own text (before scoring)", d?.providerTranscript === undefined || d?.providerTranscript === null ? "(none)" : JSON.stringify(d.providerTranscript)],
+    ["Provider confidence", d?.confidence === undefined || d?.confidence === null ? "n/a" : String(d.confidence)],
+    ["Server result", t ? (t.errorCategory ?? "transcript") : "?"],
+    ["Scorer decision", scorer ? scorer.decision : "?"],
+    ["Scorer reason", scorer?.reason ?? "-"],
+  ];
+}
+
 function Table({ rows, field }: { rows: [string, string][]; field: string }) {
   return (
     <table data-field={field} style={{ fontSize: 13, borderCollapse: "collapse" }}>
@@ -76,9 +95,13 @@ function Table({ rows, field }: { rows: [string, string][]; field: string }) {
 export function CaptureDetails({
   capture,
   clip,
+  transcription,
+  scorer,
 }: {
   capture: VoiceCaptureDiagnostics | null;
   clip?: RecordedClip | null;
+  transcription?: VoiceTranscription | null;
+  scorer?: ScorerVerdict | null;
 }) {
   const [analysis, setAnalysis] = useState<{ sent: ClipAnalysis; original: ClipAnalysis | null } | null>(null);
   useEffect(() => {
@@ -138,6 +161,17 @@ export function CaptureDetails({
           ) : (
             <p>Analysing the clip...</p>
           )}
+        </>
+      )}
+      {transcription && (
+        <>
+          <h3>Provider and scorer</h3>
+          <p style={{ fontSize: 13 }}>
+            "Provider's own text" is what the provider returned; "Scorer decision" is what the app made
+            of it. Different words there mean the provider heard it wrong; the right words with
+            "not_heard" or "wrong" mean our rules rejected it.
+          </p>
+          <Table rows={providerRows(transcription, scorer ?? null)} field="provider-table" />
         </>
       )}
     </section>
