@@ -278,3 +278,77 @@ describe("T4 close tries on the Reading screen (letter G)", () => {
     expect(mocks.persist).toHaveBeenCalledTimes(1); // a counted wrong attempt
   });
 });
+
+// ---------------------------------------------------------------------------
+// T5: targeted hints for real confusions (still wrong; text only).
+
+import { CONFUSION_HINTS, confusionHintFor } from "../src/modules/reading/letterTries";
+import { WRONG_ANSWER_COPY } from "../src/modules/voiceTutor/listenIssue";
+import { evaluateSpeech as scoreLetter } from "../src/modules/reading/speechEvidence";
+import { getReadingItemById } from "../src/modules/reading";
+
+const startAt = (id: string) => {
+  const candidate = readingCandidates(getReadingItems()).find((c) => c.activityId === id)!;
+  mocks.restored = { candidate, fallback: candidate, completedIds: [] };
+};
+
+describe("T5 the hint table", () => {
+  it("one small table, exactly these three", () => {
+    expect(CONFUSION_HINTS).toEqual([
+      { expected: "F", heardAs: "S", text: "Close! F starts with a soft 'ff' sound. Try 'eff'." },
+      { expected: "P", heardAs: "B", text: "P starts with a puff of air: 'puh-pee'." },
+      { expected: "U", heardAs: "Q", text: "U starts with 'y': 'yoo'." },
+    ]);
+  });
+  it("only when the whole transcript is the confused letter's name", () => {
+    expect(confusionHintFor("F", "Ess.")?.heardAs).toBe("S");
+    expect(confusionHintFor("F", "s")?.heardAs).toBe("S");
+    expect(confusionHintFor("P", "bee")?.heardAs).toBe("B");
+    expect(confusionHintFor("U", "cue")?.heardAs).toBe("Q");
+    expect(confusionHintFor("F", "eff")).toBeNull();
+    expect(confusionHintFor("F", "I said ess")).toBeNull();
+    expect(confusionHintFor("S", "ess")).toBeNull(); // S itself: no hint (it is right)
+    expect(confusionHintFor("B", "pee")).toBeNull(); // only the listed direction
+  });
+  it("the answers stay wrong (the hint is text only)", () => {
+    const STRONG = { noSpeechProb: null, avgLogprob: null, peakRms: 0.2, durationMs: 2000 };
+    for (const [l, said] of [["F", "ess"], ["P", "bee"], ["U", "cue"]]) {
+      expect(scoreLetter(getReadingItemById(`letter-${l.toLowerCase()}`)!, said, STRONG, { lenientVowelRetry: true, sameLetterRepeats: true }).kind).toBe("incorrect");
+    }
+  });
+});
+
+describe("T5 hints on the Reading screen", () => {
+  it.each([
+    ["letter-f", "ess", "Close! F starts with a soft 'ff' sound. Try 'eff'.", "F_as_S"],
+    ["letter-p", "bee", "P starts with a puff of air: 'puh-pee'.", "P_as_B"],
+    ["letter-u", "cue", "U starts with 'y': 'yoo'.", "U_as_Q"],
+  ])("%s heard as %j: wrong, counted, and the targeted line replaces the generic one", async (id, said, text, tag) => {
+    startAt(id);
+    await mountReading();
+    await click("Listen");
+    await say(said);
+    const screen = screenText();
+    expect(screen).toContain(JSON.stringify(text).slice(1, -1));
+    expect(screen).not.toContain(WRONG_ANSWER_COPY);
+    expect(lastTelemetry()).toMatchObject({ scorerDecision: "wrong", hintShown: tag });
+    expect(mocks.persist).toHaveBeenCalledTimes(1); // still a counted wrong attempt
+  });
+
+  it("switched off (STT_CONFUSION_HINTS=false): the generic line", async () => {
+    startAt("letter-f");
+    await mountReading();
+    await click("Listen");
+    await say("ess", { ...SWITCHES, confusionHints: false });
+    expect(screenText()).toContain(WRONG_ANSWER_COPY);
+    expect(lastTelemetry().hintShown).toBeNull();
+  });
+
+  it("an ordinary wrong answer keeps the generic line", async () => {
+    startAt("letter-f");
+    await mountReading();
+    await click("Listen");
+    await say("dee");
+    expect(screenText()).toContain(WRONG_ANSWER_COPY);
+  });
+});

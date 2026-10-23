@@ -46,7 +46,12 @@ import { recordUnmatchedTranscript, reportVoiceAttempt } from "@/modules/reading
 import { cancelSpeech, useVoiceTutor } from "@/modules/voiceTutor";
 import { heardSignalsFrom } from "@/modules/voiceTutor/heardCheck";
 import { scorerVerdict } from "@/modules/voiceTutor/voiceTelemetry";
-import { closeTryText, pendingFamily, type PendingCloseTry } from "@/modules/reading/letterTries";
+import {
+  closeTryText,
+  confusionHintFor,
+  pendingFamily,
+  type PendingCloseTry,
+} from "@/modules/reading/letterTries";
 import { sttPromptFor } from "@/modules/voiceTutor/sttHint";
 import { activeSttConfig, sttRequestFacts, type SttConfig } from "@/modules/voiceTutor/sttConfig";
 import {
@@ -620,6 +625,14 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
           previousCloseFamily,
         },
       );
+      // T5: a known confusion (F heard as "ess", P as "bee", U as "cue") stays
+      // wrong but gets a targeted on-screen hint instead of the generic line.
+      const confusionHint =
+        evaluated.kind === "incorrect" &&
+        currentItem.type === "letter" &&
+        transcription.diagnostics?.confusionHints === true
+          ? confusionHintFor(currentItem.label, transcript)
+          : null;
       reportVoiceAttempt({
         itemId: currentItem.id,
         expectedAnswer: currentItem.label,
@@ -627,6 +640,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
         capture,
         transcription,
         roundTripMs: completedAtMs - transcribeStartedAtMs,
+        hintShown: confusionHint ? `${confusionHint.expected}_as_${confusionHint.heardAs}` : null,
         matched: evaluated.kind === "success",
         notHeard:
           evaluated.kind === "not_heard"
@@ -783,6 +797,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
         });
         setBusy(false);
         setBanner(null);
+        setCoachText(confusionHint?.text ?? null);
         void teacher.controller.handle(errorEvent);
       }
     } catch (error) {

@@ -125,6 +125,8 @@ export interface VoiceAttemptTelemetry {
   /** T4: accepted on a lenient second try (a bare vowel twice), and why. */
   acceptedLenient: boolean | null;
   leniencyReason: string | null;
+  /** T5: the targeted hint shown for a known confusion ("F_as_S"), if any. */
+  hintShown: string | null;
   at: string;
 }
 
@@ -156,6 +158,8 @@ export interface BuildTelemetryInput {
   scorer?: ScorerVerdict | null;
   /** T4: set when the answer was accepted leniently. */
   leniency?: { acceptedLenient: boolean; leniencyReason: string | null } | null;
+  /** T5: which confusion hint was shown. */
+  hintShown?: string | null;
   normalizedTranscript?: string | null;
   now?: Date;
 }
@@ -296,6 +300,7 @@ export function buildVoiceAttemptTelemetry(input: BuildTelemetryInput): VoiceAtt
     paddedRetryResult: provider?.paddedRetry ?? null,
     acceptedLenient: input.leniency ? input.leniency.acceptedLenient : null,
     leniencyReason: input.leniency?.leniencyReason ?? null,
+    hintShown: input.hintShown ?? null,
     at: (input.now ?? new Date()).toISOString(),
   };
 }
