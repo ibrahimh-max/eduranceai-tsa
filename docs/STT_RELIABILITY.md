@@ -1217,7 +1217,7 @@ parse falls back to the default shown.
 | `DEEPGRAM_BOOSTING` | `true` | Letter-name boosting on letter items: nova-2 `keywords`, nova-3 `keyterm`. Never on number or word items. |
 | `DEEPGRAM_KEYWORD_WEIGHT` | `2` | The nova-2 keyword intensifier (0 to 10). Higher also raises false positives. |
 | `DEEPGRAM_MIP_OPT_OUT` | `true` | Sends `mip_opt_out=true`, opting requests out of Deepgram's Model Improvement Program. **Check Deepgram's pricing for the effect of opting out**: Deepgram says to check the pricing impact before setting it to true. Set `false` to stay in the programme. |
-| `DEEPGRAM_RETRY_EMPTY_PADDED` | `false` | On an empty transcript from a clearly audible clip, retry once with about 400 ms of silence on each side. |
+| `DEEPGRAM_RETRY_EMPTY_PADDED` | `true` (since Round 6; was `false`) | On an empty transcript from a clearly audible clip, retry once with about 400 ms of silence on each side. |
 | `STT_ALLOW_OVERRIDE` | `false` | Lets the /diagnostics/voice sweep override provider, Deepgram model and boosting for a single request. With it off, any override is ignored. |
 | `STT_EXPERIMENTAL_ALIASES` | `false` | Accepts the experimental error-aliases: "and"/"an" for N, "two"/"to" for O and Q, "d" for T. With it off they are only counted (`experimentalAliasMatched`). |
 | `GROQ_API_KEY` | (none) | Groq's key. Since this round it is the fallback, and the default only when there is no Deepgram key. |
@@ -1657,6 +1657,196 @@ blocked the transcription request.
 ---
 
 # Round 6 — final tuning (T1–T8)
+
+## What this round changes
+
+It starts from a real A–Z run: one speaker, one laptop, nova-2. It gave 14
+accepted, 9 wrong and 3 not heard. Every new behaviour has a kill switch.
+
+| Milestone | Commit | What it does |
+| --- | --- | --- |
+| T1 consonant onset | `af685f7` | Keep 300 ms before the detected speech and 250 ms after (was 250 / 300) |
+| T2 same-letter repeats | `510eb89` | "b bee", "ee ee": every word a form of the expected letter is accepted |
+| T3 padded retry | `6baaf6a` | On by default; telemetry `paddedRetryUsed` / `paddedRetryResult` |
+| T4 close tries | `3976715` | A bare vowel ("ee" for G) is "close"; the next same try is accepted leniently |
+| T5 confusion hints | `025c060` | F as "ess", P as "bee", U as "cue": still wrong, with a targeted on-screen line |
+| T6 devices | `0faf8b0` | `deviceClass` in telemetry; the mp4 and webm paths reach the same WAV |
+| T7 nova-3 / override | `85bcf79` | nova-3 uses keyterm only; a loud warning when a sweep override is not applied |
+| T8 replay, docs | this commit | The real run replayed as a test; these docs |
+
+**The run replayed** (`tests/stt-tuning-t8-replay.test.ts`, every switch at
+its default). Before this round: 14 accepted, 9 wrong, 3 not heard. With it:
+
+| Outcome | Count | Letters |
+| --- | --- | --- |
+| Accepted first time | 15 | B ("b bee", newly), C, D, E, H, I, L, M, N, Q, S, W, X, Y, Z |
+| Close, then accepted on the repeat | 5 | G, T, V ("ee"); J, K ("ay") |
+| Wrong, with a targeted hint | 3 | F ("ess"), P ("bee"), U ("cue") |
+| Wrong | 1 | O ("cool") |
+| Not heard | 2 | A, R (empty, and empty again after the padded retry) |
+
+The repeats count only when the child actually says the bare vowel again.
+
+## T1 — Keep the consonant onset
+
+The speech window is found by level (`clipProcessing.detectSpeechRegion`). A
+quiet consonant onset is below that level, so it survives only through the
+pre-roll that `trimToSpeech` keeps.
+
+- **The padding:**
+  - before the speech: 300 ms (was 250);
+  - after it: 250 ms (was 300).
+- **Overrides:** `VITE_CAPTURE_PREROLL_MS` and `VITE_CAPTURE_TAIL_MS`
+  (build-time, public). Setting them to 250 / 300 restores the old trim, which
+  is the kill switch.
+- **Bounds:** the padding is clamped to the recording.
+- **Decisions:** silence, noise and too-quiet use only the unpadded window.
+- **Tests:**
+  - a 60 ms consonant 120 ms before the vowel stays in the clip;
+  - one 230–290 ms before it is kept whole only by the new pre-roll.
+- **Sweep:** `trim-current` (250 / 300) and `trim-wide` (500 / 400) re-trim
+  the same take as `safe-default`, so the three windows are compared on one
+  recording.
+
+The trim causing G, T and V to come back as "ee" is **not proven**. The sweep
+comparison is how to find out.
+
+## T2 — Same-letter repeats
+
+A transcript of 2–3 words, all forms of the expected letter, is accepted:
+"b bee", "ee ee", "gee g", "double u w". These are still not accepted:
+
+| Example | Result |
+| --- | --- |
+| "b see" (mixed letters) | not heard |
+| "b um" (unrelated words or fillers) | not heard or wrong |
+| "you you" (the "you" filler exception) | not heard or wrong |
+| More than 3 words | not heard (`too_many_words`) |
+| A filler on a weak clip | not heard |
+
+Kill switch: `STT_SAME_LETTER_REPEATS` (default `true`).
+
+## T3 — Padded retry on by default
+
+`DEEPGRAM_RETRY_EMPTY_PADDED` now defaults to `true`; `false` turns it off.
+It runs:
+- once only;
+- only on an empty transcript from a clearly audible clip;
+- only if time remains in the budget.
+
+If no time remains, it is reported as `skipped`, never counted as run.
+
+Telemetry:
+- `paddedRetryUsed`: whether it ran;
+- `paddedRetryResult`: `transcript`, `empty`, `failed` or `skipped`.
+
+Two existing tests encoded the old default. They were updated to the new
+default without weakening them: the "off" test now sets `false` explicitly.
+
+## T4 — Close tries for a dropped consonant (letter lessons only)
+
+A transcript that is only a bare vowel is "close", not wrong:
+
+| Vowel forms | Letters |
+| --- | --- |
+| "ee", "e" | B, C, D, G, P, T, V, Z |
+| "ay", "a", "ey", "eh" | J, K |
+
+On a close try:
+- the screen shows "Very close! Say the whole letter: gee";
+- the child tries again;
+- it is not a counted attempt, records no learning attempt and starts no
+  remediation.
+
+If the **immediately next** attempt on the **same** item is again a bare
+vowel of that family:
+- it is accepted, recorded as a *close* match;
+- telemetry gets `acceptedLenient=true` and
+  `leniencyReason=vowel_only_second_try`.
+
+Anything else resets it: a wrong answer, a not-heard try, a failed recording,
+or a new item. E with "ee" and A with "ay" pass normally.
+
+- **Kill switch:** `STT_LENIENT_VOWEL_RETRY` (default `true`).
+- **Sweep:** has one try per prompt, so it counts a close try as not accepted
+  (`close_vowel_only:ee`).
+- **Telemetry:** `scorerDecision` is `close`.
+
+## T5 — Targeted hints for real confusions
+
+The answer stays **wrong** and still counts. Only the on-screen line changes,
+from one small table (`reading/letterTries.CONFUSION_HINTS`), text only:
+
+| Expected | Heard as | On screen |
+| --- | --- | --- |
+| F | S ("ess") | Close! F starts with a soft 'ff' sound. Try 'eff'. |
+| P | B ("bee") | P starts with a puff of air: 'puh-pee'. |
+| U | Q ("cue") | U starts with 'y': 'yoo'. |
+
+- **When:** only when the whole transcript is the other letter's name, on the
+  first wrong try.
+- **Kill switch:** `STT_CONFUSION_HINTS` (default `true`).
+- **Telemetry:** `hintShown` (e.g. `F_as_S`).
+
+## T7 — nova-3, and the sweep's override
+
+**nova-3:** `DEEPGRAM_MODEL=nova-3` sends `keyterm`, made of the letter
+spoken forms with no weights and no bare letters. It never sends `keywords`.
+
+**Why the sweep's `deepgram-nova-3` rows ran as nova-2:** the server ignores
+overrides unless `STT_ALLOW_OVERRIDE=true`, and its default is off. A test
+sends a real sweep request through the server's own parser, and the override
+arrives intact. So there was no bug in sending it.
+
+Rows now say so loudly:
+- `overrideRequested` and `overrideReceived`;
+- `overrideWarning`, for example "OVERRIDE NOT APPLIED: the server has
+  STT_ALLOW_OVERRIDE off; this row ran as deepgram nova-2, not deepgram
+  nova-3";
+- a red alert above the summary;
+- a marked summary line;
+- the warning in the panel CSV.
+
+To compare models, set `STT_ALLOW_OVERRIDE=true` on the preview and
+**redeploy**.
+
+## New and changed variables
+
+| Variable | Where | Default | What it does |
+| --- | --- | --- | --- |
+| `VITE_CAPTURE_PREROLL_MS` | build (public) | `300` | ms kept before the detected speech; `250` restores the old trim |
+| `VITE_CAPTURE_TAIL_MS` | build (public) | `250` | ms kept after it; `300` restores the old trim |
+| `STT_SAME_LETTER_REPEATS` | server | `true` | Accept "b bee" (every word a form of the expected letter) |
+| `STT_LENIENT_VOWEL_RETRY` | server | `true` | Letter lessons: a bare vowel is "close"; the next same try is accepted |
+| `STT_CONFUSION_HINTS` | server | `true` | On-screen hints for F/"ess", P/"bee", U/"cue" (still wrong) |
+| `DEEPGRAM_RETRY_EMPTY_PADDED` | server | **`true`** (was `false`) | One padded retry on an empty transcript from a clearly audible clip |
+
+The three server switches travel with every result, so turning one off in
+Vercel needs a redeploy of the server only, not a client rebuild. The
+`VITE_` values are baked into the build.
+
+## New telemetry fields
+
+| Field | Meaning |
+| --- | --- |
+| `paddedRetryUsed` / `paddedRetryResult` | Whether the padded retry ran, and what it produced |
+| `scorerDecision` | Now also `close` |
+| `acceptedLenient` / `leniencyReason` | A lenient second-try acceptance |
+| `hintShown` | Which targeted hint was shown |
+| `deviceClass` | mobile / tablet / desktop / unknown |
+
+## Problems hit in Round 6
+
+| # | Problem | Root cause | Resolution |
+| --- | --- | --- | --- |
+| 1 | Two screen tests could not find "Your turn" | After a wrong or not-heard attempt the control is "Try again" | The test helper presses whichever attempt control is shown |
+| 2 | Two existing tests asserted the old padded-retry default | The default changed on purpose (T3) | Updated to the new default; the off path is still tested |
+| 3 | A retry due but out of time read as "failed" | One value served both "ran and failed" and "never ran" | Added `skipped`; `paddedRetryUsed` counts only real runs |
+| 4 | Several exact CSV-header tests constrain new columns | They pin column order and suffixes | New columns sit inside the debug set, before the columns those tests pin |
+
+No milestone needed a simpler alternative, and none is blocked. No test was
+deleted or weakened. No provider was called.
+
 
 ## Testing on a laptop, a phone and a tablet
 
