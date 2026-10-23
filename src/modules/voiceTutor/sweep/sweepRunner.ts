@@ -389,6 +389,7 @@ async function judgeRecording(
           ? experimentalAliasFor(expected, transcription?.transcript)
           : null,
       overrideApplied: d?.overrideApplied ?? null,
+      ...overrideFacts(config, d),
       providerQuery: d?.providerQuery ?? null,
       contentTypeSent: d?.contentTypeSent ?? null,
       providerTranscript: d?.providerTranscript ?? null,
@@ -450,6 +451,32 @@ export async function runBrowserPrompt(
   };
   deps.onRow?.(row);
   return row;
+}
+
+/**
+ * T7: did a configuration's provider override take effect? The sweep's
+ * "deepgram-nova-3" rows ran as nova-2 with overrideApplied=false: the
+ * server ignores overrides unless STT_ALLOW_OVERRIDE=true (the default is
+ * off), and the rows did not say so loudly. Now they do.
+ */
+export function overrideFacts(
+  config: SttConfig,
+  d: VoiceTranscription["diagnostics"] | undefined,
+): { overrideRequested: boolean; overrideReceived: boolean | null; overrideWarning: string | null } {
+  const requested = Boolean(config.providerOverride);
+  const received = d ? d.overrideRequested === true : null;
+  if (!requested || !d || d.overrideApplied === true) {
+    return { overrideRequested: requested, overrideReceived: received, overrideWarning: null };
+  }
+  const ranAs = `${d.provider ?? "?"} ${d.model ?? "?"}`;
+  const asked = [config.providerOverride?.provider, config.providerOverride?.model].filter(Boolean).join(" ");
+  return {
+    overrideRequested: true,
+    overrideReceived: received,
+    overrideWarning: received
+      ? `OVERRIDE NOT APPLIED: the server has STT_ALLOW_OVERRIDE off; this row ran as ${ranAs}, not ${asked}`
+      : `OVERRIDE NOT RECEIVED by the server (an older deployment?); this row ran as ${ranAs}, not ${asked}`,
+  };
 }
 
 /** One prompt across all selected configurations: one recording per distinct

@@ -71,6 +71,12 @@ export interface SweepRow {
   experimentalAlias?: string | null;
   /** The configuration's provider override was applied by the server. */
   overrideApplied?: boolean | null;
+  /** T7: the configuration asked for an override (client side), and the
+   *  server said it received one. */
+  overrideRequested?: boolean;
+  overrideReceived?: boolean | null;
+  /** T7: a loud line when an override was asked for but not applied. */
+  overrideWarning?: string | null;
   /** D1: microphone processing asked for / applied, and the recorder's format. */
   micRequested?: string | null;
   micApplied?: string | null;
@@ -539,6 +545,8 @@ export const DEBUG_CSV_COLUMNS: (keyof SweepRow)[] = [
   "micApplied",
   "recorderMimeType",
   "recordingMode",
+  "overrideRequested",
+  "overrideWarning",
   "clipHeader",
   "clipStats",
   "vadTrimmed",

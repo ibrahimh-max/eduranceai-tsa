@@ -220,6 +220,8 @@ export function SweepPanel() {
   );
 
   const summaries = useMemo(() => summarize(rows, bar), [rows, bar]);
+  // T7: rows whose provider override was asked for but not applied.
+  const overrideWarnings = useMemo(() => rows.filter((r) => r.overrideWarning), [rows]);
   const combined = useMemo(() => {
     const whisper = [...new Set(rows.filter((r) => r.engine === "whisper").map((r) => r.config))];
     const browser = [...new Set(rows.filter((r) => r.engine === "browser").map((r) => r.config))];
@@ -441,6 +443,18 @@ export function SweepPanel() {
             }`}
       </div>
       {error && <p data-field="sweep-error">{error}</p>}
+      {overrideWarnings.length > 0 && (
+        <div
+          role="alert"
+          data-field="override-warning"
+          style={{ border: "3px solid #b00", background: "#fee", padding: 12, margin: "12px 0", fontWeight: 700 }}
+        >
+          WARNING: {overrideWarnings.length} row(s) asked for a provider override that was NOT applied
+          ({[...new Set(overrideWarnings.map((r) => r.config))].join(", ")}). They ran as the server
+          default, so their names are wrong: {overrideWarnings[0].overrideWarning}. Set
+          STT_ALLOW_OVERRIDE=true on this deployment, redeploy, and run them again.
+        </div>
+      )}
       <h3>Summary</h3>
       {summaries.length === 0 ? (
         <p>No results yet.</p>
@@ -448,7 +462,10 @@ export function SweepPanel() {
         <>
           <ul data-field="sweep-summary">
             {summaries.map((s) => (
-              <li key={s.config}>{describeSummary(s, bar)}</li>
+              <li key={s.config}>
+                {overrideWarnings.some((r) => r.config === s.config) ? "[OVERRIDE NOT APPLIED - this is the server default, not this configuration] " : ""}
+                {describeSummary(s, bar)}
+              </li>
             ))}
           </ul>
           <div style={{ overflowX: "auto" }}>
