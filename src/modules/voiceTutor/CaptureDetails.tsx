@@ -39,6 +39,7 @@ export function captureDetailRows(c: VoiceCaptureDiagnostics): [string, string][
     ["Recording", c.recordingMode ? `${c.recordingMode} (${c.chunkCount ?? "?"} chunk${c.chunkCount === 1 ? "" : "s"})` : "?"],
     ["Recorded bytes / duration", `${c.bytes} bytes, ${c.durationMs} ms`],
     ["MIME sent to the server", c.mimeSent ?? "?"],
+    ["Device class", c.deviceClass ?? "?"],
   ];
 }
 

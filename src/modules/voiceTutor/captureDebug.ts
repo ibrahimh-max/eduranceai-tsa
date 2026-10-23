@@ -412,3 +412,53 @@ export function downloadBlob(blob: Blob, fileName: string): void {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+// ---------------------------------------------------------------------------
+// T6: device class from coarse hints only. Never the user-agent string, a
+// device id, a model name or exact screen size: just one of four words.
+
+export type DeviceClass = "mobile" | "tablet" | "desktop" | "unknown";
+
+interface DeviceHints {
+  navigator?: { userAgentData?: { mobile?: unknown }; maxTouchPoints?: unknown } | null;
+  window?: {
+    matchMedia?: (query: string) => { matches: boolean };
+    screen?: { width?: number; height?: number };
+    innerWidth?: number;
+    innerHeight?: number;
+  } | null;
+}
+
+/** Phone short sides are under 600 CSS px; tablets are at or above it. */
+export const TABLET_MIN_SHORT_SIDE_PX = 600;
+
+/**
+ * mobile: the browser says so (userAgentData.mobile), or touch-first with a
+ * short side under 600 px. tablet: touch-first and larger (iPadOS reports a
+ * desktop browser, so the coarse pointer decides). desktop: a fine pointer
+ * (touch laptops included). unknown: no browser hints at all.
+ */
+export function deviceClass(
+  hints: DeviceHints = {
+    navigator: typeof navigator !== "undefined" ? (navigator as DeviceHints["navigator"]) : null,
+    window: typeof window !== "undefined" ? (window as unknown as DeviceHints["window"]) : null,
+  },
+): DeviceClass {
+  const nav = hints.navigator;
+  const win = hints.window;
+  if (!nav || !win) return "unknown";
+  if (nav.userAgentData?.mobile === true) return "mobile";
+  let coarse: boolean | null = null;
+  try {
+    coarse = typeof win.matchMedia === "function" ? win.matchMedia("(pointer: coarse)").matches : null;
+  } catch {
+    coarse = null;
+  }
+  const touchPoints = typeof nav.maxTouchPoints === "number" ? nav.maxTouchPoints : 0;
+  const touchFirst = coarse ?? touchPoints > 0;
+  if (!touchFirst) return "desktop";
+  const w = win.screen?.width ?? win.innerWidth;
+  const h = win.screen?.height ?? win.innerHeight;
+  if (typeof w !== "number" || typeof h !== "number" || !w || !h) return "unknown";
+  return Math.min(w, h) < TABLET_MIN_SHORT_SIDE_PX ? "mobile" : "tablet";
+}

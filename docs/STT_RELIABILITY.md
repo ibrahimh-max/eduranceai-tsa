@@ -1653,3 +1653,61 @@ limit 200;
 No test was deleted, weakened or changed; all new tests are in
 `tests/capture-debug.test.tsx`. No provider was called: the browser check
 blocked the transcription request.
+
+---
+
+# Round 6 — final tuning (T1–T8)
+
+## Testing on a laptop, a phone and a tablet
+
+Telemetry now records `deviceClass` with every attempt: `mobile`, `tablet`,
+`desktop` or `unknown`. It comes from coarse hints only:
+- `navigator.userAgentData.mobile`;
+- a coarse pointer (or touch points when `matchMedia` is missing);
+- whether the screen's short side is under 600 px.
+
+It never stores a device id, a model name or an exact size. (Telemetry
+already had a `userAgent` field from the Round 1 audit, which is unchanged;
+see the final report.)
+
+The recording path differs by browser:
+- desktop Chrome usually records `audio/webm;codecs=opus`;
+- Safari on iPhone and iPad records `audio/mp4`;
+- this Chromium build preferred `audio/mp4;codecs=opus`.
+
+A test drives the real recorder with a mocked MediaRecorder on both the mp4
+and the webm path. Both are decoded, trimmed and converted to the same
+16 kHz mono 16-bit WAV.
+
+**For each device (laptop, phone, tablet):**
+
+1. Use the preview with `VITE_ENABLE_VOICE_DIAGNOSTICS=true` and a Deepgram
+   key. Use the browser the learner will use: Chrome on Android, Safari on
+   iPhone and iPad.
+2. Open `/diagnostics/voice` and run the self-test once. Check under
+   **Capture details**:
+   - **Device class:** it should be `mobile` for a phone, `tablet` for a
+     tablet, `desktop` for a laptop.
+   - **MediaRecorder.mimeType:** webm or mp4.
+   - **Applied by the browser:** noise suppression, auto gain and sample rate.
+   - **Sent clip: header check:** `wav 16000 Hz 1 ch 16-bit PCM ... (ok)`.
+3. Run the sweep's A–Z with `safe-default`, `trim-current` and `trim-wide`.
+   Add `mic-ns-agc-off` on the phone. Then run 10 silent and 10 background
+   noise. Copy both CSV boxes.
+4. Do one real Reading letter lesson on the device: say a few letters right,
+   one with only the vowel ("ee" for G), and F as "ess".
+5. Send back the CSVs and the device and browser names. Telemetry is
+   filtered by `deviceClass`:
+
+```sql
+select telemetry->>'deviceClass' as device, telemetry->>'scorerDecision' as decision, count(*)
+from reading_unmatched_transcript_log
+where event_type = 'voice_attempt' and (telemetry->>'sweep') is distinct from 'true'
+group by 1, 2 order by 1, 2;
+```
+
+**Phone-specific checks:**
+- **Keep the screen on.** A locked screen stops recording.
+- **Hold the phone where a child would.**
+- **Watch for `emptyOnStrongSignal` or `too_quiet`.** If they show up often,
+  compare `mic-ns-agc-off` with `safe-default` in the sweep.

@@ -24,7 +24,13 @@ import {
 } from "./clipProcessing";
 import { activeSttConfig, audioConstraints } from "./sttConfig";
 import { sileroRegionFinder } from "./sileroVad";
-import { appliedTrackSettings, describeConstraints, type AppliedTrackSettings } from "./captureDebug";
+import {
+  appliedTrackSettings,
+  describeConstraints,
+  deviceClass,
+  type AppliedTrackSettings,
+  type DeviceClass,
+} from "./captureDebug";
 import {
   classifyGetUserMediaError,
   classifyRecordingSignalResult,
@@ -113,6 +119,8 @@ export interface VoiceCaptureDiagnostics {
   /** start() with no timeslice gives one blob; with a timeslice, chunks. */
   recordingMode: "single_blob" | "timesliced" | null;
   chunkCount: number | null;
+  /** T6: mobile / tablet / desktop / unknown, from coarse hints only. */
+  deviceClass: DeviceClass;
 }
 
 function newDiagnostics(): VoiceCaptureDiagnostics {
@@ -142,6 +150,7 @@ function newDiagnostics(): VoiceCaptureDiagnostics {
     recorderMimeType: null,
     recordingMode: null,
     chunkCount: null,
+    deviceClass: deviceClass(),
   };
 }
 

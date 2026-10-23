@@ -127,6 +127,8 @@ export interface VoiceAttemptTelemetry {
   leniencyReason: string | null;
   /** T5: the targeted hint shown for a known confusion ("F_as_S"), if any. */
   hintShown: string | null;
+  /** T6: mobile / tablet / desktop / unknown (coarse hints; no device id). */
+  deviceClass: string | null;
   at: string;
 }
 
@@ -301,6 +303,7 @@ export function buildVoiceAttemptTelemetry(input: BuildTelemetryInput): VoiceAtt
     acceptedLenient: input.leniency ? input.leniency.acceptedLenient : null,
     leniencyReason: input.leniency?.leniencyReason ?? null,
     hintShown: input.hintShown ?? null,
+    deviceClass: capture?.deviceClass ?? null,
     at: (input.now ?? new Date()).toISOString(),
   };
 }
