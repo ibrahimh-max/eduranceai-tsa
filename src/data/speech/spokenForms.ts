@@ -130,6 +130,9 @@ export const G3_TABLE_ADDITIONS: readonly { letter: string; adds: string; why: s
 export interface SpokenFormOptions {
   /** Accept the same form said 2..MAX_FORM_REPEATS times ("q q"). */
   repeats?: boolean;
+  /** T2: accept 2..MAX_ANSWER_WORDS words that are ALL forms of this one
+   *  letter ("b bee", "ee ee", "double u w"). Letters only. */
+  sameLetter?: boolean;
 }
 
 /**
@@ -192,7 +195,32 @@ export function matchesSpokenForm(
       !s.includes(" ") &&
       (LETTER_SPOKEN_PATTERNS[key.toUpperCase()] ?? []).some((re) => re.test(s)));
   if (isForm(said)) return true;
-  return options.repeats === true && isRepeatedForm(said, isForm);
+  if (options.repeats === true && isRepeatedForm(said, isForm)) return true;
+  return kind === "letter" && options.sameLetter === true && isSameLetterSequence(said, key, isForm);
+}
+
+/**
+ * T2: "b bee", "ee ee": every word belongs to this one letter. The words are
+ * read left to right as this letter's forms, longest form first ("double u"
+ * is one form). Never a filler exception ("you"), never more than
+ * MAX_ANSWER_WORDS words, and at least two forms. "b see" is not B.
+ */
+function isSameLetterSequence(said: string, key: string, isForm: (s: string) => boolean): boolean {
+  const tokens = said.split(" ");
+  if (tokens.length < 2 || tokens.length > MAX_ANSWER_WORDS) return false;
+  const lengths = [...new Set(spokenFormsFor("letter", key).map((f) => words(f).split(" ").length))].sort((a, b) => b - a);
+  let i = 0;
+  let parts = 0;
+  while (i < tokens.length) {
+    const size = lengths.find((n) => {
+      const part = tokens.slice(i, i + n).join(" ");
+      return i + n <= tokens.length && isForm(part) && !(part in FILLER_FORM_EXCEPTIONS);
+    });
+    if (!size) return false;
+    i += size;
+    parts++;
+  }
+  return parts >= 2;
 }
 
 /** "q q" / "t t t": one form (never a filler like "you"), 2-3 times. */

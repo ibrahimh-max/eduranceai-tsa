@@ -72,6 +72,10 @@ export interface VoiceTranscription {
     providerQuery?: string | null;
     contentTypeSent?: string | null;
     providerTranscript?: string | null;
+    /** Scoring kill switches from the server (all on by default). */
+    sameLetterRepeats?: boolean;
+    lenientVowelRetry?: boolean;
+    confusionHints?: boolean;
   };
 }
 

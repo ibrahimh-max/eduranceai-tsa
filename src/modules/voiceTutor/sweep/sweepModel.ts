@@ -135,6 +135,8 @@ export function judge(
     wordMode?: boolean;
     /** G3: the server's STT_EXPERIMENTAL_ALIASES (from the diagnostics). */
     experimentalAliases?: boolean;
+    /** T2: the server's STT_SAME_LETTER_REPEATS. */
+    sameLetterRepeats?: boolean;
   } = {},
 ): Judgement {
   if (!transcription) return { verdict: "technical", failureClass: "network" };

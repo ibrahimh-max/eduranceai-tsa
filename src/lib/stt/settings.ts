@@ -40,6 +40,12 @@ export interface SttSettings {
   allowOverride: boolean;
   /** Accept the experimental error-aliases ("two" for O, ...). */
   experimentalAliases: boolean;
+  /** Scoring switches sent to the client with every result (kill switches,
+   *  all on by default): T2 same-letter repeats, T4 the lenient second try
+   *  for a dropped consonant, T5 hints for known confusions. */
+  sameLetterRepeats: boolean;
+  lenientVowelRetry: boolean;
+  confusionHints: boolean;
 }
 
 /** What a diagnostics request may ask to change (ignored unless allowed). */
@@ -128,6 +134,9 @@ export function readSttSettings(env: Env = process.env): SttSettings {
     },
     allowOverride: envFlag(env.STT_ALLOW_OVERRIDE, false),
     experimentalAliases: envFlag(env.STT_EXPERIMENTAL_ALIASES, false),
+    sameLetterRepeats: envFlag(env.STT_SAME_LETTER_REPEATS, true),
+    lenientVowelRetry: envFlag(env.STT_LENIENT_VOWEL_RETRY, true),
+    confusionHints: envFlag(env.STT_CONFUSION_HINTS, true),
   };
 }
 

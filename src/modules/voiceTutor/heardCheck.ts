@@ -175,6 +175,9 @@ export interface HeardOptions {
   /** G3: accept the experimental error-aliases (spokenForms.EXPERIMENTAL_LETTER_ALIASES).
    *  Comes from the server's STT_EXPERIMENTAL_ALIASES via the diagnostics. */
   experimentalAliases?: boolean;
+  /** T2: accept "b bee" (every word a form of the expected letter). From the
+   *  server's STT_SAME_LETTER_REPEATS via the diagnostics. */
+  sameLetterRepeats?: boolean;
 }
 
 export function assessHeard(

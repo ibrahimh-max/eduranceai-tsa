@@ -355,6 +355,7 @@ async function judgeRecording(
     acceptRepeats,
     wordMode: config.wordMode === true,
     experimentalAliases: d?.experimentalAliases === true,
+    sameLetterRepeats: d?.sameLetterRepeats === true,
   });
   return {
     transcription,

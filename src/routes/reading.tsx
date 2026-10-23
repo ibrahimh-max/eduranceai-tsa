@@ -598,8 +598,9 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
           hint,
           acceptYouForU: sttConfig.acceptYouForU,
           acceptRepeats: sttConfig.acceptRepeats,
-          // The server's STT_EXPERIMENTAL_ALIASES, sent with the result.
+          // The server's switches, sent with the result.
           experimentalAliases: transcription.diagnostics?.experimentalAliases === true,
+          sameLetterRepeats: transcription.diagnostics?.sameLetterRepeats === true,
         },
       );
       reportVoiceAttempt({

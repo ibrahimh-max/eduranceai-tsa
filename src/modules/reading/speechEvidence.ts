@@ -33,7 +33,7 @@ export function evaluateSpeech(
     return { kind: "technical_failure" as const, transcript: null };
   // An echo of the prompt (or of the hint we sent) is not the child's answer:
   // "not heard", never scored. Decided by shape, not confidence.
-  const forms = { repeats: options.acceptRepeats === true };
+  const forms = { repeats: options.acceptRepeats === true, sameLetter: options.sameLetterRepeats === true };
   const echo = detectEcho(transcript, options.hint);
   if (echo && echoBlocks(echo, matchTranscript(item, transcript.trim(), forms) !== "no_match")) {
     return {

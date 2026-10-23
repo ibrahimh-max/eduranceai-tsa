@@ -115,6 +115,11 @@ export interface TranscriptionDiagnostics {
    *  200 characters). Returned to the client for telemetry; never written
    *  to the server log. */
   providerTranscript: string | null;
+  /** Scoring kill switches (STT_SAME_LETTER_REPEATS, STT_LENIENT_VOWEL_RETRY,
+   *  STT_CONFUSION_HINTS), passed to the client's scorer with every result. */
+  sameLetterRepeats: boolean;
+  lenientVowelRetry: boolean;
+  confusionHints: boolean;
 }
 
 /** Longest provider text kept in the diagnostics. */

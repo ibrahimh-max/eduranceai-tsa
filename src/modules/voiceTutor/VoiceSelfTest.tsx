@@ -185,6 +185,7 @@ export function VoiceSelfTest() {
                 acceptYouForU: activeSttConfig().acceptYouForU,
                 acceptRepeats: activeSttConfig().acceptRepeats,
                 experimentalAliases: t.diagnostics?.experimentalAliases === true,
+                sameLetterRepeats: t.diagnostics?.sameLetterRepeats === true,
               },
             );
             setLastScorer(scorerVerdict(evaluated, t.errorCategory));
