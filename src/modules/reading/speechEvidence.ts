@@ -6,6 +6,7 @@
 // ReadingItem.
 
 import { matchTranscript } from "./matching";
+import { vowelFamilyFor } from "./letterTries";
 import {
   containsSpokenForm,
   experimentalAliasFor,
@@ -86,6 +87,27 @@ export function evaluateSpeech(
       transcript: transcript.trim(),
       experimentalAlias,
     };
+  }
+  // T4: only a bare vowel ("ee") for a letter whose name is consonant + that
+  // vowel (G, T, V, ...): a dropped consonant onset, so "close", not wrong.
+  // The very next try on the same item that is again that bare vowel is
+  // accepted leniently (recorded as a close match, not a full one).
+  const vowelFamily =
+    match === "no_match" && item.type === "letter" && options.lenientVowelRetry
+      ? vowelFamilyFor(item.label, transcript)
+      : null;
+  if (vowelFamily) {
+    if (options.previousCloseFamily === vowelFamily) {
+      return {
+        kind: "success" as const,
+        match: "close" as const,
+        transcript: transcript.trim(),
+        acceptedLenient: true as const,
+        leniencyReason: "vowel_only_second_try" as const,
+        vowelFamily,
+      };
+    }
+    return { kind: "close" as const, transcript: transcript.trim(), vowelFamily };
   }
   // T3: more than 3 words on a single letter or number is someone else
   // talking (a background conversation), never an answer: not heard.

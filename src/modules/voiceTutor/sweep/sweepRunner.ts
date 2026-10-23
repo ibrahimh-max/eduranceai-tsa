@@ -356,6 +356,7 @@ async function judgeRecording(
     wordMode: config.wordMode === true,
     experimentalAliases: d?.experimentalAliases === true,
     sameLetterRepeats: d?.sameLetterRepeats === true,
+    lenientVowelRetry: d?.lenientVowelRetry === true,
   });
   return {
     transcription,

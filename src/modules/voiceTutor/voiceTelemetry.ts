@@ -122,6 +122,9 @@ export interface VoiceAttemptTelemetry {
    *  what it produced: transcript / empty / failed. */
   paddedRetryUsed: boolean | null;
   paddedRetryResult: string | null;
+  /** T4: accepted on a lenient second try (a bare vowel twice), and why. */
+  acceptedLenient: boolean | null;
+  leniencyReason: string | null;
   at: string;
 }
 
@@ -151,6 +154,8 @@ export interface BuildTelemetryInput {
   experimentalAlias?: string | null;
   /** D4: the scorer's decision and reason (see scorerVerdict). */
   scorer?: ScorerVerdict | null;
+  /** T4: set when the answer was accepted leniently. */
+  leniency?: { acceptedLenient: boolean; leniencyReason: string | null } | null;
   normalizedTranscript?: string | null;
   now?: Date;
 }
@@ -289,14 +294,16 @@ export function buildVoiceAttemptTelemetry(input: BuildTelemetryInput): VoiceAtt
       ? provider.paddedRetry === "transcript" || provider.paddedRetry === "empty" || provider.paddedRetry === "failed"
       : null,
     paddedRetryResult: provider?.paddedRetry ?? null,
+    acceptedLenient: input.leniency ? input.leniency.acceptedLenient : null,
+    leniencyReason: input.leniency?.leniencyReason ?? null,
     at: (input.now ?? new Date()).toISOString(),
   };
 }
 
 /** D4: the scorer's decision in plain terms. */
 export interface ScorerVerdict {
-  /** accepted | wrong | not_heard | technical */
-  decision: "accepted" | "wrong" | "not_heard" | "technical";
+  /** accepted | close (T4: a bare vowel, asked again) | wrong | not_heard | technical */
+  decision: "accepted" | "close" | "wrong" | "not_heard" | "technical";
   reason: string | null;
 }
 
@@ -306,13 +313,24 @@ export interface ScorerVerdict {
  * shown: an empty transcript is "not heard", anything else is technical.
  */
 export function scorerVerdict(
-  evaluated: { kind: string; match?: string; reason?: string; experimentalAlias?: string | null },
+  evaluated: {
+    kind: string;
+    match?: string;
+    reason?: string;
+    experimentalAlias?: string | null;
+    acceptedLenient?: boolean;
+    leniencyReason?: string;
+    vowelFamily?: string;
+  },
   errorCategory: string | null | undefined,
 ): ScorerVerdict {
   const alias = evaluated.experimentalAlias ?? null;
   switch (evaluated.kind) {
     case "success":
+      if (evaluated.acceptedLenient) return { decision: "accepted", reason: `lenient:${evaluated.leniencyReason}` };
       return { decision: "accepted", reason: alias ? `experimental_alias:${alias}` : evaluated.match === "close" ? "close_match" : "match" };
+    case "close":
+      return { decision: "close", reason: `vowel_only:${evaluated.vowelFamily}` };
     case "incorrect":
       return { decision: "wrong", reason: alias ? `mismatch (experimental alias "${alias}" is off)` : "mismatch" };
     case "not_heard":

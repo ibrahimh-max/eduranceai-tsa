@@ -98,7 +98,8 @@ function messageFor(
     case "listen":
       return "Listen carefully!";
     case "ready":
-      return "Your turn!";
+      // T4: a close try's "Very close! Say the whole letter: ..." line.
+      return feedbackText ?? "Your turn!";
     case "listening":
       return null;
     case "processing":
@@ -106,8 +107,9 @@ function messageFor(
     case "correct":
       return null;
     case "incorrect":
-      // Heard, but not the answer: encouraging, never "wrong".
-      return WRONG_ANSWER_COPY;
+      // Heard, but not the answer: encouraging, never "wrong". A targeted
+      // hint (T5) or a close-try line (T4) replaces the generic line.
+      return feedbackText ?? WRONG_ANSWER_COPY;
     case "technical-failure":
       // The caller's line says WHICH problem (microphone blocked / didn't hear
       // you / our side), each short and never framed as the child's mistake.

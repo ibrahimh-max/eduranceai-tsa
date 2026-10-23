@@ -137,6 +137,8 @@ export function judge(
     experimentalAliases?: boolean;
     /** T2: the server's STT_SAME_LETTER_REPEATS. */
     sameLetterRepeats?: boolean;
+    /** T4: the server's STT_LENIENT_VOWEL_RETRY. */
+    lenientVowelRetry?: boolean;
   } = {},
 ): Judgement {
   if (!transcription) return { verdict: "technical", failureClass: "network" };
@@ -165,6 +167,10 @@ export function judge(
       return { verdict: "accepted", failureClass: null };
     case "incorrect":
       return { verdict: "wrong", failureClass: "mismatch" };
+    case "close":
+      // T4: a bare vowel; in a lesson the child is asked again. The sweep has
+      // one try per prompt, so it counts as not accepted.
+      return { verdict: "wrong", failureClass: `close_vowel_only:${evaluated.vowelFamily}` };
     case "not_heard":
       return { verdict: "not_heard", failureClass: evaluated.reason ?? "not_heard" };
     default:

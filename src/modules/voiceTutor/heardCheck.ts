@@ -178,6 +178,12 @@ export interface HeardOptions {
   /** T2: accept "b bee" (every word a form of the expected letter). From the
    *  server's STT_SAME_LETTER_REPEATS via the diagnostics. */
   sameLetterRepeats?: boolean;
+  /** T4: a bare vowel for a family letter ("ee" for G) is "close", and the
+   *  immediately next try that is the same bare vowel is accepted
+   *  leniently. From the server's STT_LENIENT_VOWEL_RETRY. Letter lessons. */
+  lenientVowelRetry?: boolean;
+  /** T4: the family of the close try on THIS item just before, if any. */
+  previousCloseFamily?: "ee" | "ay" | null;
 }
 
 export function assessHeard(

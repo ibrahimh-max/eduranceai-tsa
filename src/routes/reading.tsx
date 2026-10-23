@@ -46,6 +46,7 @@ import { recordUnmatchedTranscript, reportVoiceAttempt } from "@/modules/reading
 import { cancelSpeech, useVoiceTutor } from "@/modules/voiceTutor";
 import { heardSignalsFrom } from "@/modules/voiceTutor/heardCheck";
 import { scorerVerdict } from "@/modules/voiceTutor/voiceTelemetry";
+import { closeTryText, pendingFamily, type PendingCloseTry } from "@/modules/reading/letterTries";
 import { sttPromptFor } from "@/modules/voiceTutor/sttHint";
 import { activeSttConfig, sttRequestFacts, type SttConfig } from "@/modules/voiceTutor/sttConfig";
 import {
@@ -192,6 +193,12 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
   // Why the last spoken attempt could not be scored (shown on the
   // technical-failure screen), and tap practice when it is open.
   const [listenIssue, setListenIssue] = useState<ListenIssue | null>(null);
+  // T4 / T5: a coaching line shown instead of the generic one ("Very close!
+  // Say the whole letter: gee", or a hint for a known confusion). Cleared by
+  // the next attempt and by a new item.
+  const [coachText, setCoachText] = useState<string | null>(null);
+  // T4: the close try waiting for its second attempt (same item only).
+  const closeTryRef = useRef<PendingCloseTry | null>(null);
   const [practice, setPractice] = useState<{
     choices: string[];
     done: boolean;
@@ -265,6 +272,8 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     );
     setCompletedIds(new Set(restored?.completedIds ?? []));
     setAttempts(0);
+    setCoachText(null);
+    closeTryRef.current = null;
     setBanner(null);
     setHasListened(false);
     setPromptPlaying(false);
@@ -339,6 +348,8 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     const selected = nextCandidateRef.current;
     nextCandidateRef.current = null;
     setAttempts(0);
+    setCoachText(null);
+    closeTryRef.current = null;
     setBanner(null);
     setDiscriminationMessage(null);
     setBusy(false);
@@ -513,7 +524,11 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     // recording, which drew a live Continue that skipped the item unscored.
     setBanner(null);
     setListenIssue(null);
+    setCoachText(null);
     setBusy(true);
+    // T4: a close try counts only for the very next attempt on this item.
+    const previousCloseFamily = pendingFamily(closeTryRef.current, currentItem.id);
+    closeTryRef.current = null;
     const clip = await voice.record();
     if (requestVersion !== requestVersionRef.current) return;
     if (!clip) {
@@ -601,6 +616,8 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
           // The server's switches, sent with the result.
           experimentalAliases: transcription.diagnostics?.experimentalAliases === true,
           sameLetterRepeats: transcription.diagnostics?.sameLetterRepeats === true,
+          lenientVowelRetry: transcription.diagnostics?.lenientVowelRetry === true,
+          previousCloseFamily,
         },
       );
       reportVoiceAttempt({
@@ -622,7 +639,22 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
         normalizedTranscript: transcript ? normalizeTranscript(transcript) : null,
         experimentalAlias: "experimentalAlias" in evaluated ? evaluated.experimentalAlias : null,
         scorer: scorerVerdict(evaluated, transcription.errorCategory),
+        leniency:
+          "acceptedLenient" in evaluated && evaluated.acceptedLenient
+            ? { acceptedLenient: true, leniencyReason: evaluated.leniencyReason }
+            : null,
       });
+      if (evaluated.kind === "close") {
+        // T4: a bare vowel for a family letter ("ee" for G). Not a wrong
+        // attempt and no remediation: show how to say the whole letter and
+        // let the child try again. The next try alone may be accepted leniently.
+        closeTryRef.current = { itemId: currentItem.id, family: evaluated.vowelFamily };
+        setTechnicalFailureStreak(0);
+        setCoachText(closeTryText(currentItem.label));
+        setBanner(null);
+        setBusy(false);
+        return;
+      }
       if (evaluated.kind === "not_heard") {
         // An invented filler on a weak recording: "I didn't hear you", never a
         // wrong answer, and it does not use up one of the child's tries.
@@ -1089,7 +1121,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       illustration={isWordLike ? currentItem.label : undefined}
       mascotPrompt={isWordLike ? "Let's read this together!" : currentItem.prompt}
       phase={phase}
-      feedbackText={practice ? practice.message : (banner?.text ?? null)}
+      feedbackText={practice ? practice.message : (banner?.text ?? coachText ?? null)}
       eduBehavior={eduBehavior}
       teacherDialogue={teacher.snapshot.currentDialogue}
       personal={personalization.personal}
