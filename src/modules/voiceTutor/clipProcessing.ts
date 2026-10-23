@@ -10,6 +10,27 @@
 //
 // Everything except `decodeToMono16k` is pure and tested with synthetic buffers.
 
+/** T1: how much audio is kept around the detected speech. The pre-roll keeps
+ *  a quiet consonant onset ("g" in "gee") that the level detector does not
+ *  count as speech; the tail keeps the word's decay. Overridable at build time
+ *  (public, not secret): VITE_CAPTURE_PREROLL_MS / VITE_CAPTURE_TAIL_MS.
+ *  Setting them to 250 / 300 restores the trimming used before this change. */
+export const DEFAULT_PREROLL_MS = 300;
+export const DEFAULT_TAIL_MS = 250;
+/** Never keep more than this on either side. */
+export const MAX_CAPTURE_PAD_MS = 2000;
+
+/** A padding value from the environment: a whole number of ms in
+ *  0..MAX_CAPTURE_PAD_MS, else the default. */
+export function captureMs(value: unknown, fallback: number): number {
+  const raw = typeof value === "string" ? value.trim() : typeof value === "number" ? String(value) : "";
+  if (!/^\d{1,5}$/.test(raw)) return fallback;
+  return Math.min(MAX_CAPTURE_PAD_MS, Number(raw));
+}
+
+const viteEnv: Record<string, unknown> | undefined =
+  typeof import.meta !== "undefined" ? (import.meta.env as Record<string, unknown> | undefined) : undefined;
+
 export const CLIP = {
   /** What Whisper models consume natively. */
   sampleRate: 16000,
@@ -29,11 +50,12 @@ export const CLIP = {
    *  gain) is not sent as a long tail. */
   peakRatio: 0.1,
   /** Kept before the first speech frame so the first syllable's onset (a soft
-   *  consonant, "b" in "bee") is never clipped. */
-  preRollMs: 250,
+   *  consonant, "b" in "bee") is never clipped. Default DEFAULT_PREROLL_MS. */
+  preRollMs: captureMs(viteEnv?.VITE_CAPTURE_PREROLL_MS, DEFAULT_PREROLL_MS),
   /** Kept after the last speech frame for the word's decay. Long silent tails
-   *  are where Whisper invents "Thank you.", so this stays short. */
-  postRollMs: 300,
+   *  are where Whisper invents "Thank you.", so this stays short. Default
+   *  DEFAULT_TAIL_MS. */
+  postRollMs: captureMs(viteEnv?.VITE_CAPTURE_TAIL_MS, DEFAULT_TAIL_MS),
   /** Normalise the loudest sample to this (-1 dBFS). */
   targetPeak: 0.89,
   /** Never amplify more than this (x8 = +18 dB). */
@@ -48,6 +70,16 @@ export const CLIP = {
   /** Give up and send the original after this long. */
   processTimeoutMs: 1500,
 } as const;
+
+/** CLIP with other padding (the sweep's trim-current / trim-wide). The speech
+ *  window itself, and every silence / noise / too-quiet decision, does not
+ *  depend on the padding. */
+export function withPadding(
+  c: typeof CLIP,
+  pad: { preRollMs: number; postRollMs: number } | undefined,
+): typeof CLIP {
+  return pad ? { ...c, preRollMs: pad.preRollMs, postRollMs: pad.postRollMs } : c;
+}
 
 export interface SpeechRegion {
   /** Sample indices, end exclusive. */

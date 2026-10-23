@@ -50,6 +50,9 @@ export interface SttConfig {
    *  boosting on each request. The server ignores it unless
    *  STT_ALLOW_OVERRIDE=true (rows then show overrideApplied: false). */
   providerOverride?: SttProviderOverride;
+  /** T1, sweep only: re-trim this configuration's take with other padding
+   *  (the speech window and the too-quiet gate are unchanged). */
+  trim?: { preRollMs: number; postRollMs: number };
 }
 
 export interface SttProviderOverride {
@@ -141,6 +144,18 @@ export const STT_CONFIGS: readonly SttConfig[] = [
     name: "groq-whisper",
     description: "Sweep only: Groq Whisper turbo, whatever the server default (needs STT_ALLOW_OVERRIDE)",
     providerOverride: { provider: "groq" },
+  },
+  {
+    ...BASE,
+    name: "trim-current",
+    description: "Sweep only: the trimming before T1 (250 ms before speech, 300 ms after), same take",
+    trim: { preRollMs: 250, postRollMs: 300 },
+  },
+  {
+    ...BASE,
+    name: "trim-wide",
+    description: "Sweep only: a wide window (500 ms before speech, 400 ms after), same take",
+    trim: { preRollMs: 500, postRollMs: 400 },
   },
   {
     ...BASE,

@@ -7,7 +7,7 @@
 //
 // Returns the audio to send, or null when there is nothing worth sending.
 
-import { CLIP, processPcm, type SpeechRegion } from "../clipProcessing";
+import { CLIP, processPcm, withPadding, type SpeechRegion } from "../clipProcessing";
 import { sileroRegionFinder } from "../sileroVad";
 import { MIN_AUDIBLE_RMS } from "../audioSignal";
 import type { SttConfig } from "../sttConfig";
@@ -31,8 +31,9 @@ export function segmentLoudness(
   raw: RawRecording,
   regionOverride?: SpeechRegion | null,
   label = "speech_found",
+  c: typeof CLIP = CLIP,
 ): Segmented {
-  const result = processPcm(raw.pcm, raw.sampleRate, CLIP, regionOverride);
+  const result = processPcm(raw.pcm, raw.sampleRate, c, regionOverride);
   if (result.peakFrameRms < MIN_AUDIBLE_RMS) {
     return { pcm: null, stopReason: "silent", speechMs: null, failureClass: "silence" };
   }
@@ -76,6 +77,7 @@ export async function segmentForConfig(raw: RawRecording, config: SttConfig): Pr
       return segmentSilero(raw, config.sileroEndMs ?? 700);
     case "loudness":
     default:
-      return segmentLoudness(raw);
+      // T1: trim-current / trim-wide re-trim the same take with other padding.
+      return segmentLoudness(raw, undefined, "speech_found", withPadding(CLIP, config.trim));
   }
 }
