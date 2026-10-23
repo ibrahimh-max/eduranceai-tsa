@@ -16,7 +16,8 @@ export const DEEPGRAM_DEFAULTS = {
   boosting: true,
   keywordWeight: 2,
   mipOptOut: true,
-  retryEmptyPadded: false,
+  /** T3: on by default; DEEPGRAM_RETRY_EMPTY_PADDED=false turns it off. */
+  retryEmptyPadded: true,
 } as const;
 
 export interface DeepgramSettings {

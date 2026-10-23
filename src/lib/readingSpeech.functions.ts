@@ -337,7 +337,8 @@ export async function runTranscription(
     const padded = padWav(binary, PAD_MS);
     const remaining = deadline - Date.now();
     if (!padded || remaining < limits.minAttemptMs) {
-      result = { ...result, diagnostics: { ...result.diagnostics, paddedRetry: "failed" } };
+      // Due, but not possible inside the budget (or not a WAV): not run.
+      result = { ...result, diagnostics: { ...result.diagnostics, paddedRetry: "skipped" } };
     } else {
       const again = await callProvider(provider, settings, data, withBudget(limits, remaining), key, Buffer.from(padded), withAudio);
       const outcome = again.transcript ? "transcript" : again.errorCategory === "empty_transcript" ? "empty" : "failed";

@@ -118,6 +118,10 @@ export interface VoiceAttemptTelemetry {
   providerTranscript: string | null;
   scorerDecision: string | null;
   scorerReason: string | null;
+  /** T3: whether the padded retry ran (only on empty-on-strong-signal), and
+   *  what it produced: transcript / empty / failed. */
+  paddedRetryUsed: boolean | null;
+  paddedRetryResult: string | null;
   at: string;
 }
 
@@ -281,6 +285,10 @@ export function buildVoiceAttemptTelemetry(input: BuildTelemetryInput): VoiceAtt
     providerTranscript: clip(provider?.providerTranscript ?? null),
     scorerDecision: input.scorer?.decision ?? null,
     scorerReason: input.scorer?.reason ?? null,
+    paddedRetryUsed: provider
+      ? provider.paddedRetry === "transcript" || provider.paddedRetry === "empty" || provider.paddedRetry === "failed"
+      : null,
+    paddedRetryResult: provider?.paddedRetry ?? null,
     at: (input.now ?? new Date()).toISOString(),
   };
 }

@@ -108,10 +108,11 @@ afterEach(() => {
 });
 
 describe("G1 settings: defaults and parsing", () => {
-  it("defaults: nova-2, en-IN, boosting on, weight 2, mip_opt_out on, padded retry off", () => {
+  // T3 changed the padded-retry default to on (DEEPGRAM_RETRY_EMPTY_PADDED=false turns it off).
+  it("defaults: nova-2, en-IN, boosting on, weight 2, mip_opt_out on, padded retry on", () => {
     expect(readSttSettings({ DEEPGRAM_API_KEY: "k" })).toMatchObject({
       provider: "deepgram",
-      deepgram: { model: "nova-2", language: "en-IN", boosting: true, keywordWeight: 2, mipOptOut: true, retryEmptyPadded: false },
+      deepgram: { model: "nova-2", language: "en-IN", boosting: true, keywordWeight: 2, mipOptOut: true, retryEmptyPadded: true },
       allowOverride: false,
       experimentalAliases: false,
     });

@@ -65,7 +65,7 @@ export interface VoiceTranscription {
     fallbackFrom?: string | null;
     overrideRequested?: boolean;
     overrideApplied?: boolean;
-    paddedRetry?: "transcript" | "empty" | "failed" | null;
+    paddedRetry?: "transcript" | "empty" | "failed" | "skipped" | null;
     /** The server's STT_EXPERIMENTAL_ALIASES switch. */
     experimentalAliases?: boolean;
     /** D4: what was asked of the provider, and its own text before scoring. */

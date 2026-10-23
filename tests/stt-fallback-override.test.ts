@@ -206,7 +206,9 @@ describe("G2 diagnostics override (STT_ALLOW_OVERRIDE)", () => {
 });
 
 describe("G2 padded retry on emptyOnStrongSignal (DEEPGRAM_RETRY_EMPTY_PADDED)", () => {
-  it("off (the default): no second call", async () => {
+  // T3 changed the default to on; the off path is now chosen explicitly.
+  it("off (DEEPGRAM_RETRY_EMPTY_PADDED=false): no second call", async () => {
+    process.env.DEEPGRAM_RETRY_EMPTY_PADDED = "false";
     const p = providers(async () => listen(""));
     const result = await call();
     expect(p.dgCalls()).toHaveLength(1);

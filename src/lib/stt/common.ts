@@ -101,8 +101,10 @@ export interface TranscriptionDiagnostics {
   /** A diagnostics override was sent / was applied (STT_ALLOW_OVERRIDE). */
   overrideRequested: boolean;
   overrideApplied: boolean;
-  /** DEEPGRAM_RETRY_EMPTY_PADDED: what the padded retry produced. */
-  paddedRetry: "transcript" | "empty" | "failed" | null;
+  /** DEEPGRAM_RETRY_EMPTY_PADDED: what the padded retry produced, or
+   *  "skipped" when it was due but no time was left in the budget (or the
+   *  clip was not a WAV it could pad). null = not due. */
+  paddedRetry: "transcript" | "empty" | "failed" | "skipped" | null;
   /** STT_EXPERIMENTAL_ALIASES, passed to the client's scorer with every
    *  result so it can be switched in Vercel without a rebuild. */
   experimentalAliases: boolean;
