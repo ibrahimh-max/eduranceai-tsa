@@ -352,3 +352,60 @@ describe("T5 hints on the Reading screen", () => {
     expect(screenText()).toContain(WRONG_ANSWER_COPY);
   });
 });
+
+// ---------------------------------------------------------------------------
+// A3: a very quiet clip that comes back empty shows "too quiet", not the
+// generic "not heard". Routing only: no gain, no threshold change.
+
+import { LISTEN_ISSUE_COPY, quietAware } from "../src/modules/voiceTutor/listenIssue";
+
+const quietClip = (peak: number, analysis: "detected" | "unavailable" = "detected") => ({
+  blob: new Blob(["clip"]),
+  mimeType: "audio/wav",
+  durationMs: 2000,
+  signalPeakRms: peak,
+  signalAnalysis: analysis,
+});
+
+describe("A3 very quiet clips", () => {
+  it("quietAware: only 'not heard', only from a measured level under 0.02", () => {
+    expect(quietAware("not_heard", 0.0078)).toBe("too_quiet");
+    expect(quietAware("not_heard", 0.02)).toBe("not_heard");
+    expect(quietAware("not_heard", 0.2)).toBe("not_heard");
+    expect(quietAware("not_heard", 0)).toBe("not_heard"); // 0 = analyser did not measure
+    expect(quietAware("not_heard", null)).toBe("not_heard");
+    expect(quietAware("technical", 0.005)).toBe("technical");
+    expect(quietAware("mic_blocked", 0.005)).toBe("mic_blocked");
+  });
+
+  it("the real case: K at peak 0.0078 comes back empty -> 'Say it a bit louder, or come closer!'", async () => {
+    startAt("letter-k");
+    await mountReading();
+    await click("Listen");
+    mocks.record.mockResolvedValueOnce(quietClip(0.0078));
+    await say(null); // empty transcript
+    const screen = screenText();
+    expect(screen).toContain(LISTEN_ISSUE_COPY.too_quiet.bubble);
+    expect(screen).not.toContain(LISTEN_ISSUE_COPY.not_heard.bubble);
+    // Still never counted against the child, and nothing extra was sent.
+    expect(mocks.transcribe).toHaveBeenCalledTimes(1);
+  });
+
+  it("a loud clip that comes back empty keeps the 'not heard' line", async () => {
+    startAt("letter-k");
+    await mountReading();
+    await click("Listen");
+    mocks.record.mockResolvedValueOnce(quietClip(0.2));
+    await say(null);
+    expect(screenText()).toContain(LISTEN_ISSUE_COPY.not_heard.bubble);
+  });
+
+  it("an unmeasured level (analyser unavailable) keeps the 'not heard' line", async () => {
+    startAt("letter-k");
+    await mountReading();
+    await click("Listen");
+    mocks.record.mockResolvedValueOnce(quietClip(0.005, "unavailable"));
+    await say(null);
+    expect(screenText()).toContain(LISTEN_ISSUE_COPY.not_heard.bubble);
+  });
+});

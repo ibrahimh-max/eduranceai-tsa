@@ -294,6 +294,7 @@ export async function runTranscription(
     sameLetterRepeats: settings.sameLetterRepeats,
     lenientVowelRetry: settings.lenientVowelRetry,
     confusionHints: settings.confusionHints,
+    accentAliases: settings.accentAliases,
   };
   const finish = (result: ReadingTranscriptionResult): ReadingTranscriptionResult => {
     const done = { ...(result.diagnostics ?? base), serverTotalMs: Date.now() - serverStartedAt };

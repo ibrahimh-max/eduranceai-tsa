@@ -186,6 +186,7 @@ export function VoiceSelfTest() {
                 acceptRepeats: activeSttConfig().acceptRepeats,
                 experimentalAliases: t.diagnostics?.experimentalAliases === true,
                 sameLetterRepeats: t.diagnostics?.sameLetterRepeats === true,
+                accentAliases: t.diagnostics?.accentAliases === true,
               },
             );
             setLastScorer(scorerVerdict(evaluated, t.errorCategory));

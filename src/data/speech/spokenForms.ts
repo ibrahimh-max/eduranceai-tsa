@@ -150,7 +150,30 @@ export const EXPERIMENTAL_LETTER_ALIASES: Readonly<Record<string, readonly strin
   O: ["two", "to"],
   Q: ["two", "to"],
   T: ["d"],
+  // A2 (nova-3 on laptop and phone): "hi" for I. Experimental only.
+  I: ["hi"],
 };
+
+/**
+ * A1: accent spellings of letter names, heard on nova-3 (laptop and phone):
+ * "hatch" / "hedge" for H, "raw" / "arr" for R ("are" and "ar" are already
+ * R's forms). Whole answer only, for that one letter only. Behind
+ * STT_ACCENT_ALIASES (server, default on), sent with every result. "hedge"
+ * is also on NEVER_LETTER_ANSWERS: with the switch on it is accepted for H
+ * alone and stays never-accepted for every other letter; with it off the
+ * never-list applies to H again. Never boosted (no keyterm/keywords).
+ */
+export const ACCENT_LETTER_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  H: ["hatch", "hedge"],
+  R: ["raw", "arr"],
+};
+
+/** The accent alias the WHOLE transcript is for this letter, or null. */
+export function accentAliasFor(letter: string, transcript: string | null | undefined): string | null {
+  if (typeof transcript !== "string") return null;
+  const said = normalizeForFiller(transcript);
+  return (ACCENT_LETTER_ALIASES[letter.toUpperCase()] ?? []).find((a) => a === said) ?? null;
+}
 
 /** The experimental alias the WHOLE transcript is for this letter, or null. */
 export function experimentalAliasFor(letter: string, transcript: string | null | undefined): string | null {

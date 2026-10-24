@@ -8,6 +8,7 @@
 import { matchTranscript } from "./matching";
 import { vowelFamilyFor } from "./letterTries";
 import {
+  accentAliasFor,
   containsSpokenForm,
   experimentalAliasFor,
   isTooLongForOneAnswer,
@@ -75,6 +76,15 @@ export function evaluateSpeech(
     };
   }
   const match = matchTranscript(item, transcript.trim(), forms);
+  // A1: an accent spelling of THIS letter's name ("hatch" for H), as the
+  // whole answer. Recorded as accentAlias so telemetry can count it.
+  const accentAlias =
+    match === "no_match" && item.type === "letter" && options.accentAliases
+      ? accentAliasFor(item.label, transcript)
+      : null;
+  if (accentAlias) {
+    return { kind: "success" as const, match: "match" as const, transcript: transcript.trim(), accentAlias };
+  }
   // G3: an experimental error-alias ("two" for O). Accepted only with the
   // switch on; either way it is reported, so telemetry shows how often it
   // would fire.

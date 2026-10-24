@@ -76,6 +76,7 @@ export interface VoiceTranscription {
     sameLetterRepeats?: boolean;
     lenientVowelRetry?: boolean;
     confusionHints?: boolean;
+    accentAliases?: boolean;
   };
 }
 

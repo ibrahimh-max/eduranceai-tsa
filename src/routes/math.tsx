@@ -47,6 +47,7 @@ import {
   PRACTICE_COPY,
   listenIssueFor,
   listenIssueForTranscription,
+  quietAware,
   practiceChoices,
   type ListenIssue,
 } from "@/modules/voiceTutor/listenIssue";
@@ -116,6 +117,12 @@ function mathAttemptContext(item: MathItem) {
     activityType: item.activityType,
     activityId: item.id,
   } as const;
+}
+
+
+/** A3: the recorder's raw peak, only when the analyser measured it. */
+function measuredPeak(clip: { signalPeakRms: number; signalAnalysis: string }): number | null {
+  return clip.signalAnalysis === "detected" ? clip.signalPeakRms : null;
 }
 
 export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
@@ -559,7 +566,7 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
             responseTimeMs: completedAtMs - startedAtMs,
             technicalFailureReason: "not_heard",
           }),
-          "not_heard",
+          quietAware("not_heard", measuredPeak(clip)),
         );
         return;
       }
@@ -579,8 +586,8 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
               transcription.errorCategory === "no_speech_guard" ? "not_heard" : "transcription",
           }),
           transcription.errorCategory
-            ? listenIssueForTranscription(transcription.errorCategory)
-            : "not_heard",
+            ? quietAware(listenIssueForTranscription(transcription.errorCategory), measuredPeak(clip))
+            : quietAware("not_heard", measuredPeak(clip)),
         );
         return;
       }

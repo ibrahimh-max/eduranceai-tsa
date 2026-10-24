@@ -129,6 +129,8 @@ export interface VoiceAttemptTelemetry {
   hintShown: string | null;
   /** T6: mobile / tablet / desktop / unknown (coarse hints; no device id). */
   deviceClass: string | null;
+  /** A1: the accent alias that was the reason for acceptance ("hatch"). */
+  accentAliasMatched: string | null;
   at: string;
 }
 
@@ -162,6 +164,8 @@ export interface BuildTelemetryInput {
   leniency?: { acceptedLenient: boolean; leniencyReason: string | null } | null;
   /** T5: which confusion hint was shown. */
   hintShown?: string | null;
+  /** A1: the accent alias accepted, if any. */
+  accentAlias?: string | null;
   normalizedTranscript?: string | null;
   now?: Date;
 }
@@ -304,6 +308,7 @@ export function buildVoiceAttemptTelemetry(input: BuildTelemetryInput): VoiceAtt
     leniencyReason: input.leniency?.leniencyReason ?? null,
     hintShown: input.hintShown ?? null,
     deviceClass: capture?.deviceClass ?? null,
+    accentAliasMatched: input.accentAlias ?? null,
     at: (input.now ?? new Date()).toISOString(),
   };
 }
@@ -327,6 +332,7 @@ export function scorerVerdict(
     reason?: string;
     experimentalAlias?: string | null;
     acceptedLenient?: boolean;
+    accentAlias?: string | null;
     leniencyReason?: string;
     vowelFamily?: string;
   },
@@ -336,6 +342,7 @@ export function scorerVerdict(
   switch (evaluated.kind) {
     case "success":
       if (evaluated.acceptedLenient) return { decision: "accepted", reason: `lenient:${evaluated.leniencyReason}` };
+      if (evaluated.accentAlias) return { decision: "accepted", reason: `accent_alias:${evaluated.accentAlias}` };
       return { decision: "accepted", reason: alias ? `experimental_alias:${alias}` : evaluated.match === "close" ? "close_match" : "match" };
     case "close":
       return { decision: "close", reason: `vowel_only:${evaluated.vowelFamily}` };

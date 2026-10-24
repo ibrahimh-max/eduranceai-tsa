@@ -122,6 +122,8 @@ export interface TranscriptionDiagnostics {
   sameLetterRepeats: boolean;
   lenientVowelRetry: boolean;
   confusionHints: boolean;
+  /** STT_ACCENT_ALIASES, for the client's scorer. */
+  accentAliases: boolean;
 }
 
 /** Longest provider text kept in the diagnostics. */

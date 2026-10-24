@@ -145,6 +145,8 @@ export function judge(
     sameLetterRepeats?: boolean;
     /** T4: the server's STT_LENIENT_VOWEL_RETRY. */
     lenientVowelRetry?: boolean;
+    /** A1: the server's STT_ACCENT_ALIASES. */
+    accentAliases?: boolean;
   } = {},
 ): Judgement {
   if (!transcription) return { verdict: "technical", failureClass: "network" };

@@ -184,6 +184,9 @@ export interface HeardOptions {
   lenientVowelRetry?: boolean;
   /** T4: the family of the close try on THIS item just before, if any. */
   previousCloseFamily?: "ee" | "ay" | null;
+  /** A1: accept the accent aliases ("hatch" for H, "raw" for R). From the
+   *  server's STT_ACCENT_ALIASES via the diagnostics. */
+  accentAliases?: boolean;
 }
 
 export function assessHeard(

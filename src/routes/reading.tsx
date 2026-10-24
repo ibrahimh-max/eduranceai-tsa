@@ -59,6 +59,7 @@ import {
   PRACTICE_COPY,
   listenIssueFor,
   listenIssueForTranscription,
+  quietAware,
   practiceChoices,
   type ListenIssue,
 } from "@/modules/voiceTutor/listenIssue";
@@ -160,6 +161,12 @@ function readingSttHint(config: SttConfig, item: ReadingItem): string | undefine
 
 function defaultExit() {
   if (typeof window !== "undefined") window.history.back();
+}
+
+
+/** A3: the recorder's raw peak, only when the analyser measured it. */
+function measuredPeak(clip: { signalPeakRms: number; signalAnalysis: string }): number | null {
+  return clip.signalAnalysis === "detected" ? clip.signalPeakRms : null;
 }
 
 export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
@@ -622,6 +629,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
           experimentalAliases: transcription.diagnostics?.experimentalAliases === true,
           sameLetterRepeats: transcription.diagnostics?.sameLetterRepeats === true,
           lenientVowelRetry: transcription.diagnostics?.lenientVowelRetry === true,
+          accentAliases: transcription.diagnostics?.accentAliases === true,
           previousCloseFamily,
         },
       );
@@ -641,6 +649,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
         transcription,
         roundTripMs: completedAtMs - transcribeStartedAtMs,
         hintShown: confusionHint ? `${confusionHint.expected}_as_${confusionHint.heardAs}` : null,
+        accentAlias: "accentAlias" in evaluated ? (evaluated.accentAlias ?? null) : null,
         matched: evaluated.kind === "success",
         notHeard:
           evaluated.kind === "not_heard"
@@ -685,7 +694,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
             responseTimeMs: completedAtMs - startedAtMs,
             technicalFailureReason: "not_heard",
           }),
-          "not_heard",
+          quietAware("not_heard", measuredPeak(clip)),
         );
         return;
       }
@@ -705,8 +714,8 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
               transcription.errorCategory === "no_speech_guard" ? "not_heard" : "transcription",
           }),
           transcription.errorCategory
-            ? listenIssueForTranscription(transcription.errorCategory)
-            : "not_heard",
+            ? quietAware(listenIssueForTranscription(transcription.errorCategory), measuredPeak(clip))
+            : quietAware("not_heard", measuredPeak(clip)),
         );
         return;
       }

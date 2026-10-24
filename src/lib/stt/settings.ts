@@ -47,6 +47,8 @@ export interface SttSettings {
   sameLetterRepeats: boolean;
   lenientVowelRetry: boolean;
   confusionHints: boolean;
+  /** A1: accent aliases ("hatch"/"hedge" for H, "raw"/"arr" for R). */
+  accentAliases: boolean;
 }
 
 /** What a diagnostics request may ask to change (ignored unless allowed). */
@@ -138,6 +140,7 @@ export function readSttSettings(env: Env = process.env): SttSettings {
     sameLetterRepeats: envFlag(env.STT_SAME_LETTER_REPEATS, true),
     lenientVowelRetry: envFlag(env.STT_LENIENT_VOWEL_RETRY, true),
     confusionHints: envFlag(env.STT_CONFUSION_HINTS, true),
+    accentAliases: envFlag(env.STT_ACCENT_ALIASES, true),
   };
 }
 

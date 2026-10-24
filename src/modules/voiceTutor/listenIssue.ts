@@ -12,6 +12,7 @@
 // the separate "incorrect" state with its own line (WRONG_ANSWER_COPY).
 
 import type { VoiceFailureClass } from "./voiceErrors";
+import { HEARD_THRESHOLDS } from "./heardCheck";
 
 export type ListenIssue = "mic_blocked" | "not_heard" | "too_quiet" | "technical";
 
@@ -36,6 +37,24 @@ export function listenIssueFor(failure: VoiceFailureClass | null | undefined): L
   if (failure === "too_quiet") return "too_quiet";
   if (failure && NOT_HEARD.has(failure)) return "not_heard";
   return "technical";
+}
+
+/**
+ * A3: "not heard" from a recording that was itself very quiet (the
+ * recorder's raw loudest frame below HEARD_THRESHOLDS.weakPeakRms, 0.02, e.g.
+ * a soft voice at 0.008) is shown as "too quiet": the child is asked to speak
+ * louder or come closer. Message routing only: no gain, no threshold
+ * changes, nothing more is sent. A level the analyser did not measure
+ * (null, or 0) changes nothing.
+ */
+export function quietAware(issue: ListenIssue, signalPeakRms: number | null | undefined): ListenIssue {
+  return issue === "not_heard" &&
+    typeof signalPeakRms === "number" &&
+    Number.isFinite(signalPeakRms) &&
+    signalPeakRms > 0 &&
+    signalPeakRms < HEARD_THRESHOLDS.weakPeakRms
+    ? "too_quiet"
+    : issue;
 }
 
 /** The server function's errorCategory as a listen issue. */
