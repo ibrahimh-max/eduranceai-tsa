@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Mic, Volume2 } from "lucide-react";
+import { ArrowRight, Hand, Mic, Volume2 } from "lucide-react";
 import {
   EduCharacter,
   FeedbackLayer,
@@ -34,12 +34,16 @@ export function MathLearnerScene({
   teacherDialogue,
   onListen,
   onYourTurn,
-  onManualContinue,
+  onPractice,
+  onPracticeChoose,
   onChoose,
   onNext,
   onExit,
   scene = MATH_LAB,
   personal,
+  offerPractice = false,
+  practiceChoices,
+  practiceDone = false,
 }: {
   item: MathItem;
   completed: number;
@@ -54,7 +58,10 @@ export function MathLearnerScene({
   teacherDialogue?: DialogueLine | null;
   onListen: () => void;
   onYourTurn: () => void;
-  onManualContinue: () => void;
+  /** Start tap practice (spoken items). */
+  onPractice: () => void;
+  /** A tap-practice choice was tapped (recorded as practice, not a pass). */
+  onPracticeChoose: (choice: string) => void;
   onChoose: (choice: string) => void;
   onNext: () => void;
   onExit: () => void;
@@ -62,6 +69,9 @@ export function MathLearnerScene({
   scene?: SceneDefinition;
   /** Bubble text for the learner's name moments; visual only. */
   personal?: EduPersonalMessages;
+  offerPractice?: boolean;
+  practiceChoices?: readonly string[];
+  practiceDone?: boolean;
 }) {
   const defaultMessage = mathPresentationMessage(state, item, feedback);
   const message =
@@ -83,11 +93,15 @@ export function MathLearnerScene({
     recording,
     voiceSupported,
     responseMode: item.responseMode,
+    offerPractice,
+    practiceChoices,
+    practiceDone,
   });
   const control = (id: string) => controls.find((c) => c.id === id);
   const listen = control("listen");
   const yourTurn = control("yourTurn");
-  const manual = control("manualContinue");
+  const practice = control("practice");
+  const practiceChoice = control("practiceChoice");
   const next = control("next");
   const choice = control("choice");
 
@@ -121,7 +135,26 @@ export function MathLearnerScene({
         </div>
       }
       actions={
-        item.responseMode === "tap" ? (
+        practiceChoice ? (
+          <div className="math-actions" aria-label="Number controls">
+            <TapChoices
+              choices={[...(practiceChoice.choices ?? [])]}
+              disabled={!practiceChoice.enabled}
+              state={state}
+              onChoose={onPracticeChoose}
+            />
+            <button
+              type="button"
+              className="math-action math-action--secondary"
+              onClick={onListen}
+              disabled={!listen?.enabled}
+              aria-label={listen?.label ?? "Listen"}
+            >
+              <Volume2 aria-hidden="true" />
+              <span>Listen</span>
+            </button>
+          </div>
+        ) : item.responseMode === "tap" ? (
           <TapChoices
             choices={item.choices ?? []}
             disabled={!(choice?.enabled ?? !busy)}
@@ -165,12 +198,24 @@ export function MathLearnerScene({
               <button
                 type="button"
                 className="math-action math-action--primary"
-                onClick={onManualContinue}
-                disabled={!manual?.enabled}
-                aria-label={manual?.label ?? "Continue without speech check"}
+                onClick={onPractice}
+                disabled={!practice?.enabled}
+                aria-label={practice?.label}
               >
-                <Check aria-hidden="true" />
-                <span>Continue</span>
+                <Hand aria-hidden="true" />
+                <span>{practice?.label}</span>
+              </button>
+            )}
+            {yourTurn && practice && (
+              <button
+                type="button"
+                className="math-action math-action--secondary"
+                onClick={onPractice}
+                disabled={!practice.enabled}
+                aria-label={practice.label}
+              >
+                <Hand aria-hidden="true" />
+                <span>{practice.label}</span>
               </button>
             )}
             <button

@@ -17,6 +17,7 @@ export type LearnerPhase =
   | "incorrect"
   | "technical-failure"
   | "remediation"
+  | "practice"
   | "complete";
 
 /** One encoded rendition of a layer's art, for responsive selection. */

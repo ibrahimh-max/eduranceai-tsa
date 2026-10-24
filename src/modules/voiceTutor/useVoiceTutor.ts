@@ -19,7 +19,8 @@ import { useCallback, useMemo, useState } from "react";
 import { blobToBase64 } from "./audioEncoding";
 import { cancelSpeech, speak, speakWithFallback } from "./speak";
 import { withSpeechTimeout } from "./speechTimeout";
-import { useMicRecorder, type RecordedClip, type VoiceCaptureDiagnostics } from "./useMicRecorder";
+import { STT_CLIENT_TIMEOUT_MS } from "./sttConfig";
+import { useMicRecorder, type RecordedClip, type VoiceCaptureDiagnostics, type RecordOptions } from "./useMicRecorder";
 import { playClip } from "@/modules/audio/player";
 import { playSfx } from "@/modules/audio/sfx";
 import type { SfxId } from "@/data/audio/sfx";
@@ -40,6 +41,42 @@ export interface VoiceTranscription {
     noSpeechProb?: number | null;
     avgLogprob?: number | null;
     segmentCount?: number | null;
+    /** Provider calls made beyond the first (S3 retry). */
+    retryCount?: number | null;
+    /** What Whisper said when the server's guard judged it "not heard". */
+    guardedTranscript?: string | null;
+    model?: string;
+    providerErrorMessage?: string | null;
+    rateLimit?: Record<string, string> | null;
+    attemptMs?: number[];
+    serverTotalMs?: number | null;
+    /** Which provider answered (deepgram | groq), and how it was asked. */
+    provider?: string;
+    language?: string | null;
+    boosting?: boolean | null;
+    boostTermCount?: number | null;
+    /** Deepgram only; diagnostics, never used to decide. */
+    confidence?: number | null;
+    wordConfidences?: number[] | null;
+    signalPeakRms?: number | null;
+    /** No words although the clip was clearly audible (still "not heard"). */
+    emptyOnStrongSignal?: boolean;
+    fallbackUsed?: boolean;
+    fallbackFrom?: string | null;
+    overrideRequested?: boolean;
+    overrideApplied?: boolean;
+    paddedRetry?: "transcript" | "empty" | "failed" | "skipped" | null;
+    /** The server's STT_EXPERIMENTAL_ALIASES switch. */
+    experimentalAliases?: boolean;
+    /** D4: what was asked of the provider, and its own text before scoring. */
+    providerQuery?: string | null;
+    contentTypeSent?: string | null;
+    providerTranscript?: string | null;
+    /** Scoring kill switches from the server (all on by default). */
+    sameLetterRepeats?: boolean;
+    lenientVowelRetry?: boolean;
+    confusionHints?: boolean;
+    accentAliases?: boolean;
   };
 }
 
@@ -57,7 +94,7 @@ export interface UseVoiceTutorResult {
    *  one combined "listen" call) so a caller can still check for a stale
    *  request between the two steps, exactly as routes/reading.tsx already
    *  does. */
-  record: () => Promise<RecordedClip | null>;
+  record: (options?: RecordOptions) => Promise<RecordedClip | null>;
   /** How the most recent `record()` ended — stage reached, mime, bytes,
    *  level and a named failure class. Diagnostics only. May be absent in test
    *  doubles that replace the recorder. */
@@ -88,10 +125,11 @@ export function useVoiceTutor(): UseVoiceTutorResult {
   const mic = useMicRecorder();
   const [state, setState] = useState<VoiceTutorState>("idle");
 
-  const record = useCallback(async () => {
+  const record = useCallback(async (options?: RecordOptions) => {
     setState("listening");
     try {
-      return await mic.record();
+      // Options are diagnostics-only; production calls record() as before.
+      return await (options ? mic.record(options) : mic.record());
     } finally {
       setState("idle");
     }
@@ -111,7 +149,7 @@ export function useVoiceTutor(): UseVoiceTutorResult {
         audioBase64: string;
         mimeType: string;
       }) => Promise<VoiceTranscription>,
-      timeoutMs?: number,
+      timeoutMs: number = STT_CLIENT_TIMEOUT_MS,
     ) => {
       setState("processing");
       try {

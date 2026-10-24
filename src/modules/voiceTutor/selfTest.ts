@@ -12,7 +12,9 @@ import {
 } from "./voiceErrors";
 import type { VoiceCaptureDiagnostics } from "./useMicRecorder";
 import type { VoiceTranscription } from "./useVoiceTutor";
-import type { VoiceHealth } from "@/lib/voiceHealth";
+import type { VoiceHealthReport as VoiceHealth } from "@/lib/voiceHealth";
+import { assessHeard, heardSignalsFrom } from "./heardCheck";
+import { CLIP } from "./clipProcessing";
 
 export type SelfTestStatus = "pass" | "fail" | "skip";
 
@@ -58,6 +60,54 @@ const failRow = (id: string, label: string, failureClass: VoiceFailureClass, det
     `${failureClass}: ${VOICE_FAILURE_EXPLANATION[failureClass]}${detail ? ` (${detail})` : ""}`,
     failureClass,
   );
+
+/** End-of-speech and pre-upload processing, as one row. A fallback to the
+ *  original recording is not a failure (it is what was always sent), so it is
+ *  shown as "—" with the reason rather than FAIL. */
+function preparedRow(cap: VoiceCaptureDiagnostics): SelfTestRow {
+  const label = "Prepared for speech-to-text";
+  if (cap.detail === "silent_after_decode") {
+    return row(
+      "prepared",
+      label,
+      "skip",
+      `decoded clip had no audible sound (peak RMS ${cap.processing?.peakFrameRms ?? "n/a"}); not sent`,
+    );
+  }
+  if (cap.failure === "too_quiet") {
+    return row(
+      "prepared",
+      label,
+      "skip",
+      `speech not clearly above the background noise (speech/noise ${
+        cap.processing?.speechToNoise ?? "n/a"
+      }, need ${CLIP.minSpeechToNoise}); not sent - "say it a bit louder, or come closer"`,
+    );
+  }
+  if (cap.failure !== null || cap.bytes === 0) return row("prepared", label, "skip", "no clip");
+  const stop =
+    cap.endReason === "speech_end"
+      ? `stopped ${cap.durationMs} ms after start, ~700 ms after speech (${cap.speechMs ?? "?"} ms of speech)`
+      : `stopped at the ${cap.durationMs} ms limit${cap.speechMs === null ? ", no speech onset found" : ""}`;
+  const p = cap.processing;
+  if (!p) return row("prepared", label, "skip", `${stop}; not processed`);
+  if (!p.applied) {
+    return row(
+      "prepared",
+      label,
+      "skip",
+      `${stop}; original ${p.originalMimeType} sent (${p.fallbackReason ?? "not processed"})`,
+    );
+  }
+  return row(
+    "prepared",
+    label,
+    "pass",
+    `${stop}; ${p.segmenter ?? "loudness"} segmenter; sent ${p.sampleRate} Hz mono WAV, ${p.outputMs} ms (from ${p.inputMs} ms, ` +
+      `trimmed ${p.leadTrimmedMs} ms lead / ${p.tailTrimmedMs} ms tail), gain x${p.gain}` +
+      `${p.speechFound ? "" : ", no speech found so not amplified"}`,
+  );
+}
 
 export function buildSelfTestReport(f: SelfTestFacts): SelfTestRow[] {
   const rows: SelfTestRow[] = [];
@@ -143,6 +193,16 @@ export function buildSelfTestReport(f: SelfTestFacts): SelfTestRow[] {
           `peak RMS ${cap.peakRms.toFixed(4)}`,
         ),
       );
+    } else if (cap.signalAnalysis === "unavailable") {
+      rows.push(
+        row(
+          "signal",
+          "Audible signal",
+          "skip",
+          `live analyser did not cover the recording (started ${cap.analyserStartMs ?? "never"} ms in); ` +
+            `decoded clip peak RMS ${cap.processing?.peakFrameRms ?? "n/a"}`,
+        ),
+      );
     } else {
       rows.push(
         row(
@@ -153,6 +213,7 @@ export function buildSelfTestReport(f: SelfTestFacts): SelfTestRow[] {
         ),
       );
     }
+    rows.push(preparedRow(cap));
   }
 
   // Server readiness is independent of the mic and worth showing on its own.
@@ -163,7 +224,8 @@ export function buildSelfTestReport(f: SelfTestFacts): SelfTestRow[] {
   } else if (!f.health) {
     rows.push(row("server", "Server speech configuration", "skip", "not checked yet"));
   } else if (!f.health.sttKeyPresent) {
-    rows.push(failRow("server", "Server speech configuration", "server_config", "no GROQ_API_KEY"));
+    const missing = f.health.sttProvider === "deepgram" ? "DEEPGRAM_API_KEY" : "GROQ_API_KEY";
+    rows.push(failRow("server", "Server speech configuration", "server_config", `no ${missing}`));
   } else if (!f.health.providerReachable) {
     rows.push(
       failRow(
@@ -179,7 +241,7 @@ export function buildSelfTestReport(f: SelfTestFacts): SelfTestRow[] {
         "server",
         "Server speech configuration",
         "pass",
-        `key present, provider reachable, build ${f.health.commitSha?.slice(0, 7) ?? "unknown"}`,
+        `${f.health.sttProvider ? `${f.health.sttProvider} ${f.health.model ?? ""} `.replace("  ", " ") : ""}key present, provider reachable, build ${f.health.commitSha?.slice(0, 7) ?? "unknown"}`,
       ),
     );
   }
@@ -222,19 +284,36 @@ export function buildSelfTestReport(f: SelfTestFacts): SelfTestRow[] {
         "stt",
         "Speech-to-text round trip",
         "pass",
-        `provider ${d?.providerStatus ?? "?"} in ${d?.providerLatencyMs ?? "?"} ms`,
+        `${d?.provider ? `${d.provider} ${d.model ?? ""}${d.fallbackUsed ? " (fallback)" : ""}, ` : ""}provider ${d?.providerStatus ?? "?"} in ${d?.providerLatencyMs ?? "?"} ms`,
       ),
     );
     const heard = f.transcription.transcript ?? "";
+    const verdict = assessHeard(
+      heard,
+      heardSignalsFrom({
+        clip: cap ? { durationMs: cap.durationMs, signalPeakRms: cap.peakRms } : null,
+        capture: cap,
+        diagnostics: d,
+        speechMs: cap?.speechMs,
+      }),
+    );
+    const doubt = `no_speech ${d?.noSpeechProb ?? "n/a"}, logprob ${d?.avgLogprob ?? "n/a"}`;
     rows.push(
-      normalizeTranscript(heard) === normalizeTranscript(f.expected)
-        ? row("match", "Heard the expected letter", "pass", `heard "${heard}"`)
-        : failRow(
+      !verdict.heard
+        ? failRow(
             "match",
             "Heard the expected letter",
-            "mismatch",
-            `heard "${heard}", wanted "${f.expected}"`,
-          ),
+            "not_heard",
+            `heard "${heard}" (${verdict.weakSignals.join(", ") || "no words"}; ${doubt})`,
+          )
+        : normalizeTranscript(heard) === normalizeTranscript(f.expected)
+          ? row("match", "Heard the expected letter", "pass", `heard "${heard}"`)
+          : failRow(
+              "match",
+              "Heard the expected letter",
+              "mismatch",
+              `heard "${heard}", wanted "${f.expected}"`,
+            ),
     );
   }
 

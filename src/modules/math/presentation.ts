@@ -1,5 +1,6 @@
 import type { EduState } from "@/modules/eduTutor";
 import type { MathItem } from "./types";
+import { PRACTICE_COPY } from "@/modules/voiceTutor/listenIssue";
 
 /** UI-only phases layered over the existing Math scoring and persistence flow. */
 export type MathPresentationState =
@@ -13,6 +14,7 @@ export type MathPresentationState =
   | "retry"
   | "help"
   | "recovery"
+  | "practice"
   | "milestone"
   | "complete";
 
@@ -27,6 +29,7 @@ const EDU_STATE_FOR_MATH: Record<MathPresentationState, EduState> = {
   retry: "encouraging",
   help: "helping",
   recovery: "idle",
+  practice: "pointing",
   milestone: "celebrating",
   complete: "celebrating",
 };
@@ -62,6 +65,8 @@ export function mathPresentationMessage(
       return `This one is ${item.label}.`;
     case "recovery":
       return "Let's try that again.";
+    case "practice":
+      return PRACTICE_COPY.prompt;
     case "milestone":
       return "Look how many you've finished!";
     case "complete":

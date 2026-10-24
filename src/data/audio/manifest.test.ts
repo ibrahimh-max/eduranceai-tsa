@@ -143,7 +143,9 @@ describe("letter A is spoken as its name, and nothing else changed", () => {
     const a = items.find((i) => i.id === "letter-a")!;
     expect(a.label).toBe("A");
     expect(a.spokenText).toBeUndefined();
-    expect(a.acceptedTranscripts).toEqual(["a", "ay", "eh"]);
+    // Still an exact list: the audio respelling ("Eigh") never changed scoring.
+    // "ey" was added deliberately by S4 in data/speech/spokenForms.ts.
+    expect(a.acceptedTranscripts).toEqual(["a", "ay", "eh", "ey"]);
     expect(items.find((i) => i.id === "lowercase-a")!.label).toBe("a");
   });
 });

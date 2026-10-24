@@ -7,18 +7,19 @@
 
 import type { ReadingItem } from "../types";
 import { readingSkillIdForItem } from "../../adaptive/skills.ts";
+import { spokenFormsFor } from "@/data/speech/spokenForms";
 
-const NUMBERS: Array<{ digit: string; word: string; accepted: string[] }> = [
-  { digit: "0", word: "zero", accepted: ["0", "zero", "oh"] },
-  { digit: "1", word: "one", accepted: ["1", "one", "won"] },
-  { digit: "2", word: "two", accepted: ["2", "two", "too", "to"] },
-  { digit: "3", word: "three", accepted: ["3", "three"] },
-  { digit: "4", word: "four", accepted: ["4", "four", "for"] },
-  { digit: "5", word: "five", accepted: ["5", "five"] },
-  { digit: "6", word: "six", accepted: ["6", "six"] },
-  { digit: "7", word: "seven", accepted: ["7", "seven"] },
-  { digit: "8", word: "eight", accepted: ["8", "eight", "ate"] },
-  { digit: "9", word: "nine", accepted: ["9", "nine"] },
+const NUMBERS: Array<{ digit: string; word: string }> = [
+  { digit: "0", word: "zero" },
+  { digit: "1", word: "one" },
+  { digit: "2", word: "two" },
+  { digit: "3", word: "three" },
+  { digit: "4", word: "four" },
+  { digit: "5", word: "five" },
+  { digit: "6", word: "six" },
+  { digit: "7", word: "seven" },
+  { digit: "8", word: "eight" },
+  { digit: "9", word: "nine" },
 ];
 
 export const numberItems: ReadingItem[] = NUMBERS.map((entry, i) => ({
@@ -34,5 +35,5 @@ export const numberItems: ReadingItem[] = NUMBERS.map((entry, i) => ({
   difficultyLevel: 2,
   audio: {},
   spokenText: entry.word,
-  acceptedTranscripts: entry.accepted,
+  acceptedTranscripts: [...spokenFormsFor("number", entry.digit)],
 }));

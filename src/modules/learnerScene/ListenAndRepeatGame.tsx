@@ -22,6 +22,11 @@ import { PrimaryInteractionArea } from "./PrimaryInteractionArea";
 import { RewardEffects } from "./RewardEffects";
 import { READING_ROOM } from "./scenes";
 import { useSpokenHighlight, type TokenTiming } from "./tokens";
+import {
+  LISTEN_ISSUE_COPY,
+  PRACTICE_COPY,
+  WRONG_ANSWER_COPY,
+} from "@/modules/voiceTutor/listenIssue";
 import type { LearnerPhase, LessonProgress, SceneDefinition } from "./types";
 
 export interface LessonSummaryData {
@@ -59,9 +64,12 @@ export interface ListenAndRepeatGameProps {
   progress: LessonProgress;
   summary?: LessonSummaryData;
   micSupported: boolean;
-  showManualFallback: boolean;
+  offerPractice: boolean;
   /** The mic is recording or transcribing; replay is inert while true. */
   micBusy?: boolean;
+  /** Tap practice: the choices on screen and whether the right one was tapped. */
+  practiceChoices?: readonly string[];
+  practiceDone?: boolean;
   scene?: SceneDefinition;
   /** Bubble text for the learner's name moments (greeting, milestone). Visual
    *  only — the teacher audio is unchanged. */
@@ -73,7 +81,8 @@ export interface ListenAndRepeatGameProps {
   onContinue: () => unknown;
   /** Continue from the lesson-complete summary. */
   onComplete: () => unknown;
-  onManualContinue: () => unknown;
+  onPractice: () => unknown;
+  onChoose: (choice: string) => unknown;
   onExit: () => void;
 }
 
@@ -89,7 +98,8 @@ function messageFor(
     case "listen":
       return "Listen carefully!";
     case "ready":
-      return "Your turn!";
+      // T4: a close try's "Very close! Say the whole letter: ..." line.
+      return feedbackText ?? "Your turn!";
     case "listening":
       return null;
     case "processing":
@@ -97,14 +107,17 @@ function messageFor(
     case "correct":
       return null;
     case "incorrect":
-      return "Try once more.";
+      // Heard, but not the answer: encouraging, never "wrong". A targeted
+      // hint (T5) or a close-try line (T4) replaces the generic line.
+      return feedbackText ?? WRONG_ANSWER_COPY;
     case "technical-failure":
-      // Deliberately not the caller's longer line: "Try again" is already the
-      // button, and a one-line bubble never crowds the board on small phones.
-      // Neutral wording — a technical failure is never framed as a mistake.
-      return "I couldn't hear you.";
+      // The caller's line says WHICH problem (microphone blocked / didn't hear
+      // you / our side), each short and never framed as the child's mistake.
+      return feedbackText ?? LISTEN_ISSUE_COPY.not_heard.bubble;
     case "remediation":
       return null;
+    case "practice":
+      return feedbackText ?? PRACTICE_COPY.prompt;
     case "complete":
       return personal?.milestone ?? null;
   }
@@ -193,15 +206,18 @@ export function ListenAndRepeatGame({
   progress,
   summary,
   micSupported,
-  showManualFallback,
+  offerPractice,
   micBusy,
+  practiceChoices,
+  practiceDone,
   scene = READING_ROOM,
   personal,
   onListen,
   onAttempt,
   onContinue,
   onComplete,
-  onManualContinue,
+  onPractice,
+  onChoose,
   onExit,
 }: ListenAndRepeatGameProps) {
   useWarmEduPoses();
@@ -259,13 +275,16 @@ export function ListenAndRepeatGame({
         <PrimaryInteractionArea
           phase={phase}
           micSupported={micSupported}
-          showManualFallback={showManualFallback}
+          offerPractice={offerPractice}
           micBusy={micBusy}
+          practiceChoices={practiceChoices}
+          practiceDone={practiceDone}
           continueLabel={complete ? "Keep reading" : "Continue"}
           onListen={() => onListen(audio)}
           onAttempt={() => onAttempt({ expectedAnswer, skillId })}
           onContinue={complete ? onComplete : onContinue}
-          onManualContinue={onManualContinue}
+          onPractice={onPractice}
+          onChoose={onChoose}
         />
       }
     />

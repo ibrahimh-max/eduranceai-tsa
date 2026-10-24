@@ -154,6 +154,16 @@ export async function recordVoiceAttempt(telemetry: VoiceAttemptTelemetry): Prom
     itemId: telemetry.itemId,
     outcome: telemetry.outcome,
     failureClass: telemetry.failureClass,
+    expected: telemetry.expectedAnswer,
+    heard: telemetry.rawTranscript,
+    noSpeechProb: telemetry.noSpeechProb,
+    avgLogprob: telemetry.avgLogprob,
+    peakRms: telemetry.peakRms,
+    durationMs: telemetry.durationMs,
+    endReason: telemetry.endReason,
+    mimeSent: telemetry.mimeSent,
+    sentDurationMs: telemetry.sentDurationMs,
+    gain: telemetry.gain,
   };
   const now = Date.now();
   if (now < remoteRetryAt) {

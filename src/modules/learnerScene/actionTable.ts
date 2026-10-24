@@ -9,28 +9,34 @@
 // never what a click *does*.
 
 import type { LearnerPhase } from "./types";
+import type { ListenIssue } from "@/modules/voiceTutor/listenIssue";
+import { PRACTICE_COPY } from "@/modules/voiceTutor/listenIssue";
 
 /** Where a control sits. `primary` is the one big action; `secondary` the quiet one. */
 export type ControlSlot = "primary" | "secondary";
 
 /** The prop on PrimaryInteractionArea that a control invokes. */
-export type ControlHandler = "onListen" | "onAttempt" | "onContinue" | "onManualContinue";
+export type ControlHandler = "onListen" | "onAttempt" | "onContinue" | "onPractice" | "onChoose";
 
-export type ControlId = "listen" | "mic" | "replay" | "continue" | "manualContinue";
+export type ControlId = "listen" | "mic" | "replay" | "continue" | "practice" | "choice";
 
 /** Layout group: a change of group remounts the primary control. */
-export type ControlGroup = "listen" | "playing" | "mic" | "continue" | "no-mic";
+export type ControlGroup = "listen" | "playing" | "mic" | "continue" | "no-mic" | "practice";
 
 export interface ActionContext {
   micSupported: boolean;
-  /** The caller's say-so that the manual "continue without speech check" is offered. */
-  showManualFallback: boolean;
-  /** The microphone is recording or the clip is being transcribed. Replay is
-   *  the one thing this blocks everywhere; it is *not* the same as the phase,
-   *  because after a technical failure the retry records while the phase still
-   *  reads "remediation". */
+  /** Offer tap practice from the "couldn't score that" screen: after repeated
+   *  problems, at once when the microphone is blocked, or with no microphone. */
+  offerPractice: boolean;
+  /** The microphone is recording or the clip is being transcribed. Replay and
+   *  Continue are inert while true. It is *not* the same as the phase. */
   micBusy: boolean;
   continueLabel?: string;
+  /** Why the last attempt could not be scored, on the technical-failure screen. */
+  listenIssue?: ListenIssue | null;
+  /** Tap practice: the choices offered, and whether the right one was tapped. */
+  practiceChoices?: readonly string[];
+  practiceDone?: boolean;
 }
 
 export interface Control {
@@ -41,6 +47,8 @@ export interface Control {
   label: string;
   /** false = rendered but inert (aria-disabled, no handler). */
   enabled: boolean;
+  /** For "choice": one button per entry, each calling onChoose(entry). */
+  choices?: readonly string[];
 }
 
 export interface ActionSet {
@@ -59,6 +67,8 @@ function groupFor(phase: LearnerPhase, micSupported: boolean): ControlGroup {
     case "remediation":
     case "complete":
       return "continue";
+    case "practice":
+      return "practice";
     default:
       return micSupported ? "mic" : "no-mic";
   }
@@ -71,11 +81,16 @@ function micLabel(phase: LearnerPhase): string {
   return "Try again";
 }
 
-const MANUAL_LABEL = "Continue without speech check";
-
 export function actionsFor(phase: LearnerPhase, ctx: ActionContext): ActionSet {
   const group = groupFor(phase, ctx.micSupported);
   const micPhaseBusy = phase === "listening" || phase === "processing";
+  const practice = (slot: ControlSlot, enabled: boolean): Control => ({
+    id: "practice",
+    slot,
+    handler: "onPractice",
+    label: PRACTICE_COPY.button,
+    enabled,
+  });
 
   let primary: Control | null = null;
   if (group === "listen") {
@@ -95,31 +110,37 @@ export function actionsFor(phase: LearnerPhase, ctx: ActionContext): ActionSet {
       enabled: !micPhaseBusy && !ctx.micBusy,
     };
   } else if (group === "no-mic") {
-    primary = {
-      id: "manualContinue",
-      slot: "primary",
-      handler: "onManualContinue",
-      label: MANUAL_LABEL,
-      enabled: !micPhaseBusy,
-    };
+    // No microphone at all: practice by tapping is the way through.
+    primary = practice("primary", !micPhaseBusy);
   } else if (group === "continue") {
     primary = {
       id: "continue",
       slot: "primary",
       handler: "onContinue",
       label: ctx.continueLabel ?? "Continue",
-      enabled: true,
+      // Never while the mic is in use: moving on mid-recording would drop the
+      // attempt without a result.
+      enabled: !ctx.micBusy,
+    };
+  } else if (group === "practice") {
+    primary = {
+      id: "choice",
+      slot: "primary",
+      handler: "onChoose",
+      label: "Answer choices",
+      enabled: !ctx.practiceDone,
+      choices: ctx.practiceChoices ?? [],
     };
   }
 
   let secondary: Control | null = null;
-  if (phase === "ready" || phase === "remediation") {
+  if (phase === "ready" || phase === "remediation" || phase === "practice") {
     secondary = {
       id: "replay",
       slot: "secondary",
       handler: "onListen",
       label: "Hear it again",
-      enabled: !ctx.micBusy,
+      enabled: !ctx.micBusy && !(phase === "practice" && ctx.practiceDone),
     };
   } else if (phase === "incorrect") {
     secondary = {
@@ -129,14 +150,8 @@ export function actionsFor(phase: LearnerPhase, ctx: ActionContext): ActionSet {
       label: "Listen again",
       enabled: !ctx.micBusy,
     };
-  } else if (phase === "technical-failure" && ctx.showManualFallback) {
-    secondary = {
-      id: "manualContinue",
-      slot: "secondary",
-      handler: "onManualContinue",
-      label: MANUAL_LABEL,
-      enabled: true,
-    };
+  } else if (phase === "technical-failure" && ctx.offerPractice) {
+    secondary = practice("secondary", true);
   }
   // Never draw the same control twice (the no-mic primary already is it).
   if (secondary && primary && secondary.id === primary.id) secondary = null;
@@ -171,5 +186,6 @@ export const LEARNER_PHASES: readonly LearnerPhase[] = [
   "incorrect",
   "technical-failure",
   "remediation",
+  "practice",
   "complete",
 ];

@@ -12,6 +12,18 @@ export interface TelemetryAttemptEntry {
   itemId: string;
   outcome: string;
   failureClass: string | null;
+  /** What was asked for and what came back, with the signals used to judge it. */
+  expected?: string;
+  heard?: string | null;
+  noSpeechProb?: number | null;
+  avgLogprob?: number | null;
+  peakRms?: number | null;
+  durationMs?: number | null;
+  /** M3: why the recording stopped, and what was uploaded. */
+  endReason?: string | null;
+  mimeSent?: string | null;
+  sentDurationMs?: number | null;
+  gain?: number | null;
   /** "inserted (HTTP 201)", "failed (...)", or "skipped (reason)". */
   result: string;
 }
@@ -105,6 +117,36 @@ export interface AttemptSummary {
   itemId: string;
   outcome: string;
   failureClass: string | null;
+  /** What was asked for and what came back, with the signals used to judge it. */
+  expected?: string;
+  heard?: string | null;
+  noSpeechProb?: number | null;
+  avgLogprob?: number | null;
+  peakRms?: number | null;
+  durationMs?: number | null;
+  /** M3: why the recording stopped, and what was uploaded. */
+  endReason?: string | null;
+  mimeSent?: string | null;
+  sentDurationMs?: number | null;
+  gain?: number | null;
+}
+
+const num = (v: number | null | undefined, digits: number) =>
+  typeof v === "number" && Number.isFinite(v) ? v.toFixed(digits) : "n/a";
+
+/** One recent attempt as a plain-text line for the diagnostics panel. */
+export function describeAttemptEntry(e: TelemetryAttemptEntry): string {
+  const head = `${e.itemId}: ${e.outcome}${e.failureClass ? ` (${e.failureClass})` : ""} - ${e.result}`;
+  if (e.expected === undefined) return head;
+  const heard = e.heard == null ? "nothing" : `"${e.heard}"`;
+  return (
+    `${head} | expected "${e.expected}", heard ${heard}` +
+    ` | no_speech ${num(e.noSpeechProb, 2)}, logprob ${num(e.avgLogprob, 2)},` +
+    ` peak RMS ${num(e.peakRms, 4)}, ${e.durationMs ?? "n/a"} ms` +
+    (e.mimeSent
+      ? ` | stopped: ${e.endReason ?? "n/a"}, sent ${e.mimeSent} ${e.sentDurationMs ?? "?"} ms, gain x${e.gain ?? 1}`
+      : "")
+  );
 }
 
 export const telemetryStatus = {

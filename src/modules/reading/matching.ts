@@ -4,6 +4,12 @@
 // only ever branches on outcome !== "no_match".
 
 import type { ReadingItem } from "./types";
+import {
+  isNeverLetterAnswer,
+  isOnlyFiller,
+  matchesSpokenForm,
+  type SpokenFormOptions,
+} from "@/data/speech/spokenForms";
 
 export function normalizeTranscript(s: string): string {
   return s
@@ -47,14 +53,36 @@ export type MatchOutcome = "match" | "close" | "no_match";
  *  "no_match", same as a genuinely wrong answer; the caller decides what
  *  to do with that (retry once, then celebrate-and-advance regardless —
  *  this function has no opinion on attempts or advancing). */
-export function matchTranscript(item: ReadingItem, transcript: string | null): MatchOutcome {
+export function matchTranscript(
+  item: ReadingItem,
+  transcript: string | null,
+  options: SpokenFormOptions = {},
+): MatchOutcome {
   if (!transcript) return "no_match";
   const t = normalizeTranscript(transcript);
   if (!t) return "no_match";
+  // "okay", "hey", "hedge", ... are never a letter (spokenForms.NEVER_LETTER_ANSWERS).
+  if (item.type === "letter" && isNeverLetterAnswer(transcript)) return "no_match";
+
+  // Letters and numbers: the spoken-form table (data/speech/spokenForms.ts),
+  // for THIS item only, on whole tokens ("A. Thank you." is A; "Okay." is not K).
+  if (
+    (item.type === "letter" || item.type === "number") &&
+    matchesSpokenForm(item.type, item.label, transcript, options)
+  ) {
+    return "match";
+  }
 
   const aliases = item.acceptedTranscripts.map(normalizeTranscript).filter(Boolean);
   if (aliases.includes(t)) return "match";
 
+  // No fuzzy tolerance for letter names: they are one edit apart from each
+  // other ("bee" / "see" / "dee" / "pee" / "tee" / "vee" / "zee"), so a
+  // one-character allowance turned a wrong letter into a "close" right one.
+  // Numbers likewise ("seven" ~ "eleven"); the spoken-form table covers them.
+  if (item.type === "letter" || item.type === "number") return "no_match";
+  // A filler is never fuzzy-matched into an answer ("okay" is one edit from "kay").
+  if (isOnlyFiller(transcript)) return "no_match";
   for (const alias of aliases) {
     if (editDistance(t, alias) <= toleranceFor(alias)) return "close";
   }

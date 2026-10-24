@@ -8,8 +8,29 @@
 // reusable by any domain that needs a short recorded clip.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { classifyRecordingSignal, hasAudibleSignal, signalRms } from "./audioSignal";
+import {
+  MIN_AUDIBLE_RMS,
+  classifyRecordingSignal,
+  hasAudibleSignal,
+  signalRms,
+} from "./audioSignal";
 import { withSpeechTimeout } from "./speechTimeout";
+import { ENDPOINT, createEndpointer, type EndpointReason } from "./endpointing";
+import {
+  isSilentAfterDecode,
+  isTooQuiet,
+  prepareClipForStt,
+  type ClipProcessingReport,
+} from "./clipProcessing";
+import { activeSttConfig, audioConstraints } from "./sttConfig";
+import { sileroRegionFinder } from "./sileroVad";
+import {
+  appliedTrackSettings,
+  describeConstraints,
+  deviceClass,
+  type AppliedTrackSettings,
+  type DeviceClass,
+} from "./captureDebug";
 import {
   classifyGetUserMediaError,
   classifyRecordingSignalResult,
@@ -17,7 +38,10 @@ import {
   type VoiceStage,
 } from "./voiceErrors";
 
-const MAX_RECORD_MS = 4500;
+// Hard maximum. End-of-speech detection (./endpointing) usually stops much
+// sooner; when it cannot (no analyser, no speech found) this is the window,
+// as every recording was before it existed (it was a fixed 4.5 s).
+const MAX_RECORD_MS = ENDPOINT.maxMs;
 const ANALYSER_START_TIMEOUT_MS = 750;
 const MAX_UNOBSERVED_AUDIO_MS = 100;
 
@@ -73,8 +97,30 @@ export interface VoiceCaptureDiagnostics {
   peakRms: number;
   audibleFrames: number;
   signalAnalysis: "detected" | "unavailable" | null;
+  /** Why the recorder stopped: speech ended, or the hard maximum. */
+  endReason: EndpointReason | null;
+  /** Voiced span found by end-of-speech detection, or null if none. */
+  speechMs: number | null;
+  /** What was done to the clip before upload (trim, gain, 16 kHz WAV). */
+  processing: ClipProcessingReport | null;
+  /** The MIME type actually uploaded (audio/wav when processing applied). */
+  mimeSent: string | null;
+  /** ms after recording start when the live analyser began, or null if it never did. */
+  analyserStartMs: number | null;
   userAgent: string;
   startedAt: string;
+  /** D1 (diagnostics only): the audio constraints asked for, where they came
+   *  from, and what the browser actually applied (track.getSettings()). */
+  constraintsRequested: Record<string, unknown> | "browser-default" | null;
+  constraintsSource: "config" | "diagnostics" | null;
+  trackSettings: AppliedTrackSettings | null;
+  /** MediaRecorder.mimeType once recording started (the browser's choice). */
+  recorderMimeType: string | null;
+  /** start() with no timeslice gives one blob; with a timeslice, chunks. */
+  recordingMode: "single_blob" | "timesliced" | null;
+  chunkCount: number | null;
+  /** T6: mobile / tablet / desktop / unknown, from coarse hints only. */
+  deviceClass: DeviceClass;
 }
 
 function newDiagnostics(): VoiceCaptureDiagnostics {
@@ -91,17 +137,48 @@ function newDiagnostics(): VoiceCaptureDiagnostics {
     peakRms: 0,
     audibleFrames: 0,
     signalAnalysis: null,
+    endReason: null,
+    speechMs: null,
+    processing: null,
+    mimeSent: null,
+    analyserStartMs: null,
     userAgent: typeof navigator !== "undefined" ? navigator.userAgent : "",
     startedAt: new Date().toISOString(),
+    constraintsRequested: null,
+    constraintsSource: null,
+    trackSettings: null,
+    recorderMimeType: null,
+    recordingMode: null,
+    chunkCount: null,
+    deviceClass: deviceClass(),
   };
 }
 
 export interface RecordedClip {
+  /** What to upload: the processed 16 kHz WAV, or the original recording. */
   blob: Blob;
   mimeType: string;
+  /** Length of the recording as captured (before trimming). */
   durationMs: number;
+  /** Peak level measured live, BEFORE any gain. */
   signalPeakRms: number;
   signalAnalysis: "detected" | "unavailable";
+  /** Optional so test doubles and older callers keep working. */
+  speechMs?: number | null;
+  endReason?: EndpointReason;
+  processing?: ClipProcessingReport;
+  /** Diagnostics only (RecordOptions.keepOriginal): the recording as the
+   *  browser produced it, before any processing. Never uploaded. */
+  originalBlob?: Blob;
+}
+
+/** Diagnostics only (/diagnostics/voice). Production never passes these. */
+export interface RecordOptions {
+  /** D2: try other microphone processing for this one recording. */
+  constraints?: MediaTrackConstraints | null;
+  /** D3: also return the original recording (before trim/gain/WAV), in
+   *  memory only, for the "download" button. */
+  keepOriginal?: boolean;
 }
 
 export function useMicRecorder() {
@@ -128,7 +205,7 @@ export function useMicRecorder() {
 
   /** Records one short clip. Permission denial, mute, silence, cancellation,
    *  and recorder failures resolve to null and remain neutral to learning. */
-  const record = useCallback(async (): Promise<RecordedClip | null> => {
+  const record = useCallback(async (options?: RecordOptions): Promise<RecordedClip | null> => {
     const diag = newDiagnostics();
     lastCaptureRef.current = diag;
     if (!supported) {
@@ -154,7 +231,16 @@ export function useMicRecorder() {
 
     try {
       diag.stage = "permission";
-      const pendingStream = navigator.mediaDevices.getUserMedia({ audio: true });
+      // Microphone processing (auto gain, noise suppression, echo
+      // cancellation) as the active configuration says; browser defaults
+      // unless a configuration sets them.
+      // A diagnostics override (D2) replaces them for this one recording.
+      const sttConfig = activeSttConfig();
+      const override = options?.constraints ?? null;
+      const constraints = override ?? audioConstraints(sttConfig);
+      diag.constraintsRequested = describeConstraints(constraints);
+      diag.constraintsSource = override ? "diagnostics" : "config";
+      const pendingStream = navigator.mediaDevices.getUserMedia({ audio: constraints });
       cancelRef.current = () => {
         expired = true;
         stopStream();
@@ -175,6 +261,7 @@ export function useMicRecorder() {
       diag.stage = "recorder";
 
       streamRef.current = stream;
+      diag.trackSettings = appliedTrackSettings(stream);
       const tracks = stream.getAudioTracks();
       if (!tracks.length || tracks.some((track) => !track.enabled || track.readyState !== "live")) {
         debugMicrophone("unusable-track", {
@@ -202,6 +289,8 @@ export function useMicRecorder() {
       let analysisStartedAfterMs: number | null = null;
       let audibleFrames = 0;
       let signalPeakRms = 0;
+      const endpointer = createEndpointer();
+      let endReason: EndpointReason = "max_duration";
 
       recorder.ondataavailable = (event) => {
         if (event.data.size > 0) chunks.push(event.data);
@@ -249,11 +338,14 @@ export function useMicRecorder() {
           });
 
           diag.mimeActual = effectiveMimeType;
+          diag.recorderMimeType = recorder.mimeType || null;
+          diag.chunkCount = chunks.length;
           diag.bytes = blob.size;
           diag.durationMs = durationMs;
           diag.peakRms = signalPeakRms;
           diag.audibleFrames = audibleFrames;
           diag.signalAnalysis = analysisCoversCapture ? "detected" : "unavailable";
+          diag.analyserStartMs = analysisStartedAfterMs;
           diag.detail = signalResult;
 
           stopStream();
@@ -264,13 +356,61 @@ export function useMicRecorder() {
             finish(null);
             return;
           }
-          diag.stage = "upload";
-          finish({
+          diag.endReason = endReason;
+          diag.speechMs = endpointer.speechMs();
+          // Decode -> 16 kHz mono -> trim to speech -> safe gain -> WAV. Any
+          // failure sends the original recording unchanged (never throws).
+          void prepareClipForStt(
             blob,
-            mimeType: effectiveMimeType,
-            durationMs,
-            signalPeakRms,
-            signalAnalysis: analysisCoversCapture ? "detected" : "unavailable",
+            effectiveMimeType,
+            undefined,
+            undefined,
+            // Silero only when the active configuration asks for it; any
+            // failure to load or run falls back to the loudness segmenter.
+            sttConfig.capture === "silero"
+              ? sileroRegionFinder(sttConfig.sileroEndMs ?? 700)
+              : undefined,
+          ).then((prepared) => {
+            diag.processing = prepared.processing;
+            diag.mimeSent = prepared.mimeType;
+            debugMicrophone("prepared", { ...prepared.processing, endReason });
+            if (expired) {
+              diag.failure = "cancelled";
+              finish(null);
+              return;
+            }
+            // Second silence gate, on the decoded clip itself. The live gate
+            // above only applies when the analyser started within 100 ms of
+            // recording; on slower devices it switches itself off, and a silent
+            // recording was uploaded -- where Whisper invents "Yes." or
+            // "Thank you.". This one covers the whole clip, whenever it started.
+            if (isSilentAfterDecode(prepared.processing, MIN_AUDIBLE_RMS)) {
+              diag.failure = "silence";
+              diag.detail = "silent_after_decode";
+              finish(null);
+              return;
+            }
+            // Speech not clearly above the room's noise (or no speech found):
+            // not sent, never amplified into "speech". The child is asked to
+            // speak up or come closer; it never counts against them.
+            if (isTooQuiet(prepared.processing)) {
+              diag.failure = "too_quiet";
+              diag.detail = `too_quiet:snr=${prepared.processing.speechToNoise ?? "n/a"}`;
+              finish(null);
+              return;
+            }
+            diag.stage = "upload";
+            finish({
+              blob: prepared.blob,
+              mimeType: prepared.mimeType,
+              durationMs,
+              signalPeakRms,
+              signalAnalysis: analysisCoversCapture ? "detected" : "unavailable",
+              speechMs: endpointer.speechMs(),
+              endReason,
+              processing: prepared.processing,
+              ...(options?.keepOriginal ? { originalBlob: blob } : {}),
+            });
           });
         };
         recorder.onerror = (event) => {
@@ -292,7 +432,10 @@ export function useMicRecorder() {
 
         // Start capture before initializing AudioContext. AudioContext.resume()
         // can be delayed by browser policy; it is only an advisory silence gate.
+        // No timeslice: the whole recording arrives as one blob at stop().
         recorder.start();
+        diag.recordingMode = "single_blob";
+        diag.recorderMimeType = recorder.mimeType || null;
         diag.stage = "capture";
         setRecording(true);
         debugMicrophone("started", {
@@ -322,7 +465,15 @@ export function useMicRecorder() {
               const rms = signalRms(samples);
               signalPeakRms = Math.max(signalPeakRms, rms);
               if (hasAudibleSignal(samples)) audibleFrames++;
-            }, 30);
+              // Stop once the child has finished speaking (~700 ms quiet).
+              if (
+                endpointer.push(rms, Date.now() - recordingStartedAt) === "speech_end" &&
+                recorder.state !== "inactive"
+              ) {
+                endReason = "speech_end";
+                recorder.stop();
+              }
+            }, ENDPOINT.frameMs);
           } catch (error) {
             // Some browsers can record while Web Audio is unavailable or
             // suspended. Preserve the clip and let STT decide whether it has

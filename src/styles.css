@@ -5832,6 +5832,51 @@
   text-decoration: underline dotted;
   text-underline-offset: 4px;
 }
+/* Tap practice: a few big answer choices. */
+.ls-choices {
+  display: flex;
+  /* One row always: in portrait the cell is shrink-wrapped, so wrapping would
+     stack every choice and push "Hear it again" off a phone screen. */
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: clamp(8px, 2.5vw, 14px);
+}
+.ls-choice {
+  min-width: clamp(64px, 17vw, 88px);
+  min-height: clamp(64px, 17vw, 88px);
+  padding: 0 clamp(10px, 3vw, 18px);
+  border-radius: 24px;
+  background: rgb(255 255 255 / 0.95);
+  color: var(--ls-ink);
+  font-size: clamp(1.6rem, 6vw, 2.2rem);
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgb(92 46 16 / 0.18);
+  transition: transform 160ms ease;
+}
+.ls-choice:active {
+  transform: scale(0.96);
+}
+@media (orientation: portrait) {
+  /* On a phone the actions cell is narrow (Edu has the right column): the
+     choices share its width as equal squares instead of a fixed size. */
+  .ls-actions__primary--choices {
+    justify-self: stretch;
+  }
+  .ls-choices {
+    width: 100%;
+    max-width: 300px;
+    margin: 0 auto;
+  }
+  .ls-choice {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    max-width: 80px;
+    aspect-ratio: 1;
+    padding: 0;
+    font-size: clamp(1.4rem, 7vw, 2rem);
+  }
+}
 .ls-caption {
   margin-top: 10px;
   padding: 4px 14px;

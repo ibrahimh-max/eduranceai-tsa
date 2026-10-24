@@ -41,6 +41,8 @@ const EDU_STATE_FOR_PHASE: Record<LearnerPhase, EduState> = {
   // A technical failure is not the learner's fault — Edu just waits calmly.
   "technical-failure": "idle",
   remediation: "helping",
+  // Tap practice: Edu points at the choices.
+  practice: "pointing",
   complete: "celebrating",
 };
 

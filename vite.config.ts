@@ -15,6 +15,16 @@ export default defineConfig(({ mode }) => ({
     mode !== "cloudflare" && nitro(),
     viteReact(),
   ],
+  resolve: {
+    alias: [
+      // Silero VAD (@ricky0123/vad-web, diagnostics/experiment only) imports the
+      // full onnxruntime-web bundle, whose WASM backend is the WebGPU-capable
+      // "jsep" build (a 28 MB .jsep.wasm). Point it at the package's own
+      // WASM-only entry instead: the plain 14 MB build in public/vad/
+      // (scripts/copy-vad-assets.mjs). Exact match: nothing else imports it.
+      { find: /^onnxruntime-web$/, replacement: "onnxruntime-web/wasm" },
+    ],
+  },
   ssr: {
     noExternal: [],
   },

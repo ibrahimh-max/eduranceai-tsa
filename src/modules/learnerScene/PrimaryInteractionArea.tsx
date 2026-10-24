@@ -4,9 +4,11 @@
 // rings and wave animate in place rather than remounting.
 //
 // Continue appears only after a measured success, the "say it together"
-// remediation, or lesson completion. The manual "continue without speech
-// check" fallback is always visually secondary and only offered when the
-// caller says so (after repeated technical failures, or no mic at all).
+// remediation, or lesson completion. "Practice by tapping" is always
+// visually secondary and only offered when the caller says so (after
+// repeated problems hearing the child, at once if the microphone is blocked,
+// or as the main action with no microphone at all). Tapping is practice,
+// never a spoken pass.
 //
 // Keyboard: every action is a real <button>; the primary action takes focus
 // on each phase change so Enter/Space always does "the next thing".
@@ -14,7 +16,7 @@
 // lost mid-lesson.
 
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, Check, Mic, RotateCcw, Volume2 } from "lucide-react";
+import { ArrowRight, Hand, Mic, RotateCcw, Volume2 } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { actionsFor, type Control, type ControlHandler } from "./actionTable";
 import type { LearnerPhase } from "./types";
@@ -22,14 +24,20 @@ import type { LearnerPhase } from "./types";
 export interface PrimaryInteractionAreaProps {
   phase: LearnerPhase;
   micSupported: boolean;
-  showManualFallback: boolean;
+  /** Offer "Practice by tapping" (see the action table). */
+  offerPractice: boolean;
   onListen: () => unknown;
   onAttempt: () => unknown;
   onContinue: () => unknown;
-  onManualContinue: () => unknown;
+  /** Start tap practice. */
+  onPractice: () => unknown;
+  /** A tap-practice choice was tapped. */
+  onChoose: (choice: string) => unknown;
   continueLabel?: string;
   /** The mic is recording or transcribing — replay is inert while true. */
   micBusy?: boolean;
+  practiceChoices?: readonly string[];
+  practiceDone?: boolean;
 }
 
 function SoundBars({ label }: { label: string }) {
@@ -112,13 +120,16 @@ function MicControl({
 export function PrimaryInteractionArea({
   phase,
   micSupported,
-  showManualFallback,
+  offerPractice,
   onListen,
   onAttempt,
   onContinue,
-  onManualContinue,
+  onPractice,
+  onChoose,
   continueLabel = "Continue",
   micBusy = false,
+  practiceChoices,
+  practiceDone,
 }: PrimaryInteractionAreaProps) {
   const primaryRef = useRef<HTMLButtonElement | null>(null);
   // Which controls exist, their labels and whether they are live all come from
@@ -129,17 +140,20 @@ export function PrimaryInteractionArea({
     secondary: secondaryControl,
   } = actionsFor(phase, {
     micSupported,
-    showManualFallback,
+    offerPractice,
     micBusy,
     continueLabel,
+    practiceChoices,
+    practiceDone,
   });
-  const handlers: Record<ControlHandler, () => unknown> = {
+  const handlers: Record<Exclude<ControlHandler, "onChoose">, () => unknown> = {
     onListen,
     onAttempt,
     onContinue,
-    onManualContinue,
+    onPractice,
   };
-  const press = (control: Control) => (control.enabled ? handlers[control.handler] : undefined);
+  const press = (control: Control) =>
+    control.enabled && control.handler !== "onChoose" ? handlers[control.handler] : undefined;
 
   useEffect(() => {
     // Programmatic focus only draws a ring for keyboard users (:focus-visible),
@@ -148,7 +162,7 @@ export function PrimaryInteractionArea({
   }, [phase]);
 
   const secondary = secondaryControl ? (
-    secondaryControl.id === "manualContinue" ? (
+    secondaryControl.id === "practice" ? (
       <button
         type="button"
         className="ls-fallback"
@@ -156,7 +170,7 @@ export function PrimaryInteractionArea({
         aria-disabled={!secondaryControl.enabled || undefined}
         onClick={press(secondaryControl)}
       >
-        <Check className="h-4 w-4" aria-hidden="true" />
+        <Hand className="h-4 w-4" aria-hidden="true" />
         {secondaryControl.label}
       </button>
     ) : (
@@ -184,7 +198,9 @@ export function PrimaryInteractionArea({
           control can never linger in the tree alongside its replacement. */}
       <motion.div
         key={group}
-        className="ls-actions__primary flex flex-col items-center"
+        className={`ls-actions__primary flex flex-col items-center${
+          group === "practice" ? " ls-actions__primary--choices" : ""
+        }`}
         initial={{ opacity: 0, y: 14, scale: 0.94 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.24, ease: [0.22, 0.9, 0.3, 1] }}
@@ -229,8 +245,26 @@ export function PrimaryInteractionArea({
             aria-disabled={!primary.enabled || undefined}
             onClick={press(primary)}
           >
-            <Check className="h-6 w-6" aria-hidden="true" />I said it!
+            <Hand className="h-6 w-6" aria-hidden="true" />
+            {primary.label}
           </button>
+        )}
+        {group === "practice" && primary && (
+          <div className="ls-choices" role="group" aria-label={primary.label}>
+            {(primary.choices ?? []).map((choice, i) => (
+              <button
+                key={choice}
+                ref={i === 0 ? primaryRef : undefined}
+                type="button"
+                className="ls-choice"
+                aria-label={choice}
+                aria-disabled={!primary.enabled || undefined}
+                onClick={primary.enabled ? () => onChoose(choice) : undefined}
+              >
+                {choice}
+              </button>
+            ))}
+          </div>
         )}
         {group === "continue" && primary && (
           <button

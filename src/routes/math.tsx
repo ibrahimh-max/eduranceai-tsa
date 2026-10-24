@@ -38,6 +38,19 @@ import {
 } from "@/modules/edu/dialogue";
 import { useEduPersonalization } from "@/modules/edu/personalization";
 import { reportVoiceAttempt } from "@/modules/reading/transcriptLog";
+import { heardSignalsFrom } from "@/modules/voiceTutor/heardCheck";
+import { scorerVerdict } from "@/modules/voiceTutor/voiceTelemetry";
+import { sttHintFor } from "@/modules/voiceTutor/sttHint";
+import { activeSttConfig, sttRequestFacts } from "@/modules/voiceTutor/sttConfig";
+import {
+  LISTEN_ISSUE_COPY,
+  PRACTICE_COPY,
+  listenIssueFor,
+  listenIssueForTranscription,
+  quietAware,
+  practiceChoices,
+  type ListenIssue,
+} from "@/modules/voiceTutor/listenIssue";
 import {
   EduCharacter,
   FeedbackLayer,
@@ -106,6 +119,12 @@ function mathAttemptContext(item: MathItem) {
   } as const;
 }
 
+
+/** A3: the recorder's raw peak, only when the analyser measured it. */
+function measuredPeak(clip: { signalPeakRms: number; signalAnalysis: string }): number | null {
+  return clip.signalAnalysis === "detected" ? clip.signalPeakRms : null;
+}
+
 export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
   const items = useMemo(() => getMathItems(), []);
   const adaptiveCandidates = useMemo(() => mathCandidates(items), [items]);
@@ -122,6 +141,11 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
   const [busy, setBusy] = useState(false);
   const [presentationState, setPresentationState] = useState<MathPresentationState>("intro");
   const [selectedChoice, setSelectedChoice] = useState<string | null>(null);
+  // Why the last spoken attempt could not be scored, how many times in a row,
+  // and tap practice when it is open (see voiceTutor/listenIssue).
+  const [listenIssue, setListenIssue] = useState<ListenIssue | null>(null);
+  const [technicalFailures, setTechnicalFailures] = useState(0);
+  const [practice, setPractice] = useState<{ choices: string[]; done: boolean } | null>(null);
   const advanceTimerRef = useRef<number | null>(null);
   // Replay during the reveal states: replays in flight, the wait to restart when
   // the last one ends, and a token that stops the automatic reveal audio once
@@ -157,6 +181,9 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
     setAttempts(0);
     setFeedback(null);
     setSelectedChoice(null);
+    setListenIssue(null);
+    setTechnicalFailures(0);
+    setPractice(null);
     setPresentationState("intro");
     nextCandidateRef.current = null;
     teacherEventsRef.current = new MathTeacherEventMapper();
@@ -180,6 +207,7 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
     [items, currentId],
   );
 
+  const offerPractice = technicalFailures >= 2 || !voice.supported || listenIssue === "mic_blocked";
   // The action table (modules/math/actionTable) says which handler may run in
   // which state; MathLearnerScene draws its controls from the same table.
   const isAllowed = useCallback(
@@ -192,11 +220,22 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
               recording: voice.recording,
               voiceSupported: voice.supported,
               responseMode: currentItem.responseMode,
+              offerPractice,
+              practiceChoices: practice?.choices,
+              practiceDone: practice?.done,
             },
             handler,
           )
         : false,
-    [currentItem, presentationState, busy, voice.recording, voice.supported],
+    [
+      currentItem,
+      presentationState,
+      busy,
+      voice.recording,
+      voice.supported,
+      offerPractice,
+      practice,
+    ],
   );
 
   // Edu's name moments. `greet` / `celebrate` return the personalized sentence
@@ -246,6 +285,9 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
     setAttempts(0);
     setFeedback(null);
     setSelectedChoice(null);
+    setListenIssue(null);
+    setTechnicalFailures(0);
+    setPractice(null);
     setBusy(false);
     setPresentationState("question");
     setCurrentId(selected?.activityId ?? fallbackItem?.id ?? currentItem.id);
@@ -357,13 +399,20 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
   );
 
   const reportTechnicalFailure = useCallback(
-    async (attempt: LearningAttemptDraft) => {
+    async (attempt: LearningAttemptDraft, issue: ListenIssue) => {
       await prepareAdaptiveNext(attempt);
       nextCandidateRef.current = null;
-      setFeedback("I couldn't hear you. Try again, or choose Next without a speech check.");
+      // Its own short line and Edu line per problem; never the child's mistake.
+      const copy = LISTEN_ISSUE_COPY[issue];
+      setFeedback(copy.bubble);
+      setListenIssue(issue);
+      setTechnicalFailures((n) => n + 1);
       setPresentationState("recovery");
       setBusy(false);
-      await teacher.controller.handle(teacherEventsRef.current.technicalRetry());
+      await teacher.controller.handle({
+        ...teacherEventsRef.current.technicalRetry(),
+        spokenText: copy.spoken ?? undefined,
+      });
     },
     [prepareAdaptiveNext, teacher.controller],
   );
@@ -407,6 +456,7 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
 
   const handleYourTurn = useCallback(async () => {
     if (!currentItem || !isAllowed("onYourTurn")) return;
+    setListenIssue(null);
     const startedAtMs = Date.now();
     const requestVersion = requestVersionRef.current;
     setBusy(true);
@@ -416,11 +466,12 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
     const clip = await voice.record();
     if (requestVersion !== requestVersionRef.current) return;
     if (!clip) {
+      const failedCapture = voice.lastCapture();
       reportVoiceAttempt({
         itemId: currentItem.id,
         expectedAnswer: currentItem.label,
         attemptNumber: attempts + 1,
-        capture: voice.lastCapture(),
+        capture: failedCapture,
       });
       const completedAtMs = Date.now();
       await reportTechnicalFailure(
@@ -436,6 +487,7 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
           responseTimeMs: completedAtMs - startedAtMs,
           technicalFailureReason: "microphone",
         }),
+        failedCapture?.failure ? listenIssueFor(failedCapture.failure) : "not_heard",
       );
       return;
     }
@@ -445,7 +497,21 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
       teacher.controller.setInputBehavior("thinking");
       debugMathSpeech("capture-ready", { durationMs: clip.durationMs, blobSize: clip.blob.size });
       const transcribeStartedAtMs = Date.now();
-      const transcription = await voice.transcribe(clip, (input) => transcribe({ data: input }));
+      // Built from THIS attempt's item, sent with this request only.
+      // The active configuration (voiceTutor/sttConfig) decides the model and
+      // whether a hint is sent; by default it is not (Whisper echoed it back).
+      const sttConfig = activeSttConfig();
+      const hint = sttConfig.sendHint ? sttHintFor("math-number", currentItem.label) : undefined;
+      const transcription = await voice.transcribe(clip, (input) =>
+        transcribe({
+          data: {
+            ...input,
+            hint,
+            model: sttConfig.model,
+            ...sttRequestFacts("number", clip.signalPeakRms),
+          },
+        }),
+      );
       const { transcript } = transcription;
       debugMathSpeech("stt-response", {
         rawTranscript: transcript,
@@ -453,17 +519,57 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
       });
       if (requestVersion !== requestVersionRef.current) return;
       const completedAtMs = Date.now();
-      const evaluated = evaluateMathSpeech(currentItem, transcript);
+      const capture = voice.lastCapture();
+      const evaluated = evaluateMathSpeech(
+        currentItem,
+        transcript,
+        heardSignalsFrom({
+          clip,
+          capture,
+          diagnostics: transcription.diagnostics,
+          speechMs: clip.speechMs,
+        }),
+        { hint, acceptYouForU: sttConfig.acceptYouForU, acceptRepeats: sttConfig.acceptRepeats },
+      );
       reportVoiceAttempt({
         itemId: currentItem.id,
         expectedAnswer: currentItem.label,
         attemptNumber: attempts + 1,
-        capture: voice.lastCapture(),
+        capture,
         transcription,
         roundTripMs: completedAtMs - transcribeStartedAtMs,
-        matched: evaluated.kind !== "technical_failure" && evaluated.match !== "no_match",
+        matched: evaluated.kind === "success",
+        notHeard:
+          evaluated.kind === "not_heard"
+            ? {
+                filler: evaluated.filler,
+                weakSignals: evaluated.weakSignals,
+                reason: evaluated.reason,
+              }
+            : null,
         normalizedTranscript: transcript ? normalizeTranscript(transcript) : null,
+        scorer: scorerVerdict(evaluated, transcription.errorCategory),
       });
+      if (evaluated.kind === "not_heard") {
+        // An invented filler on a weak recording: "I didn't hear you", never a
+        // wrong answer, and it does not use up one of the child's tries.
+        await reportTechnicalFailure(
+          createMathSpokenAttempt({
+            skillId: currentItem.skillId,
+            ...mathAttemptContext(currentItem),
+            expectedAnswer: currentItem.label,
+            transcript: evaluated.transcript,
+            matchType: "no_match",
+            attemptNumber: attempts + 1,
+            startedAt: new Date(startedAtMs).toISOString(),
+            completedAt: new Date(completedAtMs).toISOString(),
+            responseTimeMs: completedAtMs - startedAtMs,
+            technicalFailureReason: "not_heard",
+          }),
+          quietAware("not_heard", measuredPeak(clip)),
+        );
+        return;
+      }
       if (evaluated.kind === "technical_failure") {
         await reportTechnicalFailure(
           createMathSpokenAttempt({
@@ -476,11 +582,17 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
             startedAt: new Date(startedAtMs).toISOString(),
             completedAt: new Date(completedAtMs).toISOString(),
             responseTimeMs: completedAtMs - startedAtMs,
-            technicalFailureReason: "transcription",
+            technicalFailureReason:
+              transcription.errorCategory === "no_speech_guard" ? "not_heard" : "transcription",
           }),
+          transcription.errorCategory
+            ? quietAware(listenIssueForTranscription(transcription.errorCategory), measuredPeak(clip))
+            : quietAware("not_heard", measuredPeak(clip)),
         );
         return;
       }
+      // A real transcript: the microphone and speech recognition work.
+      setTechnicalFailures(0);
       const outcome = evaluated.match;
       const attemptNumber = attempts + 1;
 
@@ -591,6 +703,7 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
           responseTimeMs: completedAtMs - startedAtMs,
           technicalFailureReason: "unknown",
         }),
+        "technical",
       );
     }
   }, [
@@ -694,27 +807,47 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
     ],
   );
 
-  const handleISaidIt = useCallback(async () => {
-    if (!currentItem || !isAllowed("onManualContinue")) return;
-    teacher.controller.cancel("thinking");
-    setPresentationState("evaluating");
-    const now = new Date().toISOString();
-    await prepareAdaptiveNext(
-      createMathSpokenAttempt({
-        skillId: currentItem.skillId,
-        ...mathAttemptContext(currentItem),
-        expectedAnswer: currentItem.label,
-        transcript: null,
-        matchType: "unmeasured",
-        attemptNumber: 1,
-        startedAt: now,
-        completedAt: now,
-        responseTimeMs: null,
-        provider: "manual",
-      }),
-    );
-    advance();
-  }, [currentItem, isAllowed, prepareAdaptiveNext, advance, teacher.controller]);
+  // Tap practice for a spoken item: offered after repeated problems hearing
+  // the child, at once when the microphone is blocked, or as the way through
+  // with no microphone. Practice, never a spoken pass: recorded as unmeasured
+  // (provider "manual"), as the old "continue without speech check" was.
+  const handlePractice = useCallback(() => {
+    if (!currentItem || !isAllowed("onPractice")) return;
+    teacher.controller.cancel("pointing");
+    const pool = [...new Set(items.map((i) => i.label))].sort((a, b) => Number(a) - Number(b));
+    setFeedback(null);
+    setPractice({ choices: practiceChoices(currentItem.label, pool), done: false });
+    setPresentationState("practice");
+  }, [currentItem, isAllowed, items, teacher.controller]);
+
+  const handlePracticeChoose = useCallback(
+    async (choice: string) => {
+      if (!currentItem || !practice || !isAllowed("onPracticeChoose")) return;
+      if (choice !== currentItem.label) {
+        setFeedback(PRACTICE_COPY.wrongChoice);
+        return;
+      }
+      setPractice({ ...practice, done: true });
+      setFeedback(PRACTICE_COPY.done);
+      const now = new Date().toISOString();
+      await prepareAdaptiveNext(
+        createMathSpokenAttempt({
+          skillId: currentItem.skillId,
+          ...mathAttemptContext(currentItem),
+          expectedAnswer: currentItem.label,
+          transcript: null,
+          matchType: "unmeasured",
+          attemptNumber: 1,
+          startedAt: now,
+          completedAt: now,
+          responseTimeMs: null,
+          provider: "manual",
+        }),
+      );
+      advanceTimerRef.current = window.setTimeout(advance, 1500);
+    },
+    [currentItem, practice, isAllowed, prepareAdaptiveNext, advance],
+  );
 
   // Only rendered for spoken-mode items — tap items have no separate
   // "Next" affordance, since TapChoices already lets the child act
@@ -785,7 +918,11 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
       personal={personalization.personal}
       onListen={handleListen}
       onYourTurn={handleYourTurn}
-      onManualContinue={handleISaidIt}
+      onPractice={handlePractice}
+      onPracticeChoose={handlePracticeChoose}
+      offerPractice={offerPractice}
+      practiceChoices={practice?.choices}
+      practiceDone={practice?.done}
       onChoose={handleTapChoice}
       onNext={handleNext}
       onExit={onExit}
