@@ -1901,3 +1901,82 @@ group by 1, 2 order by 1, 2;
 - **Hold the phone where a child would.**
 - **Watch for `emptyOnStrongSignal` or `too_quiet`.** If they show up often,
   compare `mic-ns-agc-off` with `safe-default` in the sweep.
+
+---
+
+# Round 7 — accent aliases and very quiet clips (A1–A4)
+
+A real A–Z test on nova-3 heard:
+
+| Letter | Heard as |
+| --- | --- |
+| H | "hatch" (laptop), "hedge" (phone) |
+| R | "raw" (phone; the speaker says "arr") |
+| I | "hi" (both devices) |
+| K | empty, on one very quiet clip (peak 0.0078) |
+
+## A1 — Accent aliases (`STT_ACCENT_ALIASES`, default on)
+
+`spokenForms.ACCENT_LETTER_ALIASES` adds these, accepted as the **whole
+answer**, for **that letter only**:
+
+| Letter | Added | Already there |
+| --- | --- | --- |
+| H | "hatch", "hedge" | |
+| R | "raw", "arr" | "are", "ar" |
+
+- **Why a separate table:** they sit beside the main table, not in it, so the
+  switch can turn them off. With it off, the behaviour is as before: "hatch"
+  is wrong, and "hedge" is back on the never-accept list for H too.
+- **Telemetry:** an acceptance records `accentAliasMatched=<word>`, and the
+  scorer reason is `accent_alias:<word>`.
+- **Boosting:** nothing was added to Deepgram's keyterm or keywords.
+
+Tests check that:
+- no accent word matches two letters, a number word or another list;
+- each word stays wrong for every other letter ("raw" for B, "hatch" for I);
+- a sentence or repeat containing one is not accepted;
+- the filler, more-than-3-words and silence rules are unchanged.
+
+**"hedge" was on `NEVER_LETTER_ANSWERS` since the Round 2 sweep.** It stays
+there for every letter except H, and for H too when the switch is off.
+
+## A2 — "hi" for I (experimental)
+
+"hi" for I is in `EXPERIMENTAL_LETTER_ALIASES` only:
+- off by default, behind `STT_EXPERIMENTAL_ALIASES`;
+- off: it is wrong, and telemetry records `experimentalAliasMatched` with the
+  alias "hi";
+- on: it is accepted.
+
+## A3 — Very quiet clips
+
+**Before:** a clip passes the recorder's too-quiet gate when its speech stands
+out from a quiet room, even at a very low level. The K clip at peak 0.0078 was
+like that. It was sent; if Deepgram returned nothing, the child saw the
+generic not-heard line ("I didn't hear you. Say it a bit louder!").
+
+**Now:** a not-heard result from a recording whose **measured** raw peak is
+below `HEARD_THRESHOLDS.weakPeakRms` (0.02) shows the too-quiet state ("Say it
+a bit louder, or come closer!"). This applies in Reading and Math
+(`listenIssue.quietAware`). It covers:
+- an empty transcript;
+- the guard;
+- a filler on a weak clip.
+
+**Unchanged:**
+- no gain;
+- no thresholds;
+- nothing more reaches the provider;
+- an unmeasured level (the analyser unavailable) keeps the old line;
+- the attempt is still never counted against the child.
+
+## Variables
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `STT_ACCENT_ALIASES` | `true` | Accept "hatch"/"hedge" for H, "raw"/"arr" for R |
+| `STT_EXPERIMENTAL_ALIASES` | `false` | Now also covers "hi" for I |
+
+No new Vercel setting is needed: the switch defaults on, and the experimental
+list stays off.
