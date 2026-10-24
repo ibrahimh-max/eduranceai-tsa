@@ -1,4 +1,5 @@
-// A1 accent aliases (STT_ACCENT_ALIASES) and A2 "hi" for I (experimental).
+// A1 accent aliases (STT_ACCENT_ALIASES), including "hi" for I (moved from
+// the experimental list into the accent group).
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ACCENT_LETTER_ALIASES,
@@ -24,8 +25,8 @@ const ev = (l: string, said: string, o: object = ON) => evaluateSpeech(letter(l)
 const ACCENT_WORDS = Object.values(ACCENT_LETTER_ALIASES).flat();
 
 describe("A1 the accent aliases", () => {
-  it("H: hatch, hedge; R: raw, arr ('are' and 'ar' were already R's forms)", () => {
-    expect(ACCENT_LETTER_ALIASES).toEqual({ H: ["hatch", "hedge"], R: ["raw", "arr"] });
+  it("H: hatch, hedge; R: raw, arr ('are' and 'ar' were already R's forms); I: hi", () => {
+    expect(ACCENT_LETTER_ALIASES).toEqual({ H: ["hatch", "hedge"], R: ["raw", "arr"], I: ["hi"] });
     expect(LETTER_SPOKEN_FORMS.R).toEqual(expect.arrayContaining(["are", "ar"]));
   });
 
@@ -85,7 +86,8 @@ describe("A1 the accent aliases", () => {
   });
 
   it("never boosted: no accent word is a Deepgram keyterm / keyword", () => {
-    for (const w of [...ACCENT_WORDS, "hi"]) expect(DEEPGRAM_BOOST_TERMS, w).not.toContain(w);
+    expect(ACCENT_WORDS).toContain("hi");
+    for (const w of ACCENT_WORDS) expect(DEEPGRAM_BOOST_TERMS, w).not.toContain(w);
   });
 
   it("kill switch off: the old behaviour (hatch wrong, hedge never-accepted)", () => {
@@ -126,16 +128,29 @@ describe("A1 the switch travels with every result", () => {
   });
 });
 
-describe("A2 'hi' for I: experimental only", () => {
-  it("off (default): wrong, but reported as experimentalAlias; on: accepted", () => {
-    expect(EXPERIMENTAL_LETTER_ALIASES.I).toEqual(["hi"]);
+describe("'hi' for I: an accent alias (moved from the experimental list)", () => {
+  it("accepted for I with the accent switch on, recorded as accentAliasMatched=hi", () => {
+    expect(EXPERIMENTAL_LETTER_ALIASES.I).toBeUndefined();
     expect(LETTER_SPOKEN_FORMS.I).not.toContain("hi");
-    expect(ev("I", "Hi!")).toMatchObject({ kind: "incorrect", experimentalAlias: "hi" });
-    expect(ev("I", "hi", { ...ON, experimentalAliases: true })).toMatchObject({ kind: "success", experimentalAlias: "hi" });
-    expect(readSttSettings({}).experimentalAliases).toBe(false);
+    expect(ev("I", "Hi!")).toMatchObject({ kind: "success", accentAlias: "hi" });
+    expect(ev("I", "hi")).not.toHaveProperty("experimentalAlias", "hi");
+    expect(scorerVerdict(ev("I", "hi"), null)).toEqual({ decision: "accepted", reason: "accent_alias:hi" });
+    const t = buildVoiceAttemptTelemetry({ itemId: "letter-i", expectedAnswer: "I", capture: null, transcription: { transcript: "hi", errorCategory: null }, matched: true, accentAlias: "hi" });
+    expect(t).toMatchObject({ accentAliasMatched: "hi", experimentalAliasMatched: false });
   });
-  it("never for another letter, and whole answer only", () => {
-    for (const l of LETTERS.filter((x) => x !== "I")) expect(ev(l, "hi", { ...ON, experimentalAliases: true }).kind, l).not.toBe("success");
-    expect(ev("I", "hi there", { ...ON, experimentalAliases: true }).kind).not.toBe("success");
+  it("wrong for every other letter, even with the experimental list on", () => {
+    for (const l of LETTERS.filter((x) => x !== "I")) {
+      expect(ev(l, "hi").kind, l).not.toBe("success");
+      expect(ev(l, "hi", { ...ON, experimentalAliases: true }).kind, l).not.toBe("success");
+    }
+  });
+  it("not accepted inside a sentence or repeated", () => {
+    expect(ev("I", "hi there").kind).not.toBe("success");
+    expect(ev("I", "I said hi").kind).not.toBe("success");
+    expect(ev("I", "hi hi").kind).not.toBe("success");
+  });
+  it("kill switch off: wrong again (the experimental switch no longer accepts it)", () => {
+    expect(ev("I", "hi", { ...ON, accentAliases: false }).kind).toBe("incorrect");
+    expect(ev("I", "hi", { ...ON, accentAliases: false, experimentalAliases: true }).kind).toBe("incorrect");
   });
 });

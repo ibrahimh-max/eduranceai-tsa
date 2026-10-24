@@ -1980,3 +1980,17 @@ a bit louder, or come closer!"). This applies in Reading and Math
 
 No new Vercel setting is needed: the switch defaults on, and the experimental
 list stays off.
+
+## Update — "hi" for I moved into the accent group
+
+"hi" for I was heard on both devices. It is now in `ACCENT_LETTER_ALIASES`,
+next to "hatch"/"hedge" (H) and "raw"/"arr" (R):
+- **Switch:** behind `STT_ACCENT_ALIASES` (default on), no longer the
+  experimental list.
+- **Telemetry:** an acceptance records `accentAliasMatched=hi`.
+- **Scope:** whole answer only, for I only. "hi there", "I said hi" and
+  "hi hi" are not accepted.
+
+The collision test covers "hi" like every accent word. It is not a Deepgram
+boost term. With `STT_ACCENT_ALIASES=false` it is wrong again;
+`STT_EXPERIMENTAL_ALIASES` no longer affects it.
