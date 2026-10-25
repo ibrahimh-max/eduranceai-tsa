@@ -67,10 +67,12 @@ describe("conversational onboarding flow", () => {
   it("routes only first-run supported high-school profiles to Diagnostic", () => {
     expect(firstRunDestination("high_school", 9)).toBe("/diagnostic");
     expect(firstRunDestination("high_school", 10)).toBe("/diagnostic");
-    expect(firstRunDestination("growing_skills", 6)).toBe("/dashboard");
-    expect(firstRunDestination("growing_skills", 8)).toBe("/dashboard");
-    expect(firstRunDestination("starting_out", null)).toBe("/dashboard");
-    expect(firstRunDestination("building_basics", null)).toBe("/dashboard");
+    // G8 (launch fixes): every higher grade starts with the diagnostic, and the
+    // basics start with Reading (letters first). They used to go to the dashboard.
+    expect(firstRunDestination("growing_skills", 6)).toBe("/diagnostic");
+    expect(firstRunDestination("growing_skills", 8)).toBe("/diagnostic");
+    expect(firstRunDestination("starting_out", null)).toBe("/reading");
+    expect(firstRunDestination("building_basics", null)).toBe("/reading");
     expect(destinationForLearner({ firstRun: false, stage: "high_school", grade: 10 })).toBe(
       "/dashboard",
     );

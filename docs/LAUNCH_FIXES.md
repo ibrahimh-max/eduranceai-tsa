@@ -221,3 +221,20 @@ for a person to decide on the audition page.
 
 `audition/` is gitignored and never shipped. None of the reported clips is
 marked unavailable in the manifest (tested).
+
+## G8 — The profile choice leads to the right place
+
+| Option on sign-up | First screen before | First screen now |
+| --- | --- | --- |
+| Starting out (Pre-K, KG) | Dashboard | Reading (letters first) |
+| Building the basics (Grades 1–5) | Dashboard | Reading (letters first) |
+| Growing skills (Grades 6–8) | Dashboard | Diagnostic |
+| High school (Grades 9–10) | Diagnostic | Diagnostic |
+| `/onboarding/profile` (Grades 6–10, the older path) | Dashboard | Diagnostic |
+
+Writing and Numbers follow from today's plan on the dashboard. "Starting
+out" was not named in the brief; it is sent to Reading too, since it is the
+earliest stage (change `firstRunDestination` in `src/modules/onboarding/flow.ts`
+if it should land on the dashboard instead). A returning learner still goes to
+the dashboard. Tests: `tests/launch-g8-first-screen.test.tsx`, one per option
+through the real sign-up screen, and the Grade 6–10 profile screen.

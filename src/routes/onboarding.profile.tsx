@@ -6,6 +6,7 @@ import { session } from "@/modules/auth/session";
 import { useRedirectIfAuthed } from "@/modules/auth/useRedirectIfAuthed";
 import { supabase } from "@/integrations/supabase/client";
 import { learningLevelForGrade, learningStageForGrade } from "@/modules/students/learningPlacement";
+import { firstRunDestination } from "@/modules/onboarding/flow";
 
 export const Route = createFileRoute("/onboarding/profile")({
   head: () => ({ meta: [{ title: "Student profile — Edurance" }] }),
@@ -69,17 +70,19 @@ function ProfileStep() {
         return;
       }
 
+      const learningStage = learningStageForGrade(grade);
       await session.setProfile({
         name: name.trim(),
         age: Number(age) || null,
         school: school.trim() || undefined,
-        learningStage: learningStageForGrade(grade),
+        learningStage,
         learningLevel: learningLevelForGrade(grade),
         grade,
         board,
         avatar,
       });
-      navigate({ to: "/dashboard" });
+      // G8: a new Grade 6-10 profile starts with the diagnostic.
+      navigate({ to: firstRunDestination(learningStage, grade) });
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Could not save profile.";
       // JWT / user-not-found → session is stale; clear and re-authenticate.

@@ -131,18 +131,24 @@ export function previousStep(
   }
 }
 
-export function firstRunDestination(
-  stage: LearningStage,
-  grade: Grade | null,
-): "/dashboard" | "/diagnostic" {
-  return stage === "high_school" && grade !== null && grade >= 9 ? "/diagnostic" : "/dashboard";
+export type FirstScreen = "/reading" | "/diagnostic" | "/dashboard";
+
+/** The first screen after a new profile is saved (G8, launch fixes):
+ *  - Starting out and Building the basics: Reading, which starts with letters
+ *    (Writing and Numbers follow from today's plan on the dashboard);
+ *  - Growing skills and High school (Grades 6-10): the diagnostic.
+ *  A higher-grade profile without a grade (never saved that way by the
+ *  flows) falls back to the dashboard, whose main action is the diagnostic. */
+export function firstRunDestination(stage: LearningStage, grade: Grade | null): FirstScreen {
+  if (stage === "starting_out" || stage === "building_basics") return "/reading";
+  return grade !== null && grade >= 6 ? "/diagnostic" : "/dashboard";
 }
 
 export function destinationForLearner(input: {
   firstRun: boolean;
   stage: LearningStage;
   grade: Grade | null;
-}): "/dashboard" | "/diagnostic" {
+}): FirstScreen {
   return input.firstRun ? firstRunDestination(input.stage, input.grade) : "/dashboard";
 }
 
