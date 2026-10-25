@@ -47,7 +47,10 @@ context.on("request", (r) => {
   // The function id is base64url JSON naming its file and export.
   const id = r.url().split("_serverFn/")[1]?.split("?")[0] ?? "";
   const decoded = Buffer.from(id.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
-  if (/fetchNameClip/.test(decoded)) nameRequests.push(decoded);
+  // Dev builds name the export in the id; production ids are hashed, so the
+  // request is also recognised by its body (a "name" field and nothing else).
+  const body = r.postData() ?? "";
+  if (/fetchNameClip/.test(decoded) || (/"k":\["name"\]/.test(body) && body.includes("Asha"))) nameRequests.push(decoded);
 });
 const page = await context.newPage();
 const started = Date.now();

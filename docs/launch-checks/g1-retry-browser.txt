@@ -1,16 +1,52 @@
-G1 browser check (scripts/launch-checks/g1-retry.mjs, Chromium 151 headless, 412x915,
-fake microphone, dev server from scripts/dev-no-provider-keys.mjs, scripted transcripts)
+Final loop, production build (scripts/dev-no-provider-keys.mjs --prod), Chromium 151 at 412x915
 
-  node scripts/launch-checks/g1-retry.mjs --rounds 10 --only reading   -> All G1 browser checks passed
-  node scripts/launch-checks/g1-retry.mjs --rounds 10 --only math      -> All G1 browser checks passed
+PASS  reading / not heard: the attempt control came back live 10 times in a row
+PASS  reading / not heard: every press recorded and sent a new attempt (10/10)
+PASS  reading / not heard: shows "I didn't hear you"
+PASS  reading / not heard: the next correct try ("a") is sent and scored as a success
+      (11 transcription requests)
+PASS  reading / wrong: the attempt control came back live 10 times in a row
+PASS  reading / wrong: every press recorded and sent a new attempt (10/10)
+PASS  reading / wrong: the next correct try ("f") is sent and scored as a success
+      (11 transcription requests)
+PASS  reading / too quiet: the attempt control came back live 10 times in a row
+PASS  reading / too quiet: every press recorded and sent a new attempt (10/10)
+PASS  reading / too quiet: the next correct try ("a") is sent and scored as a success
+      (11 transcription requests)
+PASS  reading / technical error: the attempt control came back live 10 times in a row
+PASS  reading / technical error: every press recorded and sent a new attempt (10/10)
+PASS  reading / technical error: the next correct try ("a") is sent and scored as a success
+      (11 transcription requests)
+PASS  reading / provider timeout: the attempt control came back live 10 times in a row
+PASS  reading / provider timeout: every press recorded and sent a new attempt (10/10)
+PASS  reading / provider timeout: the next correct try ("a") is sent and scored as a success
+      (11 transcription requests)
+PASS  reading / close: the attempt control came back live 10 times in a row
+PASS  reading / close: every press recorded and sent a new attempt (10/10)
+PASS  reading / close: shows "Very close!"
+PASS  reading / close: the next correct try ("g") is sent and scored as a success
+      (11 transcription requests)
+PASS  math / not heard: the attempt control came back live 10 times in a row
+PASS  math / not heard: every press recorded and sent a new attempt (10/10)
+PASS  math / not heard: shows "I didn't hear you"
+PASS  math / not heard: the next correct try ("0") is sent and scored as a success
+      (11 transcription requests)
+PASS  math / wrong: the attempt control came back live 10 times in a row
+PASS  math / wrong: every press recorded and sent a new attempt (10/10)
+PASS  math / wrong: the next correct try ("3") is sent and scored as a success
+      (11 transcription requests)
+PASS  math / too quiet: the attempt control came back live 10 times in a row
+PASS  math / too quiet: every press recorded and sent a new attempt (10/10)
+PASS  math / too quiet: the next correct try ("0") is sent and scored as a success
+      (11 transcription requests)
+PASS  math / technical error: the attempt control came back live 10 times in a row
+PASS  math / technical error: every press recorded and sent a new attempt (10/10)
+PASS  math / technical error: the next correct try ("0") is sent and scored as a success
+      (11 transcription requests)
+PASS  math / provider timeout: the attempt control came back live 10 times in a row
+PASS  math / provider timeout: every press recorded and sent a new attempt (10/10)
+PASS  math / provider timeout: the next correct try ("0") is sent and scored as a success
+      (11 transcription requests)
 
-States, each pressed 10 times in a row, each press must record and send a new
-attempt, and the try after them must be sent and saved as a success:
-  Reading: not heard, wrong, too quiet, technical error, provider timeout, close (from G)
-  Math:    not heard, wrong, too quiet, technical error, provider timeout
-
-Note: two earlier runs had failures. They happened while files in the project were
-being written (a build, and source edits), which made the dev server reload the
-page in the middle of a run (the screen went back to its intro). Both screens pass
-on an undisturbed run. The script now prints the buttons and saves a screenshot
-when a run gets stuck.
+All G1 browser checks passed
+exit 0
