@@ -135,3 +135,46 @@ stroke starts at the middle) and the exact loop of 8.
 timestamp can be earlier than that, so the first frame threw and the
 animation stopped. The clock now starts at the first frame. Tests:
 `tests/launch-g5-writing.test.tsx` (the old code fails them with that error).
+
+## G6 — Phone layout
+
+**Not tested on the Samsung phone.** Every check below is Chromium (Playwright)
+with a phone user agent at the given widths; the Samsung browser, its display
+size setting and its GPU were not available.
+
+What was wrong (reproduced at 320 and 360 px, which is what a 412 px phone
+with a larger display size gives): in portrait the controls share the bottom
+row with Edu's 140 px column, leaving about 112 px for buttons 168-200 px wide,
+so Your turn / Listen / Continue spilled past the left edge, and Math's Listen
+and Next overlapped. At 320 px Reading's 8-dot progress pill also ran under the
+Back button.
+
+Fix (CSS, portrait up to 480 px wide): a smaller Edu column, controls that
+shrink to the space they have (no fixed minimum widths, labels may wrap),
+Math's controls in two equal columns anchored bottom-left, Edu's speech
+bubble capped so it stops short of the mic, and the compact header Math
+already had, for every learner screen.
+
+Check: `scripts/launch-checks/g6-layout.mjs` at 320, 360, 390, 412, 600, 768
+and 1024 px, Reading and Math, before speaking / ready / after a wrong try /
+after a success: no two controls (or a control and the speech bubble or the
+progress pill) overlap, nothing is cut off at the sides or off screen, and
+Edu's painted area is not black. 224 checks pass against the production build
+(`docs/launch-checks/g6-layout-browser.txt`; samples in
+`g6-layout-sheet.jpg`; the full screenshot set is recreated by the script).
+
+### Edu's black rectangle
+
+Edu is a Rive animation drawn on a `<canvas>` (`learnerScene/EduRiveClient`),
+with a still picture of Edu as its fallback. The still picture is shown when
+the animation fails to load, takes longer than 20 s, cannot start (play
+throws), loses its GPU context, or when the browser has no WebAssembly or 2D
+canvas (new: `eduCanvasCheck.ts`). Tests: `tests/launch-g6-edu.test.tsx`.
+
+What could not be done: detecting a canvas that the phone's GPU paints black
+while the animation itself runs fine. Reading the canvas's pixels was tried
+and dropped, because a working Rive canvas reads back as solid black in
+Chromium; using it would have replaced a healthy Edu with the still picture
+everywhere. If the black box persists on the Samsung, the next things to try
+are removing the `drop-shadow` filter on `.edu-character__rive-shell` for
+touch screens, or using the still picture on that browser.

@@ -1,0 +1,229 @@
+PASS  reading 320px start: no overlapping controls
+PASS  reading 320px start: nothing cut off at the sides
+PASS  reading 320px start: every control on screen
+PASS  reading 320px start: Edu is not a black box
+PASS  reading 320px ready: no overlapping controls
+PASS  reading 320px ready: nothing cut off at the sides
+PASS  reading 320px ready: every control on screen
+PASS  reading 320px ready: Edu is not a black box
+PASS  reading 320px after a wrong try: no overlapping controls
+PASS  reading 320px after a wrong try: nothing cut off at the sides
+PASS  reading 320px after a wrong try: every control on screen
+PASS  reading 320px after a wrong try: Edu is not a black box
+PASS  reading 320px after a success: no overlapping controls
+PASS  reading 320px after a success: nothing cut off at the sides
+PASS  reading 320px after a success: every control on screen
+PASS  reading 320px after a success: Edu is not a black box
+PASS  math 320px start: no overlapping controls
+PASS  math 320px start: nothing cut off at the sides
+PASS  math 320px start: every control on screen
+PASS  math 320px start: Edu is not a black box
+PASS  math 320px ready: no overlapping controls
+PASS  math 320px ready: nothing cut off at the sides
+PASS  math 320px ready: every control on screen
+PASS  math 320px ready: Edu is not a black box
+PASS  math 320px after a wrong try: no overlapping controls
+PASS  math 320px after a wrong try: nothing cut off at the sides
+PASS  math 320px after a wrong try: every control on screen
+PASS  math 320px after a wrong try: Edu is not a black box
+PASS  math 320px after a success: no overlapping controls
+PASS  math 320px after a success: nothing cut off at the sides
+PASS  math 320px after a success: every control on screen
+PASS  math 320px after a success: Edu is not a black box
+PASS  reading 360px start: no overlapping controls
+PASS  reading 360px start: nothing cut off at the sides
+PASS  reading 360px start: every control on screen
+PASS  reading 360px start: Edu is not a black box
+PASS  reading 360px ready: no overlapping controls
+PASS  reading 360px ready: nothing cut off at the sides
+PASS  reading 360px ready: every control on screen
+PASS  reading 360px ready: Edu is not a black box
+PASS  reading 360px after a wrong try: no overlapping controls
+PASS  reading 360px after a wrong try: nothing cut off at the sides
+PASS  reading 360px after a wrong try: every control on screen
+PASS  reading 360px after a wrong try: Edu is not a black box
+PASS  reading 360px after a success: no overlapping controls
+PASS  reading 360px after a success: nothing cut off at the sides
+PASS  reading 360px after a success: every control on screen
+PASS  reading 360px after a success: Edu is not a black box
+PASS  math 360px start: no overlapping controls
+PASS  math 360px start: nothing cut off at the sides
+PASS  math 360px start: every control on screen
+PASS  math 360px start: Edu is not a black box
+PASS  math 360px ready: no overlapping controls
+PASS  math 360px ready: nothing cut off at the sides
+PASS  math 360px ready: every control on screen
+PASS  math 360px ready: Edu is not a black box
+PASS  math 360px after a wrong try: no overlapping controls
+PASS  math 360px after a wrong try: nothing cut off at the sides
+PASS  math 360px after a wrong try: every control on screen
+PASS  math 360px after a wrong try: Edu is not a black box
+PASS  math 360px after a success: no overlapping controls
+PASS  math 360px after a success: nothing cut off at the sides
+PASS  math 360px after a success: every control on screen
+PASS  math 360px after a success: Edu is not a black box
+PASS  reading 390px start: no overlapping controls
+PASS  reading 390px start: nothing cut off at the sides
+PASS  reading 390px start: every control on screen
+PASS  reading 390px start: Edu is not a black box
+PASS  reading 390px ready: no overlapping controls
+PASS  reading 390px ready: nothing cut off at the sides
+PASS  reading 390px ready: every control on screen
+PASS  reading 390px ready: Edu is not a black box
+PASS  reading 390px after a wrong try: no overlapping controls
+PASS  reading 390px after a wrong try: nothing cut off at the sides
+PASS  reading 390px after a wrong try: every control on screen
+PASS  reading 390px after a wrong try: Edu is not a black box
+PASS  reading 390px after a success: no overlapping controls
+PASS  reading 390px after a success: nothing cut off at the sides
+PASS  reading 390px after a success: every control on screen
+PASS  reading 390px after a success: Edu is not a black box
+PASS  math 390px start: no overlapping controls
+PASS  math 390px start: nothing cut off at the sides
+PASS  math 390px start: every control on screen
+PASS  math 390px start: Edu is not a black box
+PASS  math 390px ready: no overlapping controls
+PASS  math 390px ready: nothing cut off at the sides
+PASS  math 390px ready: every control on screen
+PASS  math 390px ready: Edu is not a black box
+PASS  math 390px after a wrong try: no overlapping controls
+PASS  math 390px after a wrong try: nothing cut off at the sides
+PASS  math 390px after a wrong try: every control on screen
+PASS  math 390px after a wrong try: Edu is not a black box
+PASS  math 390px after a success: no overlapping controls
+PASS  math 390px after a success: nothing cut off at the sides
+PASS  math 390px after a success: every control on screen
+PASS  math 390px after a success: Edu is not a black box
+      Edu at 412 (reading): {"found":true,"renderer":"rive","status":"ready","element":"canvas","w":111.234375,"h":111.234375}
+PASS  reading 412px start: no overlapping controls
+PASS  reading 412px start: nothing cut off at the sides
+PASS  reading 412px start: every control on screen
+PASS  reading 412px start: Edu is not a black box
+PASS  reading 412px ready: no overlapping controls
+PASS  reading 412px ready: nothing cut off at the sides
+PASS  reading 412px ready: every control on screen
+PASS  reading 412px ready: Edu is not a black box
+PASS  reading 412px after a wrong try: no overlapping controls
+PASS  reading 412px after a wrong try: nothing cut off at the sides
+PASS  reading 412px after a wrong try: every control on screen
+PASS  reading 412px after a wrong try: Edu is not a black box
+PASS  reading 412px after a success: no overlapping controls
+PASS  reading 412px after a success: nothing cut off at the sides
+PASS  reading 412px after a success: every control on screen
+PASS  reading 412px after a success: Edu is not a black box
+      Edu at 412 (math): {"found":true,"renderer":"rive","status":"ready","element":"canvas","w":111.234375,"h":111.234375}
+PASS  math 412px start: no overlapping controls
+PASS  math 412px start: nothing cut off at the sides
+PASS  math 412px start: every control on screen
+PASS  math 412px start: Edu is not a black box
+PASS  math 412px ready: no overlapping controls
+PASS  math 412px ready: nothing cut off at the sides
+PASS  math 412px ready: every control on screen
+PASS  math 412px ready: Edu is not a black box
+PASS  math 412px after a wrong try: no overlapping controls
+PASS  math 412px after a wrong try: nothing cut off at the sides
+PASS  math 412px after a wrong try: every control on screen
+PASS  math 412px after a wrong try: Edu is not a black box
+PASS  math 412px after a success: no overlapping controls
+PASS  math 412px after a success: nothing cut off at the sides
+PASS  math 412px after a success: every control on screen
+PASS  math 412px after a success: Edu is not a black box
+PASS  reading 600px start: no overlapping controls
+PASS  reading 600px start: nothing cut off at the sides
+PASS  reading 600px start: every control on screen
+PASS  reading 600px start: Edu is not a black box
+PASS  reading 600px ready: no overlapping controls
+PASS  reading 600px ready: nothing cut off at the sides
+PASS  reading 600px ready: every control on screen
+PASS  reading 600px ready: Edu is not a black box
+PASS  reading 600px after a wrong try: no overlapping controls
+PASS  reading 600px after a wrong try: nothing cut off at the sides
+PASS  reading 600px after a wrong try: every control on screen
+PASS  reading 600px after a wrong try: Edu is not a black box
+PASS  reading 600px after a success: no overlapping controls
+PASS  reading 600px after a success: nothing cut off at the sides
+PASS  reading 600px after a success: every control on screen
+PASS  reading 600px after a success: Edu is not a black box
+PASS  math 600px start: no overlapping controls
+PASS  math 600px start: nothing cut off at the sides
+PASS  math 600px start: every control on screen
+PASS  math 600px start: Edu is not a black box
+PASS  math 600px ready: no overlapping controls
+PASS  math 600px ready: nothing cut off at the sides
+PASS  math 600px ready: every control on screen
+PASS  math 600px ready: Edu is not a black box
+PASS  math 600px after a wrong try: no overlapping controls
+PASS  math 600px after a wrong try: nothing cut off at the sides
+PASS  math 600px after a wrong try: every control on screen
+PASS  math 600px after a wrong try: Edu is not a black box
+PASS  math 600px after a success: no overlapping controls
+PASS  math 600px after a success: nothing cut off at the sides
+PASS  math 600px after a success: every control on screen
+PASS  math 600px after a success: Edu is not a black box
+PASS  reading 768px start: no overlapping controls
+PASS  reading 768px start: nothing cut off at the sides
+PASS  reading 768px start: every control on screen
+PASS  reading 768px start: Edu is not a black box
+PASS  reading 768px ready: no overlapping controls
+PASS  reading 768px ready: nothing cut off at the sides
+PASS  reading 768px ready: every control on screen
+PASS  reading 768px ready: Edu is not a black box
+PASS  reading 768px after a wrong try: no overlapping controls
+PASS  reading 768px after a wrong try: nothing cut off at the sides
+PASS  reading 768px after a wrong try: every control on screen
+PASS  reading 768px after a wrong try: Edu is not a black box
+PASS  reading 768px after a success: no overlapping controls
+PASS  reading 768px after a success: nothing cut off at the sides
+PASS  reading 768px after a success: every control on screen
+PASS  reading 768px after a success: Edu is not a black box
+PASS  math 768px start: no overlapping controls
+PASS  math 768px start: nothing cut off at the sides
+PASS  math 768px start: every control on screen
+PASS  math 768px start: Edu is not a black box
+PASS  math 768px ready: no overlapping controls
+PASS  math 768px ready: nothing cut off at the sides
+PASS  math 768px ready: every control on screen
+PASS  math 768px ready: Edu is not a black box
+PASS  math 768px after a wrong try: no overlapping controls
+PASS  math 768px after a wrong try: nothing cut off at the sides
+PASS  math 768px after a wrong try: every control on screen
+PASS  math 768px after a wrong try: Edu is not a black box
+PASS  math 768px after a success: no overlapping controls
+PASS  math 768px after a success: nothing cut off at the sides
+PASS  math 768px after a success: every control on screen
+PASS  math 768px after a success: Edu is not a black box
+PASS  reading 1024px start: no overlapping controls
+PASS  reading 1024px start: nothing cut off at the sides
+PASS  reading 1024px start: every control on screen
+PASS  reading 1024px start: Edu is not a black box
+PASS  reading 1024px ready: no overlapping controls
+PASS  reading 1024px ready: nothing cut off at the sides
+PASS  reading 1024px ready: every control on screen
+PASS  reading 1024px ready: Edu is not a black box
+PASS  reading 1024px after a wrong try: no overlapping controls
+PASS  reading 1024px after a wrong try: nothing cut off at the sides
+PASS  reading 1024px after a wrong try: every control on screen
+PASS  reading 1024px after a wrong try: Edu is not a black box
+PASS  reading 1024px after a success: no overlapping controls
+PASS  reading 1024px after a success: nothing cut off at the sides
+PASS  reading 1024px after a success: every control on screen
+PASS  reading 1024px after a success: Edu is not a black box
+PASS  math 1024px start: no overlapping controls
+PASS  math 1024px start: nothing cut off at the sides
+PASS  math 1024px start: every control on screen
+PASS  math 1024px start: Edu is not a black box
+PASS  math 1024px ready: no overlapping controls
+PASS  math 1024px ready: nothing cut off at the sides
+PASS  math 1024px ready: every control on screen
+PASS  math 1024px ready: Edu is not a black box
+PASS  math 1024px after a wrong try: no overlapping controls
+PASS  math 1024px after a wrong try: nothing cut off at the sides
+PASS  math 1024px after a wrong try: every control on screen
+PASS  math 1024px after a wrong try: Edu is not a black box
+PASS  math 1024px after a success: no overlapping controls
+PASS  math 1024px after a success: nothing cut off at the sides
+PASS  math 1024px after a success: every control on screen
+PASS  math 1024px after a success: Edu is not a black box
+
+All G6 layout checks passed
+exit 0

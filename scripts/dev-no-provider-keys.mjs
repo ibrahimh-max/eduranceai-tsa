@@ -4,6 +4,7 @@
 // .env, so an empty value here disables the provider.
 //
 //   node scripts/dev-no-provider-keys.mjs [--port 5174]
+//   node scripts/dev-no-provider-keys.mjs --prod [--port 5175]   (the built app, .output/)
 import { spawn } from "node:child_process";
 
 const env = {
@@ -14,10 +15,18 @@ const env = {
   SARVAM_API_KEY: "",
   LOVABLE_API_KEY: "",
 };
-const args = ["vite", "dev", ...process.argv.slice(2)];
-const child = spawn(process.platform === "win32" ? "npx.cmd" : "npx", args, {
-  env,
-  stdio: "inherit",
-  shell: process.platform === "win32",
-});
+const prod = process.argv.includes("--prod");
+const rest = process.argv.slice(2).filter((a) => a !== "--prod");
+let child;
+if (prod) {
+  const i = rest.indexOf("--port");
+  env.PORT = i >= 0 ? rest[i + 1] : "5175";
+  child = spawn(process.execPath, [".output/server/index.mjs"], { env, stdio: "inherit" });
+} else {
+  child = spawn(process.platform === "win32" ? "npx.cmd" : "npx", ["vite", "dev", ...rest], {
+    env,
+    stdio: "inherit",
+    shell: process.platform === "win32",
+  });
+}
 child.on("exit", (code) => process.exit(code ?? 0));

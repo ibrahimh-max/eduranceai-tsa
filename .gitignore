@@ -42,3 +42,7 @@ supabase/backups/
 # Silero VAD model + ONNX Runtime WASM, copied from node_modules by
 # scripts/copy-vad-assets.mjs before dev/build
 public/vad/
+
+# Launch-check screenshots (recreated by scripts/launch-checks/*.mjs)
+docs/launch-checks/layout/
+audition/

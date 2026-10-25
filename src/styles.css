@@ -6563,3 +6563,134 @@
     font-size: 0.82rem;
   }
 }
+
+/* ── Narrow phones, portrait (launch fixes G6) ──
+   The controls share the bottom row with Edu. With Edu's 140px column the
+   row left ~112px for a 168-200px button at 320px, so Your turn / Listen /
+   Continue spilled past the left edge and Math's Listen and Next overlapped
+   (Samsung Galaxy A14, 412px, larger display size). Here Edu's column is
+   smaller and every control shrinks to the space it has: no fixed minimum
+   widths, labels may wrap, and Math's controls sit in two equal columns. */
+@media (orientation: portrait) and (max-width: 480px) {
+  .learner-scene {
+    --ls-edu-w: clamp(92px, 27vw, 128px);
+    --ls-gutter: 12px;
+  }
+  .ls-stage {
+    column-gap: 8px;
+  }
+  .ls-actions-cell {
+    min-width: 0;
+    padding-right: 4px;
+  }
+  .ls-actions {
+    min-width: 0;
+  }
+  .ls-actions__primary,
+  .ls-actions__secondary {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .ls-mic {
+    width: clamp(84px, 26vw, 112px);
+    height: clamp(84px, 26vw, 112px);
+  }
+  .ls-primary {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 60px;
+    padding: 0 18px;
+    gap: 8px;
+    font-size: 1.1rem;
+  }
+  .ls-secondary,
+  .ls-fallback {
+    max-width: 100%;
+    min-height: 52px;
+    padding: 6px 14px;
+    font-size: 0.95rem;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.15;
+  }
+  .learner-scene[data-activity="math"] .math-actions {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .learner-scene[data-activity="math"] .math-action {
+    width: 100%;
+    min-width: 0;
+    padding: 4px 8px;
+    gap: 6px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.1;
+  }
+  .learner-scene[data-activity="math"] .math-action--primary {
+    min-width: 0;
+  }
+  .learner-scene[data-activity="math"] .math-action svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+}
+@media (orientation: portrait) and (max-width: 480px) {
+  /* The header on every learner screen (Math already had this): smaller
+     buttons and a compact progress pill, so a lesson of 8-10 dots fits
+     beside Back and Sound without running under them. */
+  .ls-hud {
+    grid-template-columns: 48px minmax(0, 1fr) 48px;
+    gap: 8px;
+  }
+  .ls-hud-button {
+    width: 48px;
+    height: 48px;
+  }
+  .ls-progress {
+    max-width: 100%;
+    gap: 8px;
+    padding: 7px 10px;
+    font-size: 0.9rem;
+  }
+  .ls-progress > [aria-hidden="true"] {
+    gap: 3px;
+  }
+  .ls-progress__dot {
+    width: 7px;
+    height: 7px;
+  }
+  .ls-progress__track {
+    width: clamp(56px, 18vw, 86px);
+  }
+  /* Math: the controls sit at the bottom-left of their cell, so Edu's speech
+     bubble (anchored above him, overhanging leftwards) clears them. */
+  .learner-scene[data-activity="math"] .ls-actions-cell {
+    justify-content: flex-end;
+  }
+  .learner-scene[data-activity="math"] .math-action--primary {
+    width: auto;
+    justify-self: start;
+    padding: 4px 16px;
+  }
+}
+@media (orientation: portrait) and (max-width: 480px) {
+  /* Reading: the bubble stops short of the round mic, which is centred in the
+     actions cell: half that cell, plus Edu's column, less half the mic. */
+  .learner-scene .ls-bubble-slot,
+  .learner-scene .ls-bubble-slot:has(.ls-bubble--long) {
+    max-width: calc(
+      (100vw - 2 * var(--ls-gutter) + var(--ls-edu-w) + 12px) / 2 - clamp(84px, 26vw, 112px) / 2 -
+        14px
+    );
+  }
+  .ls-bubble {
+    padding: 9px 14px;
+    font-size: 1rem;
+  }
+  /* Math's controls sit bottom-left: a little more lift clears Your turn. */
+  .learner-scene[data-activity="math"] .ls-bubble-slot {
+    bottom: calc(var(--ls-edu-w) * var(--edu-frame-hw) + 34px);
+  }
+}

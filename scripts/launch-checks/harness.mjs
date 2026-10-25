@@ -151,7 +151,9 @@ export function rewriteTranscription(text, transcript, errorCategory) {
 /** Every visible, interactive element's box, for overlap and clipping checks. */
 export async function interactiveBoxes(page) {
   return page.evaluate(() => {
-    const sel = 'button, a[href], [role="button"], input, select, textarea';
+    // Controls, plus what must never sit on top of one: Edu's speech bubble
+    // and the progress pill.
+    const sel = 'button, a[href], [role="button"], input, select, textarea, .ls-bubble, [role="progressbar"]';
     const out = [];
     for (const el of document.querySelectorAll(sel)) {
       const r = el.getBoundingClientRect();
@@ -164,8 +166,12 @@ export async function interactiveBoxes(page) {
         if (as.visibility === "hidden" || Number(as.opacity) === 0 || as.display === "none") hidden = true;
       }
       if (hidden) continue;
+      // The skip link sits off screen on purpose until it is focused.
+      if (el.matches(".skip-link, [href='#main-content']") || /^skip to/i.test(el.textContent ?? "")) continue;
       out.push({
-        label: el.getAttribute("aria-label") || el.textContent?.trim().slice(0, 30) || el.tagName,
+        label: el.classList.contains("ls-bubble")
+          ? "speech bubble"
+          : el.getAttribute("aria-label") || el.textContent?.trim().slice(0, 30) || el.tagName,
         x: r.left,
         y: r.top,
         w: r.width,
