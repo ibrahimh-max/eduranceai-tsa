@@ -163,21 +163,14 @@ Edu's painted area is not black. 224 checks pass against the production build
 (`docs/launch-checks/g6-layout-browser.txt`; samples in
 `g6-layout-sheet.jpg`; the full screenshot set is recreated by the script).
 
-### Edu's black rectangle
+### Edu's animation
 
-Edu is a Rive animation drawn on a `<canvas>` (`learnerScene/EduRiveClient`),
-with a still picture of Edu as its fallback. The still picture is shown when
-the animation fails to load, takes longer than 20 s, cannot start (play
-throws), loses its GPU context, or when the browser has no WebAssembly or 2D
-canvas (new: `eduCanvasCheck.ts`). Tests: `tests/launch-g6-edu.test.tsx`.
-
-What could not be done: detecting a canvas that the phone's GPU paints black
-while the animation itself runs fine. Reading the canvas's pixels was tried
-and dropped, because a working Rive canvas reads back as solid black in
-Chromium; using it would have replaced a healthy Edu with the still picture
-everywhere. If the black box persists on the Samsung, the next things to try
-are removing the `drop-shadow` filter on `.edu-character__rive-shell` for
-touch screens, or using the still picture on that browser.
+Edu's live animation works on the Samsung phone, so it is left exactly as on
+main. An extra fallback (a still picture when the browser lacks WebAssembly or
+a 2D canvas) was added in c89e944 and removed again on request; the Edu
+rendering files are identical to origin/main. `tests/launch-g6-edu.test.tsx`
+covers main's own fallbacks (load error, a start that throws, a lost GPU
+context, a load that never finishes).
 
 ## G7 — Edu's voice clips
 

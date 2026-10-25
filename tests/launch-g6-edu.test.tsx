@@ -1,8 +1,9 @@
 // G6 (launch fixes): Edu is a Rive animation on a <canvas>
-// (learnerScene/EduRiveClient). Whenever it cannot play (a load error, the
-// machine refusing to start, the GPU context being lost, loading that never
-// finishes, or a browser without WebAssembly / a 2D canvas) the still pose is
-// shown instead, and the canvas is removed. The Rive mocks follow
+// (learnerScene/EduRiveClient, unchanged from main). Whenever it cannot play (a
+// load error, the machine refusing to start, the GPU context being lost, or
+// loading that never finishes) the still pose is shown instead, and the canvas
+// is removed. (An extra "unsupported browser" fallback was added in c89e944 and
+// removed again: Edu's animation must stay exactly as on main.) The Rive mocks follow
 // src/modules/learnerScene/eduRive.test.tsx.
 import type React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
@@ -29,8 +30,6 @@ vi.mock("framer-motion", async () => {
 
 import { StateMachineInputType } from "@rive-app/react-canvas";
 import { EduRiveClient } from "../src/modules/learnerScene/EduRiveClient";
-import { EduRive } from "../src/modules/learnerScene/EduRive";
-import { riveSupported } from "../src/modules/learnerScene/eduCanvasCheck";
 import { EDU_RIVE_ARTBOARD, EDU_RIVE_STATE_MACHINE } from "../src/modules/learnerScene/eduRiveContract";
 
 let root: ReactTestRenderer | undefined;
@@ -122,22 +121,5 @@ describe("G6 Edu: the still pose whenever the animation cannot play", () => {
       await vi.advanceTimersByTimeAsync(20_000);
     });
     expect(view()).toEqual({ still: true, canvases: 0, status: "failed" });
-  });
-
-  it("an unsupported browser (no WebAssembly): the still pose, Rive never starts", async () => {
-    vi.stubGlobal("window", {});
-    vi.stubGlobal("document", { createElement: () => ({ getContext: () => ({}) }) });
-    vi.stubGlobal("WebAssembly", undefined);
-    expect(riveSupported()).toBe(false);
-    await mount(<EduRive state="idle" />);
-    expect(mocks.useRive).not.toHaveBeenCalled();
-    expect(root!.root.findAllByType("img")).toHaveLength(1);
-    expect(root!.root.findAllByType("canvas")).toHaveLength(0);
-  });
-
-  it("no 2D canvas either: unsupported", () => {
-    vi.stubGlobal("window", {});
-    vi.stubGlobal("document", { createElement: () => ({ getContext: () => null }) });
-    expect(riveSupported()).toBe(false);
   });
 });
