@@ -285,6 +285,7 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
         type: "lesson_started",
         context: "math",
         spokenText: greet("math") ?? undefined,
+        ...(personalization.greetingVoice?.() ?? {}),
       });
       return;
     }

@@ -1,0 +1,111 @@
+# Launch fixes (Samsung Galaxy A14 test, October 2026)
+
+Fixes for what an 8-year-old ran into on a Samsung Galaxy A14 5G (Chrome and
+Samsung Internet, about 412 px wide). Speech recognition and scoring were not
+changed: no STT provider, model, scoring rule, alias or default was touched.
+
+Browser checks live in `scripts/launch-checks/` and run against a dev server
+started with every provider key blanked:
+
+```
+node scripts/dev-no-provider-keys.mjs --port 5174
+node scripts/launch-checks/<check>.mjs
+```
+
+They use Playwright with the Chromium already installed by Playwright
+(`playwright-core`, no browser download), a fake microphone, a fake signed-in
+session and a local stand-in for Supabase. No provider is ever called.
+
+## G1 — "Try again" and "Tap and speak" always work
+
+The stuck state came from waiting: a failed attempt waited for progress to
+save (Supabase, which can hang on a phone network) before re-arming the
+microphone; Math's Listen and its reveal waited for an audio "ended" event
+that some phones never send; and a recorder whose `stop` event never arrives
+held the attempt forever.
+
+- Every unfinished result (not heard, too quiet, close, wrong, technical
+  error, provider timeout) goes through one `readyForNextTry()` per screen.
+- Saving runs in the background; a screen that waits on it waits at most
+  1.5 s (`voiceTutor/settle.ts`).
+- Clip playback that never ends is cut off after 6 s.
+- The recorder has a 2 s stop watchdog.
+
+Evidence: `tests/launch-g1-retry.test.tsx` (each state pressed 10 times in a
+row on the real screens, with a working and a stuck network: 13 of those fail
+on the old code), `tests/launch-g1-recorder.test.tsx`, and
+`docs/launch-checks/g1-retry-browser.txt`.
+
+## G2 — Never moved on or skipped without learning
+
+One rule for Reading, Math and Writing (`src/modules/lessonFlow/itemFlow.ts`):
+
+| Wrong try | What happens |
+| --- | --- |
+| 1 | A hint (the targeted hint when one fits) and the child tries again |
+| 2 | Edu demonstrates ("Listen to me first.") and the child repeats it |
+| 3 | "Good trying! We'll come back to this one later." and **Skip for now** appears |
+
+- Not heard, too quiet, close and technical problems never use up a try.
+- Nothing moves on by itself after a failed try.
+- **Next** (Reading's **Continue**) appears only after a success.
+- **Skip for now** puts the item back near the end of the same lesson (once;
+  a second skip carries it to tomorrow) and marks it for review the next day
+  (browser storage, `lessonFlow/reviewMarks.ts`).
+- A wrong choice in a "which one?" activity stays on it.
+
+Edu's "we'll come back to it later" line is new: it is shown as text and is
+silent until its clip is generated (it is on the regeneration list).
+
+## G3 — Bigger lessons and a daily plan
+
+- A lesson is about 4 new letters or numbers plus 4 to 6 review items from
+  earlier lessons, 8 to 10 in all (`lessonFlow/buildLesson.ts`). Items skipped
+  yesterday come first; the rest are the two most recent plus picks spread
+  across everything learned before; reviews sit between new items.
+- A brand-new learner has nothing to review yet, so their first lesson is 8
+  new items.
+- Reading's lesson-complete moment comes after the whole lesson.
+- Today's plan (`src/modules/dayPlan`) on the home screen: 6 activities for a
+  new learner, 7 for a returning one (warm-up review, listen and repeat, say
+  it, tracing, counting objects, mini review, celebration).
+
+Not done: the plan does not tick activities off as they are finished, and
+"Say it: numbers" and "Counting objects" both open the Numbers lesson, which
+mixes both kinds of item. Writing keeps short 4-item queues.
+
+## G4 — Edu says the child's name
+
+The greeting is "Welcome back," (or "Hi,") + the name + Edu's recorded line.
+Where the name's sound comes from, in order:
+
+1. a clip already stored for that name (on this device, or on the server);
+2. a clip made by the voice service (ElevenLabs), when `ELEVENLABS_API_KEY` is
+   set on the server (`src/lib/nameClip.functions.ts`);
+3. the browser's own voice, an en-IN voice when the device has one;
+4. text only (the bubble always shows the name).
+
+The greeting never waits more than 1 second for steps 1–2; a clip that arrives
+later is kept for next time. Names are never written to server logs. A
+respelling table (`edu/personalization/nameRespelling.ts`) fixes how a few
+common Indian names are said; add names there as families report them.
+
+The words before the name ("Welcome back,", "Hi,") are new clips on the
+regeneration list. Until they exist, the browser voice says them together with
+the name.
+
+Storage: the server keeps clips in memory for as long as an instance lives,
+and each device keeps its own copy. A durable store shared by all servers
+needs a storage bucket (not set up).
+
+### Privacy and consent
+
+When `ELEVENLABS_API_KEY` is set, **the child's first name is sent to
+ElevenLabs** to make the spoken clip. Only the first name is sent, once per
+name. The sign-up or profile screen needs a line that tells parents this and
+asks for their consent, for example:
+
+> Edu says your child's first name out loud. To do this, the first name is
+> sent to our voice provider (ElevenLabs) once to make a short audio clip.
+
+Without the key nothing is sent and the device's own voice is used.

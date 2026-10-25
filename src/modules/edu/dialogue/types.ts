@@ -41,6 +41,11 @@ export interface TeacherEvent {
    *  line still supplies the behavior and priority. Ignored unless it is
    *  clean, speakable text. */
   spokenText?: string;
+  /** The learner's name, said aloud before the line (lesson_started only):
+   *  "Welcome back," + the name, then the recorded line. See nameVoice. */
+  spokenName?: string;
+  /** Picks "Welcome back," (returning) or "Hi," (new) before the name. */
+  returningLearner?: boolean;
 }
 
 export interface DialogueLine {
@@ -71,4 +76,6 @@ export interface TeacherDialogueSnapshot {
 export interface TeacherAudioPort {
   play(line: DialogueLine): Promise<void>;
   cancel(): void;
+  /** Says "Welcome back," + the learner's name (nameVoice). Optional. */
+  sayName?(name: string, returning: boolean): Promise<void>;
 }

@@ -16,6 +16,7 @@ import { readingProgress } from "@/modules/reading/progress";
 import { writingProgress } from "@/modules/writing/progress";
 import type { PersonalizationContext } from "./copy";
 import { claimGreeting, claimMilestone, isReturningLearner } from "./decide";
+import { learnerFirstName } from "./learnerName";
 
 export interface EduPersonalMessages {
   /** Shown in the bubble while the screen is in its intro state. */
@@ -54,6 +55,8 @@ export function useEduPersonalization({
   // Frozen at the first greeting: later in the session the learner's own
   // completions would otherwise flip "new" into "returning" mid-greeting.
   const returningRef = useRef<boolean | null>(null);
+  // The name Edu says aloud with the greeting just claimed (G4).
+  const voiceRef = useRef<{ spokenName: string; returningLearner: boolean } | null>(null);
 
   // A name can only be used once the profile has actually arrived. Before the
   // auth session resolves the store reports `hydrating: false` with no user
@@ -89,9 +92,19 @@ export function useEduPersonalization({
         context,
       });
       if (text) setGreeting(text);
+      const first = learnerFirstName(profile?.name);
+      voiceRef.current =
+        text && first ? { spokenName: first, returningLearner: returningRef.current } : null;
       return text;
     },
     [ready, profile],
+  );
+
+  /** For the lesson_started event: the name to say aloud with the greeting
+   *  just claimed by `greet` ("Welcome back," + name), or nothing. */
+  const greetingVoice = useCallback(
+    (): { spokenName?: string; returningLearner?: boolean } => voiceRef.current ?? {},
+    [],
   );
 
   const celebrate = useCallback((): string | null => {
@@ -117,5 +130,5 @@ export function useEduPersonalization({
     greeting: introActive ? greeting : null,
     milestone: completeActive ? milestone : null,
   };
-  return { personal, settled, greet, celebrate };
+  return { personal, settled, greet, celebrate, greetingVoice };
 }

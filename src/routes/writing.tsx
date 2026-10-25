@@ -227,6 +227,7 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
         type: "lesson_started",
         context: "writing",
         spokenText: greet("writing") ?? undefined,
+        ...(personalization.greetingVoice?.() ?? {}),
       });
       return;
     }

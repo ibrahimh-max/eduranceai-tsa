@@ -144,6 +144,15 @@ const PHRASE_CLIPS: AudioClip[] = Object.entries(EDU_PHRASE_TEXT).map(([id, text
   category: "phrase",
 }));
 
+// The words Edu says before the learner's name ("Welcome back," + name, then
+// the recorded greeting; see edu/dialogue/nameVoice). Not generated yet:
+// scripts/regenerate-clips makes them. Until then the browser voice says the
+// prefix together with the name.
+const NAME_PREFIX_CLIPS: AudioClip[] = [
+  { id: "phrase-welcome-back", text: "Welcome back,", file: "phrase-welcome-back.mp3", category: "phrase", available: false },
+  { id: "phrase-hi", text: "Hi,", file: "phrase-hi.mp3", category: "phrase", available: false },
+];
+
 const EDU_DIALOGUE_CLIPS: AudioClip[] = DIALOGUE_BANK.map((entry) => ({
   id: entry.id,
   text: entry.text,
@@ -170,6 +179,7 @@ const MATH_NUMBER_CLIPS: AudioClip[] = mathNumberItems.flatMap((item) => {
 export const AUDIO_MANIFEST: AudioClip[] = [
   ...READING_CLIPS,
   ...PHRASE_CLIPS,
+  ...NAME_PREFIX_CLIPS,
   ...EDU_DIALOGUE_CLIPS,
   ...MATH_NUMBER_CLIPS,
 ];

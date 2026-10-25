@@ -103,6 +103,12 @@ export class TeacherDialogueController {
       recentDialogueIds,
     });
 
+    // The greeting says the learner's name first ("Welcome back," + name),
+    // then the recorded line. Cancelling stops both.
+    if (event.spokenName && event.type === "lesson_started" && this.audio.sayName) {
+      await this.audio.sayName(event.spokenName, event.returningLearner ?? false);
+      if (generation !== this.generation) return selected;
+    }
     await this.audio.play(selected);
     if (generation === this.generation) {
       this.publish({ behavior: "idle", currentDialogue: null, isSpeaking: false });

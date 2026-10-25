@@ -1154,6 +1154,8 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       type: "lesson_started",
       context: currentItem.type,
       spokenText: greet(currentItem.type) ?? undefined,
+      // G4: "Welcome back," + the name aloud, then the recorded line.
+      ...(personalization.greetingVoice?.() ?? {}),
     });
   }, [currentItem, personalSettled, greet, teacher.controller]);
   useEffect(() => {

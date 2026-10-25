@@ -70,13 +70,18 @@ describe("S6: no speechSynthesis call can be reached from the Edu dialogue path"
   });
 
   it("the Edu dialogue modules do not even import the speech module", () => {
-    for (const file of [
-      "src/modules/edu/dialogue/useTeacherDialogue.ts",
-      "src/modules/edu/dialogue/teacherController.ts",
-    ]) {
-      const source = readFileSync(file, "utf8");
-      expect(source, file).not.toMatch(/voiceTutor\/speak|speechSynthesis/);
-    }
+    // G4 (launch fixes): the learner's NAME is the one exception (a recorded
+    // clip cannot hold it): useTeacherDialogue's sayName may use the browser
+    // voice, through speakPreferringVoice only. Dialogue lines never do.
+    const controller = readFileSync("src/modules/edu/dialogue/teacherController.ts", "utf8");
+    expect(controller).not.toMatch(/voiceTutor\/speak|speechSynthesis/);
+    const adapter = readFileSync("src/modules/edu/dialogue/useTeacherDialogue.ts", "utf8");
+    expect(adapter).not.toMatch(/speechSynthesis|speak\(|speakWithFallback/);
+    expect(adapter.match(/speakPreferringVoice/g)).toHaveLength(2); // the import and sayName
+    const sayName = adapter.slice(adapter.indexOf("sayName:"));
+    expect(sayName).toContain("speakPreferringVoice");
+    const play = adapter.slice(adapter.indexOf("play:"), adapter.indexOf("sayName:"));
+    expect(play).not.toMatch(/speak/i);
   });
 
   it("item audio (letters, numbers) keeps its fallback; only Edu opts out", async () => {

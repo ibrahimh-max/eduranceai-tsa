@@ -47,6 +47,51 @@ export function speak(text: string): Promise<void> {
   });
 }
 
+/** The device voice to use for `lang`: an exact match (en-IN), else any
+ *  English voice, else none (the browser's default is used). */
+export function preferredVoice(
+  voices: readonly SpeechSynthesisVoice[],
+  lang = "en-IN",
+): SpeechSynthesisVoice | null {
+  const base = lang.split("-")[0];
+  return (
+    voices.find((v) => v.lang?.replace("_", "-") === lang) ??
+    voices.find((v) => v.lang?.toLowerCase().startsWith(`${base}-`)) ??
+    null
+  );
+}
+
+/** Speaks `text` with the preferred device voice (en-IN when available).
+ *  Resolves true once spoken, false when the device has no speech voice or it
+ *  failed. Never rejects. Used for the learner's name (edu/dialogue/nameVoice). */
+export function speakPreferringVoice(text: string, lang = "en-IN"): Promise<boolean> {
+  if (typeof window === "undefined" || !window.speechSynthesis) return Promise.resolve(false);
+  cancelSpeech();
+  return new Promise((resolve) => {
+    // Some phones never fire `end`: never hold the lesson longer than this.
+    const guard = window.setTimeout(() => resolve(true), 6000);
+    const done = (spoken: boolean) => {
+      window.clearTimeout(guard);
+      resolve(spoken);
+    };
+    window.setTimeout(() => {
+      try {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = lang;
+        u.rate = 0.85;
+        u.pitch = 1.05;
+        const voice = preferredVoice(window.speechSynthesis.getVoices?.() ?? [], lang);
+        if (voice) u.voice = voice;
+        u.onend = () => done(true);
+        u.onerror = () => done(false);
+        window.speechSynthesis.speak(u);
+      } catch {
+        done(false);
+      }
+    }, 0);
+  });
+}
+
 /** Stops any in-progress narration. A plain top-level function (not a hook
  *  return value) so it stays referentially stable — safe to call from a
  *  cleanup effect's stale closure without needing it in a dependency array. */
