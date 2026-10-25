@@ -254,10 +254,15 @@ export const WritingCanvas = forwardRef<
       strokes.forEach((s, si) => s.forEach((p) => flat.push({ point: p, strokeIndex: si })));
       if (flat.length === 0) return;
 
-      const start = performance.now();
+      // The clock starts at the FIRST frame: a frame's timestamp can be
+      // earlier than performance.now() read at the click, which made the
+      // first frame's index negative and threw, so the first "Watch me"
+      // never ran (G5).
+      let start: number | null = null;
       const perPoint = SHOW_ME_DURATION_MS / flat.length;
       const step = (now: number) => {
-        const elapsed = now - start;
+        start ??= now;
+        const elapsed = Math.max(0, now - start);
         const idx = Math.min(flat.length - 1, Math.floor(elapsed / perPoint));
         const activeStroke = flat[idx].strokeIndex;
         // Only draw points from the CURRENT stroke — makes strokes appear

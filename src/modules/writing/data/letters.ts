@@ -3,6 +3,9 @@
 //
 // Stroke breakdowns follow common children's-handwriting teaching order
 // where one exists (e.g. "A" = left diagonal, right diagonal, crossbar).
+// Every stroke starts at the top and circles go counter-clockwise (left
+// first), as in standard school print (checked against the preview sheet,
+// docs/launch-checks/writing-traces.png; scripts/writing-trace-sheet.ts).
 // This is a first-pass authored set, not a typographically exact one —
 // good enough to trace and recognize, not calligraphy. Treat it the same
 // way as the /reading word list: a reasonable starting point a handwriting
@@ -14,7 +17,7 @@ import type { WritingItem } from "../types";
 import { writingSkillIdForItem } from "../../adaptive/skills.ts";
 
 const LETTERS: Array<{ letter: string; strokes: string[] }> = [
-  { letter: "A", strokes: ["M20,90 L50,10", "M50,10 L80,90", "M32,58 L68,58"] },
+  { letter: "A", strokes: ["M50,10 L20,90", "M50,10 L80,90", "M32,58 L68,58"] },
   {
     letter: "B",
     strokes: [
@@ -36,16 +39,19 @@ const LETTERS: Array<{ letter: string; strokes: string[] }> = [
   { letter: "J", strokes: ["M60,10 L60,70 Q60,90 40,90 Q22,90 22,72"] },
   { letter: "K", strokes: ["M25,10 L25,90", "M75,10 L25,50", "M25,50 L75,90"] },
   { letter: "L", strokes: ["M25,10 L25,90", "M25,90 L75,90"] },
-  { letter: "M", strokes: ["M20,90 L20,10 L50,55 L80,10 L80,90"] },
-  { letter: "N", strokes: ["M20,90 L20,10 L80,90 L80,10"] },
+  // M and N: the first line is pulled DOWN from the top, then from the top
+  // again (they used to start at the bottom).
+  { letter: "M", strokes: ["M20,10 L20,90", "M20,10 L50,55 L80,10 L80,90"] },
+  { letter: "N", strokes: ["M20,10 L20,90", "M20,10 L80,90 L80,10"] },
+  // Counter-clockwise from the top (it used to go clockwise).
   {
     letter: "O",
-    strokes: ["M50,10 Q90,10 90,50 Q90,90 50,90 Q10,90 10,50 Q10,10 50,10"],
+    strokes: ["M50,10 Q10,10 10,50 Q10,90 50,90 Q90,90 90,50 Q90,10 50,10"],
   },
   { letter: "P", strokes: ["M25,10 L25,90", "M25,10 Q70,10 70,30 Q70,50 25,50"] },
   {
     letter: "Q",
-    strokes: ["M50,10 Q90,10 90,50 Q90,90 50,90 Q10,90 10,50 Q10,10 50,10", "M60,65 L85,90"],
+    strokes: ["M50,10 Q10,10 10,50 Q10,90 50,90 Q90,90 90,50 Q90,10 50,10", "M60,65 L85,90"],
   },
   {
     letter: "R",
@@ -62,7 +68,8 @@ const LETTERS: Array<{ letter: string; strokes: string[] }> = [
   { letter: "V", strokes: ["M20,10 L50,90 L80,10"] },
   { letter: "W", strokes: ["M15,10 L32,90 L50,45 L68,90 L85,10"] },
   { letter: "X", strokes: ["M20,10 L80,90", "M80,10 L20,90"] },
-  { letter: "Y", strokes: ["M20,10 L50,50 L80,10", "M50,50 L50,90"] },
+  // Both arms slant DOWN to the middle, then the stem.
+  { letter: "Y", strokes: ["M20,10 L50,50", "M80,10 L50,50 L50,90"] },
   { letter: "Z", strokes: ["M20,10 L80,10 L20,90 L80,90"] },
 ];
 

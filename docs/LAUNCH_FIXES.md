@@ -109,3 +109,29 @@ asks for their consent, for example:
 > sent to our voice provider (ElevenLabs) once to make a short audio clip.
 
 Without the key nothing is sent and the device's own voice is used.
+
+## G5 — Writing screens trace the right shapes
+
+Checked by eye on the preview sheet (`npx vite-node scripts/writing-trace-sheet.ts`,
+`docs/launch-checks/writing-traces.png`): every letter and digit with its start
+point, stroke numbers and direction arrows.
+
+| Character | Was | Now |
+| --- | --- | --- |
+| 0 | the letter O's exact path | its own narrower oval, counter-clockwise from the top |
+| N | one stroke starting at the bottom | down from the top-left, then slant down and push up |
+| 9 | stem dropping from the middle of the loop | circle back from the top right, then straight down the right side |
+| O, Q | clockwise | counter-clockwise from the top |
+| A, M | first stroke drawn upward from the bottom | every stroke starts at the top |
+| Y | second arm drawn upward | both arms slant down to the middle, then the stem |
+| 5 | flat top first, one stroke | down, round the belly, then the flat top |
+| 8 | started in the middle | starts at the top like an S |
+
+Unsure (they vary between handwriting schemes; left as they were): T (across
+first, some schemes pull down first), 1 (the small lead-in flag), K (the third
+stroke starts at the middle) and the exact loop of 8.
+
+"Watch me": the animation's clock started at the click, but the first frame's
+timestamp can be earlier than that, so the first frame threw and the
+animation stopped. The clock now starts at the first frame. Tests:
+`tests/launch-g5-writing.test.tsx` (the old code fails them with that error).
