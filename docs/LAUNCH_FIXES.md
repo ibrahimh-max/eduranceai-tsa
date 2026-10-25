@@ -178,3 +178,46 @@ Chromium; using it would have replaced a healthy Edu with the still picture
 everywhere. If the black box persists on the Samsung, the next things to try
 are removing the `drop-shadow` filter on `.edu-character__rive-shell` for
 touch screens, or using the still picture on that browser.
+
+## G7 — Edu's voice clips
+
+**Pronunciation cannot be checked by a machine.** Which take sounds right is
+for a person to decide on the audition page.
+
+1. **Check every clip** — `npx vite-node scripts/check-audio-clips.ts` decodes
+   all 175 files with the browser's decoder and checks: exists, not empty or
+   silent, length, clipping, noise floor between words, silence before and
+   after, speech level. Report: `docs/audio/clip-report.md`.
+   First run: 5 failed (letter E and sound P: background noise; number 8: 0.7 s
+   of silence at the end; sounds M and W: too loud). The clips you reported
+   measured clean except number 4, which is 6–8 dB quieter than the other
+   numbers (likely the "silent or dead" one on a phone speaker). The noise
+   you heard in V, W, X and Y is not measurable as background between words.
+2. **Safe local fix** — `npx vite-node scripts/fix-audio-clips.ts [--apply]`
+   trims the ends, levels the speech to -17 dBFS (peak under -1 dBFS) and
+   lowers the background between words by 12 dB. There is no ffmpeg on this
+   machine, so it used the built-in path (Chromium to decode, JavaScript to
+   process, an MP3 encoder); with ffmpeg installed, `--engine ffmpeg` uses
+   silenceremove, afftdn and loudnorm instead. The 5 failing clips pass after
+   it and were replaced (originals kept in `audition/old/`); every clip now
+   passes the check (`docs/audio/local-fix-report.md`).
+3. **Regeneration list** — `scripts/audio/regenerateList.ts`: H (Aitch),
+   K (Kay), O (Oh), P (Pee), Y (Why), V (Vee), W (Double-you), X (Ex), number 4
+   (four, Reading and Math), 5 (five, both), 10 (ten), 13 (thirteen), plus the
+   new lines "Good trying! We'll come back to this one later.", "Welcome back,"
+   and "Hi,". 3 takes each.
+4. **Make them** — on your computer, with `ELEVENLABS_API_KEY` in the untracked
+   `.env` (or the environment):
+   ```
+   npx vite-node scripts/regenerate-clips.ts            # dry run: lists all 51 takes, sends nothing
+   npx vite-node scripts/regenerate-clips.ts --apply    # makes them in audition/candidates/
+   ```
+5. **Choose by ear** — `npx vite-node scripts/build-audition.ts`, then open
+   `audition/index.html`: original, shipped now, local fix and each take side
+   by side. The page writes the command that ships your pick, e.g.
+   `npx vite-node scripts/regenerate-clips.ts --promote letter-h.mp3=v2`. For
+   the three new lines, also set them to available (`src/data/edu/dialogue.json`
+   for the dialogue line, `src/data/audio/manifest.ts` for the two prefixes).
+
+`audition/` is gitignored and never shipped. None of the reported clips is
+marked unavailable in the manifest (tested).

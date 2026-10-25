@@ -1,0 +1,3692 @@
+[
+ {
+  "file": "letter-a.mp3",
+  "ids": [
+   "letter-a",
+   "lowercase-a"
+  ],
+  "category": "letter",
+  "text": "Eigh",
+  "available": true,
+  "bytes": 12999,
+  "measure": {
+   "durationSec": 0.7430385487528345,
+   "peakDb": -4.857657153601277,
+   "clippedShare": 0,
+   "speechDb": -12.078679260975687,
+   "noiseFloorDb": -88.39577392616869,
+   "leadingSilenceSec": 0.06,
+   "trailingSilenceSec": 0.36,
+   "voicedSec": 0.34
+  },
+  "problems": []
+ },
+ {
+  "file": "letter-b.mp3",
+  "ids": [
+   "letter-b",
+   "lowercase-b"
+  ],
+  "category": "letter",
+  "text": "B",
+  "available": true,
+  "bytes": 13000,
+  "measure": {
+   "durationSec": 0.7430385487528345,
+   "peakDb": -3.9443519661459265,
+   "clippedShare": 0,
+   "speechDb": -15.457409942597696,
+   "noiseFloorDb": -70.41407011397015,
+   "leadingSilenceSec": 0.14,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 0.36
+  },
+  "problems": []
+ },
+ {
+  "file": "letter-c.mp3",
+  "ids": [
+   "letter-c",
+   "lowercase-c"
+  ],
+  "category": "letter",
+  "text": "C",
+  "available": true,
+  "bytes": 13000,
+  "measure": {
+   "durationSec": 0.7430385487528345,
+   "peakDb": -3.8619546117178216,
+   "clippedShare": 0,
+   "speechDb": -13.655714245580267,
+   "noiseFloorDb": -84.0316919681305,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.2,
+   "voicedSec": 0.56
+  },
+  "problems": []
+ },
+ {
+  "file": "letter-d.mp3",
+  "ids": [
+   "letter-d",
+   "lowercase-d"
+  ],
+  "category": "letter",
+  "text": "D",
+  "available": true,
+  "bytes": 10075,
+  "measure": {
+   "durationSec": 0.5572789115646258,
+   "peakDb": -6.675282711135538,
+   "clippedShare": 0,
+   "speechDb": -16.879829479186238,
+   "noiseFloorDb": -85.97128664468683,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.2,
+   "voicedSec": 0.34
+  },
+  "problems": []
+ },
+ {
+  "file": "letter-e.mp3",
+  "ids": [
+   "letter-e",
+   "lowercase-e"
+  ],
+  "category": "letter",
+  "text": "E",
+  "available": true,
+  "bytes": 8777,
+  "measure": {
+   "durationSec": 0.5485714285714286,
+   "peakDb": -8.986554114154387,
+   "clippedShare": 0,
+   "speechDb": -17.63060505141901,
+   "noiseFloorDb": -120,
+   "leadingSilenceSec": 0.04,
+   "trailingSilenceSec": 0.04,
+   "voicedSec": 0.48
+  },
+  "problems": []
+ },
+ {
+  "file": "letter-f.mp3",
+  "ids": [
+   "letter-f",
+   "lowercase-f"
+  ],
+  "category": "letter",
+  "text": "F",
+  "available": true,
+  "bytes": 12164,
+  "measure": {
+   "durationSec": 0.6965986394557823,
+   "peakDb": -2.1662635174548823,
+   "clippedShare": 0,
+   "speechDb": -15.099439672529837,
+   "noiseFloorDb": -56.74331410393643,
+   "leadingSilenceSec": 0.14,
+   "trailingSilenceSec": 0.4,
+   "voicedSec": 0.16
+  },
+  "problems": []
+ },
+ {
+  "file": "letter-g.mp3",
+  "ids": [
+   "letter-g",
+   "lowercase-g"
+  ],
+  "category": "letter",
+  "text": "G",
+  "available": true,
+  "bytes": 11328,
+  "measure": {
+   "durationSec": 0.6501587301587302,
+   "peakDb": -4.805879796306441,
+   "clippedShare": 0,
+   "speechDb": -16.08666402419574,
+   "noiseFloorDb": -67.21115110561429,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.22,
+   "voicedSec": 0.42
+  },
+  "problems": []
+ },
+ {
+  "file": "letter-h.mp3",
+  "ids": [
+   "letter-h",
+   "lowercase-h"
+  ],
+  "category": "letter",
+  "text": "H",
+  "available": true,
+  "bytes": 13836,
+  "measure": {
+   "durationSec": 0.7894784580498866,
+   "peakDb": -5.955213289470464,
+   "clippedShare": 0,
+   "speechDb": -19.705888181918752,
+   "noiseFloorDb": -84.60851010584305,
+   "leadingSilenceSec": 0.06,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 0.42
+  },
+  "problems": []
+ },
+ {
+  "file": "letter-i.mp3",
+  "ids": [
+   "letter-i",
+   "lowercase-i"
+  ],
+  "category": "letter",
+  "text": "I",
+  "available": true,
+  "bytes": 12164,
+  "measure": {
+   "durationSec": 0.6965986394557823,
+   "peakDb": -4.040194332021918,
+   "clippedShare": 0,
+   "speechDb": -17.50017063303819,
+   "noiseFloorDb": -80.93624917951345,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.22,
+   "voicedSec": 0.32
+  },
+  "problems": []
+ },
+ {
+  "file": "letter-j.mp3",
+  "ids": [
+   "letter-j",
+   "lowercase-j"
+  ],
+  "category": "letter",
+  "text": "Jay",
+  "available": true,
+  "bytes": 15925,
+  "measure": {
+   "durationSec": 0.9287981859410431,
+   "peakDb": -5.108873212145308,
+   "clippedShare": 0,
+   "speechDb": -18.703579316210185,
+   "noiseFloorDb": -61.59282672275963,
+   "leadingSilenceSec": 0.18,
+   "trailingSilenceSec": 0.28,
+   "voicedSec": 0.46
+  },
+  "problems": []
+ },
+ {
+  "file": "letter-k.mp3",
+  "ids": [
+   "letter-k",
+   "lowercase-k"
+  ],
+  "category": "letter",
+  "text": "Kay",
+  "available": true,
+  "bytes": 16761,
+  "measure": {
+   "durationSec": 0.9752380952380952,
+   "peakDb": -7.621888107344769,
+   "clippedShare": 0,
+   "speechDb": -17.83695824924226,
+   "noiseFloorDb": -89.03316501605788,
+   "leadingSilenceSec": 0.22,
+   "trailingSilenceSec": 0.5,
+   "voicedSec": 0.26
+  },
+  "problems": []
+ },
+ {
+  "file": "letter-l.mp3",
+  "ids": [
+   "letter-l",
+   "lowercase-l"
+  ],
+  "category": "letter",
+  "text": "L",
+  "available": true,
+  "bytes": 10075,
+  "measure": {
+   "durationSec": 0.5572789115646258,
+   "peakDb": -2.0720647695463397,
+   "clippedShare": 0,
+   "speechDb": -17.783947879005954,
+   "noiseFloorDb": -79.04295136991936,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.2,
+   "voicedSec": 0.34
+  },
+  "problems": []
+ },
+ {
+  "file": "letter-m.mp3",
+  "ids": [
+   "letter-m",
+   "lowercase-m"
+  ],
+  "category": "letter",
+  "text": "M",
+  "available": true,
+  "bytes": 12164,
+  "measure": {
+   "durationSec": 0.6965986394557823,
+   "peakDb": -3.172817979223919,
+   "clippedShare": 0,
+   "speechDb": -17.121951584705293,
+   "noiseFloorDb": -87.19809212847666,
+   "leadingSilenceSec": 0.14,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 0.32
+  },
+  "problems": []
+ },
+ {
+  "file": "letter-n.mp3",
+  "ids": [
+   "letter-n",
+   "lowercase-n"
+  ],
+  "category": "letter",
+  "text": "N",
+  "available": true,
+  "bytes": 10911,
+  "measure": {
+   "durationSec": 0.603718820861678,
+   "peakDb": -10.594349546546036,
+   "clippedShare": 0,
+   "speechDb": -22.451385116792046,
+   "noiseFloorDb": -85.2885639961882,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 0.38
+  },
+  "problems": []
+ },
+ {
+  "file": "letter-o.mp3",
+  "ids": [
+   "letter-o",
+   "lowercase-o"
+  ],
+  "category": "letter",
+  "text": "O",
+  "available": true,
+  "bytes": 14254,
+  "measure": {
+   "durationSec": 0.8359183673469388,
+   "peakDb": -7.391482791981703,
+   "clippedShare": 0,
+   "speechDb": -17.24307324824297,
+   "noiseFloorDb": -86.0940679846685,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.42
+  },
+  "problems": []
+ },
+ {
+  "file": "letter-p.mp3",
+  "ids": [
+   "letter-p",
+   "lowercase-p"
+  ],
+  "category": "letter",
+  "text": "P",
+  "available": true,
+  "bytes": 10075,
+  "measure": {
+   "durationSec": 0.5572789115646258,
+   "peakDb": -9.427529089100945,
+   "clippedShare": 0,
+   "speechDb": -17.788805703538173,
+   "noiseFloorDb": -75.53402844359809,
+   "leadingSilenceSec": 0.12,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 0.2
+  },
+  "problems": []
+ },
+ {
+  "file": "letter-q.mp3",
+  "ids": [
+   "letter-q",
+   "lowercase-q"
+  ],
+  "category": "letter",
+  "text": "Q",
+  "available": true,
+  "bytes": 10075,
+  "measure": {
+   "durationSec": 0.5572789115646258,
+   "peakDb": -3.4584324723587754,
+   "clippedShare": 0,
+   "speechDb": -12.841327705862412,
+   "noiseFloorDb": -76.62160061181294,
+   "leadingSilenceSec": 0.08,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 0.24
+  },
+  "problems": []
+ },
+ {
+  "file": "letter-r.mp3",
+  "ids": [
+   "letter-r",
+   "lowercase-r"
+  ],
+  "category": "letter",
+  "text": "R",
+  "available": true,
+  "bytes": 9239,
+  "measure": {
+   "durationSec": 0.5108390022675737,
+   "peakDb": -7.383635033127263,
+   "clippedShare": 0,
+   "speechDb": -19.240937316255547,
+   "noiseFloorDb": -87.34863061954923,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 0.28
+  },
+  "problems": []
+ },
+ {
+  "file": "letter-s.mp3",
+  "ids": [
+   "letter-s",
+   "lowercase-s"
+  ],
+  "category": "letter",
+  "text": "S",
+  "available": true,
+  "bytes": 13836,
+  "measure": {
+   "durationSec": 0.7894784580498866,
+   "peakDb": -7.937019740763147,
+   "clippedShare": 0,
+   "speechDb": -19.677708818769382,
+   "noiseFloorDb": -87.16119930781274,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.3,
+   "voicedSec": 0.34
+  },
+  "problems": []
+ },
+ {
+  "file": "letter-t.mp3",
+  "ids": [
+   "letter-t",
+   "lowercase-t"
+  ],
+  "category": "letter",
+  "text": "T",
+  "available": true,
+  "bytes": 8403,
+  "measure": {
+   "durationSec": 0.46439909297052157,
+   "peakDb": -8.126075193007736,
+   "clippedShare": 0,
+   "speechDb": -18.165122878158638,
+   "noiseFloorDb": -67.13377405129701,
+   "leadingSilenceSec": 0.08,
+   "trailingSilenceSec": 0.18,
+   "voicedSec": 0.22
+  },
+  "problems": []
+ },
+ {
+  "file": "letter-u.mp3",
+  "ids": [
+   "letter-u",
+   "lowercase-u"
+  ],
+  "category": "letter",
+  "text": "U",
+  "available": true,
+  "bytes": 12164,
+  "measure": {
+   "durationSec": 0.6965986394557823,
+   "peakDb": -11.404840086728276,
+   "clippedShare": 0,
+   "speechDb": -21.087590161293,
+   "noiseFloorDb": -75.53635214398673,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.22,
+   "voicedSec": 0.32
+  },
+  "problems": []
+ },
+ {
+  "file": "letter-v.mp3",
+  "ids": [
+   "letter-v",
+   "lowercase-v"
+  ],
+  "category": "letter",
+  "text": "V",
+  "available": true,
+  "bytes": 18852,
+  "measure": {
+   "durationSec": 1.1145578231292517,
+   "peakDb": -5.293314542575972,
+   "clippedShare": 0,
+   "speechDb": -14.198193373403319,
+   "noiseFloorDb": -84.72578663456773,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.54
+  },
+  "problems": []
+ },
+ {
+  "file": "letter-w.mp3",
+  "ids": [
+   "letter-w",
+   "lowercase-w"
+  ],
+  "category": "letter",
+  "text": "W",
+  "available": true,
+  "bytes": 14254,
+  "measure": {
+   "durationSec": 0.8359183673469388,
+   "peakDb": -2.420181931632512,
+   "clippedShare": 0,
+   "speechDb": -16.00735385137369,
+   "noiseFloorDb": -85.86280134421014,
+   "leadingSilenceSec": 0.12,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.46
+  },
+  "problems": []
+ },
+ {
+  "file": "letter-x.mp3",
+  "ids": [
+   "letter-x",
+   "lowercase-x"
+  ],
+  "category": "letter",
+  "text": "X",
+  "available": true,
+  "bytes": 12164,
+  "measure": {
+   "durationSec": 0.6965986394557823,
+   "peakDb": -3.538283012596584,
+   "clippedShare": 0,
+   "speechDb": -18.730031537981255,
+   "noiseFloorDb": -77.31946121997693,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.3,
+   "voicedSec": 0.3
+  },
+  "problems": []
+ },
+ {
+  "file": "letter-y.mp3",
+  "ids": [
+   "letter-y",
+   "lowercase-y"
+  ],
+  "category": "letter",
+  "text": "Y",
+  "available": true,
+  "bytes": 11328,
+  "measure": {
+   "durationSec": 0.6501587301587302,
+   "peakDb": -7.130665306145602,
+   "clippedShare": 0,
+   "speechDb": -12.524206474099707,
+   "noiseFloorDb": -67.67853077190729,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.24
+  },
+  "problems": []
+ },
+ {
+  "file": "letter-z.mp3",
+  "ids": [
+   "letter-z",
+   "lowercase-z"
+  ],
+  "category": "letter",
+  "text": "Z",
+  "available": true,
+  "bytes": 13836,
+  "measure": {
+   "durationSec": 0.7894784580498866,
+   "peakDb": -6.861479412996557,
+   "clippedShare": 0,
+   "speechDb": -20.161454837018628,
+   "noiseFloorDb": -73.73254398716753,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.28,
+   "voicedSec": 0.36
+  },
+  "problems": []
+ },
+ {
+  "file": "number-0.mp3",
+  "ids": [
+   "number-0"
+  ],
+  "category": "number",
+  "text": "zero",
+  "available": true,
+  "bytes": 13000,
+  "measure": {
+   "durationSec": 0.7430385487528345,
+   "peakDb": -2.7420884334320488,
+   "clippedShare": 0,
+   "speechDb": -12.040853190583189,
+   "noiseFloorDb": -81.68826414425489,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.5
+  },
+  "problems": []
+ },
+ {
+  "file": "number-1.mp3",
+  "ids": [
+   "number-1"
+  ],
+  "category": "number",
+  "text": "one",
+  "available": true,
+  "bytes": 13836,
+  "measure": {
+   "durationSec": 0.7894784580498866,
+   "peakDb": -3.4283780947133033,
+   "clippedShare": 0,
+   "speechDb": -15.644524060221576,
+   "noiseFloorDb": -87.78514325569344,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.32,
+   "voicedSec": 0.46
+  },
+  "problems": []
+ },
+ {
+  "file": "number-2.mp3",
+  "ids": [
+   "number-2"
+  ],
+  "category": "number",
+  "text": "two",
+  "available": true,
+  "bytes": 15090,
+  "measure": {
+   "durationSec": 0.8823582766439909,
+   "peakDb": -8.050281581263437,
+   "clippedShare": 0,
+   "speechDb": -15.565041510024011,
+   "noiseFloorDb": -84.9758591261847,
+   "leadingSilenceSec": 0.18,
+   "trailingSilenceSec": 0.38,
+   "voicedSec": 0.34
+  },
+  "problems": []
+ },
+ {
+  "file": "number-3.mp3",
+  "ids": [
+   "number-3"
+  ],
+  "category": "number",
+  "text": "three",
+  "available": true,
+  "bytes": 15090,
+  "measure": {
+   "durationSec": 0.8823582766439909,
+   "peakDb": -10.905883597739443,
+   "clippedShare": 0,
+   "speechDb": -19.399003217565195,
+   "noiseFloorDb": -86.78893200375383,
+   "leadingSilenceSec": 0.18,
+   "trailingSilenceSec": 0.3,
+   "voicedSec": 0.42
+  },
+  "problems": []
+ },
+ {
+  "file": "number-4.mp3",
+  "ids": [
+   "number-4"
+  ],
+  "category": "number",
+  "text": "four",
+  "available": true,
+  "bytes": 13836,
+  "measure": {
+   "durationSec": 0.7894784580498866,
+   "peakDb": -11.052286448221672,
+   "clippedShare": 0,
+   "speechDb": -23.095751290028105,
+   "noiseFloorDb": -67.7635570096291,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.28,
+   "voicedSec": 0.36
+  },
+  "problems": []
+ },
+ {
+  "file": "number-5.mp3",
+  "ids": [
+   "number-5"
+  ],
+  "category": "number",
+  "text": "five",
+  "available": true,
+  "bytes": 15090,
+  "measure": {
+   "durationSec": 0.8823582766439909,
+   "peakDb": -8.064217747222406,
+   "clippedShare": 0,
+   "speechDb": -20.744216874868332,
+   "noiseFloorDb": -86.30078856024494,
+   "leadingSilenceSec": 0.2,
+   "trailingSilenceSec": 0.3,
+   "voicedSec": 0.38
+  },
+  "problems": []
+ },
+ {
+  "file": "number-6.mp3",
+  "ids": [
+   "number-6"
+  ],
+  "category": "number",
+  "text": "six",
+  "available": true,
+  "bytes": 15090,
+  "measure": {
+   "durationSec": 0.8823582766439909,
+   "peakDb": -4.890005899800071,
+   "clippedShare": 0,
+   "speechDb": -20.56297205985342,
+   "noiseFloorDb": -83.92859382726684,
+   "leadingSilenceSec": 0.1,
+   "trailingSilenceSec": 0.34,
+   "voicedSec": 0.4
+  },
+  "problems": []
+ },
+ {
+  "file": "number-7.mp3",
+  "ids": [
+   "number-7"
+  ],
+  "category": "number",
+  "text": "seven",
+  "available": true,
+  "bytes": 16762,
+  "measure": {
+   "durationSec": 0.9752380952380952,
+   "peakDb": -6.324981177597286,
+   "clippedShare": 0,
+   "speechDb": -18.49909546780823,
+   "noiseFloorDb": -72.23022315052138,
+   "leadingSilenceSec": 0.14,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 0.6
+  },
+  "problems": []
+ },
+ {
+  "file": "number-8.mp3",
+  "ids": [
+   "number-8"
+  ],
+  "category": "number",
+  "text": "eight",
+  "available": true,
+  "bytes": 10449,
+  "measure": {
+   "durationSec": 0.6530612244897959,
+   "peakDb": -5.698771964282869,
+   "clippedShare": 0,
+   "speechDb": -17.035646392775664,
+   "noiseFloorDb": -63.86905550573796,
+   "leadingSilenceSec": 0.14,
+   "trailingSilenceSec": 0.22,
+   "voicedSec": 0.2
+  },
+  "problems": []
+ },
+ {
+  "file": "number-9.mp3",
+  "ids": [
+   "number-9"
+  ],
+  "category": "number",
+  "text": "nine",
+  "available": true,
+  "bytes": 13000,
+  "measure": {
+   "durationSec": 0.7430385487528345,
+   "peakDb": -7.384356432837221,
+   "clippedShare": 0,
+   "speechDb": -17.529599216355454,
+   "noiseFloorDb": -84.88215318547985,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.22,
+   "voicedSec": 0.54
+  },
+  "problems": []
+ },
+ {
+  "file": "word-cat.mp3",
+  "ids": [
+   "word-cat",
+   "blend-cat"
+  ],
+  "category": "word",
+  "text": "cat",
+  "available": true,
+  "bytes": 13836,
+  "measure": {
+   "durationSec": 0.7894784580498866,
+   "peakDb": -4.935668027843199,
+   "clippedShare": 0,
+   "speechDb": -17.616283193377747,
+   "noiseFloorDb": -79.65700146890653,
+   "leadingSilenceSec": 0.18,
+   "trailingSilenceSec": 0.34,
+   "voicedSec": 0.28
+  },
+  "problems": []
+ },
+ {
+  "file": "word-sun.mp3",
+  "ids": [
+   "word-sun",
+   "blend-sun"
+  ],
+  "category": "word",
+  "text": "sun",
+  "available": true,
+  "bytes": 18016,
+  "measure": {
+   "durationSec": 1.0681179138321995,
+   "peakDb": -6.341042919803106,
+   "clippedShare": 0,
+   "speechDb": -16.52062793196934,
+   "noiseFloorDb": -61.96086087228396,
+   "leadingSilenceSec": 0.14,
+   "trailingSilenceSec": 0.34,
+   "voicedSec": 0.6
+  },
+  "problems": []
+ },
+ {
+  "file": "word-dog.mp3",
+  "ids": [
+   "word-dog",
+   "blend-dog"
+  ],
+  "category": "word",
+  "text": "dog",
+  "available": true,
+  "bytes": 14254,
+  "measure": {
+   "durationSec": 0.8359183673469388,
+   "peakDb": -3.8365784038319073,
+   "clippedShare": 0,
+   "speechDb": -16.051456732605246,
+   "noiseFloorDb": -86.5501649897307,
+   "leadingSilenceSec": 0.14,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.34
+  },
+  "problems": []
+ },
+ {
+  "file": "word-hat.mp3",
+  "ids": [
+   "word-hat",
+   "blend-hat"
+  ],
+  "category": "word",
+  "text": "hat",
+  "available": true,
+  "bytes": 14254,
+  "measure": {
+   "durationSec": 0.8359183673469388,
+   "peakDb": -1.3460217734364042,
+   "clippedShare": 0,
+   "speechDb": -16.17698922993451,
+   "noiseFloorDb": -80.54648097785643,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.38
+  },
+  "problems": []
+ },
+ {
+  "file": "word-pig.mp3",
+  "ids": [
+   "word-pig",
+   "blend-pig"
+  ],
+  "category": "word",
+  "text": "pig",
+  "available": true,
+  "bytes": 15090,
+  "measure": {
+   "durationSec": 0.8823582766439909,
+   "peakDb": -5.796381005669133,
+   "clippedShare": 0,
+   "speechDb": -14.471005909006212,
+   "noiseFloorDb": -86.44674606179807,
+   "leadingSilenceSec": 0.18,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.42
+  },
+  "problems": []
+ },
+ {
+  "file": "word-bus.mp3",
+  "ids": [
+   "word-bus",
+   "blend-bus"
+  ],
+  "category": "word",
+  "text": "bus",
+  "available": true,
+  "bytes": 16762,
+  "measure": {
+   "durationSec": 0.9752380952380952,
+   "peakDb": -9.910697008853631,
+   "clippedShare": 0,
+   "speechDb": -22.319417491017603,
+   "noiseFloorDb": -87.25226621605418,
+   "leadingSilenceSec": 0.06,
+   "trailingSilenceSec": 0.28,
+   "voicedSec": 0.58
+  },
+  "problems": []
+ },
+ {
+  "file": "word-cup.mp3",
+  "ids": [
+   "word-cup",
+   "blend-cup"
+  ],
+  "category": "word",
+  "text": "cup",
+  "available": true,
+  "bytes": 15090,
+  "measure": {
+   "durationSec": 0.8823582766439909,
+   "peakDb": -2.3984241636821086,
+   "clippedShare": 0,
+   "speechDb": -11.612768382800486,
+   "noiseFloorDb": -86.0077943659622,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.54,
+   "voicedSec": 0.2
+  },
+  "problems": []
+ },
+ {
+  "file": "word-box.mp3",
+  "ids": [
+   "word-box",
+   "blend-box"
+  ],
+  "category": "word",
+  "text": "box",
+  "available": true,
+  "bytes": 14254,
+  "measure": {
+   "durationSec": 0.8359183673469388,
+   "peakDb": -6.35662047893674,
+   "clippedShare": 0,
+   "speechDb": -21.620403759175097,
+   "noiseFloorDb": -86.17863419905346,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.36
+  },
+  "problems": []
+ },
+ {
+  "file": "word-red.mp3",
+  "ids": [
+   "word-red",
+   "blend-red"
+  ],
+  "category": "word",
+  "text": "red",
+  "available": true,
+  "bytes": 14254,
+  "measure": {
+   "durationSec": 0.8359183673469388,
+   "peakDb": -4.288703306328973,
+   "clippedShare": 0,
+   "speechDb": -18.216673773884857,
+   "noiseFloorDb": -87.63091568607786,
+   "leadingSilenceSec": 0.18,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.4
+  },
+  "problems": []
+ },
+ {
+  "file": "word-hen.mp3",
+  "ids": [
+   "word-hen",
+   "blend-hen"
+  ],
+  "category": "word",
+  "text": "hen",
+  "available": true,
+  "bytes": 15090,
+  "measure": {
+   "durationSec": 0.8823582766439909,
+   "peakDb": -6.355013202864327,
+   "clippedShare": 0,
+   "speechDb": -18.11287962030491,
+   "noiseFloorDb": -86.96626960355846,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.48
+  },
+  "problems": []
+ },
+ {
+  "file": "word-log.mp3",
+  "ids": [
+   "word-log",
+   "blend-log"
+  ],
+  "category": "word",
+  "text": "log",
+  "available": true,
+  "bytes": 13000,
+  "measure": {
+   "durationSec": 0.7430385487528345,
+   "peakDb": -4.707746004011486,
+   "clippedShare": 0,
+   "speechDb": -15.989362661121307,
+   "noiseFloorDb": -74.8179320407095,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.38,
+   "voicedSec": 0.34
+  },
+  "problems": []
+ },
+ {
+  "file": "word-mat.mp3",
+  "ids": [
+   "word-mat",
+   "blend-mat"
+  ],
+  "category": "word",
+  "text": "mat",
+  "available": true,
+  "bytes": 15926,
+  "measure": {
+   "durationSec": 0.9287981859410431,
+   "peakDb": -5.027997728866076,
+   "clippedShare": 0,
+   "speechDb": -14.36274093987137,
+   "noiseFloorDb": -80.5941124286207,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 0.36
+  },
+  "problems": []
+ },
+ {
+  "file": "word-run.mp3",
+  "ids": [
+   "word-run",
+   "blend-run"
+  ],
+  "category": "word",
+  "text": "run",
+  "available": true,
+  "bytes": 14254,
+  "measure": {
+   "durationSec": 0.8359183673469388,
+   "peakDb": -6.801742511635433,
+   "clippedShare": 0,
+   "speechDb": -15.165834752585308,
+   "noiseFloorDb": -86.64825350675571,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 0.6
+  },
+  "problems": []
+ },
+ {
+  "file": "word-bag.mp3",
+  "ids": [
+   "word-bag",
+   "blend-bag"
+  ],
+  "category": "word",
+  "text": "bag",
+  "available": true,
+  "bytes": 15926,
+  "measure": {
+   "durationSec": 0.9287981859410431,
+   "peakDb": -9.435344256025198,
+   "clippedShare": 0,
+   "speechDb": -21.666941812002566,
+   "noiseFloorDb": -86.38780746105418,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.34,
+   "voicedSec": 0.44
+  },
+  "problems": []
+ },
+ {
+  "file": "word-fan.mp3",
+  "ids": [
+   "word-fan",
+   "blend-fan"
+  ],
+  "category": "word",
+  "text": "fan",
+  "available": true,
+  "bytes": 15926,
+  "measure": {
+   "durationSec": 0.9287981859410431,
+   "peakDb": -1.4679768285921504,
+   "clippedShare": 0,
+   "speechDb": -17.564635589495342,
+   "noiseFloorDb": -75.86233506650659,
+   "leadingSilenceSec": 0.22,
+   "trailingSilenceSec": 0.34,
+   "voicedSec": 0.38
+  },
+  "problems": []
+ },
+ {
+  "file": "sound-a.mp3",
+  "ids": [
+   "sound-a"
+  ],
+  "category": "sound",
+  "text": "ah",
+  "available": true,
+  "bytes": 13000,
+  "measure": {
+   "durationSec": 0.7430385487528345,
+   "peakDb": -6.898191350561712,
+   "clippedShare": 0,
+   "speechDb": -18.437419638356047,
+   "noiseFloorDb": -87.47114401566505,
+   "leadingSilenceSec": 0.18,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.32
+  },
+  "problems": []
+ },
+ {
+  "file": "sound-b.mp3",
+  "ids": [
+   "sound-b"
+  ],
+  "category": "sound",
+  "text": "buh",
+  "available": true,
+  "bytes": 11328,
+  "measure": {
+   "durationSec": 0.6501587301587302,
+   "peakDb": -5.1259466504387206,
+   "clippedShare": 0,
+   "speechDb": -14.25069890058516,
+   "noiseFloorDb": -71.68752297174913,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.18,
+   "voicedSec": 0.48
+  },
+  "problems": []
+ },
+ {
+  "file": "sound-c.mp3",
+  "ids": [
+   "sound-c",
+   "sound-k"
+  ],
+  "category": "sound",
+  "text": "kuh",
+  "available": true,
+  "bytes": 14254,
+  "measure": {
+   "durationSec": 0.8359183673469388,
+   "peakDb": -9.10634104230606,
+   "clippedShare": 0,
+   "speechDb": -18.928938011228468,
+   "noiseFloorDb": -70.31773593817563,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.42
+  },
+  "problems": []
+ },
+ {
+  "file": "sound-d.mp3",
+  "ids": [
+   "sound-d"
+  ],
+  "category": "sound",
+  "text": "duh",
+  "available": true,
+  "bytes": 15090,
+  "measure": {
+   "durationSec": 0.8823582766439909,
+   "peakDb": -5.467965253962389,
+   "clippedShare": 0,
+   "speechDb": -16.573691482899015,
+   "noiseFloorDb": -77.19146940569455,
+   "leadingSilenceSec": 0.18,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 0.48
+  },
+  "problems": []
+ },
+ {
+  "file": "sound-e.mp3",
+  "ids": [
+   "sound-e"
+  ],
+  "category": "sound",
+  "text": "eh",
+  "available": true,
+  "bytes": 12164,
+  "measure": {
+   "durationSec": 0.6965986394557823,
+   "peakDb": -6.002610205322609,
+   "clippedShare": 0,
+   "speechDb": -12.308599289489415,
+   "noiseFloorDb": -65.07753018877085,
+   "leadingSilenceSec": 0.18,
+   "trailingSilenceSec": 0.22,
+   "voicedSec": 0.3
+  },
+  "problems": []
+ },
+ {
+  "file": "sound-f.mp3",
+  "ids": [
+   "sound-f"
+  ],
+  "category": "sound",
+  "text": "fff",
+  "available": true,
+  "bytes": 15926,
+  "measure": {
+   "durationSec": 0.9287981859410431,
+   "peakDb": -8.019849347009973,
+   "clippedShare": 0,
+   "speechDb": -21.737700737911023,
+   "noiseFloorDb": -55.90947523434281,
+   "leadingSilenceSec": 0.26,
+   "trailingSilenceSec": 0.08,
+   "voicedSec": 0.58
+  },
+  "problems": []
+ },
+ {
+  "file": "sound-g.mp3",
+  "ids": [
+   "sound-g"
+  ],
+  "category": "sound",
+  "text": "guh",
+  "available": true,
+  "bytes": 14254,
+  "measure": {
+   "durationSec": 0.8359183673469388,
+   "peakDb": -4.6538692425458486,
+   "clippedShare": 0,
+   "speechDb": -11.123606462084004,
+   "noiseFloorDb": -74.75656128055684,
+   "leadingSilenceSec": 0.18,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.4
+  },
+  "problems": []
+ },
+ {
+  "file": "sound-h.mp3",
+  "ids": [
+   "sound-h"
+  ],
+  "category": "sound",
+  "text": "huh",
+  "available": true,
+  "bytes": 13000,
+  "measure": {
+   "durationSec": 0.7430385487528345,
+   "peakDb": -1.8903859865499661,
+   "clippedShare": 0,
+   "speechDb": -10.222619021356563,
+   "noiseFloorDb": -63.251257831692385,
+   "leadingSilenceSec": 0.18,
+   "trailingSilenceSec": 0.4,
+   "voicedSec": 0.18
+  },
+  "problems": []
+ },
+ {
+  "file": "sound-i.mp3",
+  "ids": [
+   "sound-i"
+  ],
+  "category": "sound",
+  "text": "ih",
+  "available": true,
+  "bytes": 13000,
+  "measure": {
+   "durationSec": 0.7430385487528345,
+   "peakDb": -7.279733631039967,
+   "clippedShare": 0,
+   "speechDb": -14.865403054988853,
+   "noiseFloorDb": -63.643085613344695,
+   "leadingSilenceSec": 0.18,
+   "trailingSilenceSec": 0.28,
+   "voicedSec": 0.3
+  },
+  "problems": []
+ },
+ {
+  "file": "sound-j.mp3",
+  "ids": [
+   "sound-j"
+  ],
+  "category": "sound",
+  "text": "juh",
+  "available": true,
+  "bytes": 13000,
+  "measure": {
+   "durationSec": 0.7430385487528345,
+   "peakDb": -3.8350018942839355,
+   "clippedShare": 0,
+   "speechDb": -12.716972463357145,
+   "noiseFloorDb": -77.64418901356841,
+   "leadingSilenceSec": 0.08,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 0.44
+  },
+  "problems": []
+ },
+ {
+  "file": "sound-l.mp3",
+  "ids": [
+   "sound-l"
+  ],
+  "category": "sound",
+  "text": "lll",
+  "available": true,
+  "bytes": 15090,
+  "measure": {
+   "durationSec": 0.8823582766439909,
+   "peakDb": -5.3364210863090475,
+   "clippedShare": 0,
+   "speechDb": -20.81537089806065,
+   "noiseFloorDb": -70.10565430170811,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.22,
+   "voicedSec": 0.52
+  },
+  "problems": []
+ },
+ {
+  "file": "sound-m.mp3",
+  "ids": [
+   "sound-m"
+  ],
+  "category": "sound",
+  "text": "mmm",
+  "available": true,
+  "bytes": 12956,
+  "measure": {
+   "durationSec": 0.809795918367347,
+   "peakDb": -10.562140517801428,
+   "clippedShare": 0,
+   "speechDb": -17.446150276850084,
+   "noiseFloorDb": -77.2056194125943,
+   "leadingSilenceSec": 0.12,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 0.46
+  },
+  "problems": []
+ },
+ {
+  "file": "sound-n.mp3",
+  "ids": [
+   "sound-n"
+  ],
+  "category": "sound",
+  "text": "nnn",
+  "available": true,
+  "bytes": 15926,
+  "measure": {
+   "durationSec": 0.9287981859410431,
+   "peakDb": -15.116307139345615,
+   "clippedShare": 0,
+   "speechDb": -23.05125732483884,
+   "noiseFloorDb": -79.13747514196437,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.52
+  },
+  "problems": []
+ },
+ {
+  "file": "sound-o.mp3",
+  "ids": [
+   "sound-o"
+  ],
+  "category": "sound",
+  "text": "oh",
+  "available": true,
+  "bytes": 12164,
+  "measure": {
+   "durationSec": 0.6965986394557823,
+   "peakDb": -5.719472524068245,
+   "clippedShare": 0,
+   "speechDb": -15.452140341093108,
+   "noiseFloorDb": -78.88728316178144,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.22,
+   "voicedSec": 0.48
+  },
+  "problems": []
+ },
+ {
+  "file": "sound-p.mp3",
+  "ids": [
+   "sound-p"
+  ],
+  "category": "sound",
+  "text": "puh",
+  "available": true,
+  "bytes": 13792,
+  "measure": {
+   "durationSec": 0.8620408163265306,
+   "peakDb": -7.613974403679062,
+   "clippedShare": 0,
+   "speechDb": -17.560845303117375,
+   "noiseFloorDb": -120,
+   "leadingSilenceSec": 0.08,
+   "trailingSilenceSec": 0.04,
+   "voicedSec": 0.76
+  },
+  "problems": []
+ },
+ {
+  "file": "sound-q.mp3",
+  "ids": [
+   "sound-q"
+  ],
+  "category": "sound",
+  "text": "kwuh",
+  "available": true,
+  "bytes": 15926,
+  "measure": {
+   "durationSec": 0.9287981859410431,
+   "peakDb": -0.9513992045577008,
+   "clippedShare": 0,
+   "speechDb": -11.881677076637335,
+   "noiseFloorDb": -58.24270558137105,
+   "leadingSilenceSec": 0.2,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.48
+  },
+  "problems": []
+ },
+ {
+  "file": "sound-r.mp3",
+  "ids": [
+   "sound-r"
+  ],
+  "category": "sound",
+  "text": "rrr",
+  "available": true,
+  "bytes": 16762,
+  "measure": {
+   "durationSec": 0.9752380952380952,
+   "peakDb": -9.155234690306228,
+   "clippedShare": 0,
+   "speechDb": -16.959354366323286,
+   "noiseFloorDb": -87.88522463604141,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.18,
+   "voicedSec": 0.64
+  },
+  "problems": []
+ },
+ {
+  "file": "sound-s.mp3",
+  "ids": [
+   "sound-s"
+  ],
+  "category": "sound",
+  "text": "sss",
+  "available": true,
+  "bytes": 11328,
+  "measure": {
+   "durationSec": 0.6501587301587302,
+   "peakDb": -4.8501920823195945,
+   "clippedShare": 0,
+   "speechDb": -20.65169526149541,
+   "noiseFloorDb": -84.30857535744039,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.1,
+   "voicedSec": 0.56
+  },
+  "problems": []
+ },
+ {
+  "file": "sound-t.mp3",
+  "ids": [
+   "sound-t"
+  ],
+  "category": "sound",
+  "text": "tuh",
+  "available": true,
+  "bytes": 13836,
+  "measure": {
+   "durationSec": 0.7894784580498866,
+   "peakDb": -5.298020983890568,
+   "clippedShare": 0,
+   "speechDb": -12.406417266650674,
+   "noiseFloorDb": -85.87041463008951,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.28,
+   "voicedSec": 0.36
+  },
+  "problems": []
+ },
+ {
+  "file": "sound-u.mp3",
+  "ids": [
+   "sound-u"
+  ],
+  "category": "sound",
+  "text": "uh",
+  "available": true,
+  "bytes": 10911,
+  "measure": {
+   "durationSec": 0.603718820861678,
+   "peakDb": -4.824140905762477,
+   "clippedShare": 0,
+   "speechDb": -15.741742523116905,
+   "noiseFloorDb": -83.1616068842658,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 0.38
+  },
+  "problems": []
+ },
+ {
+  "file": "sound-v.mp3",
+  "ids": [
+   "sound-v"
+  ],
+  "category": "sound",
+  "text": "vvv",
+  "available": true,
+  "bytes": 11328,
+  "measure": {
+   "durationSec": 0.6501587301587302,
+   "peakDb": -5.028872443000175,
+   "clippedShare": 0,
+   "speechDb": -14.923897511562199,
+   "noiseFloorDb": -66.7139185498788,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.16,
+   "voicedSec": 0.5
+  },
+  "problems": []
+ },
+ {
+  "file": "sound-w.mp3",
+  "ids": [
+   "sound-w"
+  ],
+  "category": "sound",
+  "text": "wuh",
+  "available": true,
+  "bytes": 12538,
+  "measure": {
+   "durationSec": 0.7836734693877551,
+   "peakDb": -10.29331718941014,
+   "clippedShare": 0,
+   "speechDb": -17.241272942047246,
+   "noiseFloorDb": -77.66177474432708,
+   "leadingSilenceSec": 0.14,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 0.42
+  },
+  "problems": []
+ },
+ {
+  "file": "sound-x.mp3",
+  "ids": [
+   "sound-x"
+  ],
+  "category": "sound",
+  "text": "ks",
+  "available": true,
+  "bytes": 14254,
+  "measure": {
+   "durationSec": 0.8359183673469388,
+   "peakDb": -5.095834130148653,
+   "clippedShare": 0,
+   "speechDb": -17.009233260372543,
+   "noiseFloorDb": -87.57559408665374,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.28,
+   "voicedSec": 0.4
+  },
+  "problems": []
+ },
+ {
+  "file": "sound-y.mp3",
+  "ids": [
+   "sound-y"
+  ],
+  "category": "sound",
+  "text": "yuh",
+  "available": true,
+  "bytes": 14254,
+  "measure": {
+   "durationSec": 0.8359183673469388,
+   "peakDb": -2.683689117775213,
+   "clippedShare": 0,
+   "speechDb": -15.392775662999348,
+   "noiseFloorDb": -70.72487700641345,
+   "leadingSilenceSec": 0.18,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.4
+  },
+  "problems": []
+ },
+ {
+  "file": "sound-z.mp3",
+  "ids": [
+   "sound-z"
+  ],
+  "category": "sound",
+  "text": "zzz",
+  "available": true,
+  "bytes": 14254,
+  "measure": {
+   "durationSec": 0.8359183673469388,
+   "peakDb": -3.5869485209650662,
+   "clippedShare": 0,
+   "speechDb": -12.687620160302826,
+   "noiseFloorDb": -55.37103330551369,
+   "leadingSilenceSec": 0.04,
+   "trailingSilenceSec": 0.02,
+   "voicedSec": 0.78
+  },
+  "problems": []
+ },
+ {
+  "file": "sentence-i-see-a-cat.mp3",
+  "ids": [
+   "sentence-i-see-a-cat"
+  ],
+  "category": "sentence",
+  "text": "I see a cat.",
+  "available": true,
+  "bytes": 18016,
+  "measure": {
+   "durationSec": 1.0681179138321995,
+   "peakDb": -3.1510458536968846,
+   "clippedShare": 0,
+   "speechDb": -14.479562219239472,
+   "noiseFloorDb": -63.02234148433185,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.2,
+   "voicedSec": 0.74
+  },
+  "problems": []
+ },
+ {
+  "file": "sentence-the-dog-can-run.mp3",
+  "ids": [
+   "sentence-the-dog-can-run"
+  ],
+  "category": "sentence",
+  "text": "The dog can run.",
+  "available": true,
+  "bytes": 21777,
+  "measure": {
+   "durationSec": 1.3003174603174603,
+   "peakDb": -5.514685282828312,
+   "clippedShare": 0,
+   "speechDb": -19.17391400935768,
+   "noiseFloorDb": -86.746827742798,
+   "leadingSilenceSec": 0.04,
+   "trailingSilenceSec": 0.28,
+   "voicedSec": 0.92
+  },
+  "problems": []
+ },
+ {
+  "file": "sentence-the-sun-is-up.mp3",
+  "ids": [
+   "sentence-the-sun-is-up"
+  ],
+  "category": "sentence",
+  "text": "The sun is up.",
+  "available": true,
+  "bytes": 20524,
+  "measure": {
+   "durationSec": 1.207437641723356,
+   "peakDb": -6.0430549638503726,
+   "clippedShare": 0,
+   "speechDb": -16.42761429836469,
+   "noiseFloorDb": -79.89082426352364,
+   "leadingSilenceSec": 0.08,
+   "trailingSilenceSec": 0.42,
+   "voicedSec": 0.72
+  },
+  "problems": []
+ },
+ {
+  "file": "sentence-a-pig-is-big.mp3",
+  "ids": [
+   "sentence-a-pig-is-big"
+  ],
+  "category": "sentence",
+  "text": "A pig is big.",
+  "available": true,
+  "bytes": 20942,
+  "measure": {
+   "durationSec": 1.253877551020408,
+   "peakDb": -3.1303844777302348,
+   "clippedShare": 0,
+   "speechDb": -15.726984040568862,
+   "noiseFloorDb": -84.29035560397588,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.34,
+   "voicedSec": 0.58
+  },
+  "problems": []
+ },
+ {
+  "file": "great-job.mp3",
+  "ids": [
+   "great-job"
+  ],
+  "category": "phrase",
+  "text": "Great job!",
+  "available": true,
+  "bytes": 15090,
+  "measure": {
+   "durationSec": 0.8823582766439909,
+   "peakDb": -0.9703737487212359,
+   "clippedShare": 0,
+   "speechDb": -13.63904196135823,
+   "noiseFloorDb": -73.67561195503964,
+   "leadingSilenceSec": 0.06,
+   "trailingSilenceSec": 0.22,
+   "voicedSec": 0.52
+  },
+  "problems": []
+ },
+ {
+  "file": "try-again.mp3",
+  "ids": [
+   "try-again"
+  ],
+  "category": "phrase",
+  "text": "Let's try that again!",
+  "available": true,
+  "bytes": 22613,
+  "measure": {
+   "durationSec": 1.3467573696145125,
+   "peakDb": -5.996151404826571,
+   "clippedShare": 0,
+   "speechDb": -17.734724761062377,
+   "noiseFloorDb": -73.75646765446619,
+   "leadingSilenceSec": 0.06,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.98
+  },
+  "problems": []
+ },
+ {
+  "file": "lets-say-together.mp3",
+  "ids": [
+   "lets-say-together"
+  ],
+  "category": "phrase",
+  "text": "Let's say it together!",
+  "available": true,
+  "bytes": 22613,
+  "measure": {
+   "durationSec": 1.3467573696145125,
+   "peakDb": -2.2667365029640627,
+   "clippedShare": 0,
+   "speechDb": -15.04762744934483,
+   "noiseFloorDb": -72.71691682669547,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.3,
+   "voicedSec": 0.9400000000000001
+  },
+  "problems": []
+ },
+ {
+  "file": "well-done.mp3",
+  "ids": [
+   "well-done"
+  ],
+  "category": "phrase",
+  "text": "Well done!",
+  "available": true,
+  "bytes": 13836,
+  "measure": {
+   "durationSec": 0.7894784580498866,
+   "peakDb": -5.448036091085119,
+   "clippedShare": 0,
+   "speechDb": -16.62152637257467,
+   "noiseFloorDb": -85.45150730224805,
+   "leadingSilenceSec": 0.06,
+   "trailingSilenceSec": 0.14,
+   "voicedSec": 0.6
+  },
+  "problems": []
+ },
+ {
+  "file": "nice-work.mp3",
+  "ids": [
+   "nice-work"
+  ],
+  "category": "phrase",
+  "text": "Nice work!",
+  "available": true,
+  "bytes": 14254,
+  "measure": {
+   "durationSec": 0.8359183673469388,
+   "peakDb": -6.028022001983294,
+   "clippedShare": 0,
+   "speechDb": -18.194596608909755,
+   "noiseFloorDb": -65.9925387017768,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.14,
+   "voicedSec": 0.6
+  },
+  "problems": []
+ },
+ {
+  "file": "your-turn.mp3",
+  "ids": [
+   "your-turn"
+  ],
+  "category": "phrase",
+  "text": "Your turn!",
+  "available": true,
+  "bytes": 14254,
+  "measure": {
+   "durationSec": 0.8359183673469388,
+   "peakDb": -1.3890166004176099,
+   "clippedShare": 0,
+   "speechDb": -12.877376025588276,
+   "noiseFloorDb": -58.91771505362854,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.12,
+   "voicedSec": 0.64
+  },
+  "problems": []
+ },
+ {
+  "file": "listen-carefully.mp3",
+  "ids": [
+   "listen-carefully"
+  ],
+  "category": "phrase",
+  "text": "Listen carefully.",
+  "available": true,
+  "bytes": 21777,
+  "measure": {
+   "durationSec": 1.3003174603174603,
+   "peakDb": -6.020725719996758,
+   "clippedShare": 0,
+   "speechDb": -18.568233449606137,
+   "noiseFloorDb": -54.354068770926354,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.16,
+   "voicedSec": 1.02
+  },
+  "problems": []
+ },
+ {
+  "file": "ready.mp3",
+  "ids": [
+   "ready"
+  ],
+  "category": "phrase",
+  "text": "Ready?",
+  "available": true,
+  "bytes": 11328,
+  "measure": {
+   "durationSec": 0.6501587301587302,
+   "peakDb": -4.406937657584862,
+   "clippedShare": 0,
+   "speechDb": -16.63822837583271,
+   "noiseFloorDb": -75.94816965994904,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 0.42
+  },
+  "problems": []
+ },
+ {
+  "file": "all-done.mp3",
+  "ids": [
+   "all-done"
+  ],
+  "category": "phrase",
+  "text": "All done!",
+  "available": true,
+  "bytes": 13000,
+  "measure": {
+   "durationSec": 0.7430385487528345,
+   "peakDb": -2.680718846829231,
+   "clippedShare": 0,
+   "speechDb": -11.689630138847102,
+   "noiseFloorDb": -62.00927068836211,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.08,
+   "voicedSec": 0.66
+  },
+  "problems": []
+ },
+ {
+  "file": "keep-going.mp3",
+  "ids": [
+   "keep-going"
+  ],
+  "category": "phrase",
+  "text": "Keep going!",
+  "available": true,
+  "bytes": 15090,
+  "measure": {
+   "durationSec": 0.8823582766439909,
+   "peakDb": -1.6778877438007356,
+   "clippedShare": 0,
+   "speechDb": -11.890781138108931,
+   "noiseFloorDb": -73.26691291909886,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.16,
+   "voicedSec": 0.7000000000000001
+  },
+  "problems": []
+ },
+ {
+  "file": "phrase-welcome-back.mp3",
+  "ids": [
+   "phrase-welcome-back"
+  ],
+  "category": "phrase",
+  "text": "Welcome back,",
+  "available": false,
+  "bytes": 0,
+  "measure": null,
+  "problems": []
+ },
+ {
+  "file": "phrase-hi.mp3",
+  "ids": [
+   "phrase-hi"
+  ],
+  "category": "phrase",
+  "text": "Hi,",
+  "available": false,
+  "bytes": 0,
+  "measure": null,
+  "problems": []
+ },
+ {
+  "file": "edu-lesson-started-01.mp3",
+  "ids": [
+   "edu.lesson_started.01"
+  ],
+  "category": "edu_dialogue",
+  "text": "Hey there! Welcome back. How are you doing today?",
+  "available": true,
+  "bytes": 47691,
+  "measure": {
+   "durationSec": 2.9257142857142857,
+   "peakDb": -3.374623812149018,
+   "clippedShare": 0,
+   "speechDb": -14.622184351816266,
+   "noiseFloorDb": -76.08069066333367,
+   "leadingSilenceSec": 0.08,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 2.04
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-lesson-started-02.mp3",
+  "ids": [
+   "edu.lesson_started.02"
+  ],
+  "category": "edu_dialogue",
+  "text": "Hi! I'm glad you're here. Let's do some reading together.",
+  "available": true,
+  "bytes": 54378,
+  "measure": {
+   "durationSec": 3.3436734693877552,
+   "peakDb": -5.530563860729359,
+   "clippedShare": 0,
+   "speechDb": -16.470949183205672,
+   "noiseFloorDb": -72.13445291129888,
+   "leadingSilenceSec": 0.06,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 2.6
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-lesson-started-03.mp3",
+  "ids": [
+   "edu.lesson_started.03"
+  ],
+  "category": "edu_dialogue",
+  "text": "Good to see you. Ready for some reading?",
+  "available": true,
+  "bytes": 35988,
+  "measure": {
+   "durationSec": 2.182675736961451,
+   "peakDb": -2.151535715919093,
+   "clippedShare": 0,
+   "speechDb": -14.818795567032428,
+   "noiseFloorDb": -76.69056799295116,
+   "leadingSilenceSec": 0.06,
+   "trailingSilenceSec": 0.3,
+   "voicedSec": 1.54
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-activity-started-01.mp3",
+  "ids": [
+   "edu.activity_started.01"
+  ],
+  "category": "edu_dialogue",
+  "text": "Let's start with this one.",
+  "available": true,
+  "bytes": 25539,
+  "measure": {
+   "durationSec": 1.5325170068027212,
+   "peakDb": -4.983092052032268,
+   "clippedShare": 0,
+   "speechDb": -20.499938007421417,
+   "noiseFloorDb": -79.62144198180583,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.28,
+   "voicedSec": 1.06
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-activity-started-02.mp3",
+  "ids": [
+   "edu.activity_started.02"
+  ],
+  "category": "edu_dialogue",
+  "text": "Take a look at this one.",
+  "available": true,
+  "bytes": 24703,
+  "measure": {
+   "durationSec": 1.486077097505669,
+   "peakDb": -3.6245485538192157,
+   "clippedShare": 0,
+   "speechDb": -14.933212634894621,
+   "noiseFloorDb": -65.83878455464063,
+   "leadingSilenceSec": 0.06,
+   "trailingSilenceSec": 0.28,
+   "voicedSec": 1.02
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-activity-started-03.mp3",
+  "ids": [
+   "edu.activity_started.03"
+  ],
+  "category": "edu_dialogue",
+  "text": "We'll try this together.",
+  "available": true,
+  "bytes": 24285,
+  "measure": {
+   "durationSec": 1.4396371882086167,
+   "peakDb": -2.648530586080148,
+   "clippedShare": 0,
+   "speechDb": -17.600010852341946,
+   "noiseFloorDb": -86.22023533757786,
+   "leadingSilenceSec": 0.1,
+   "trailingSilenceSec": 0.28,
+   "voicedSec": 0.96
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-skill-transition-letter-01.mp3",
+  "ids": [
+   "edu.skill_transition.letter.01"
+  ],
+  "category": "edu_dialogue",
+  "text": "Let's start with this letter.",
+  "available": true,
+  "bytes": 25539,
+  "measure": {
+   "durationSec": 1.5325170068027212,
+   "peakDb": -1.7500371054573094,
+   "clippedShare": 0,
+   "speechDb": -14.743481254958187,
+   "noiseFloorDb": -56.70228663550858,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.22,
+   "voicedSec": 1.04
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-skill-transition-letter-02.mp3",
+  "ids": [
+   "edu.skill_transition.letter.02"
+  ],
+  "category": "edu_dialogue",
+  "text": "Take a look at this letter.",
+  "available": true,
+  "bytes": 24703,
+  "measure": {
+   "durationSec": 1.486077097505669,
+   "peakDb": -4.206881522241795,
+   "clippedShare": 0,
+   "speechDb": -15.542319903659985,
+   "noiseFloorDb": -60.537163475094175,
+   "leadingSilenceSec": 0.08,
+   "trailingSilenceSec": 0.2,
+   "voicedSec": 1.02
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-skill-transition-letter-03.mp3",
+  "ids": [
+   "edu.skill_transition.letter.03"
+  ],
+  "category": "edu_dialogue",
+  "text": "Let's read this letter together.",
+  "available": true,
+  "bytes": 32226,
+  "measure": {
+   "durationSec": 1.9504761904761905,
+   "peakDb": -4.633907200892787,
+   "clippedShare": 0,
+   "speechDb": -16.11984242088283,
+   "noiseFloorDb": -68.24543240036276,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.3,
+   "voicedSec": 1.44
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-skill-transition-number-01.mp3",
+  "ids": [
+   "edu.skill_transition.number.01"
+  ],
+  "category": "edu_dialogue",
+  "text": "Now let's read a number.",
+  "available": true,
+  "bytes": 23449,
+  "measure": {
+   "durationSec": 1.3931972789115645,
+   "peakDb": -3.52129375844114,
+   "clippedShare": 0,
+   "speechDb": -16.59611533568423,
+   "noiseFloorDb": -86.44637606778426,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 1.08
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-skill-transition-number-02.mp3",
+  "ids": [
+   "edu.skill_transition.number.02"
+  ],
+  "category": "edu_dialogue",
+  "text": "Ready for a number?",
+  "available": true,
+  "bytes": 17598,
+  "measure": {
+   "durationSec": 1.0216780045351475,
+   "peakDb": -12.22574454739741,
+   "clippedShare": 0,
+   "speechDb": -20.57631815816883,
+   "noiseFloorDb": -68.66851803551066,
+   "leadingSilenceSec": 0.04,
+   "trailingSilenceSec": 0.16,
+   "voicedSec": 0.8
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-skill-transition-number-03.mp3",
+  "ids": [
+   "edu.skill_transition.number.03"
+  ],
+  "category": "edu_dialogue",
+  "text": "Let's take a look at this number.",
+  "available": true,
+  "bytes": 26375,
+  "measure": {
+   "durationSec": 1.5789569160997732,
+   "peakDb": -4.197269517820857,
+   "clippedShare": 0,
+   "speechDb": -17.582247971226824,
+   "noiseFloorDb": -64.81987769119844,
+   "leadingSilenceSec": 0.04,
+   "trailingSilenceSec": 0.3,
+   "voicedSec": 1.08
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-skill-transition-sound-01.mp3",
+  "ids": [
+   "edu.skill_transition.sound.01"
+  ],
+  "category": "edu_dialogue",
+  "text": "Now let's try the sound this letter makes.",
+  "available": true,
+  "bytes": 35152,
+  "measure": {
+   "durationSec": 2.136235827664399,
+   "peakDb": -4.730400539059149,
+   "clippedShare": 0,
+   "speechDb": -17.433335136443887,
+   "noiseFloorDb": -65.73852223898575,
+   "leadingSilenceSec": 0.04,
+   "trailingSilenceSec": 0.22,
+   "voicedSec": 1.7
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-skill-transition-sound-02.mp3",
+  "ids": [
+   "edu.skill_transition.sound.02"
+  ],
+  "category": "edu_dialogue",
+  "text": "Let's listen to the sound.",
+  "available": true,
+  "bytes": 24285,
+  "measure": {
+   "durationSec": 1.4396371882086167,
+   "peakDb": -2.5590234643452896,
+   "clippedShare": 0,
+   "speechDb": -14.713756207535802,
+   "noiseFloorDb": -82.5541451952681,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 1.1
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-skill-transition-sound-03.mp3",
+  "ids": [
+   "edu.skill_transition.sound.03"
+  ],
+  "category": "edu_dialogue",
+  "text": "Now we'll practice the letter sound.",
+  "available": true,
+  "bytes": 32226,
+  "measure": {
+   "durationSec": 1.9504761904761905,
+   "peakDb": -4.338183934418114,
+   "clippedShare": 0,
+   "speechDb": -17.16534391133828,
+   "noiseFloorDb": -63.32428824810178,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.28,
+   "voicedSec": 1.42
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-skill-transition-blend-01.mp3",
+  "ids": [
+   "edu.skill_transition.blend.01"
+  ],
+  "category": "edu_dialogue",
+  "text": "Great. Now let's put those sounds together.",
+  "available": true,
+  "bytes": 42675,
+  "measure": {
+   "durationSec": 2.6006349206349206,
+   "peakDb": -3.071845303723882,
+   "clippedShare": 0,
+   "speechDb": -14.673343924133702,
+   "noiseFloorDb": -69.48242052714383,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 1.76
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-skill-transition-blend-02.mp3",
+  "ids": [
+   "edu.skill_transition.blend.02"
+  ],
+  "category": "edu_dialogue",
+  "text": "Let's blend these sounds.",
+  "available": true,
+  "bytes": 25539,
+  "measure": {
+   "durationSec": 1.5325170068027212,
+   "peakDb": -5.200445566991167,
+   "clippedShare": 0,
+   "speechDb": -16.79555359136576,
+   "noiseFloorDb": -85.3669555458402,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.4,
+   "voicedSec": 1.08
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-skill-transition-blend-03.mp3",
+  "ids": [
+   "edu.skill_transition.blend.03"
+  ],
+  "category": "edu_dialogue",
+  "text": "Now we'll join the sounds together.",
+  "available": true,
+  "bytes": 32226,
+  "measure": {
+   "durationSec": 1.9504761904761905,
+   "peakDb": -3.4441503717821655,
+   "clippedShare": 0,
+   "speechDb": -15.129489892917888,
+   "noiseFloorDb": -87.23908492121454,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.28,
+   "voicedSec": 1.6600000000000001
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-skill-transition-word-01.mp3",
+  "ids": [
+   "edu.skill_transition.word.01"
+  ],
+  "category": "edu_dialogue",
+  "text": "Now let's try a whole word.",
+  "available": true,
+  "bytes": 26375,
+  "measure": {
+   "durationSec": 1.5789569160997732,
+   "peakDb": -6.577033617510542,
+   "clippedShare": 0,
+   "speechDb": -17.964418492370974,
+   "noiseFloorDb": -62.11179893610577,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.32,
+   "voicedSec": 1.12
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-skill-transition-word-02.mp3",
+  "ids": [
+   "edu.skill_transition.word.02"
+  ],
+  "category": "edu_dialogue",
+  "text": "Ready for a word?",
+  "available": true,
+  "bytes": 18016,
+  "measure": {
+   "durationSec": 1.0681179138321995,
+   "peakDb": -8.030660835080006,
+   "clippedShare": 0,
+   "speechDb": -19.831468568301247,
+   "noiseFloorDb": -83.54302455759829,
+   "leadingSilenceSec": 0.04,
+   "trailingSilenceSec": 0.28,
+   "voicedSec": 0.72
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-skill-transition-word-03.mp3",
+  "ids": [
+   "edu.skill_transition.word.03"
+  ],
+  "category": "edu_dialogue",
+  "text": "Let's read a word now.",
+  "available": true,
+  "bytes": 20942,
+  "measure": {
+   "durationSec": 1.253877551020408,
+   "peakDb": -5.552313923978604,
+   "clippedShare": 0,
+   "speechDb": -17.368072849324633,
+   "noiseFloorDb": -78.53664418688594,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.22,
+   "voicedSec": 0.98
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-skill-transition-sentence-01.mp3",
+  "ids": [
+   "edu.skill_transition.sentence.01"
+  ],
+  "category": "edu_dialogue",
+  "text": "Nice. Let's read a whole sentence now.",
+  "available": true,
+  "bytes": 35988,
+  "measure": {
+   "durationSec": 2.182675736961451,
+   "peakDb": -4.623521943666372,
+   "clippedShare": 0,
+   "speechDb": -16.59125862729929,
+   "noiseFloorDb": -81.85801014401775,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.3,
+   "voicedSec": 1.54
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-skill-transition-sentence-02.mp3",
+  "ids": [
+   "edu.skill_transition.sentence.02"
+  ],
+  "category": "edu_dialogue",
+  "text": "Ready for a sentence?",
+  "available": true,
+  "bytes": 21777,
+  "measure": {
+   "durationSec": 1.3003174603174603,
+   "peakDb": -4.108137337275193,
+   "clippedShare": 0,
+   "speechDb": -17.779728082920837,
+   "noiseFloorDb": -78.25728201488513,
+   "leadingSilenceSec": 0.04,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.92
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-skill-transition-sentence-03.mp3",
+  "ids": [
+   "edu.skill_transition.sentence.03"
+  ],
+  "category": "edu_dialogue",
+  "text": "Now let's read the whole sentence.",
+  "available": true,
+  "bytes": 30973,
+  "measure": {
+   "durationSec": 1.8575963718820863,
+   "peakDb": -3.724058717745242,
+   "clippedShare": 0,
+   "speechDb": -15.826991521319949,
+   "noiseFloorDb": -61.890396264338946,
+   "leadingSilenceSec": 0.04,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 1.48
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-instruction-01.mp3",
+  "ids": [
+   "edu.instruction.01"
+  ],
+  "category": "edu_dialogue",
+  "text": "Listen carefully.",
+  "available": true,
+  "bytes": 20524,
+  "measure": {
+   "durationSec": 1.207437641723356,
+   "peakDb": -5.427667044714647,
+   "clippedShare": 0,
+   "speechDb": -15.73915770459106,
+   "noiseFloorDb": -52.79723573728329,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.2,
+   "voicedSec": 0.88
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-instruction-02.mp3",
+  "ids": [
+   "edu.instruction.02"
+  ],
+  "category": "edu_dialogue",
+  "text": "Listen first, then it's your turn.",
+  "available": true,
+  "bytes": 30973,
+  "measure": {
+   "durationSec": 1.8575963718820863,
+   "peakDb": -5.467187027966291,
+   "clippedShare": 0,
+   "speechDb": -16.455262207322953,
+   "noiseFloorDb": -82.66685618390562,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 1.46
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-instruction-03.mp3",
+  "ids": [
+   "edu.instruction.03"
+  ],
+  "category": "edu_dialogue",
+  "text": "Take a look, and listen to this one.",
+  "available": true,
+  "bytes": 37660,
+  "measure": {
+   "durationSec": 2.2755555555555556,
+   "peakDb": -5.15227479000273,
+   "clippedShare": 0,
+   "speechDb": -15.740840053714232,
+   "noiseFloorDb": -78.3885107857552,
+   "leadingSilenceSec": 0.08,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 1.52
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-first-success-01.mp3",
+  "ids": [
+   "edu.first_success.01"
+  ],
+  "category": "edu_dialogue",
+  "text": "Yes! That's it.",
+  "available": true,
+  "bytes": 18016,
+  "measure": {
+   "durationSec": 1.0681179138321995,
+   "peakDb": -4.286589696728079,
+   "clippedShare": 0,
+   "speechDb": -18.319055364947676,
+   "noiseFloorDb": -62.153116597208495,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.18,
+   "voicedSec": 0.76
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-first-success-02.mp3",
+  "ids": [
+   "edu.first_success.02"
+  ],
+  "category": "edu_dialogue",
+  "text": "You got it.",
+  "available": true,
+  "bytes": 14254,
+  "measure": {
+   "durationSec": 0.8359183673469388,
+   "peakDb": -4.8736254675625705,
+   "clippedShare": 0,
+   "speechDb": -15.18647667634677,
+   "noiseFloorDb": -87.53765466429533,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.32,
+   "voicedSec": 0.5
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-first-success-03.mp3",
+  "ids": [
+   "edu.first_success.03"
+  ],
+  "category": "edu_dialogue",
+  "text": "Nice reading.",
+  "available": true,
+  "bytes": 18852,
+  "measure": {
+   "durationSec": 1.1145578231292517,
+   "peakDb": -4.912973755548305,
+   "clippedShare": 0,
+   "speechDb": -14.76643287076817,
+   "noiseFloorDb": -76.11393208221011,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 0.88
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-success-01.mp3",
+  "ids": [
+   "edu.success.01"
+  ],
+  "category": "edu_dialogue",
+  "text": "Exactly.",
+  "available": true,
+  "bytes": 15090,
+  "measure": {
+   "durationSec": 0.8823582766439909,
+   "peakDb": -2.419401437505398,
+   "clippedShare": 0,
+   "speechDb": -17.923133916683362,
+   "noiseFloorDb": -69.14410358865017,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.22,
+   "voicedSec": 0.58
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-success-02.mp3",
+  "ids": [
+   "edu.success.02"
+  ],
+  "category": "edu_dialogue",
+  "text": "Good.",
+  "available": true,
+  "bytes": 14254,
+  "measure": {
+   "durationSec": 0.8359183673469388,
+   "peakDb": -3.979426339902998,
+   "clippedShare": 0,
+   "speechDb": -14.425856971524912,
+   "noiseFloorDb": -80.2419551382384,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.52,
+   "voicedSec": 0.16
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-success-03.mp3",
+  "ids": [
+   "edu.success.03"
+  ],
+  "category": "edu_dialogue",
+  "text": "That's it.",
+  "available": true,
+  "bytes": 17598,
+  "measure": {
+   "durationSec": 1.0216780045351475,
+   "peakDb": -1.9096740929874119,
+   "clippedShare": 0,
+   "speechDb": -17.430676678522218,
+   "noiseFloorDb": -74.14003657663096,
+   "leadingSilenceSec": 0.1,
+   "trailingSilenceSec": 0.38,
+   "voicedSec": 0.5
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-streak-01.mp3",
+  "ids": [
+   "edu.streak.01"
+  ],
+  "category": "edu_dialogue",
+  "text": "You're getting the hang of this.",
+  "available": true,
+  "bytes": 27629,
+  "measure": {
+   "durationSec": 1.6718367346938776,
+   "peakDb": -2.105382257880319,
+   "clippedShare": 0,
+   "speechDb": -14.85550606669177,
+   "noiseFloorDb": -77.30589961144815,
+   "leadingSilenceSec": 0.04,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 1.34
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-streak-02.mp3",
+  "ids": [
+   "edu.streak.02"
+  ],
+  "category": "edu_dialogue",
+  "text": "That was quick.",
+  "available": true,
+  "bytes": 16762,
+  "measure": {
+   "durationSec": 0.9752380952380952,
+   "peakDb": -4.693969703804383,
+   "clippedShare": 0,
+   "speechDb": -16.26958718890127,
+   "noiseFloorDb": -74.70127828183342,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.4,
+   "voicedSec": 0.44
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-streak-03.mp3",
+  "ids": [
+   "edu.streak.03"
+  ],
+  "category": "edu_dialogue",
+  "text": "You're doing really well with these.",
+  "available": true,
+  "bytes": 33062,
+  "measure": {
+   "durationSec": 1.9969160997732427,
+   "peakDb": -3.525741316507456,
+   "clippedShare": 0,
+   "speechDb": -15.044571973903352,
+   "noiseFloorDb": -77.43966949422587,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.34,
+   "voicedSec": 1.6
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-first-error-01.mp3",
+  "ids": [
+   "edu.first_error.01"
+  ],
+  "category": "edu_dialogue",
+  "text": "Almost. Let's try that once more.",
+  "available": true,
+  "bytes": 33898,
+  "measure": {
+   "durationSec": 2.043356009070295,
+   "peakDb": -5.266203866983408,
+   "clippedShare": 0,
+   "speechDb": -16.417730345159903,
+   "noiseFloorDb": -66.91772346220009,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 1.3800000000000001
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-first-error-02.mp3",
+  "ids": [
+   "edu.first_error.02"
+  ],
+  "category": "edu_dialogue",
+  "text": "You're close. Listen carefully.",
+  "available": true,
+  "bytes": 28465,
+  "measure": {
+   "durationSec": 1.7182766439909296,
+   "peakDb": -5.78023706233934,
+   "clippedShare": 0,
+   "speechDb": -16.707360100968213,
+   "noiseFloorDb": -73.92601623854853,
+   "leadingSilenceSec": 0.08,
+   "trailingSilenceSec": 0.3,
+   "voicedSec": 1.16
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-first-error-03.mp3",
+  "ids": [
+   "edu.first_error.03"
+  ],
+  "category": "edu_dialogue",
+  "text": "Nearly there. Give it one more try.",
+  "available": true,
+  "bytes": 35152,
+  "measure": {
+   "durationSec": 2.136235827664399,
+   "peakDb": -1.6673486842930416,
+   "clippedShare": 0,
+   "speechDb": -14.080566131630952,
+   "noiseFloorDb": -58.97966293949188,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.12,
+   "voicedSec": 1.56
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-repeated-error-01.mp3",
+  "ids": [
+   "edu.repeated_error.01"
+  ],
+  "category": "edu_dialogue",
+  "text": "That one's a little tricky. I'll help you.",
+  "available": true,
+  "bytes": 37660,
+  "measure": {
+   "durationSec": 2.2755555555555556,
+   "peakDb": -4.199259072918945,
+   "clippedShare": 0,
+   "speechDb": -15.86971073352407,
+   "noiseFloorDb": -79.1784176703313,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 1.58
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-repeated-error-02.mp3",
+  "ids": [
+   "edu.repeated_error.02"
+  ],
+  "category": "edu_dialogue",
+  "text": "No problem. Let's do it together.",
+  "available": true,
+  "bytes": 33062,
+  "measure": {
+   "durationSec": 1.9969160997732427,
+   "peakDb": -5.195130682128597,
+   "clippedShare": 0,
+   "speechDb": -16.572467507346104,
+   "noiseFloorDb": -52.72214911962636,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.18,
+   "voicedSec": 1.54
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-repeated-error-03.mp3",
+  "ids": [
+   "edu.repeated_error.03"
+  ],
+  "category": "edu_dialogue",
+  "text": "Listen to me first.",
+  "available": true,
+  "bytes": 24285,
+  "measure": {
+   "durationSec": 1.4396371882086167,
+   "peakDb": -6.373796588948512,
+   "clippedShare": 0,
+   "speechDb": -17.68174326996087,
+   "noiseFloorDb": -64.3340187509994,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.36,
+   "voicedSec": 0.8
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-hint-01.mp3",
+  "ids": [
+   "edu.hint.01"
+  ],
+  "category": "edu_dialogue",
+  "text": "Here's a little hint.",
+  "available": true,
+  "bytes": 20942,
+  "measure": {
+   "durationSec": 1.253877551020408,
+   "peakDb": -2.115822754726073,
+   "clippedShare": 0,
+   "speechDb": -13.05267440910445,
+   "noiseFloorDb": -86.67697030403815,
+   "leadingSilenceSec": 0.08,
+   "trailingSilenceSec": 0.34,
+   "voicedSec": 0.84
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-hint-02.mp3",
+  "ids": [
+   "edu.hint.02"
+  ],
+  "category": "edu_dialogue",
+  "text": "Look closely at the first sound.",
+  "available": true,
+  "bytes": 33062,
+  "measure": {
+   "durationSec": 1.9969160997732427,
+   "peakDb": -4.197448307300375,
+   "clippedShare": 0,
+   "speechDb": -15.397428172568615,
+   "noiseFloorDb": -65.55772948993675,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 1.4000000000000001
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-hint-03.mp3",
+  "ids": [
+   "edu.hint.03"
+  ],
+  "category": "edu_dialogue",
+  "text": "Let's break it into smaller parts.",
+  "available": true,
+  "bytes": 37660,
+  "measure": {
+   "durationSec": 2.2755555555555556,
+   "peakDb": -3.4393782185284607,
+   "clippedShare": 0,
+   "speechDb": -17.798754721307684,
+   "noiseFloorDb": -63.56333825383902,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 1.6
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-demonstration-01.mp3",
+  "ids": [
+   "edu.demonstration.01"
+  ],
+  "category": "edu_dialogue",
+  "text": "Here's how it sounds.",
+  "available": true,
+  "bytes": 22613,
+  "measure": {
+   "durationSec": 1.3467573696145125,
+   "peakDb": -2.992521559371854,
+   "clippedShare": 0,
+   "speechDb": -14.66735782149604,
+   "noiseFloorDb": -83.22513657233281,
+   "leadingSilenceSec": 0.08,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.98
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-demonstration-02.mp3",
+  "ids": [
+   "edu.demonstration.02"
+  ],
+  "category": "edu_dialogue",
+  "text": "Listen to this.",
+  "available": true,
+  "bytes": 17598,
+  "measure": {
+   "durationSec": 1.0216780045351475,
+   "peakDb": -2.7602546601197115,
+   "clippedShare": 0,
+   "speechDb": -14.71525629560036,
+   "noiseFloorDb": -70.80450983309039,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.22,
+   "voicedSec": 0.74
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-demonstration-03.mp3",
+  "ids": [
+   "edu.demonstration.03"
+  ],
+  "category": "edu_dialogue",
+  "text": "I'll say it first.",
+  "available": true,
+  "bytes": 18852,
+  "measure": {
+   "durationSec": 1.1145578231292517,
+   "peakDb": -9.023658989618664,
+   "clippedShare": 0,
+   "speechDb": -21.98699938623318,
+   "noiseFloorDb": -86.0595260898165,
+   "leadingSilenceSec": 0.06,
+   "trailingSilenceSec": 0.22,
+   "voicedSec": 0.78
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-demonstration-writing-01.mp3",
+  "ids": [
+   "edu.demonstration.writing.01"
+  ],
+  "category": "edu_dialogue",
+  "text": "Watch me trace it first.",
+  "available": false,
+  "bytes": 24285,
+  "measure": {
+   "durationSec": 1.4396371882086167,
+   "peakDb": -5.8157157606991845,
+   "clippedShare": 0,
+   "speechDb": -20.873941817066168,
+   "noiseFloorDb": -54.36772460679491,
+   "leadingSilenceSec": 0.04,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 0.92
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-recovery-01.mp3",
+  "ids": [
+   "edu.recovery.01"
+  ],
+  "category": "edu_dialogue",
+  "text": "There you go. Much better.",
+  "available": true,
+  "bytes": 24285,
+  "measure": {
+   "durationSec": 1.4396371882086167,
+   "peakDb": -4.250699641490253,
+   "clippedShare": 0,
+   "speechDb": -14.682659755336825,
+   "noiseFloorDb": -75.4380501579099,
+   "leadingSilenceSec": 0.1,
+   "trailingSilenceSec": 0.28,
+   "voicedSec": 0.86
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-recovery-02.mp3",
+  "ids": [
+   "edu.recovery.02"
+  ],
+  "category": "edu_dialogue",
+  "text": "Yes! You figured it out.",
+  "available": true,
+  "bytes": 25539,
+  "measure": {
+   "durationSec": 1.5325170068027212,
+   "peakDb": -2.7438257390897225,
+   "clippedShare": 0,
+   "speechDb": -16.145861545357356,
+   "noiseFloorDb": -66.04882540979139,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 1.16
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-recovery-03.mp3",
+  "ids": [
+   "edu.recovery.03"
+  ],
+  "category": "edu_dialogue",
+  "text": "That's the one.",
+  "available": true,
+  "bytes": 18016,
+  "measure": {
+   "durationSec": 1.0681179138321995,
+   "peakDb": -8.547418131058475,
+   "clippedShare": 0,
+   "speechDb": -20.574251704454568,
+   "noiseFloorDb": -66.20260355128968,
+   "leadingSilenceSec": 0.18,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 0.62
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-come-back-later-01.mp3",
+  "ids": [
+   "edu.come_back_later.01"
+  ],
+  "category": "edu_dialogue",
+  "text": "Good trying! We'll come back to this one later.",
+  "available": false,
+  "bytes": 0,
+  "measure": null,
+  "problems": []
+ },
+ {
+  "file": "edu-technical-retry-01.mp3",
+  "ids": [
+   "edu.technical_retry.01"
+  ],
+  "category": "edu_dialogue",
+  "text": "I didn't catch that. Let's try once more.",
+  "available": true,
+  "bytes": 35988,
+  "measure": {
+   "durationSec": 2.182675736961451,
+   "peakDb": -0.311983383203085,
+   "clippedShare": 0,
+   "speechDb": -18.37178706861673,
+   "noiseFloorDb": -66.39831519827224,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.28,
+   "voicedSec": 1.5
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-technical-retry-02.mp3",
+  "ids": [
+   "edu.technical_retry.02"
+  ],
+  "category": "edu_dialogue",
+  "text": "Let's try that again.",
+  "available": true,
+  "bytes": 22613,
+  "measure": {
+   "durationSec": 1.3467573696145125,
+   "peakDb": -4.839339978738618,
+   "clippedShare": 0,
+   "speechDb": -16.21965074069123,
+   "noiseFloorDb": -65.00357597897431,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.18,
+   "voicedSec": 1.08
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-technical-retry-03.mp3",
+  "ids": [
+   "edu.technical_retry.03"
+  ],
+  "category": "edu_dialogue",
+  "text": "I couldn't hear that clearly.",
+  "available": true,
+  "bytes": 27629,
+  "measure": {
+   "durationSec": 1.6718367346938776,
+   "peakDb": -1.8043501641609028,
+   "clippedShare": 0,
+   "speechDb": -13.918975540690823,
+   "noiseFloorDb": -60.778657090707725,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.3,
+   "voicedSec": 1.06
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-milestone-01.mp3",
+  "ids": [
+   "edu.milestone.01"
+  ],
+  "category": "edu_dialogue",
+  "text": "Look how far you've come.",
+  "available": true,
+  "bytes": 21777,
+  "measure": {
+   "durationSec": 1.3003174603174603,
+   "peakDb": -4.423142713987823,
+   "clippedShare": 0,
+   "speechDb": -15.22569756717142,
+   "noiseFloorDb": -51.30736117244261,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.12,
+   "voicedSec": 0.96
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-milestone-02.mp3",
+  "ids": [
+   "edu.milestone.02"
+  ],
+  "category": "edu_dialogue",
+  "text": "That's a big step forward.",
+  "available": true,
+  "bytes": 24285,
+  "measure": {
+   "durationSec": 1.4396371882086167,
+   "peakDb": -5.542853494126741,
+   "clippedShare": 0,
+   "speechDb": -18.27739607488852,
+   "noiseFloorDb": -77.64239657828755,
+   "leadingSilenceSec": 0.1,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 0.9
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-milestone-03.mp3",
+  "ids": [
+   "edu.milestone.03"
+  ],
+  "category": "edu_dialogue",
+  "text": "You finished a whole reading stage.",
+  "available": true,
+  "bytes": 33898,
+  "measure": {
+   "durationSec": 2.043356009070295,
+   "peakDb": -4.423271938837726,
+   "clippedShare": 0,
+   "speechDb": -14.450566064861546,
+   "noiseFloorDb": -52.07622635786607,
+   "leadingSilenceSec": 0.04,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 1.46
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-lesson-completed-01.mp3",
+  "ids": [
+   "edu.lesson_completed.01"
+  ],
+  "category": "edu_dialogue",
+  "text": "Nice work today. You finished the lesson.",
+  "available": true,
+  "bytes": 34316,
+  "measure": {
+   "durationSec": 2.089795918367347,
+   "peakDb": -5.982136852054783,
+   "clippedShare": 0,
+   "speechDb": -17.318063474541365,
+   "noiseFloorDb": -64.30831272736805,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.28,
+   "voicedSec": 1.62
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-lesson-completed-02.mp3",
+  "ids": [
+   "edu.lesson_completed.02"
+  ],
+  "category": "edu_dialogue",
+  "text": "You did it. That's the lesson complete.",
+  "available": true,
+  "bytes": 33062,
+  "measure": {
+   "durationSec": 1.9969160997732427,
+   "peakDb": -3.520924137293528,
+   "clippedShare": 0,
+   "speechDb": -16.7579615172702,
+   "noiseFloorDb": -65.84361420336619,
+   "leadingSilenceSec": 0.06,
+   "trailingSilenceSec": 0.34,
+   "voicedSec": 1.3
+  },
+  "problems": []
+ },
+ {
+  "file": "edu-lesson-completed-03.mp3",
+  "ids": [
+   "edu.lesson_completed.03"
+  ],
+  "category": "edu_dialogue",
+  "text": "Well done. We got through the whole lesson.",
+  "available": true,
+  "bytes": 36824,
+  "measure": {
+   "durationSec": 2.2291156462585033,
+   "peakDb": -2.2290104688778345,
+   "clippedShare": 0,
+   "speechDb": -14.665748301484856,
+   "noiseFloorDb": -66.21915352066432,
+   "leadingSilenceSec": 0.06,
+   "trailingSilenceSec": 0.2,
+   "voicedSec": 1.84
+  },
+  "problems": []
+ },
+ {
+  "file": "math-number-0.mp3",
+  "ids": [
+   "math-number-0"
+  ],
+  "category": "math_number",
+  "text": "zero",
+  "available": true,
+  "bytes": 13836,
+  "measure": {
+   "durationSec": 0.7894784580498866,
+   "peakDb": -11.194913987969393,
+   "clippedShare": 0,
+   "speechDb": -23.8930430653825,
+   "noiseFloorDb": -87.1725297720916,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.32,
+   "voicedSec": 0.46
+  },
+  "problems": []
+ },
+ {
+  "file": "math-number-1.mp3",
+  "ids": [
+   "math-number-1"
+  ],
+  "category": "math_number",
+  "text": "one",
+  "available": true,
+  "bytes": 10075,
+  "measure": {
+   "durationSec": 0.5572789115646258,
+   "peakDb": -10.562130038015162,
+   "clippedShare": 0,
+   "speechDb": -21.075399636747658,
+   "noiseFloorDb": -87.33664199638454,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.3
+  },
+  "problems": []
+ },
+ {
+  "file": "math-number-2.mp3",
+  "ids": [
+   "math-number-2"
+  ],
+  "category": "math_number",
+  "text": "two",
+  "available": true,
+  "bytes": 15090,
+  "measure": {
+   "durationSec": 0.8823582766439909,
+   "peakDb": -5.082142612371863,
+   "clippedShare": 0,
+   "speechDb": -15.071930952257244,
+   "noiseFloorDb": -88.21474971449162,
+   "leadingSilenceSec": 0.18,
+   "trailingSilenceSec": 0.4,
+   "voicedSec": 0.32
+  },
+  "problems": []
+ },
+ {
+  "file": "math-number-3.mp3",
+  "ids": [
+   "math-number-3"
+  ],
+  "category": "math_number",
+  "text": "three",
+  "available": true,
+  "bytes": 15090,
+  "measure": {
+   "durationSec": 0.8823582766439909,
+   "peakDb": -6.339412206702796,
+   "clippedShare": 0,
+   "speechDb": -12.94067959292769,
+   "noiseFloorDb": -85.60104718993769,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.28,
+   "voicedSec": 0.46
+  },
+  "problems": []
+ },
+ {
+  "file": "math-number-4.mp3",
+  "ids": [
+   "math-number-4"
+  ],
+  "category": "math_number",
+  "text": "four",
+  "available": true,
+  "bytes": 14254,
+  "measure": {
+   "durationSec": 0.8359183673469388,
+   "peakDb": -4.666175054728682,
+   "clippedShare": 0,
+   "speechDb": -14.528008629694224,
+   "noiseFloorDb": -78.64896945476686,
+   "leadingSilenceSec": 0.18,
+   "trailingSilenceSec": 0.34,
+   "voicedSec": 0.32
+  },
+  "problems": []
+ },
+ {
+  "file": "math-number-5.mp3",
+  "ids": [
+   "math-number-5"
+  ],
+  "category": "math_number",
+  "text": "five",
+  "available": true,
+  "bytes": 15926,
+  "measure": {
+   "durationSec": 0.9287981859410431,
+   "peakDb": -3.56909476706905,
+   "clippedShare": 0,
+   "speechDb": -18.182269769258507,
+   "noiseFloorDb": -62.1031991628803,
+   "leadingSilenceSec": 0.24,
+   "trailingSilenceSec": 0.38,
+   "voicedSec": 0.32
+  },
+  "problems": []
+ },
+ {
+  "file": "math-number-6.mp3",
+  "ids": [
+   "math-number-6"
+  ],
+  "category": "math_number",
+  "text": "six",
+  "available": true,
+  "bytes": 12164,
+  "measure": {
+   "durationSec": 0.6965986394557823,
+   "peakDb": -5.961704443606354,
+   "clippedShare": 0,
+   "speechDb": -20.801231740029124,
+   "noiseFloorDb": -63.85509382032879,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 0.38
+  },
+  "problems": []
+ },
+ {
+  "file": "math-number-7.mp3",
+  "ids": [
+   "math-number-7"
+  ],
+  "category": "math_number",
+  "text": "seven",
+  "available": true,
+  "bytes": 16762,
+  "measure": {
+   "durationSec": 0.9752380952380952,
+   "peakDb": -4.247046852498944,
+   "clippedShare": 0,
+   "speechDb": -20.783456719083404,
+   "noiseFloorDb": -87.65928029847524,
+   "leadingSilenceSec": 0.14,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.58
+  },
+  "problems": []
+ },
+ {
+  "file": "math-number-8.mp3",
+  "ids": [
+   "math-number-8"
+  ],
+  "category": "math_number",
+  "text": "eight",
+  "available": true,
+  "bytes": 14254,
+  "measure": {
+   "durationSec": 0.8359183673469388,
+   "peakDb": -1.1401122863974438,
+   "clippedShare": 0,
+   "speechDb": -16.23154323767736,
+   "noiseFloorDb": -71.35163877604973,
+   "leadingSilenceSec": 0.06,
+   "trailingSilenceSec": 0.28,
+   "voicedSec": 0.32
+  },
+  "problems": []
+ },
+ {
+  "file": "math-number-9.mp3",
+  "ids": [
+   "math-number-9"
+  ],
+  "category": "math_number",
+  "text": "nine",
+  "available": true,
+  "bytes": 13836,
+  "measure": {
+   "durationSec": 0.7894784580498866,
+   "peakDb": -6.382326152416738,
+   "clippedShare": 0,
+   "speechDb": -16.032725311728125,
+   "noiseFloorDb": -85.87613048736472,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.16,
+   "voicedSec": 0.64
+  },
+  "problems": []
+ },
+ {
+  "file": "math-number-10.mp3",
+  "ids": [
+   "math-number-10"
+  ],
+  "category": "math_number",
+  "text": "ten",
+  "available": true,
+  "bytes": 14254,
+  "measure": {
+   "durationSec": 0.8359183673469388,
+   "peakDb": -4.820840393501912,
+   "clippedShare": 0,
+   "speechDb": -14.674843006617353,
+   "noiseFloorDb": -87.67444267849115,
+   "leadingSilenceSec": 0.18,
+   "trailingSilenceSec": 0.28,
+   "voicedSec": 0.38
+  },
+  "problems": []
+ },
+ {
+  "file": "math-number-11.mp3",
+  "ids": [
+   "math-number-11"
+  ],
+  "category": "math_number",
+  "text": "eleven",
+  "available": true,
+  "bytes": 15926,
+  "measure": {
+   "durationSec": 0.9287981859410431,
+   "peakDb": -6.5205803018860795,
+   "clippedShare": 0,
+   "speechDb": -17.685863309239565,
+   "noiseFloorDb": -73.46718243825441,
+   "leadingSilenceSec": 0.18,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 0.52
+  },
+  "problems": []
+ },
+ {
+  "file": "math-number-12.mp3",
+  "ids": [
+   "math-number-12"
+  ],
+  "category": "math_number",
+  "text": "twelve",
+  "available": true,
+  "bytes": 15926,
+  "measure": {
+   "durationSec": 0.9287981859410431,
+   "peakDb": -4.499136495246889,
+   "clippedShare": 0,
+   "speechDb": -16.96660074603485,
+   "noiseFloorDb": -71.34147539093134,
+   "leadingSilenceSec": 0.06,
+   "trailingSilenceSec": 0.32,
+   "voicedSec": 0.56
+  },
+  "problems": []
+ },
+ {
+  "file": "math-number-13.mp3",
+  "ids": [
+   "math-number-13"
+  ],
+  "category": "math_number",
+  "text": "thirteen",
+  "available": true,
+  "bytes": 16762,
+  "measure": {
+   "durationSec": 0.9752380952380952,
+   "peakDb": -3.7159246252994746,
+   "clippedShare": 0,
+   "speechDb": -14.788072148189041,
+   "noiseFloorDb": -71.25023603619664,
+   "leadingSilenceSec": 0.1,
+   "trailingSilenceSec": 0.22,
+   "voicedSec": 0.52
+  },
+  "problems": []
+ },
+ {
+  "file": "math-number-14.mp3",
+  "ids": [
+   "math-number-14"
+  ],
+  "category": "math_number",
+  "text": "fourteen",
+  "available": true,
+  "bytes": 18016,
+  "measure": {
+   "durationSec": 1.0681179138321995,
+   "peakDb": -7.968585920359735,
+   "clippedShare": 0,
+   "speechDb": -16.511867726004446,
+   "noiseFloorDb": -81.88758405055233,
+   "leadingSilenceSec": 0.14,
+   "trailingSilenceSec": 0.22,
+   "voicedSec": 0.62
+  },
+  "problems": []
+ },
+ {
+  "file": "math-number-15.mp3",
+  "ids": [
+   "math-number-15"
+  ],
+  "category": "math_number",
+  "text": "fifteen",
+  "available": true,
+  "bytes": 16762,
+  "measure": {
+   "durationSec": 0.9752380952380952,
+   "peakDb": -4.8106175790505725,
+   "clippedShare": 0,
+   "speechDb": -13.854624710149102,
+   "noiseFloorDb": -72.42515230407803,
+   "leadingSilenceSec": 0.08,
+   "trailingSilenceSec": 0.2,
+   "voicedSec": 0.56
+  },
+  "problems": []
+ },
+ {
+  "file": "math-number-16.mp3",
+  "ids": [
+   "math-number-16"
+  ],
+  "category": "math_number",
+  "text": "sixteen",
+  "available": true,
+  "bytes": 17598,
+  "measure": {
+   "durationSec": 1.0216780045351475,
+   "peakDb": -3.672413911656715,
+   "clippedShare": 0,
+   "speechDb": -16.757957785188836,
+   "noiseFloorDb": -77.55020536311505,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.68
+  },
+  "problems": []
+ },
+ {
+  "file": "math-number-17.mp3",
+  "ids": [
+   "math-number-17"
+  ],
+  "category": "math_number",
+  "text": "seventeen",
+  "available": true,
+  "bytes": 15090,
+  "measure": {
+   "durationSec": 0.8823582766439909,
+   "peakDb": -5.1059995232340825,
+   "clippedShare": 0,
+   "speechDb": -18.55588401057388,
+   "noiseFloorDb": -86.98916232618208,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.28,
+   "voicedSec": 0.6
+  },
+  "problems": []
+ },
+ {
+  "file": "math-number-18.mp3",
+  "ids": [
+   "math-number-18"
+  ],
+  "category": "math_number",
+  "text": "eighteen",
+  "available": true,
+  "bytes": 17598,
+  "measure": {
+   "durationSec": 1.0216780045351475,
+   "peakDb": -4.815953717507025,
+   "clippedShare": 0,
+   "speechDb": -18.781596974844298,
+   "noiseFloorDb": -59.862455547935355,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 0.56
+  },
+  "problems": []
+ },
+ {
+  "file": "math-number-19.mp3",
+  "ids": [
+   "math-number-19"
+  ],
+  "category": "math_number",
+  "text": "nineteen",
+  "available": true,
+  "bytes": 17598,
+  "measure": {
+   "durationSec": 1.0216780045351475,
+   "peakDb": -5.905633146392065,
+   "clippedShare": 0,
+   "speechDb": -15.98737398843652,
+   "noiseFloorDb": -87.67701304031638,
+   "leadingSilenceSec": 0.14,
+   "trailingSilenceSec": 0.4,
+   "voicedSec": 0.48
+  },
+  "problems": []
+ },
+ {
+  "file": "math-number-20.mp3",
+  "ids": [
+   "math-number-20"
+  ],
+  "category": "math_number",
+  "text": "twenty",
+  "available": true,
+  "bytes": 16762,
+  "measure": {
+   "durationSec": 0.9752380952380952,
+   "peakDb": -3.4883181222537374,
+   "clippedShare": 0,
+   "speechDb": -15.641556504365512,
+   "noiseFloorDb": -79.16334422839385,
+   "leadingSilenceSec": 0.06,
+   "trailingSilenceSec": 0.18,
+   "voicedSec": 0.7000000000000001
+  },
+  "problems": []
+ }
+]
