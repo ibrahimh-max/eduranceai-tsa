@@ -39,6 +39,18 @@ import { mathProgress } from "@/modules/math/progress";
 import { fetchMathProgress } from "@/modules/math/progressService";
 import { buildDashboardPlan, type SubjectProgress } from "@/modules/dashboard/plan";
 import { DashboardView } from "@/modules/dashboard/DashboardView";
+import { dueReviews } from "@/modules/lessonFlow";
+
+/** The next few unfinished labels, in curriculum order (no repeats). */
+function nextLabels(items: Array<{ id: string; label: string }>, completedIds: string[], count = 4) {
+  const done = new Set(completedIds);
+  const labels: string[] = [];
+  for (const item of items) {
+    if (labels.length >= count) break;
+    if (!done.has(item.id) && !labels.includes(item.label)) labels.push(item.label);
+  }
+  return labels;
+}
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
@@ -192,6 +204,10 @@ export function Dashboard() {
       writing: subjectProgress(getWritingItems(), writingProgress.listCompletedIds()),
       numbers: subjectProgress(getMathItems(), mathProgress.listCompletedIds()),
       pulseDue,
+      dueReviews:
+        dueReviews("reading").length + dueReviews("math").length + dueReviews("writing").length,
+      nextLetters: nextLabels(getReadingItems(), readingProgress.listCompletedIds()),
+      nextNumbers: nextLabels(getMathItems(), mathProgress.listCompletedIds()),
     });
     // progressVersion is a cache-invalidation signal: the completion stores it
     // tracks are read imperatively above, not passed in as values.

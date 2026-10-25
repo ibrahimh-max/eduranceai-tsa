@@ -39,7 +39,9 @@ import {
   markForReview,
   reduceItemFlow,
   requeueCurrent,
-  sequentialLesson,
+  buildLesson,
+  dueReviews,
+  nextLessonStart,
   type ItemFlowState,
   type LessonQueue,
 } from "@/modules/lessonFlow";
@@ -108,8 +110,6 @@ function MathRoute() {
   );
 }
 
-/** Items per queue: "Skip for now" puts an item back near the end of it. */
-const MATH_LESSON_LENGTH = 4;
 
 function debugMathSpeech(event: string, details: Record<string, unknown> = {}) {
   if (import.meta.env.DEV) console.debug(`[math-speech:${event}]`, details);
@@ -194,12 +194,12 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
     setQueue(
       restored
         ? createLessonQueue(
-            sequentialLesson(
-              items.map((i) => i.id),
-              restored.candidate.activityId,
-              MATH_LESSON_LENGTH,
-              new Set(restored.completedIds),
-            ),
+            buildLesson({
+              orderedIds: items.map((i) => i.id),
+              startId: restored.candidate.activityId,
+              completed: new Set(restored.completedIds),
+              dueReviews: dueReviews("math"),
+            }),
           )
         : null,
     );
@@ -298,7 +298,7 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
   // (`advance`) or "Skip for now" (`handleSkip`). A finished queue starts the
   // next one from the item after the last.
   const moveOn = useCallback(
-    (next: LessonQueue, fromId: string) => {
+    (next: LessonQueue, fromId: string, completed: ReadonlySet<string>) => {
       itemSeqRef.current++;
       nextCandidateRef.current = null;
       setAttempts(0);
@@ -311,13 +311,15 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
       setBusy(false);
       setPresentationState("question");
       if (isLessonDone(next)) {
-        const after = getNextMathItem(next.entries.at(-1)?.itemId ?? fromId)?.id ?? fromId;
+        // A lesson of new numbers and spaced reviews (lessonFlow/buildLesson).
+        const ids = items.map((i) => i.id);
         const fresh = createLessonQueue(
-          sequentialLesson(
-            items.map((i) => i.id),
-            after,
-            MATH_LESSON_LENGTH,
-          ),
+          buildLesson({
+            orderedIds: ids,
+            startId: nextLessonStart(ids, next.entries, completed),
+            completed,
+            dueReviews: dueReviews("math"),
+          }),
         );
         setQueue(fresh);
         setCurrentId(currentEntry(fresh)?.itemId ?? fromId);
@@ -342,8 +344,8 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
       return next;
     });
     if (!queue) return;
-    moveOn(advanceQueue(queue), currentItem.id);
-  }, [currentItem, teacher.controller, queue, moveOn]);
+    moveOn(advanceQueue(queue), currentItem.id, new Set([...completedIds, currentItem.id]));
+  }, [currentItem, teacher.controller, queue, moveOn, completedIds]);
 
   // Records an attempt in the background. The screen never waits on it for
   // longer than PERSIST_WAIT_MS, so a slow network can't strand the child.
@@ -881,8 +883,8 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
     if (reduceItemFlow(flow, { type: "skip" }).effect !== "requeue") return;
     teacher.controller.cancel();
     markForReview("math", currentItem.id);
-    moveOn(requeueCurrent(queue), currentItem.id);
-  }, [currentItem, queue, isAllowed, flow, teacher.controller, moveOn]);
+    moveOn(requeueCurrent(queue), currentItem.id, completedIds);
+  }, [currentItem, queue, isAllowed, flow, teacher.controller, moveOn, completedIds]);
 
   if (!restored || !currentItem) {
     return (

@@ -276,9 +276,12 @@ describe.each([
         mocks.transcribe.mockResolvedValueOnce(heard("zed"));
         await press("reading");
         expect(attemptControl("reading")).toMatchObject({ label: "Try again", live: true });
-        mocks.transcribe.mockResolvedValueOnce(heard(letter.toLowerCase()));
+        // The letter on screen: lessons mix new letters and reviews (G3).
+        const skill = root.root.findAll((n) => typeof n.props["data-skill-id"] === "string")[0];
+        const shown = String(skill.props["data-skill-id"]).slice(-1).toLowerCase();
+        mocks.transcribe.mockResolvedValueOnce(heard(shown));
         await press("reading");
-        expect(byLabel("Continue"), `${letter} scored`).toHaveLength(1);
+        expect(byLabel("Continue"), `item ${letter} ("${shown}") scored`).toHaveLength(1);
         await act(async () => byLabel("Continue")[0].props.onClick());
         // Every few items the lesson-complete moment has its own Continue.
         if (!byLabel("Listen").length) await act(async () => byLabel("Keep reading")[0].props.onClick());

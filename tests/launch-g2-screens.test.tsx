@@ -306,7 +306,7 @@ describe("G2 saved progress from before still loads", () => {
     await mount(<ReadingPage />);
     expect(root.root.findByProps({ "data-skill-id": "reading.letter.uppercase.C" })).toBeTruthy();
     expect(root.root.findByProps({ "aria-label": "Lesson progress" }).props["aria-valuetext"]).toBe(
-      "1 of 4",
+      "1 of 8", // G3: a lesson of 8 (new letters, then reviews of A and B)
     );
   });
 });

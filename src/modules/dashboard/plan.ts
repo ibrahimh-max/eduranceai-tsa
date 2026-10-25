@@ -23,6 +23,7 @@
 
 import type { LearningLevel, LearningStage } from "@/types";
 import { learningLevelLabel } from "@/modules/students/learningPlacement";
+import { buildDayPlan, type DayActivity } from "@/modules/dayPlan";
 
 /** Routes the Dashboard is allowed to send a learner to. */
 export type DashboardRoute =
@@ -70,6 +71,11 @@ export interface DashboardInputs {
   writing: SubjectProgress;
   numbers: SubjectProgress;
   pulseDue: boolean;
+  /** Items marked for review today (lessonFlow/reviewMarks). */
+  dueReviews?: number;
+  /** The next few unfinished letters and numbers, for today's plan. */
+  nextLetters?: string[];
+  nextNumbers?: string[];
 }
 
 export interface PrimaryAction {
@@ -128,6 +134,9 @@ export interface DashboardPlan {
   progress: ProgressSummary;
   secondaryHeading: string;
   secondary: SecondaryLink[];
+  /** Today's 6-7 short activities (dayPlan), for the early-years stages;
+   *  null where the early-years scenes are not the learner's work. */
+  todayPlan: DayActivity[] | null;
 }
 
 const SUBJECT_META: Record<SubjectId, { name: string; to: DashboardRoute }> = {
@@ -325,8 +334,17 @@ export function buildDashboardPlan(input: DashboardInputs): DashboardPlan {
       world("numbers", input.numbers),
     ];
     const foundational = input.stage === "building_basics";
+    const todayPlan = buildDayPlan({
+      readingDone: input.reading.completed,
+      writingDone: input.writing.completed,
+      numbersDone: input.numbers.completed,
+      dueReviews: input.dueReviews ?? 0,
+      nextLetters: input.nextLetters,
+      nextNumbers: input.nextNumbers,
+    });
     return {
       ...base,
+      todayPlan,
       supportLine: foundational
         ? "Let's strengthen the basics today."
         : "Pick a world and let's read, write and count together.",
@@ -357,6 +375,7 @@ export function buildDashboardPlan(input: DashboardInputs): DashboardPlan {
         : "Start with a diagnostic so we can find your gaps.",
       eduExpression: input.hasDiagnostic ? "idea" : "wave",
       primary,
+      todayPlan: null,
       worldsHeading: "Foundational literacy practice",
       worlds,
       worldsNote:
@@ -377,6 +396,7 @@ export function buildDashboardPlan(input: DashboardInputs): DashboardPlan {
       : "Start with a diagnostic so we can build your roadmap.",
     eduExpression: input.hasDiagnostic ? "idea" : "wave",
     primary,
+    todayPlan: null,
     worldsHeading: null,
     worlds: [],
     worldsNote: null,

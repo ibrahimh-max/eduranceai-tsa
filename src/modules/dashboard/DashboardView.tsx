@@ -8,7 +8,7 @@
 // action: this page is a learning home, not a sitemap.
 
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronRight, PartyPopper } from "lucide-react";
 import { BookOpen, Calculator, PenLine } from "lucide-react";
 import type { ComponentType } from "react";
 import { eduArtworkSrc } from "@/components/eduArtwork";
@@ -168,6 +168,65 @@ function Worlds({ plan }: { plan: DashboardPlan }) {
   );
 }
 
+/** Today's plan: a short numbered list of the day's activities, each opening
+ *  the scene it happens in. */
+function TodayPlan({ plan }: { plan: DashboardPlan }) {
+  if (!plan.todayPlan || plan.todayPlan.length === 0) return null;
+  const minutes = plan.todayPlan.reduce((n, a) => n + a.minutes, 0);
+  return (
+    <section aria-labelledby="dash-today">
+      <h2
+        id="dash-today"
+        className="text-[11px] font-bold uppercase tracking-[0.18em] text-[color:var(--brand-primary-on-light)]"
+      >
+        Today's plan
+      </h2>
+      <p className="mt-1.5 text-xs text-[color:var(--app-ink-soft)]">
+        {plan.todayPlan.length} short activities, about {minutes} minutes
+      </p>
+      <ol className="mt-3 flex flex-col divide-y divide-[color:var(--app-line)] overflow-hidden rounded-[var(--brand-radius-card)] border border-[color:var(--app-line)] bg-white">
+        {plan.todayPlan.map((activity, i) => {
+          const body = (
+            <>
+              <span
+                className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[color:var(--app-panel-muted)] text-xs font-bold tabular-nums"
+                aria-hidden="true"
+              >
+                {activity.to ? i + 1 : <PartyPopper className="h-4 w-4" strokeWidth={2.4} />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">{activity.title}</span>
+                <span className="block text-xs text-[color:var(--app-ink-soft)]">
+                  {activity.detail}
+                </span>
+              </span>
+            </>
+          );
+          return (
+            <li key={`${activity.kind}-${i}`} data-day-activity={activity.kind}>
+              {activity.to ? (
+                <Link
+                  to={activity.to}
+                  className="flex min-h-12 items-center gap-3 px-4 py-3 transition-colors hover:bg-[color:var(--app-panel-muted)]"
+                >
+                  {body}
+                  <ChevronRight
+                    className="h-4 w-4 shrink-0 text-[color:var(--app-ink-soft)]"
+                    strokeWidth={2.4}
+                    aria-hidden="true"
+                  />
+                </Link>
+              ) : (
+                <div className="flex min-h-12 items-center gap-3 px-4 py-3">{body}</div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
 function Progress({ plan }: { plan: DashboardPlan }) {
   const { progress } = plan;
   return (
@@ -236,6 +295,7 @@ export function DashboardView({ plan }: { plan: DashboardPlan }) {
     <div className="flex flex-col gap-6 short:gap-3">
       <Hero plan={plan} />
       <PrimaryAction plan={plan} />
+      <TodayPlan plan={plan} />
       <Worlds plan={plan} />
       <Progress plan={plan} />
       <Secondary plan={plan} />

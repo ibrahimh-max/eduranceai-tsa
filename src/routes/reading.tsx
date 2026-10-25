@@ -58,7 +58,10 @@ import {
   queueProgress,
   reduceItemFlow,
   requeueCurrent,
-  sequentialLesson,
+  buildLesson,
+  dueReviews,
+  nextLessonStart,
+  LESSON_MIN_ITEMS,
   type ItemFlowState,
   type LessonQueue,
 } from "@/modules/lessonFlow";
@@ -139,9 +142,9 @@ function ReadingRoute() {
 
 type ReadingBanner = null | { kind: "celebrate" | "together"; text?: string };
 
-/** Items per short lesson: a queue of the next items in curriculum order
- *  (lessonFlow). The lesson-complete moment comes when the queue is done. */
-const LESSON_LENGTH = 4;
+/** A lesson is a queue of about 4 new items and 4 to 6 spaced reviews
+ *  (lessonFlow/buildLesson: LESSON_NEW_ITEMS, LESSON_REVIEW_MIN/MAX); the
+ *  lesson-complete moment comes when the whole queue is done. */
 /** Never strand the learner on "listen" if playback's end event never fires
  *  (a known speechSynthesis quirk): move on to their turn regardless. */
 const LISTEN_MAX_MS = 6000;
@@ -312,12 +315,12 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     setQueue(
       startId
         ? createLessonQueue(
-            sequentialLesson(
-              items.map((i) => i.id),
+            buildLesson({
+              orderedIds: items.map((i) => i.id),
               startId,
-              LESSON_LENGTH,
-              new Set(restored?.completedIds ?? []),
-            ),
+              completed: new Set(restored?.completedIds ?? []),
+              dueReviews: dueReviews("reading"),
+            }),
           )
         : null,
     );
@@ -1072,13 +1075,21 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
   const handleLessonContinue = useCallback(() => {
     if (!isAllowed("onContinue") || !queue) return;
     teacher.controller.cancel();
-    // The next lesson starts after the furthest item this one reached.
+    // The next lesson starts after the furthest new item this one reached.
     const ids = items.map((i) => i.id);
-    const furthest = Math.max(...queue.entries.map((e) => ids.indexOf(e.itemId)));
-    const startId = ids[Math.min(furthest + 1, ids.length - 1)] ?? ids[0];
+    const startId = nextLessonStart(ids, queue.entries, completedIds);
     setLessonsCompleted((n) => n + 1);
     resetItemState();
-    moveTo(createLessonQueue(sequentialLesson(ids, startId, LESSON_LENGTH, completedIds)));
+    moveTo(
+      createLessonQueue(
+        buildLesson({
+          orderedIds: ids,
+          startId,
+          completed: completedIds,
+          dueReviews: dueReviews("reading"),
+        }),
+      ),
+    );
   }, [queue, items, completedIds, teacher.controller, isAllowed, resetItemState, moveTo]);
 
   // The single source of truth for the learner-scene phase — the derived
@@ -1166,7 +1177,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     if (effect) voice.playEffect(effect);
   }, [phase, voice]);
 
-  const lessonProgress = queue ? queueProgress(queue) : { completed: 0, total: LESSON_LENGTH };
+  const lessonProgress = queue ? queueProgress(queue) : { completed: 0, total: LESSON_MIN_ITEMS };
   const eduBehavior =
     teacher.snapshot.behavior === "idle" ? eduStateForPhase(phase) : teacher.snapshot.behavior;
 
@@ -1175,7 +1186,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       <LearnerScene
         scene={scene}
         label="Reading practice"
-        hud={<MinimalHUD progress={{ completed: 0, total: LESSON_LENGTH }} onBack={onExit} />}
+        hud={<MinimalHUD progress={{ completed: 0, total: LESSON_MIN_ITEMS }} onBack={onExit} />}
         feedback={<FeedbackLayer message="Getting the reading room ready…" />}
         character={<EduCharacter eduState="idle" />}
       />

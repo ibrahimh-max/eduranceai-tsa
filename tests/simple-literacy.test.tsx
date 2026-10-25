@@ -1084,13 +1084,10 @@ describe("Reading action table, driven through the real UI", () => {
       name: "lesson complete",
       ctx: ctxFor({ continueLabel: "Keep reading" }),
       reach: async () => {
-        mocks.transcribe
-          .mockResolvedValueOnce({ transcript: "R" })
-          .mockResolvedValueOnce({ transcript: "S" })
-          .mockResolvedValueOnce({ transcript: "T" })
-          .mockResolvedValueOnce({ transcript: "U" });
+        // G3: a lesson is 8 to 10 items (here a new learner from R: 8 new).
+        for (const l of "RSTUVWXY") mocks.transcribe.mockResolvedValueOnce({ transcript: l });
         await mountReading();
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < 8; i++) {
           await click("Listen");
           await click("Your turn");
           await act(async () => vi.advanceTimersByTime(1700));
