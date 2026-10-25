@@ -1,0 +1,16 @@
+G1 browser check (scripts/launch-checks/g1-retry.mjs, Chromium 151 headless, 412x915,
+fake microphone, dev server from scripts/dev-no-provider-keys.mjs, scripted transcripts)
+
+  node scripts/launch-checks/g1-retry.mjs --rounds 10 --only reading   -> All G1 browser checks passed
+  node scripts/launch-checks/g1-retry.mjs --rounds 10 --only math      -> All G1 browser checks passed
+
+States, each pressed 10 times in a row, each press must record and send a new
+attempt, and the try after them must be sent and saved as a success:
+  Reading: not heard, wrong, too quiet, technical error, provider timeout, close (from G)
+  Math:    not heard, wrong, too quiet, technical error, provider timeout
+
+Note: two earlier runs had failures. They happened while files in the project were
+being written (a build, and source edits), which made the dev server reload the
+page in the middle of a run (the screen went back to its intro). Both screens pass
+on an undisturbed run. The script now prints the buttons and saves a screenshot
+when a run gets stuck.

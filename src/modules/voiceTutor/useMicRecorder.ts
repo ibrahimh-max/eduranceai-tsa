@@ -43,6 +43,10 @@ import {
 // as every recording was before it existed (it was a fixed 4.5 s).
 const MAX_RECORD_MS = ENDPOINT.maxMs;
 const ANALYSER_START_TIMEOUT_MS = 750;
+// After stop() is asked for, how long to wait for the recorder's `stop` event.
+// Some mobile browsers occasionally never fire it; without this the attempt
+// (and the "Try again" button) would wait forever.
+export const STOP_WATCHDOG_MS = 2000;
 const MAX_UNOBSERVED_AUDIO_MS = 100;
 
 // No Chromium browser can record audio/wav, so it never won this list and is
@@ -222,6 +226,7 @@ export function useMicRecorder() {
     const contextRef: { current: AudioContext | null } = { current: null };
     let sampler: ReturnType<typeof setInterval> | undefined;
     let stopTimer: number | undefined;
+    let stopWatchdog: number | undefined;
     let expired = false;
 
     void microphonePermissionState().then((state) => {
@@ -304,8 +309,25 @@ export function useMicRecorder() {
           resolve(value);
         };
 
+        // Asks the recorder to stop, and makes sure the attempt ends even if
+        // its `stop` event never arrives.
+        const requestStop = () => {
+          if (recorder.state !== "inactive") recorder.stop();
+          if (stopWatchdog === undefined) {
+            stopWatchdog = window.setTimeout(() => {
+              debugMicrophone("stop-watchdog");
+              diag.failure ??= "recorder_error";
+              diag.detail = "stop_event_missing";
+              clearInterval(sampler);
+              stopStream();
+              finish(null);
+            }, STOP_WATCHDOG_MS);
+          }
+        };
+
         recorder.onstop = () => {
           window.clearTimeout(stopTimer);
+          window.clearTimeout(stopWatchdog);
           clearInterval(sampler);
           diag.stage = "signal";
           const durationMs = Date.now() - recordingStartedAt;
@@ -415,6 +437,7 @@ export function useMicRecorder() {
         };
         recorder.onerror = (event) => {
           window.clearTimeout(stopTimer);
+          window.clearTimeout(stopWatchdog);
           debugMicrophone("recorder-error", { eventType: event.type });
           diag.failure = "recorder_error";
           diag.detail = event.type;
@@ -425,6 +448,7 @@ export function useMicRecorder() {
           expired = true;
           diag.failure ??= "cancelled";
           window.clearTimeout(stopTimer);
+          window.clearTimeout(stopWatchdog);
           if (recorder.state !== "inactive") recorder.stop();
           stopStream();
           finish(null);
@@ -442,9 +466,7 @@ export function useMicRecorder() {
           mimeType: recorder.mimeType || requestedMimeType || "browser-default",
           maxDurationMs: MAX_RECORD_MS,
         });
-        stopTimer = window.setTimeout(() => {
-          if (recorder.state !== "inactive") recorder.stop();
-        }, MAX_RECORD_MS);
+        stopTimer = window.setTimeout(requestStop, MAX_RECORD_MS);
 
         void (async () => {
           try {
@@ -471,7 +493,7 @@ export function useMicRecorder() {
                 recorder.state !== "inactive"
               ) {
                 endReason = "speech_end";
-                recorder.stop();
+                requestStop();
               }
             }, ENDPOINT.frameMs);
           } catch (error) {
@@ -499,6 +521,7 @@ export function useMicRecorder() {
     } finally {
       expired = true;
       window.clearTimeout(stopTimer);
+      window.clearTimeout(stopWatchdog);
       clearInterval(sampler);
       stopStream();
       setRecording(false);

@@ -44,6 +44,7 @@ import { evaluateSpeech } from "@/modules/reading/speechEvidence";
 import { matchTranscript, normalizeTranscript } from "@/modules/reading/matching";
 import { recordUnmatchedTranscript, reportVoiceAttempt } from "@/modules/reading/transcriptLog";
 import { cancelSpeech, useVoiceTutor } from "@/modules/voiceTutor";
+import { PERSIST_WAIT_MS, settleWithin } from "@/modules/voiceTutor/settle";
 import { heardSignalsFrom } from "@/modules/voiceTutor/heardCheck";
 import { scorerVerdict } from "@/modules/voiceTutor/voiceTelemetry";
 import {
@@ -380,32 +381,60 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     setCurrentId(selected?.activityId ?? fallbackItem?.id ?? currentItem.id);
   }, [activeDiscriminationId, currentItem, teacher.controller]);
 
-  const prepareAdaptiveNext = useCallback(
-    async (attempt: LearningAttemptDraft) => {
-      if (!currentItem) return;
-      const fallback = getNextReadingItem(currentItem.id);
-      try {
-        await adaptiveService.recordAndSelect({
+  // Records an attempt in the background. The screen never waits on it for
+  // longer than PERSIST_WAIT_MS: a slow or stuck network must not leave the
+  // child on "Checking…" with no way to try again.
+  const recordAttempt = useCallback(
+    (attempt: LearningAttemptDraft): Promise<void> => {
+      if (!currentItem) return Promise.resolve();
+      return Promise.resolve(
+        adaptiveService.recordAndSelect({
           attempt,
           selectionMode: "SEQUENTIAL",
           candidates: sessionCandidates,
           prerequisites: adaptivePrerequisites,
           currentActivityId: currentItem.id,
-        });
-        nextCandidateRef.current =
-          /* Navigation remains sequential; AE selection is advisory here. */
-          adaptiveCandidates.find(
-            (candidate) => candidate.activityId === (fallback?.id ?? currentItem.id),
-          ) ?? null;
-      } catch (error) {
-        if (import.meta.env.DEV) console.warn("[adaptive-reading-failure]", error);
-        nextCandidateRef.current =
-          adaptiveCandidates.find(
-            (candidate) => candidate.activityId === (fallback?.id ?? currentItem.id),
-          ) ?? null;
-      }
+        }),
+      ).then(
+        () => undefined,
+        (error: unknown) => {
+          if (import.meta.env.DEV) console.warn("[adaptive-reading-failure]", error);
+        },
+      );
     },
-    [adaptiveCandidates, adaptivePrerequisites, currentItem, sessionCandidates],
+    [adaptivePrerequisites, currentItem, sessionCandidates],
+  );
+
+  const prepareAdaptiveNext = useCallback(
+    async (attempt: LearningAttemptDraft) => {
+      if (!currentItem) return;
+      const fallback = getNextReadingItem(currentItem.id);
+      // Navigation remains sequential; AE selection is advisory here. Set
+      // before the (bounded) wait so a late save can never overwrite it.
+      nextCandidateRef.current =
+        adaptiveCandidates.find(
+          (candidate) => candidate.activityId === (fallback?.id ?? currentItem.id),
+        ) ?? null;
+      await settleWithin(recordAttempt(attempt), PERSIST_WAIT_MS);
+    },
+    [adaptiveCandidates, currentItem, recordAttempt],
+  );
+
+  // The one way back to "try again": every result that leaves the item
+  // unfinished (not heard, too quiet, close, wrong, a technical error, a
+  // provider timeout) calls this, so the microphone is always re-armed the
+  // same way. Nothing here waits on the network or on audio.
+  const readyForNextTry = useCallback(
+    ({ issue = null, coach = null }: { issue?: ListenIssue | null; coach?: string | null }) => {
+      if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+      setBanner(issue ? { kind: "together", text: LISTEN_ISSUE_COPY[issue].bubble } : null);
+      setListenIssue(issue);
+      setCoachText(coach);
+      setPromptPlaying(false);
+      setBusy(false);
+    },
+    [],
   );
 
   // Arms the auto-advance -- unless a replay is in flight, in which case the
@@ -460,22 +489,20 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
 
   const reportTechnicalFailure = useCallback(
     async (attempt: LearningAttemptDraft, issue: ListenIssue) => {
-      await prepareAdaptiveNext(attempt);
       nextCandidateRef.current = null;
       // Each problem has its own short line and its own Edu line: a blocked
       // microphone, not hearing the child, or our side failing. None of them
       // is ever framed as the child's mistake.
       const copy = LISTEN_ISSUE_COPY[issue];
-      setBanner({ kind: "together", text: copy.bubble });
-      setListenIssue(issue);
-      setBusy(false);
+      readyForNextTry({ issue });
       setTechnicalFailureStreak((n) => n + 1);
+      void recordAttempt(attempt);
       void teacher.controller.handle({
         ...teacherEventsRef.current.technicalRetry(currentItem?.type),
         spokenText: copy.spoken ?? undefined,
       });
     },
-    [prepareAdaptiveNext, teacher.controller, currentItem],
+    [readyForNextTry, recordAttempt, teacher.controller, currentItem],
   );
 
   const handleListen = useCallback(async () => {
@@ -673,9 +700,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
         // let the child try again. The next try alone may be accepted leniently.
         closeTryRef.current = { itemId: currentItem.id, family: evaluated.vowelFamily };
         setTechnicalFailureStreak(0);
-        setCoachText(closeTryText(currentItem.label));
-        setBanner(null);
-        setBusy(false);
+        readyForNextTry({ coach: closeTryText(currentItem.label) });
         return;
       }
       if (evaluated.kind === "not_heard") {
@@ -786,8 +811,9 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
           errorEvent,
         );
       } else {
-        await adaptiveService.recordAndSelect({
-          attempt: createReadingAttempt({
+        readyForNextTry({ coach: confusionHint?.text ?? null });
+        void recordAttempt(
+          createReadingAttempt({
             skillId: currentItem.skillId,
             ...readingAttemptContext(currentItem),
             expectedText: currentItem.spokenText ?? currentItem.label,
@@ -799,14 +825,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
             responseTimeMs: completedAtMs - startedAtMs,
             confusedWithSkillId,
           }),
-          selectionMode: "SEQUENTIAL",
-          candidates: sessionCandidates,
-          prerequisites: adaptivePrerequisites,
-          currentActivityId: currentItem.id,
-        });
-        setBusy(false);
-        setBanner(null);
-        setCoachText(confusionHint?.text ?? null);
+        );
         void teacher.controller.handle(errorEvent);
       }
     } catch (error) {
@@ -850,9 +869,9 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     celebrateAndAdvance,
     sayItTogetherAndAdvance,
     reportTechnicalFailure,
+    readyForNextTry,
+    recordAttempt,
     items,
-    sessionCandidates,
-    adaptivePrerequisites,
     teacher.controller,
   ]);
 

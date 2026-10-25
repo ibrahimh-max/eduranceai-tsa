@@ -4,9 +4,23 @@
     {
       "name": "edurance-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 5173,
       "autoPort": true
+    },
+    {
+      "name": "edurance-dev-nokeys",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/dev-no-provider-keys.mjs",
+        "--port",
+        "5174",
+        "--strictPort"
+      ],
+      "port": 5174
     }
   ]
 }
