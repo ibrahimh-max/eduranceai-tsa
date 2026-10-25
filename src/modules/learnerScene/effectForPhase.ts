@@ -11,6 +11,7 @@ export function effectForPhase(previous: LearnerPhase | null, next: LearnerPhase
       return "correct";
     case "incorrect":
     case "technical-failure":
+    case "later":
       return "gentle";
     case "complete":
       return "milestone";

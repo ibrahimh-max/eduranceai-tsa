@@ -43,6 +43,27 @@ import {
   writingCandidates,
   type LearningAttemptDraft,
 } from "@/modules/adaptive";
+import {
+  INITIAL_ITEM_FLOW,
+  SUPPORTED_TRIES,
+  advanceQueue,
+  canGoNext,
+  canSkip,
+  clearReview,
+  createLessonQueue,
+  currentEntry,
+  isLessonDone,
+  markForReview,
+  reduceItemFlow,
+  requeueCurrent,
+  sequentialLesson,
+  type ItemFlowState,
+  type LessonQueue,
+} from "@/modules/lessonFlow";
+import { PERSIST_WAIT_MS, settleWithin } from "@/modules/voiceTutor/settle";
+
+/** After the first poor trace (lessonFlow: wrong try 1). */
+const WRITING_HINT = "Here's a hint: start at the big dot and follow the line.";
 
 export const Route = createFileRoute("/writing")({
   head: () => ({
@@ -71,7 +92,8 @@ function WritingRoute() {
   );
 }
 
-const MAX_ATTEMPTS = 2;
+/** Items per queue: "Skip for now" puts an item back near the end of it. */
+const WRITING_LESSON_LENGTH = 4;
 const CELEBRATIONS = [
   "Great job! 🎉",
   "You wrote it! ⭐",
@@ -116,6 +138,13 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
   const demoTimerRef = useRef<number | null>(null);
   const nextItemIdRef = useRef<string | null>(null);
   const usedDemonstrationRef = useRef(false);
+  // Today's queue and where the current item is on the try ladder (hint,
+  // demonstration, "we'll come back to it later"); see lessonFlow.
+  const [queue, setQueue] = useState<LessonQueue | null>(null);
+  const [flow, setFlow] = useState<ItemFlowState>(INITIAL_ITEM_FLOW);
+  // Changes whenever the item is left, so a celebration's delayed advance
+  // never fires for an item already left with Next.
+  const itemSeqRef = useRef(0);
   const teacherEventsRef = useRef(new WritingTeacherEventMapper());
   const lessonGreetingSentRef = useRef(false);
   const previousWritingKindRef = useRef<WritingItem["kind"] | null>(null);
@@ -140,6 +169,19 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
     setBusy(false);
     setCurrentId(restored?.candidate.activityId ?? null);
     setCompletedIds(new Set(restored?.completedIds ?? []));
+    setQueue(
+      restored
+        ? createLessonQueue(
+            sequentialLesson(
+              items.map((i) => i.id),
+              restored.candidate.activityId,
+              WRITING_LESSON_LENGTH,
+              new Set(restored.completedIds),
+            ),
+          )
+        : null,
+    );
+    setFlow(INITIAL_ITEM_FLOW);
     setAttempts(0);
     setBanner(null);
     setPresentationState("intro");
@@ -148,7 +190,7 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
     lessonGreetingSentRef.current = false;
     previousWritingKindRef.current = null;
     teacher.controller.cancel();
-  }, [restored, teacher.controller]);
+  }, [restored, teacher.controller, items]);
 
   useEffect(
     () => () => {
@@ -194,26 +236,53 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
     previousWritingKindRef.current = currentItem.kind;
   }, [currentItem, personalSettled, greet, teacher.controller]);
 
+  // Leaves the current item for the queue's next one: only after a success
+  // (`advance`) or "Skip for now" (`handleSkip`). A finished queue starts the
+  // next one from the item after the last.
+  const moveOn = useCallback(
+    (next: LessonQueue, fromId: string) => {
+      itemSeqRef.current++;
+      nextItemIdRef.current = null;
+      usedDemonstrationRef.current = false;
+      setAttempts(0);
+      setFlow(INITIAL_ITEM_FLOW);
+      setBanner(null);
+      setBusy(false);
+      setPresentationState("intro");
+      if (isLessonDone(next)) {
+        const after = nextSequentialItem(items, next.entries.at(-1)?.itemId ?? fromId)?.id ?? fromId;
+        const fresh = createLessonQueue(
+          sequentialLesson(
+            items.map((i) => i.id),
+            after,
+            WRITING_LESSON_LENGTH,
+          ),
+        );
+        setQueue(fresh);
+        setCurrentId(currentEntry(fresh)?.itemId ?? fromId);
+        return;
+      }
+      setQueue(next);
+      setCurrentId(currentEntry(next)?.itemId ?? fromId);
+    },
+    [items],
+  );
+
+  // After a success only.
   const advance = useCallback(() => {
     if (!currentItem) return;
     teacher.controller.cancel();
     writingProgress.markCompleted(currentItem.id, currentItem.kind);
+    clearReview("writing", currentItem.id);
     setCompletedIds((prev) => {
       if (prev.has(currentItem.id)) return prev;
       const next = new Set(prev);
       next.add(currentItem.id);
       return next;
     });
-    const fallbackItem = nextSequentialItem(items, currentItem.id);
-    const nextId = nextItemIdRef.current ?? fallbackItem?.id ?? currentItem.id;
-    nextItemIdRef.current = null;
-    usedDemonstrationRef.current = false;
-    setAttempts(0);
-    setBanner(null);
-    setBusy(false);
-    setPresentationState("intro");
-    setCurrentId(nextId); // stay put once both adaptive and fallback registries are exhausted
-  }, [currentItem, items, teacher.controller]);
+    if (!queue) return;
+    moveOn(advanceQueue(queue), currentItem.id);
+  }, [currentItem, teacher.controller, queue, moveOn]);
 
   const prepareAdaptiveNext = useCallback(
     async (attempt: LearningAttemptDraft) => {
@@ -255,7 +324,10 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
               spokenText: celebrate() ?? undefined,
             },
       );
-      await prepareAdaptiveNext(attempt);
+      setFlow((f) => reduceItemFlow(f, { type: "result", result: "success" }).state);
+      const token = itemSeqRef.current;
+      await settleWithin(prepareAdaptiveNext(attempt), PERSIST_WAIT_MS);
+      if (token !== itemSeqRef.current) return; // Next was already pressed
       advanceTimerRef.current = window.setTimeout(advance, 1600);
     },
     [
@@ -269,37 +341,55 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
     ],
   );
 
-  const tryAgain = useCallback(
-    (teacherEvent: TeacherEvent) => {
-      setBanner({ kind: "retry", text: "Let's try that one again!" });
-      setPresentationState("retry");
-      setBusy(true);
-      usedDemonstrationRef.current = true;
-      teacher.controller.cancel("encouraging");
-      void teacher.controller.handle(teacherEvent);
-      canvasRef.current?.playShowMe();
-      bannerTimerRef.current = window.setTimeout(() => {
-        setBanner(null);
+  // The try ladder after a poor trace (lessonFlow/itemFlow): a hint, then
+  // Edu traces it ("Watch me"), then "we'll come back to it later" with Skip
+  // for now. It never moves on by itself.
+  const afterWrongTry = useCallback(
+    (attempt: LearningAttemptDraft, teacherEvent: TeacherEvent) => {
+      if (!currentItem) return;
+      const { state: next } = reduceItemFlow(flow, { type: "result", result: "wrong" });
+      setFlow(next);
+      void Promise.resolve(
+        adaptiveService.recordAndSelect({
+          attempt,
+          selectionMode: "SEQUENTIAL",
+          candidates: sessionCandidates,
+          currentActivityId: currentItem.id,
+        }),
+      ).catch(() => {});
+      if (next.step === "hint") {
+        setBanner({ kind: "retry", text: WRITING_HINT });
+        setPresentationState("retry");
         setBusy(false);
-        setPresentationState("ready_to_trace");
-      }, SHOW_ME_DURATION_MS + 300);
+        teacher.controller.cancel("encouraging");
+        void teacher.controller.handle(teacherEvent);
+        return;
+      }
+      if (next.step === "demonstrate") {
+        setBanner({ kind: "help", text: "Watch me first, then you trace it." });
+        setPresentationState("help");
+        setBusy(true);
+        usedDemonstrationRef.current = true;
+        teacher.controller.cancel("helping");
+        void teacher.controller.handle(teacherEvent);
+        canvasRef.current?.playShowMe();
+        const token = itemSeqRef.current;
+        bannerTimerRef.current = window.setTimeout(() => {
+          if (token !== itemSeqRef.current) return;
+          setBanner({ kind: "retry", text: "Now you trace it!" });
+          setBusy(false);
+          setPresentationState("ready_to_trace");
+        }, SHOW_ME_DURATION_MS + 300);
+        return;
+      }
+      markForReview("writing", currentItem.id);
+      setBanner(null);
+      setPresentationState("later");
+      setBusy(false);
+      teacher.controller.cancel("encouraging");
+      void teacher.controller.handle({ type: "come_back_later", context: "writing" });
     },
-    [teacher.controller],
-  );
-
-  const finalRetryThenAdvance = useCallback(
-    async (attempt: LearningAttemptDraft, teacherEvent: TeacherEvent) => {
-      setBanner({ kind: "help", text: "Nice try! Let's see it once more." });
-      setPresentationState("help");
-      setBusy(true);
-      usedDemonstrationRef.current = true;
-      teacher.controller.cancel("helping");
-      void teacher.controller.handle(teacherEvent);
-      canvasRef.current?.playShowMe();
-      await prepareAdaptiveNext(attempt);
-      advanceTimerRef.current = window.setTimeout(advance, SHOW_ME_DURATION_MS + 300);
-    },
-    [advance, prepareAdaptiveNext, teacher.controller],
+    [currentItem, flow, sessionCandidates, teacher.controller],
   );
 
   const handleAttempt = useCallback(
@@ -365,45 +455,24 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
         attemptNumber,
       });
 
-      if (attemptNumber >= MAX_ATTEMPTS) {
-        await finalRetryThenAdvance(
-          createWritingAttempt({
-            skillId: currentItem.skillId,
-            ...writingAttemptContext(currentItem),
-            passed: false,
-            attemptNumber,
-            startedAt: result.startedAt,
-            completedAt: result.completedAt,
-            responseTimeMs: result.responseTimeMs,
-            containmentScore: result.containmentScore,
-            coverageScore: result.coverageScore,
-            strokeCount: result.strokeCount,
-            usedDemonstration,
-            finalFallback: true,
-          }),
-          teacherEvent,
-        );
-      } else {
-        await adaptiveService.recordAndSelect({
-          attempt: createWritingAttempt({
-            skillId: currentItem.skillId,
-            ...writingAttemptContext(currentItem),
-            passed: false,
-            attemptNumber,
-            startedAt: result.startedAt,
-            completedAt: result.completedAt,
-            responseTimeMs: result.responseTimeMs,
-            containmentScore: result.containmentScore,
-            coverageScore: result.coverageScore,
-            strokeCount: result.strokeCount,
-            usedDemonstration,
-          }),
-          selectionMode: "SEQUENTIAL",
-          candidates: sessionCandidates,
-          currentActivityId: currentItem.id,
-        });
-        tryAgain(teacherEvent);
-      }
+      afterWrongTry(
+        createWritingAttempt({
+          skillId: currentItem.skillId,
+          ...writingAttemptContext(currentItem),
+          passed: false,
+          attemptNumber,
+          startedAt: result.startedAt,
+          completedAt: result.completedAt,
+          responseTimeMs: result.responseTimeMs,
+          containmentScore: result.containmentScore,
+          coverageScore: result.coverageScore,
+          strokeCount: result.strokeCount,
+          usedDemonstration,
+          // The third supported try: recorded as the old final fallback was.
+          finalFallback: flow.wrongTries + 1 >= SUPPORTED_TRIES,
+        }),
+        teacherEvent,
+      );
     },
     [
       currentItem,
@@ -411,9 +480,8 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
       prepareAdaptiveNext,
       attempts,
       celebrateAndAdvance,
-      tryAgain,
-      finalRetryThenAdvance,
-      sessionCandidates,
+      afterWrongTry,
+      flow,
       teacher.controller,
     ],
   );
@@ -448,34 +516,26 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
     setPresentationState("tracing");
   }, [busy, teacher.controller]);
 
-  const handleNext = useCallback(async () => {
-    if (!currentItem || busy) return;
-    teacher.controller.cancel("thinking");
-    setBusy(true);
-    setPresentationState("evaluating");
+  // "Next" exists only after a success: it skips the celebration's wait,
+  // never an unlearned item.
+  const handleNext = useCallback(() => {
+    if (!currentItem || !flow.succeeded) return;
     if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
+    advanceTimerRef.current = null;
+    advance();
+  }, [advance, currentItem, flow.succeeded]);
+
+  // "Skip for now": only after the third supported try. The item goes back
+  // near the end of this queue and is due for review tomorrow.
+  const handleSkip = useCallback(() => {
+    if (!currentItem || !queue || busy) return;
+    if (reduceItemFlow(flow, { type: "skip" }).effect !== "requeue") return;
+    teacher.controller.cancel();
     if (bannerTimerRef.current) window.clearTimeout(bannerTimerRef.current);
     canvasRef.current?.clear();
-    const now = new Date().toISOString();
-    await prepareAdaptiveNext(
-      createWritingAttempt({
-        skillId: currentItem.skillId,
-        ...writingAttemptContext(currentItem),
-        passed: false,
-        attemptNumber: Math.max(1, attempts + 1),
-        startedAt: now,
-        completedAt: now,
-        responseTimeMs: null,
-        containmentScore: null,
-        coverageScore: null,
-        strokeCount: null,
-        usedDemonstration: usedDemonstrationRef.current,
-        unmeasured: true,
-      }),
-    );
-    nextItemIdRef.current = nextSequentialItem(items, currentItem.id)?.id ?? currentItem.id;
-    advance();
-  }, [advance, attempts, busy, currentItem, items, prepareAdaptiveNext, teacher.controller]);
+    markForReview("writing", currentItem.id);
+    moveOn(requeueCurrent(queue), currentItem.id);
+  }, [currentItem, queue, busy, flow, teacher.controller, moveOn]);
 
   if (!restored || !currentItem) {
     return (
@@ -508,6 +568,9 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
       onClear={handleClear}
       onShowMe={handleShowMe}
       onNext={handleNext}
+      onSkip={handleSkip}
+      canNext={canGoNext(flow)}
+      canSkip={canSkip(flow) && presentationState === "later"}
       onExit={onExit}
     />
   );

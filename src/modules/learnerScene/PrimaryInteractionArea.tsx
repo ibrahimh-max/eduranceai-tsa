@@ -16,7 +16,7 @@
 // lost mid-lesson.
 
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, Hand, Mic, RotateCcw, Volume2 } from "lucide-react";
+import { ArrowRight, Hand, Mic, RotateCcw, SkipForward, Volume2 } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { actionsFor, type Control, type ControlHandler } from "./actionTable";
 import type { LearnerPhase } from "./types";
@@ -33,6 +33,8 @@ export interface PrimaryInteractionAreaProps {
   onPractice: () => unknown;
   /** A tap-practice choice was tapped. */
   onChoose: (choice: string) => unknown;
+  /** "Skip for now" after the third supported try (re-queues the item). */
+  onSkip?: () => unknown;
   continueLabel?: string;
   /** The mic is recording or transcribing — replay is inert while true. */
   micBusy?: boolean;
@@ -126,6 +128,7 @@ export function PrimaryInteractionArea({
   onContinue,
   onPractice,
   onChoose,
+  onSkip = () => {},
   continueLabel = "Continue",
   micBusy = false,
   practiceChoices,
@@ -151,6 +154,7 @@ export function PrimaryInteractionArea({
     onAttempt,
     onContinue,
     onPractice,
+    onSkip,
   };
   const press = (control: Control) =>
     control.enabled && control.handler !== "onChoose" ? handlers[control.handler] : undefined;
@@ -162,7 +166,18 @@ export function PrimaryInteractionArea({
   }, [phase]);
 
   const secondary = secondaryControl ? (
-    secondaryControl.id === "practice" ? (
+    secondaryControl.id === "skip" ? (
+      <button
+        type="button"
+        className="ls-fallback"
+        aria-label={secondaryControl.label}
+        aria-disabled={!secondaryControl.enabled || undefined}
+        onClick={press(secondaryControl)}
+      >
+        <SkipForward className="h-4 w-4" aria-hidden="true" />
+        {secondaryControl.label}
+      </button>
+    ) : secondaryControl.id === "practice" ? (
       <button
         type="button"
         className="ls-fallback"

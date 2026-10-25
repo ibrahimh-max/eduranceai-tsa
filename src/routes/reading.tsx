@@ -44,7 +44,25 @@ import { evaluateSpeech } from "@/modules/reading/speechEvidence";
 import { matchTranscript, normalizeTranscript } from "@/modules/reading/matching";
 import { recordUnmatchedTranscript, reportVoiceAttempt } from "@/modules/reading/transcriptLog";
 import { cancelSpeech, useVoiceTutor } from "@/modules/voiceTutor";
-import { PERSIST_WAIT_MS, settleWithin } from "@/modules/voiceTutor/settle";
+import { PERSIST_WAIT_MS, PLAYBACK_MAX_MS, settleWithin } from "@/modules/voiceTutor/settle";
+import {
+  INITIAL_ITEM_FLOW,
+  LADDER_COPY,
+  SUPPORTED_TRIES,
+  advanceQueue,
+  clearReview,
+  createLessonQueue,
+  currentEntry,
+  isLessonDone,
+  markForReview,
+  queueProgress,
+  reduceItemFlow,
+  requeueCurrent,
+  sequentialLesson,
+  type ItemFlowState,
+  type LessonQueue,
+} from "@/modules/lessonFlow";
+import { LETTER_SAY_AS } from "@/modules/reading/letterTries";
 import { heardSignalsFrom } from "@/modules/voiceTutor/heardCheck";
 import { scorerVerdict } from "@/modules/voiceTutor/voiceTelemetry";
 import {
@@ -121,17 +139,18 @@ function ReadingRoute() {
 
 type ReadingBanner = null | { kind: "celebrate" | "together"; text?: string };
 
-const MAX_ATTEMPTS = 2;
-/** Items per short lesson. A presentation grouping only — the sequential
- *  order and adaptive selection underneath are unchanged; every N finished
- *  items the learner gets a "lesson complete" moment, then carries on. */
+/** Items per short lesson: a queue of the next items in curriculum order
+ *  (lessonFlow). The lesson-complete moment comes when the queue is done. */
 const LESSON_LENGTH = 4;
 /** Never strand the learner on "listen" if playback's end event never fires
  *  (a known speechSynthesis quirk): move on to their turn regardless. */
 const LISTEN_MAX_MS = 6000;
-// How long the say-it-together screen waits before moving on. Replay pauses it
-// and restarts the full wait once the replay has finished.
-const REMEDIATION_ADVANCE_MS = 2600;
+
+/** How the item is said, for the hint and the demonstration lines. */
+function sayAsFor(item: ReadingItem): string {
+  if (item.type === "letter") return LETTER_SAY_AS[item.label.toUpperCase()] ?? item.label;
+  return item.label;
+}
 
 const STAGE_NOUN: Record<ReadingItem["type"], string> = {
   letter: "letters",
@@ -195,9 +214,11 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
   const [sessionLog, setSessionLog] = useState<Array<{ label: string; type: ReadingItem["type"] }>>(
     [],
   );
-  // How many finished items the learner has already seen the lesson-complete
-  // summary for, so it shows exactly once per lesson.
-  const [acknowledgedSteps, setAcknowledgedSteps] = useState(0);
+  // Today's lesson (a queue of items) and where the current item is on the
+  // try ladder: hint, demonstration, "we'll come back to it later". The
+  // learner only moves on after a success or "Skip for now" (lessonFlow).
+  const [queue, setQueue] = useState<LessonQueue | null>(null);
+  const [flow, setFlow] = useState<ItemFlowState>(INITIAL_ITEM_FLOW);
   // Whether Listen has been played at least once for the current item —
   // the one genuinely new piece of state this round adds (nothing existing
   // already tracked "has the learner heard this yet"). Drives the
@@ -248,12 +269,11 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       isHandlerAllowed(phaseRef.current, actionContextRef.current, handler),
     [],
   );
-  // Replay during remediation: how many replays are in flight, the wait to
-  // restart when the last one ends, and a token that stops the automatic
-  // say-it-together audio sequence once the learner takes over.
-  const replayHeldRef = useRef(0);
-  const resumeAdvanceMsRef = useRef<number | null>(null);
-  const remediationSeqRef = useRef(0);
+  // Changes whenever the item is left or Edu's demonstration is interrupted:
+  // the demonstration stops talking, and a celebration's delayed advance never
+  // fires for an item that was already left (Continue pressed during the wait
+  // used to advance twice, skipping an item).
+  const itemSeqRef = useRef(0);
 
   const loadCompleted = useCallback(async (isCurrent: () => boolean) => {
     const records = await fetchReadingProgress();
@@ -284,6 +304,24 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       restored?.candidate.kind === "discrimination" ? restored.candidate.activityId : null,
     );
     setCompletedIds(new Set(restored?.completedIds ?? []));
+    const startId = restored
+      ? restored.candidate.kind === "discrimination"
+        ? restored.fallback.activityId
+        : restored.candidate.activityId
+      : null;
+    setQueue(
+      startId
+        ? createLessonQueue(
+            sequentialLesson(
+              items.map((i) => i.id),
+              startId,
+              LESSON_LENGTH,
+              new Set(restored?.completedIds ?? []),
+            ),
+          )
+        : null,
+    );
+    setFlow(INITIAL_ITEM_FLOW);
     setAttempts(0);
     setCoachText(null);
     closeTryRef.current = null;
@@ -299,13 +337,13 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     previousActivityTypeRef.current = null;
     completedAnnouncementRef.current = 0;
     teacher.controller.cancel();
-  }, [restored, teacher.controller]);
+  }, [restored, teacher.controller, items]);
 
   useEffect(
     () => () => {
       requestVersionRef.current++;
+      itemSeqRef.current++;
       if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
-      resumeAdvanceMsRef.current = null;
       cancelSpeech();
     },
     [],
@@ -343,12 +381,39 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     }
   }, [activeDiscriminationId, teacher.controller]);
 
+  // Leaves the current item for the queue's next one. Called only after a
+  // success (`advance`) or "Skip for now" (`handleSkip`).
+  const moveTo = useCallback(
+    (next: LessonQueue) => {
+      setQueue(next);
+      const entry = currentEntry(next);
+      if (entry) setCurrentId(entry.itemId);
+    },
+    [],
+  );
+
+  const resetItemState = useCallback(() => {
+    itemSeqRef.current++;
+    setFlow(INITIAL_ITEM_FLOW);
+    setAttempts(0);
+    setCoachText(null);
+    closeTryRef.current = null;
+    setBanner(null);
+    setBusy(false);
+    setHasListened(false);
+    setPromptPlaying(false);
+    setTechnicalFailureStreak(0);
+    setListenIssue(null);
+    setPractice(null);
+  }, []);
+
+  // After a success only (celebration, a correct tap, a discrimination).
   const advance = useCallback(() => {
     if (!currentItem) return;
-    resumeAdvanceMsRef.current = null;
     teacher.controller.cancel();
     if (!activeDiscriminationId) {
       readingProgress.markCompleted(currentItem.id, currentItem.type);
+      clearReview("reading", currentItem.id);
       setCompletedIds((prev) => {
         if (prev.has(currentItem.id)) return prev;
         const next = new Set(prev);
@@ -357,20 +422,10 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       });
       setSessionLog((log) => [...log, { label: currentItem.label, type: currentItem.type }]);
     }
-    const fallbackItem = getNextReadingItem(currentItem.id);
     const selected = nextCandidateRef.current;
     nextCandidateRef.current = null;
-    setAttempts(0);
-    setCoachText(null);
-    closeTryRef.current = null;
-    setBanner(null);
+    resetItemState();
     setDiscriminationMessage(null);
-    setBusy(false);
-    setHasListened(false);
-    setPromptPlaying(false);
-    setTechnicalFailureStreak(0);
-    setListenIssue(null);
-    setPractice(null);
     if (selected?.kind === "discrimination") {
       setActiveDiscriminationId(selected.activityId);
       setDiscriminationAttempt((count) => (activeDiscriminationId ? count + 1 : 0));
@@ -378,8 +433,10 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     }
     setActiveDiscriminationId(null);
     setDiscriminationAttempt(0);
-    setCurrentId(selected?.activityId ?? fallbackItem?.id ?? currentItem.id);
-  }, [activeDiscriminationId, currentItem, teacher.controller]);
+    // A discrimination sits between queue entries: return to the current one.
+    if (activeDiscriminationId || !queue) return;
+    moveTo(advanceQueue(queue));
+  }, [activeDiscriminationId, currentItem, teacher.controller, queue, moveTo, resetItemState]);
 
   // Records an attempt in the background. The screen never waits on it for
   // longer than PERSIST_WAIT_MS: a slow or stuck network must not leave the
@@ -437,54 +494,62 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     [],
   );
 
-  // Arms the auto-advance -- unless a replay is in flight, in which case the
-  // wait is remembered and started when that replay finishes.
-  const scheduleAdvance = useCallback(
-    (ms: number) => {
-      if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
-      advanceTimerRef.current = null;
-      if (replayHeldRef.current > 0) {
-        resumeAdvanceMsRef.current = ms;
-        return;
-      }
-      advanceTimerRef.current = window.setTimeout(advance, ms);
-    },
-    [advance],
-  );
-
   const celebrateAndAdvance = useCallback(
     async (attempt: LearningAttemptDraft, teacherEvent: TeacherEvent) => {
       setBanner({ kind: "celebrate" });
       setBusy(true);
+      setFlow((f) => reduceItemFlow(f, { type: "result", result: "success" }).state);
       void teacher.controller.handle(teacherEvent);
+      const token = itemSeqRef.current;
       await prepareAdaptiveNext(attempt);
+      if (token !== itemSeqRef.current) return; // Continue was already pressed
       advanceTimerRef.current = window.setTimeout(advance, 1600);
     },
     [advance, prepareAdaptiveNext, teacher.controller],
   );
 
-  const sayItTogetherAndAdvance = useCallback(
-    async (attempt: LearningAttemptDraft, teacherEvent: TeacherEvent) => {
+  // Wrong try 2: Edu shows how it's said, then the child repeats it. Bounded,
+  // and stopped as soon as the learner moves on.
+  const demonstrate = useCallback(async (teacherEvent: TeacherEvent) => {
+    if (!currentItem) return;
+    const token = ++itemSeqRef.current;
+    setBanner(null);
+    setCoachText(null);
+    setBusy(false);
+    setHasListened(true);
+    setPromptPlaying(true);
+    // "Listen to me first." (the second wrong try's line), then the item.
+    await settleWithin(teacher.controller.handle(teacherEvent), PLAYBACK_MAX_MS);
+    if (token !== itemSeqRef.current) return;
+    await settleWithin(voice.speakClip(currentItem.id), PLAYBACK_MAX_MS);
+    if (token !== itemSeqRef.current) return;
+    readyForNextTry({ coach: LADDER_COPY.repeat(sayAsFor(currentItem)) });
+  }, [currentItem, readyForNextTry, teacher.controller, voice]);
+
+  // The try ladder after a wrong answer (lessonFlow/itemFlow): a hint, then a
+  // demonstration, then "we'll come back to it later" with Skip for now. It
+  // never moves on by itself.
+  const afterWrongTry = useCallback(
+    (attempt: LearningAttemptDraft, hint: string | null) => {
       if (!currentItem) return;
-      setBanner({ kind: "together" });
-      setBusy(true);
-      // Keep the existing non-blocking remediation contract. The sequence is
-      // event-driven, while the already-existing advance deadline remains a
-      // safety net if a browser never reports speech completion. If the
-      // learner replays the item, the token below ends this sequence so it
-      // cannot talk over (or cut off) the replay.
-      const sequence = ++remediationSeqRef.current;
-      void (async () => {
-        await teacher.controller.handle(teacherEvent);
-        if (sequence !== remediationSeqRef.current) return;
-        await teacher.controller.handle({ type: "demonstration", context: currentItem.type });
-        if (sequence !== remediationSeqRef.current) return;
-        await voice.speakClip(currentItem.id);
-      })();
-      await prepareAdaptiveNext(attempt);
-      scheduleAdvance(REMEDIATION_ADVANCE_MS);
+      const { state: next } = reduceItemFlow(flow, { type: "result", result: "wrong" });
+      setFlow(next);
+      const errorEvent = teacherEventsRef.current.genuineError(next.wrongTries, currentItem.type);
+      if (next.step === "hint") {
+        // The targeted hint (T5) when one fits; otherwise the screen's own
+        // "Good try! Listen, then say it again." is the hint.
+        readyForNextTry({ coach: hint });
+        void teacher.controller.handle(errorEvent);
+      } else if (next.step === "demonstrate") {
+        void demonstrate(errorEvent);
+      } else {
+        markForReview("reading", currentItem.id);
+        readyForNextTry({ coach: LADDER_COPY.later });
+        void teacher.controller.handle({ type: "come_back_later", context: currentItem.type });
+      }
+      void recordAttempt(attempt);
     },
-    [currentItem, scheduleAdvance, prepareAdaptiveNext, voice, teacher.controller],
+    [currentItem, demonstrate, flow, readyForNextTry, recordAttempt, teacher.controller],
   );
 
   const reportTechnicalFailure = useCallback(
@@ -507,19 +572,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
 
   const handleListen = useCallback(async () => {
     if (!currentItem || !isAllowed("onListen")) return;
-    // In the say-it-together screen the advance timer and audio sequence are
-    // already running; hold them so the replay can finish, then restart the
-    // full wait. The replay itself cancels whatever clip is playing.
-    const holdingRemediation = phaseRef.current === "remediation";
-    if (holdingRemediation) {
-      remediationSeqRef.current++;
-      replayHeldRef.current++;
-      if (advanceTimerRef.current) {
-        window.clearTimeout(advanceTimerRef.current);
-        advanceTimerRef.current = null;
-        resumeAdvanceMsRef.current = REMEDIATION_ADVANCE_MS;
-      }
-    }
+    itemSeqRef.current++; // a replay ends any demonstration in progress
     teacher.controller.cancel("pointing");
     setHasListened(true);
     setPromptPlaying(true);
@@ -540,18 +593,8 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       window.clearTimeout(timer);
       teacher.controller.cancel();
       setPromptPlaying(false);
-      if (holdingRemediation) {
-        replayHeldRef.current--;
-        const resumeMs = resumeAdvanceMsRef.current;
-        // `advance` clears the remembered wait, so a replay that outlived its
-        // screen (Continue pressed, item changed, unmounted) restarts nothing.
-        if (replayHeldRef.current === 0 && resumeMs !== null) {
-          resumeAdvanceMsRef.current = null;
-          advanceTimerRef.current = window.setTimeout(advance, resumeMs);
-        }
-      }
     }
-  }, [currentItem, isAllowed, voice, teacher.controller, advance]);
+  }, [currentItem, isAllowed, voice, teacher.controller]);
 
   const handleYourTurn = useCallback(async () => {
     if (!currentItem || !isAllowed("onAttempt")) return;
@@ -778,7 +821,6 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       }
 
       setAttempts(attemptNumber);
-      const errorEvent = teacherEventsRef.current.genuineError(attemptNumber, currentItem.type);
 
       const confusedWithSkillId = transcript
         ? (items.find(
@@ -789,45 +831,43 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
           )?.skillId as ReadingSkillId | undefined)
         : undefined;
 
-      // No transcript at all (key missing / call failed) skips straight to
-      // the together-fallback rather than spending a second attempt
-      // against an API that isn't working this session.
-      if (!transcript || attemptNumber >= MAX_ATTEMPTS) {
-        await sayItTogetherAndAdvance(
+      if (!transcript) {
+        // Nothing was heard after all: never a wrong try.
+        await reportTechnicalFailure(
           createReadingAttempt({
             skillId: currentItem.skillId,
             ...readingAttemptContext(currentItem),
             expectedText: currentItem.spokenText ?? currentItem.label,
-            transcript,
+            transcript: null,
             matchType: "no_match",
             attemptNumber,
             startedAt: new Date(startedAtMs).toISOString(),
             completedAt: new Date(completedAtMs).toISOString(),
             responseTimeMs: completedAtMs - startedAtMs,
-            finalFallback: Boolean(transcript),
-            technicalFailureReason: transcript ? undefined : "transcription",
-            confusedWithSkillId,
+            technicalFailureReason: "transcription",
           }),
-          errorEvent,
+          "technical",
         );
-      } else {
-        readyForNextTry({ coach: confusionHint?.text ?? null });
-        void recordAttempt(
-          createReadingAttempt({
-            skillId: currentItem.skillId,
-            ...readingAttemptContext(currentItem),
-            expectedText: currentItem.spokenText ?? currentItem.label,
-            transcript,
-            matchType: "no_match",
-            attemptNumber,
-            startedAt: new Date(startedAtMs).toISOString(),
-            completedAt: new Date(completedAtMs).toISOString(),
-            responseTimeMs: completedAtMs - startedAtMs,
-            confusedWithSkillId,
-          }),
-        );
-        void teacher.controller.handle(errorEvent);
+        return;
       }
+      afterWrongTry(
+        createReadingAttempt({
+          skillId: currentItem.skillId,
+          ...readingAttemptContext(currentItem),
+          expectedText: currentItem.spokenText ?? currentItem.label,
+          transcript,
+          matchType: "no_match",
+          attemptNumber,
+          startedAt: new Date(startedAtMs).toISOString(),
+          completedAt: new Date(completedAtMs).toISOString(),
+          responseTimeMs: completedAtMs - startedAtMs,
+          // The third supported try: recorded as the old "say it together"
+          // fallback was, so mastery reads it the same way.
+          finalFallback: flow.wrongTries + 1 >= SUPPORTED_TRIES,
+          confusedWithSkillId,
+        }),
+        confusionHint?.text ?? null,
+      );
     } catch (error) {
       debugReadingSpeech("stt-failed", {
         technicalErrorCategory:
@@ -867,10 +907,9 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     attempts,
     transcribe,
     celebrateAndAdvance,
-    sayItTogetherAndAdvance,
+    afterWrongTry,
+    flow,
     reportTechnicalFailure,
-    readyForNextTry,
-    recordAttempt,
     items,
     teacher.controller,
   ]);
@@ -927,7 +966,6 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
   // Continue button (see ReadingActionArea).
   const handleContinueNow = useCallback(() => {
     if (!isAllowed("onContinue")) return;
-    resumeAdvanceMsRef.current = null;
     if (advanceTimerRef.current) {
       window.clearTimeout(advanceTimerRef.current);
       advanceTimerRef.current = null;
@@ -935,6 +973,19 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     cancelSpeech();
     advance();
   }, [advance, isAllowed]);
+
+  // "Skip for now": only after the third supported try. The item goes back
+  // near the end of this lesson and is due for review tomorrow; it is never
+  // marked as learned.
+  const handleSkip = useCallback(() => {
+    if (!currentItem || !queue || !isAllowed("onSkip")) return;
+    if (reduceItemFlow(flow, { type: "skip" }).effect !== "requeue") return;
+    teacher.controller.cancel();
+    if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
+    markForReview("reading", currentItem.id);
+    resetItemState();
+    moveTo(requeueCurrent(queue));
+  }, [currentItem, queue, isAllowed, flow, teacher.controller, resetItemState, moveTo]);
 
   const handleDiscriminationChoice = useCallback(
     async (choice: string) => {
@@ -956,7 +1007,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       setDiscriminationMessage(
         choice === activeDiscrimination.correctChoice
           ? "Great looking! ⭐"
-          : "Let's try another one!",
+          : "Let's look again!",
       );
       if (choice === activeDiscrimination.correctChoice) {
         void teacher.controller.handle(teacherEventsRef.current.success("discrimination"));
@@ -964,6 +1015,20 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
         void teacher.controller.handle(
           teacherEventsRef.current.genuineError(discriminationAttempt + 1, "discrimination"),
         );
+        // A wrong choice is never moved past: record it and choose again.
+        setDiscriminationAttempt((n) => n + 1);
+        void adaptiveService
+          .recordAndSelect({
+            attempt: draft,
+            selectionMode: "SEQUENTIAL",
+            candidates: sessionCandidates,
+            prerequisites: adaptivePrerequisites,
+            progressionSkillId: currentItem.skillId,
+            currentActivityId: activeDiscrimination.id,
+          })
+          .catch(() => {});
+        setBusy(false);
+        return;
       }
       try {
         const decision = await adaptiveService.recordAndSelect({
@@ -1000,17 +1065,21 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     ],
   );
 
-  // Short-lesson grouping, derived purely from the session log.
+  // The lesson is the queue: complete once every entry is learned or skipped.
   const finishedThisSession = sessionLog.length;
-  const lessonComplete =
-    finishedThisSession > 0 &&
-    finishedThisSession % LESSON_LENGTH === 0 &&
-    acknowledgedSteps !== finishedThisSession;
+  const lessonComplete = queue !== null && isLessonDone(queue);
+  const [lessonsCompleted, setLessonsCompleted] = useState(0);
   const handleLessonContinue = useCallback(() => {
-    if (!isAllowed("onContinue")) return;
+    if (!isAllowed("onContinue") || !queue) return;
     teacher.controller.cancel();
-    setAcknowledgedSteps(finishedThisSession);
-  }, [finishedThisSession, teacher.controller, isAllowed]);
+    // The next lesson starts after the furthest item this one reached.
+    const ids = items.map((i) => i.id);
+    const furthest = Math.max(...queue.entries.map((e) => ids.indexOf(e.itemId)));
+    const startId = ids[Math.min(furthest + 1, ids.length - 1)] ?? ids[0];
+    setLessonsCompleted((n) => n + 1);
+    resetItemState();
+    moveTo(createLessonQueue(sequentialLesson(ids, startId, LESSON_LENGTH, completedIds)));
+  }, [queue, items, completedIds, teacher.controller, isAllowed, resetItemState, moveTo]);
 
   // The single source of truth for the learner-scene phase — the derived
   // states from the previous round (see docs/READING_STATE_DRIVEN_UI.md),
@@ -1033,10 +1102,11 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     if (voice.state === "listening") return "listening";
     if (voice.state === "processing" || busy) return "processing";
     if (promptPlaying) return "listen";
+    if (flow.step === "come_back_later") return "later";
     if (attempts > 0) return "incorrect";
     if (hasListened) return "ready";
     return "intro";
-  }, [lessonComplete, practice, banner, busy, voice.state, promptPlaying, attempts, hasListened]);
+  }, [lessonComplete, practice, banner, busy, voice.state, promptPlaying, attempts, hasListened, flow.step]);
 
   // What the action table needs besides the phase. `micBusy` is separate from
   // the phase on purpose: replay and Continue stay inert while the mic is in
@@ -1076,15 +1146,15 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     });
   }, [currentItem, personalSettled, greet, teacher.controller]);
   useEffect(() => {
-    if (!lessonComplete || completedAnnouncementRef.current === finishedThisSession) return;
-    completedAnnouncementRef.current = finishedThisSession;
-    const type = finishedThisSession % (LESSON_LENGTH * 2) === 0 ? "milestone" : "lesson_completed";
+    if (!lessonComplete || completedAnnouncementRef.current === lessonsCompleted + 1) return;
+    completedAnnouncementRef.current = lessonsCompleted + 1;
+    const type = (lessonsCompleted + 1) % 2 === 0 ? "milestone" : "lesson_completed";
     void teacher.controller.handle({
       type,
       context: currentItem?.type,
       spokenText: celebrate() ?? undefined,
     });
-  }, [currentItem?.type, finishedThisSession, lessonComplete, teacher.controller, celebrate]);
+  }, [currentItem?.type, lessonsCompleted, lessonComplete, teacher.controller, celebrate]);
 
   // Short effects that reinforce a moment. Only on a phase *transition*
   // (never on mount or re-render), so every sound follows something the
@@ -1096,10 +1166,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
     if (effect) voice.playEffect(effect);
   }, [phase, voice]);
 
-  const lessonProgress = {
-    completed: finishedThisSession % LESSON_LENGTH,
-    total: LESSON_LENGTH,
-  };
+  const lessonProgress = queue ? queueProgress(queue) : { completed: 0, total: LESSON_LENGTH };
   const eduBehavior =
     teacher.snapshot.behavior === "idle" ? eduStateForPhase(phase) : teacher.snapshot.behavior;
 
@@ -1171,7 +1238,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       audioPlaying={promptPlaying}
       progress={lessonProgress}
       summary={{
-        items: sessionLog.slice(-LESSON_LENGTH).map((entry) => entry.label),
+        items: (queue?.succeeded ?? []).map((id) => items.find((i) => i.id === id)?.label ?? id),
         overall: `${summaryStageDone} of ${summaryStage.length} ${STAGE_NOUN[summaryStageType]} read so far`,
       }}
       micSupported={voice.supported}
@@ -1185,6 +1252,7 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       onComplete={handleLessonContinue}
       onPractice={handlePractice}
       onChoose={handlePracticeChoice}
+      onSkip={handleSkip}
       onExit={onExit}
     />
   );

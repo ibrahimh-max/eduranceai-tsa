@@ -1,4 +1,4 @@
-import { ArrowRight, Hand, Mic, Volume2 } from "lucide-react";
+import { ArrowRight, Hand, Mic, SkipForward, Volume2 } from "lucide-react";
 import {
   EduCharacter,
   FeedbackLayer,
@@ -38,6 +38,7 @@ export function MathLearnerScene({
   onPracticeChoose,
   onChoose,
   onNext,
+  onSkip = () => {},
   onExit,
   scene = MATH_LAB,
   personal,
@@ -64,6 +65,8 @@ export function MathLearnerScene({
   onPracticeChoose: (choice: string) => void;
   onChoose: (choice: string) => void;
   onNext: () => void;
+  /** "Skip for now", after the third supported try (re-queues the item). */
+  onSkip?: () => void;
   onExit: () => void;
   /** The screen's scene, e.g. with the learner's chosen background. */
   scene?: SceneDefinition;
@@ -104,6 +107,37 @@ export function MathLearnerScene({
   const practiceChoice = control("practiceChoice");
   const next = control("next");
   const choice = control("choice");
+  const skip = control("skip");
+  // Shown only when the action table draws them: Next after a success, Skip
+  // for now after the third supported try.
+  const afterTry = (
+    <>
+      {skip && (
+        <button
+          type="button"
+          className="math-action math-action--secondary"
+          onClick={onSkip}
+          disabled={!skip.enabled}
+          aria-label={skip.label}
+        >
+          <SkipForward aria-hidden="true" />
+          <span>{skip.label}</span>
+        </button>
+      )}
+      {next && (
+        <button
+          type="button"
+          className="math-action math-action--secondary"
+          onClick={onNext}
+          disabled={!next.enabled}
+          aria-label={next.label}
+        >
+          <ArrowRight aria-hidden="true" />
+          <span>Next</span>
+        </button>
+      )}
+    </>
+  );
 
   return (
     <LearnerScene
@@ -155,13 +189,26 @@ export function MathLearnerScene({
             </button>
           </div>
         ) : item.responseMode === "tap" ? (
-          <TapChoices
-            choices={item.choices ?? []}
-            disabled={!(choice?.enabled ?? !busy)}
-            selectedChoice={selectedChoice}
-            state={state}
-            onChoose={onChoose}
-          />
+          skip || next ? (
+            <div className="math-actions" aria-label="Number controls">
+              <TapChoices
+                choices={item.choices ?? []}
+                disabled={!(choice?.enabled ?? !busy)}
+                selectedChoice={selectedChoice}
+                state={state}
+                onChoose={onChoose}
+              />
+              {afterTry}
+            </div>
+          ) : (
+            <TapChoices
+              choices={item.choices ?? []}
+              disabled={!(choice?.enabled ?? !busy)}
+              selectedChoice={selectedChoice}
+              state={state}
+              onChoose={onChoose}
+            />
+          )
         ) : (
           <div className="math-actions" aria-label="Number controls">
             <button
@@ -218,16 +265,7 @@ export function MathLearnerScene({
                 <span>{practice.label}</span>
               </button>
             )}
-            <button
-              type="button"
-              className="math-action math-action--secondary"
-              onClick={onNext}
-              disabled={!next?.enabled}
-              aria-label={next?.label ?? "Next"}
-            >
-              <ArrowRight aria-hidden="true" />
-              <span>Next</span>
-            </button>
+            {afterTry}
           </div>
         )
       }

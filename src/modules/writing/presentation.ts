@@ -12,6 +12,9 @@ export type WritingPresentationState =
   | "retry"
   | "help"
   | "recovery"
+  /** The third supported try was wrong: "we'll come back to it later".
+   *  Trace again, or "Skip for now" (re-queues the item). */
+  | "later"
   | "complete";
 
 const EDU_STATE_FOR_WRITING: Record<WritingPresentationState, EduState> = {
@@ -24,6 +27,7 @@ const EDU_STATE_FOR_WRITING: Record<WritingPresentationState, EduState> = {
   retry: "encouraging",
   help: "helping",
   recovery: "idle",
+  later: "encouraging",
   complete: "celebrating",
 };
 
@@ -56,6 +60,8 @@ export function writingMessage(
       return "Let's follow the path together.";
     case "recovery":
       return "Let's try tracing again.";
+    case "later":
+      return "Good trying! We'll come back to this one later.";
     case "complete":
       return "You traced every character!";
   }

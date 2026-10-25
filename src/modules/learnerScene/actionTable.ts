@@ -11,14 +11,21 @@
 import type { LearnerPhase } from "./types";
 import type { ListenIssue } from "@/modules/voiceTutor/listenIssue";
 import { PRACTICE_COPY } from "@/modules/voiceTutor/listenIssue";
+import { LADDER_COPY } from "@/modules/lessonFlow/copy";
 
 /** Where a control sits. `primary` is the one big action; `secondary` the quiet one. */
 export type ControlSlot = "primary" | "secondary";
 
 /** The prop on PrimaryInteractionArea that a control invokes. */
-export type ControlHandler = "onListen" | "onAttempt" | "onContinue" | "onPractice" | "onChoose";
+export type ControlHandler =
+  | "onListen"
+  | "onAttempt"
+  | "onContinue"
+  | "onPractice"
+  | "onChoose"
+  | "onSkip";
 
-export type ControlId = "listen" | "mic" | "replay" | "continue" | "practice" | "choice";
+export type ControlId = "listen" | "mic" | "replay" | "continue" | "practice" | "choice" | "skip";
 
 /** Layout group: a change of group remounts the primary control. */
 export type ControlGroup = "listen" | "playing" | "mic" | "continue" | "no-mic" | "practice";
@@ -62,9 +69,11 @@ function groupFor(phase: LearnerPhase, micSupported: boolean): ControlGroup {
     case "intro":
       return "listen";
     case "listen":
+    // Edu is showing how it's said. There is no Continue here: an unlearned
+    // item is never left by a button that skips it (see lessonFlow/itemFlow).
+    case "remediation":
       return "playing";
     case "correct":
-    case "remediation":
     case "complete":
       return "continue";
     case "practice":
@@ -134,7 +143,17 @@ export function actionsFor(phase: LearnerPhase, ctx: ActionContext): ActionSet {
   }
 
   let secondary: Control | null = null;
-  if (phase === "ready" || phase === "remediation" || phase === "practice") {
+  if (phase === "later") {
+    // Only after the third supported try; it re-queues the item, never
+    // finishes it.
+    secondary = {
+      id: "skip",
+      slot: "secondary",
+      handler: "onSkip",
+      label: LADDER_COPY.skip,
+      enabled: !ctx.micBusy,
+    };
+  } else if (phase === "ready" || phase === "remediation" || phase === "practice") {
     secondary = {
       id: "replay",
       slot: "secondary",
@@ -187,5 +206,6 @@ export const LEARNER_PHASES: readonly LearnerPhase[] = [
   "technical-failure",
   "remediation",
   "practice",
+  "later",
   "complete",
 ];

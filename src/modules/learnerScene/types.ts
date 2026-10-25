@@ -18,6 +18,9 @@ export type LearnerPhase =
   | "technical-failure"
   | "remediation"
   | "practice"
+  /** The third supported try was wrong: "we'll come back to it later". The
+   *  child may try again, or press "Skip for now" (re-queues the item). */
+  | "later"
   | "complete";
 
 /** One encoded rendition of a layer's art, for responsive selection. */

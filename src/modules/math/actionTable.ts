@@ -14,11 +14,18 @@
 import type { MathPresentationState } from "./presentation";
 import type { MathResponseMode } from "./types";
 import { PRACTICE_COPY } from "@/modules/voiceTutor/listenIssue";
+import { LADDER_COPY } from "@/modules/lessonFlow/copy";
 
 export type MathControlId =
-  "listen" | "yourTurn" | "practice" | "practiceChoice" | "next" | "choice";
+  "listen" | "yourTurn" | "practice" | "practiceChoice" | "next" | "choice" | "skip";
 export type MathHandler =
-  "onListen" | "onYourTurn" | "onPractice" | "onPracticeChoose" | "onNext" | "onChoose";
+  | "onListen"
+  | "onYourTurn"
+  | "onPractice"
+  | "onPracticeChoose"
+  | "onNext"
+  | "onChoose"
+  | "onSkip";
 
 export interface MathActionContext {
   busy: boolean;
@@ -43,19 +50,38 @@ export interface MathControl {
   choices?: readonly string[];
 }
 
-/** The auto-advancing "here is the answer" states: `help` after two misses, and
- *  `recovery` while the neutral reveal is playing (busy). Replay is allowed in
- *  these and the route holds their advance timer while it plays. */
+/** Edu demonstrating the answer (`help`, after the second wrong try). It never
+ *  moves on by itself any more; the child repeats the answer afterwards. */
 export function isMathRemediation(state: MathPresentationState, busy: boolean): boolean {
   return state === "help" || (state === "recovery" && busy);
 }
+
+/** The item was answered correctly: the only states with a "Next". */
+export function isMathSuccess(state: MathPresentationState): boolean {
+  return state === "success" || state === "milestone" || state === "complete";
+}
+
+const skipControl = (ctx: MathActionContext): MathControl => ({
+  id: "skip",
+  handler: "onSkip",
+  label: LADDER_COPY.skip,
+  enabled: !ctx.busy && !ctx.recording,
+});
+
+/** "Next" only after a success; it skips the celebration's wait, never an
+ *  unlearned item (see lessonFlow/itemFlow). */
+const nextControl = (): MathControl => ({ id: "next", handler: "onNext", label: "Next", enabled: true });
 
 export function mathControlsFor(
   state: MathPresentationState,
   ctx: MathActionContext,
 ): MathControl[] {
   if (ctx.responseMode === "tap") {
-    return [{ id: "choice", handler: "onChoose", label: "Number choices", enabled: !ctx.busy }];
+    return [
+      { id: "choice", handler: "onChoose", label: "Number choices", enabled: !ctx.busy },
+      ...(state === "later" ? [skipControl(ctx)] : []),
+      ...(isMathSuccess(state) ? [nextControl()] : []),
+    ];
   }
   const idle = !ctx.busy && !ctx.recording;
   // Tap practice for a spoken item: the choices and "Listen". Practice is
@@ -77,13 +103,10 @@ export function mathControlsFor(
       },
     ];
   }
-  // Replay is blocked only while the mic is recording or the answer is being
-  // checked; in the reveal states `busy` is the automatic sequence, not the mic.
-  const replayEnabled = isMathRemediation(state, ctx.busy)
-    ? !ctx.recording && state !== "evaluating"
-    : idle;
+  // Replay is blocked while the mic is in use, an answer is being checked, or
+  // Edu is demonstrating (all `busy`).
   const controls: MathControl[] = [
-    { id: "listen", handler: "onListen", label: "Listen", enabled: replayEnabled },
+    { id: "listen", handler: "onListen", label: "Listen", enabled: idle },
   ];
   controls.push(
     ctx.voiceSupported
@@ -99,7 +122,8 @@ export function mathControlsFor(
       enabled: idle,
     });
   }
-  controls.push({ id: "next", handler: "onNext", label: "Next", enabled: idle });
+  if (state === "later") controls.push(skipControl(ctx));
+  if (isMathSuccess(state)) controls.push(nextControl());
   return controls;
 }
 
@@ -123,6 +147,7 @@ export const MATH_PRESENTATION_STATES: readonly MathPresentationState[] = [
   "help",
   "recovery",
   "practice",
+  "later",
   "milestone",
   "complete",
 ];

@@ -127,6 +127,8 @@ const DIALOGUE_POLICY: Record<TeacherEventType, DialoguePolicy> = {
   hint: { priority: "high", behavior: "helping" },
   demonstration: { priority: "high", behavior: "pointing" },
   recovery: { priority: "high", behavior: "encouraging" },
+  // After the third supported try (lessonFlow): warm, and it moves nothing on.
+  come_back_later: { priority: "high", behavior: "encouraging" },
   technical_retry: { priority: "highest", behavior: "idle" },
   milestone: { priority: "medium", behavior: "celebrating" },
   lesson_completed: { priority: "high", behavior: "celebrating" },

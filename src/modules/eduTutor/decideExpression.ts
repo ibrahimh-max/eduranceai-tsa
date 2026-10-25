@@ -43,6 +43,8 @@ const EDU_STATE_FOR_PHASE: Record<LearnerPhase, EduState> = {
   remediation: "helping",
   // Tap practice: Edu points at the choices.
   practice: "pointing",
+  // "We'll come back to this one later": warm, never disappointed.
+  later: "encouraging",
   complete: "celebrating",
 };
 

@@ -11,6 +11,7 @@ export const TEACHER_EVENT_TYPES = [
   "hint",
   "demonstration",
   "recovery",
+  "come_back_later",
   "technical_retry",
   "milestone",
   "lesson_completed",

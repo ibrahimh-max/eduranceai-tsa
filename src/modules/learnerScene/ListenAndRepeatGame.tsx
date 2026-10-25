@@ -27,6 +27,7 @@ import {
   PRACTICE_COPY,
   WRONG_ANSWER_COPY,
 } from "@/modules/voiceTutor/listenIssue";
+import { LADDER_COPY } from "@/modules/lessonFlow/copy";
 import type { LearnerPhase, LessonProgress, SceneDefinition } from "./types";
 
 export interface LessonSummaryData {
@@ -83,6 +84,8 @@ export interface ListenAndRepeatGameProps {
   onComplete: () => unknown;
   onPractice: () => unknown;
   onChoose: (choice: string) => unknown;
+  /** "Skip for now", after the third supported try (re-queues the item). */
+  onSkip?: () => unknown;
   onExit: () => void;
 }
 
@@ -115,7 +118,9 @@ function messageFor(
       // you / our side), each short and never framed as the child's mistake.
       return feedbackText ?? LISTEN_ISSUE_COPY.not_heard.bubble;
     case "remediation":
-      return null;
+      return feedbackText ?? LADDER_COPY.demonstrating;
+    case "later":
+      return feedbackText ?? LADDER_COPY.later;
     case "practice":
       return feedbackText ?? PRACTICE_COPY.prompt;
     case "complete":
@@ -218,6 +223,7 @@ export function ListenAndRepeatGame({
   onComplete,
   onPractice,
   onChoose,
+  onSkip,
   onExit,
 }: ListenAndRepeatGameProps) {
   useWarmEduPoses();
@@ -285,6 +291,7 @@ export function ListenAndRepeatGame({
           onContinue={complete ? onComplete : onContinue}
           onPractice={onPractice}
           onChoose={onChoose}
+          onSkip={onSkip}
         />
       }
     />

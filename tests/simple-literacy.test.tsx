@@ -26,6 +26,7 @@ import {
   practiceChoices,
 } from "../src/modules/voiceTutor/listenIssue";
 import type { MathPresentationState } from "../src/modules/math/presentation";
+import { LADDER_COPY } from "../src/modules/lessonFlow";
 
 const mocks = vi.hoisted(() => ({
   record: vi.fn(),
@@ -304,18 +305,32 @@ describe("sequential Reading UI", () => {
     await act(async () => vi.advanceTimersByTime(1700));
     expect(mocks.complete.mock.calls.map((c) => c[0])).toEqual(["letter-r", "letter-s"]);
   });
-  it("two genuine errors provide help and progress; technical failures do not consume retries", async () => {
+  it("genuine errors climb the try ladder and never move on by themselves; technical failures do not consume tries", async () => {
+    // G2 (launch fixes): a hint, then Edu demonstrates, then "we'll come back
+    // to it later". It used to move on by itself after the second error.
     mocks.record.mockResolvedValueOnce(null);
     await mountReading();
     await click("Listen");
-    await click("Your turn");
+    await click("Your turn"); // a recording problem: no try used
     mocks.transcribe.mockResolvedValue({ transcript: "wrong" });
-    await click("Try again");
+    await click("Try again"); // wrong 1: the hint
+    expect(mocks.teacherHandle).toHaveBeenLastCalledWith(expect.objectContaining({ type: "first_error" }));
+    expect(JSON.stringify(root.toJSON())).toContain("Good try! Listen, then say it again.");
+    await click("Try again"); // wrong 2: Edu demonstrates, then the child repeats
+    expect(mocks.teacherHandle).toHaveBeenCalledWith(expect.objectContaining({ type: "repeated_error" }));
+    expect(mocks.playClip).toHaveBeenLastCalledWith("letter-r");
+    expect(JSON.stringify(root.toJSON())).toContain(LADDER_COPY.repeat("R").replace(/"/g, '\\"'));
+    await act(async () => vi.advanceTimersByTime(10_000));
     expect(mocks.complete).not.toHaveBeenCalled();
-    await click("Try again");
-    await act(async () => vi.advanceTimersByTime(2700));
-    expect(mocks.complete).toHaveBeenCalledWith("letter-r", "letter");
-    expect(mocks.persist.mock.calls.at(-1)![0].attempt.attemptNumber).toBe(2);
+    await click("Try again"); // wrong 3: we'll come back to it later
+    expect(mocks.persist.mock.calls.at(-1)![0].attempt.attemptNumber).toBe(3);
+    expect(mocks.teacherHandle).toHaveBeenLastCalledWith(expect.objectContaining({ type: "come_back_later" }));
+    expect(JSON.stringify(root.toJSON())).toContain(LADDER_COPY.later.replace(/'/g, "'"));
+    await act(async () => vi.advanceTimersByTime(10_000));
+    expect(mocks.complete).not.toHaveBeenCalled(); // still never by itself
+    await click("Skip for now");
+    expect(mocks.complete).not.toHaveBeenCalled(); // skipped, never marked learned
+    expect(root.root.findByProps({ "data-skill-id": "reading.letter.uppercase.S" })).toBeTruthy();
   });
 });
 // Replay guard audit (docs/VOICE_RELIABILITY_AUDIT.md §6). Every state in which
@@ -343,20 +358,22 @@ describe("replay control works in every state that renders it", () => {
     await click("Your turn");
     return "Listen again";
   };
+  // G2: the second wrong try is Edu's demonstration, after which the child
+  // repeats it (the "say it together" auto-advance is gone).
   const reachRemediation = async () => {
     wrong();
     await mountReading();
     await click("Listen");
     await click("Your turn");
     await click("Try again");
-    return "Hear it again";
+    return "Listen again";
   };
 
   it.each([
     ["intro", reachIntro],
     ["ready", reachReady],
     ["incorrect", reachIncorrect],
-    ["remediation", reachRemediation],
+    ["after the demonstration", reachRemediation],
   ])("%s: clicking replay plays the item audio", async (_state, reach) => {
     const label = await reach();
     const before = mocks.playClip.mock.calls.length;
@@ -405,7 +422,7 @@ describe("tracing-only Writing UI", () => {
     expect(mocks.clearTrace).toHaveBeenCalledTimes(1);
   });
 
-  it("two poor traces provide help then advance, while invalid measurements stay neutral", async () => {
+  it("poor traces climb the try ladder and never move on by themselves, while invalid measurements stay neutral", async () => {
     const c = writingCandidates(getWritingItems()).find((c) => c.activityId === "letter-r")!;
     mocks.restored = { candidate: c, fallback: c, completedIds: [] };
     await act(async () => {
@@ -441,13 +458,15 @@ describe("tracing-only Writing UI", () => {
     await act(async () => {
       await root.root.findByProps({ "data-canvas": true }).props.onAttempt(result);
     });
+    // G2: poor trace 1 is a hint (no auto demonstration); 2 is Edu's
+    // demonstration; 3 is "come back to it later". Nothing moves on by itself.
     expect(root.root.findByProps({ "data-writing-state": "retry" })).toBeTruthy();
     expect(mocks.teacherHandle).toHaveBeenCalledWith({
       type: "first_error",
       context: "writing",
     });
-    expect(mocks.showTrace).toHaveBeenCalledTimes(1);
-    await act(async () => vi.advanceTimersByTime(500));
+    expect(mocks.showTrace).toHaveBeenCalledTimes(0);
+    expect(root.root.findAll((n) => n.props["aria-label"] === "Next")).toHaveLength(0);
     await act(async () => {
       await root.root.findByProps({ "data-canvas": true }).props.onAttempt(result);
     });
@@ -456,9 +475,18 @@ describe("tracing-only Writing UI", () => {
       type: "repeated_error",
       context: "writing",
     });
-    expect(mocks.showTrace).toHaveBeenCalledTimes(2);
+    expect(mocks.showTrace).toHaveBeenCalledTimes(1);
     await act(async () => vi.advanceTimersByTime(500));
-    expect(mocks.complete).toHaveBeenCalledWith("letter-r", "letter");
+    expect(root.root.findByProps({ "data-writing-state": "ready_to_trace" })).toBeTruthy();
+    await act(async () => {
+      await root.root.findByProps({ "data-canvas": true }).props.onAttempt(result);
+    });
+    expect(root.root.findByProps({ "data-writing-state": "later" })).toBeTruthy();
+    expect(mocks.persist.mock.calls.at(-1)![0].attempt).toMatchObject({ attemptNumber: 3 });
+    await act(async () => vi.advanceTimersByTime(10_000));
+    expect(mocks.complete).not.toHaveBeenCalled();
+    await click("Skip for now");
+    expect(mocks.complete).not.toHaveBeenCalled(); // skipped, never marked learned
     expect(root.root.findByProps({ "data-canvas": true }).props.item).toMatchObject({
       id: "letter-s",
       supportLevel: "trace",
@@ -657,7 +685,7 @@ describe("Math Learner Scene", () => {
     expect(root.root.findByProps({ "data-math-state": "recovery" })).toBeTruthy();
   });
 
-  it("preserves counting choices, 6/9 confusion evidence, and two-attempt help", async () => {
+  it("preserves counting choices, 6/9 confusion evidence, and the three-step try ladder", async () => {
     await mountMath("number-6-count-tap");
     expect(root.root.findByProps({ "aria-label": "6 shapes to count" })).toBeTruthy();
     await chooseNumber("9");
@@ -675,9 +703,11 @@ describe("Math Learner Scene", () => {
     });
     expect(root.root.findByProps({ "data-math-state": "retry" })).toBeTruthy();
 
+    // G2: the second miss is Edu's demonstration (then the child tries again);
+    // the third is "come back to it later". Neither moves on by itself.
     await chooseNumber("9");
     expect(mocks.persist.mock.calls.at(-1)![0].attempt).toMatchObject({
-      outcome: "fallback_completed",
+      outcome: "incorrect",
       success: false,
       attemptNumber: 2,
     });
@@ -686,7 +716,17 @@ describe("Math Learner Scene", () => {
       context: "math",
     });
     expect(mocks.playClip).toHaveBeenCalledWith("math-number-6");
-    expect(root.root.findByProps({ "data-math-state": "help" })).toBeTruthy();
+    expect(root.root.findByProps({ "data-math-state": "retry" })).toBeTruthy();
+    await chooseNumber("9");
+    expect(mocks.persist.mock.calls.at(-1)![0].attempt).toMatchObject({
+      outcome: "fallback_completed",
+      success: false,
+      attemptNumber: 3,
+    });
+    expect(root.root.findByProps({ "data-math-state": "later" })).toBeTruthy();
+    await act(async () => vi.advanceTimersByTime(10_000));
+    expect(mocks.complete).not.toHaveBeenCalled();
+    expect(root.root.findByProps({ "aria-label": "Skip for now" })).toBeTruthy();
   });
 });
 
@@ -1012,15 +1052,30 @@ describe("Reading action table, driven through the real UI", () => {
         await click("Try again");
       },
     },
+    // G2: two wrong tries no longer "say it together" and move on: Edu
+    // demonstrates, the child repeats; a third is "come back to it later".
     {
-      phase: "remediation",
-      name: "say it together",
+      phase: "incorrect",
+      name: "after Edu's demonstration (second wrong try)",
       ctx: ctxFor(),
       reach: async () => {
         wrong();
         await mountReading();
         await click("Listen");
         await click("Your turn");
+        await click("Try again");
+      },
+    },
+    {
+      phase: "later",
+      name: "we'll come back to it later (third wrong try)",
+      ctx: ctxFor(),
+      reach: async () => {
+        wrong();
+        await mountReading();
+        await click("Listen");
+        await click("Your turn");
+        await click("Try again");
         await click("Try again");
       },
     },
@@ -1125,6 +1180,11 @@ describe("Reading action table, driven through the real UI", () => {
               expect(JSON.stringify(root.toJSON())).toContain(PRACTICE_COPY.wrongChoice);
             }
             break;
+          case "onSkip":
+            // Skip for now: the next item comes up; this one is not learned.
+            expect(after.completed).toBe(before.completed);
+            expect(root.root.findByProps({ "data-skill-id": "reading.letter.uppercase.S" })).toBeTruthy();
+            break;
           case "onContinue":
             // Continue moves on: either the item is completed, or the lesson
             // summary is dismissed and its button goes away.
@@ -1158,7 +1218,10 @@ describe("Reading action table, driven through the real UI", () => {
   });
 
   it("the table never allows Continue while the mic is in use", () => {
-    for (const phase of ["correct", "remediation", "complete"] as const) {
+    // G2: Continue exists only after a success or at the lesson summary; Edu's
+    // demonstration ("remediation") never has one.
+    expect(shownControls("remediation", ctxFor()).some((c) => c.id === "continue")).toBe(false);
+    for (const phase of ["correct", "complete"] as const) {
       const busy = shownControls(phase, ctxFor({ micBusy: true }));
       expect(busy.find((c) => c.id === "continue")?.enabled).toBe(false);
       expect(shownControls(phase, ctxFor()).find((c) => c.id === "continue")?.enabled).toBe(true);
@@ -1166,80 +1229,71 @@ describe("Reading action table, driven through the real UI", () => {
   });
 });
 
-describe("Reading remediation replay holds and restarts the auto-advance", () => {
-  const toRemediation = async () => {
+// G2 (launch fixes): the second wrong try is Edu's demonstration, which never
+// moves on by itself (the old "say it together" auto-advance and its replay
+// hold are gone). These keep that screen's guarantees: nothing advances, a slow
+// save changes nothing, and Continue after a success advances exactly once.
+describe("Reading demonstration never moves on; Continue advances once", () => {
+  const screen = () => JSON.stringify(root.toJSON());
+
+  it("during and after Edu's demonstration nothing moves on, and the mic comes back", async () => {
     mocks.transcribe.mockResolvedValue({ transcript: "wrong" });
     await mountReading();
     await click("Listen");
     await click("Your turn");
-    await click("Try again");
-  };
-
-  it("pauses the 2.6 s wait during the replay and restarts the full wait after it", async () => {
-    await toRemediation();
-    await act(async () => vi.advanceTimersByTime(2000));
-    expect(mocks.complete).not.toHaveBeenCalled();
-
-    const replay = pending<void>();
-    mocks.playClip.mockReturnValueOnce(replay.promise);
+    const line = pending<null>();
+    mocks.teacherHandle.mockReturnValueOnce(line.promise); // "Listen to me first."
     await act(async () => {
-      void root.root.findByProps({ "aria-label": "Hear it again" }).props.onClick();
+      void root.root.findByProps({ "aria-label": "Try again" }).props.onClick();
     });
-    // The original deadline passes while the replay is still playing: no advance.
+    // Edu is demonstrating: no Continue, no Next, no live microphone.
+    expect(actionButtons().map((b) => b.label)).not.toContain("Continue");
     await act(async () => vi.advanceTimersByTime(3000));
     expect(mocks.complete).not.toHaveBeenCalled();
-
     await act(async () => {
-      replay.resolve();
+      line.resolve(null);
     });
-    await act(async () => vi.advanceTimersByTime(2599));
+    expect(mocks.playClip).toHaveBeenLastCalledWith("letter-r");
+    await act(async () => vi.advanceTimersByTime(10_000));
     expect(mocks.complete).not.toHaveBeenCalled();
-    await act(async () => vi.advanceTimersByTime(1));
-    expect(mocks.complete).toHaveBeenCalledWith("letter-r", "letter");
+    expect(screen()).toContain("Now you say it");
+    expect(actionButtons().find((b) => b.label === "Try again")?.inert).toBe(false);
   });
 
-  it("a replay that starts before the wait is armed defers it until the replay ends", async () => {
+  it("a slow save on the second miss still shows the demonstration and never advances", async () => {
     const saved = pending<{ selection: unknown }>();
     mocks.transcribe.mockResolvedValue({ transcript: "wrong" });
     await mountReading();
     await click("Listen");
     await click("Your turn");
-    // Second miss: persistence is slow, so the screen shows remediation first.
     mocks.persist.mockReturnValueOnce(saved.promise);
-    await act(async () => {
-      void root.root.findByProps({ "aria-label": "Try again" }).props.onClick();
-    });
-    const replay = pending<void>();
-    mocks.playClip.mockReturnValueOnce(replay.promise);
-    await act(async () => {
-      void root.root.findByProps({ "aria-label": "Hear it again" }).props.onClick();
-    });
+    await click("Try again");
+    await act(async () => vi.advanceTimersByTime(5000));
+    expect(screen()).toContain("Now you say it");
     await act(async () => {
       saved.resolve({ selection: { candidate: { activityId: "letter-a", kind: "practice" } } });
     });
-    await act(async () => vi.advanceTimersByTime(5000));
+    await act(async () => vi.advanceTimersByTime(10_000));
     expect(mocks.complete).not.toHaveBeenCalled();
-    await act(async () => {
-      replay.resolve();
-    });
-    await act(async () => vi.advanceTimersByTime(2600));
-    expect(mocks.complete).toHaveBeenCalledWith("letter-r", "letter");
   });
 
-  it("Continue during a replay advances once and the replay restarts nothing", async () => {
-    await toRemediation();
-    const replay = pending<void>();
-    mocks.playClip.mockReturnValueOnce(replay.promise);
+  it("Continue pressed before the celebration's wait is armed advances exactly once", async () => {
+    const saved = pending<{ selection: unknown }>();
+    mocks.transcribe.mockResolvedValue({ transcript: "R" });
+    mocks.persist.mockReturnValueOnce(saved.promise);
+    await mountReading();
+    await click("Listen");
     await act(async () => {
-      void root.root.findByProps({ "aria-label": "Hear it again" }).props.onClick();
+      void root.root.findByProps({ "aria-label": "Your turn" }).props.onClick();
     });
     await click("Continue");
     expect(mocks.complete).toHaveBeenCalledTimes(1);
     await act(async () => {
-      replay.resolve();
+      saved.resolve({ selection: { candidate: { activityId: "letter-a", kind: "practice" } } });
     });
-    await act(async () => vi.advanceTimersByTime(10000));
-    expect(mocks.complete).toHaveBeenCalledTimes(1);
+    await act(async () => vi.advanceTimersByTime(10_000));
+    expect(mocks.complete).toHaveBeenCalledTimes(1); // used to fire again and skip S
+    expect(root.root.findByProps({ "data-skill-id": "reading.letter.uppercase.S" })).toBeTruthy();
   });
 });
 
@@ -1314,12 +1368,26 @@ describe("Math action table, driven through the real UI", () => {
         await click("Your turn");
       },
     },
+    // G2: "help" is Edu demonstrating (second wrong try); it never moves on
+    // and nothing is live until it ends. "later" is the third wrong try.
     {
       state: "help",
       ctx: ctx({ busy: true }),
       reach: async () => {
         mocks.transcribe.mockResolvedValue({ transcript: "wrong" });
         await mountSpeech();
+        await click("Your turn");
+        mocks.teacherHandle.mockReturnValueOnce(pending<null>().promise);
+        await click("Your turn");
+      },
+    },
+    {
+      state: "later",
+      ctx: ctx(),
+      reach: async () => {
+        mocks.transcribe.mockResolvedValue({ transcript: "wrong" });
+        await mountSpeech();
+        await click("Your turn");
         await click("Your turn");
         await click("Your turn");
       },
@@ -1381,8 +1449,16 @@ describe("Math action table, driven through the real UI", () => {
             expect(root.root.findByProps({ "data-math-state": "practice" })).toBeTruthy();
             break;
           case "onNext":
-            expect(after.persisted).toBe(before.persisted + 1);
-            expect(mocks.persist.mock.calls.at(-1)![0].attempt.outcome).toBe("unmeasured");
+            // G2: Next exists only after a success; it moves on at once
+            // without recording anything else (it used to record an
+            // "unmeasured" skip from any idle state).
+            expect(after.completed).toBe(before.completed + 1);
+            expect(after.persisted).toBe(before.persisted);
+            break;
+          case "onSkip":
+            // Skip for now: the next item comes up; this one is not learned.
+            expect(after.completed).toBe(before.completed);
+            expect(root.root.findByProps({ "data-math-state": "question" })).toBeTruthy();
             break;
         }
       });
@@ -1428,7 +1504,7 @@ describe("Math replay works in every state that offers it", () => {
       },
     ],
     [
-      "help (the reveal after two misses)",
+      "after Edu's demonstration (two misses)",
       async () => {
         mocks.transcribe.mockResolvedValue({ transcript: "wrong" });
         await speechItem();
@@ -1454,30 +1530,29 @@ describe("Math replay works in every state that offers it", () => {
     expect(mocks.playClip).toHaveBeenLastCalledWith("math-number-13");
   });
 
-  it("help: replay holds the auto-advance and restarts the full wait after it", async () => {
+  it("help (Edu demonstrating): replay is inert, nothing moves on, and Listen works again after it", async () => {
+    // G2: the reveal no longer moves on by itself (it used to, 0.6 s after
+    // its audio); after the demonstration the child says the number.
     mocks.transcribe.mockResolvedValue({ transcript: "wrong" });
     await speechItem();
     await click("Your turn");
+    const line = pending<null>();
+    mocks.teacherHandle.mockReturnValueOnce(line.promise);
     await click("Your turn");
     expect(root.root.findByProps({ "data-math-state": "help" })).toBeTruthy();
-
-    const replay = pending<void>();
-    mocks.playClip.mockReturnValueOnce(replay.promise);
+    const before = mocks.playClip.mock.calls.length;
+    await click("Listen");
+    expect(mocks.playClip.mock.calls.length).toBe(before);
     await act(async () => {
-      void root.root.findByProps({ "aria-label": "Listen" }).props.onClick();
+      line.resolve(null);
     });
-    // Still the reveal: replay does not drop the learner out of it.
-    expect(root.root.findByProps({ "data-math-state": "help" })).toBeTruthy();
-    await act(async () => vi.advanceTimersByTime(5000));
+    expect(mocks.playClip).toHaveBeenLastCalledWith("math-number-13");
+    await act(async () => vi.advanceTimersByTime(10_000));
     expect(mocks.complete).not.toHaveBeenCalled();
-
-    await act(async () => {
-      replay.resolve();
-    });
-    await act(async () => vi.advanceTimersByTime(599));
-    expect(mocks.complete).not.toHaveBeenCalled();
-    await act(async () => vi.advanceTimersByTime(1));
-    expect(mocks.complete).toHaveBeenCalledWith("number-13-recognize", "recognize");
+    expect(root.root.findByProps({ "data-math-state": "retry" })).toBeTruthy();
+    const after = mocks.playClip.mock.calls.length;
+    await click("Listen");
+    expect(mocks.playClip.mock.calls.length).toBe(after + 1);
   });
 
   it("replay is inert while the answer is being checked", async () => {
@@ -1814,7 +1889,8 @@ describe("M5 Math: the same friendly screens and tap practice", () => {
       type: "technical_retry",
       spokenText: LISTEN_ISSUE_COPY.mic_blocked.spoken,
     });
-    expect(mathLabels()).toEqual(["Listen", "Your turn", "Practice by tapping", "Next"]);
+    // G2: no "Next" before a success (it used to skip the item unlearned).
+    expect(mathLabels()).toEqual(["Listen", "Your turn", "Practice by tapping"]);
   });
 
   it("nothing heard twice: tap practice appears; once: it does not", async () => {
@@ -1822,9 +1898,9 @@ describe("M5 Math: the same friendly screens and tap practice", () => {
     await speech();
     await click("Your turn");
     expect(JSON.stringify(root.toJSON())).toContain(LISTEN_ISSUE_COPY.not_heard.bubble);
-    expect(mathLabels()).toEqual(["Listen", "Your turn", "Next"]);
+    expect(mathLabels()).toEqual(["Listen", "Your turn"]);
     await click("Your turn");
-    expect(mathLabels()).toEqual(["Listen", "Your turn", "Practice by tapping", "Next"]);
+    expect(mathLabels()).toEqual(["Listen", "Your turn", "Practice by tapping"]);
   });
 
   it("tap practice is recorded as practice (unmeasured), never a spoken pass", async () => {
@@ -1863,7 +1939,7 @@ describe("M5 Math: the same friendly screens and tap practice", () => {
   it("no microphone: 'Practice by tapping' replaces the old developer wording", async () => {
     mocks.micSupported = false;
     await speech();
-    expect(mathLabels()).toEqual(["Listen", "Practice by tapping", "Next"]);
+    expect(mathLabels()).toEqual(["Listen", "Practice by tapping"]);
     expect(JSON.stringify(root.toJSON())).not.toContain("speech check");
   });
 });

@@ -62,6 +62,8 @@ describe("Edu teacher dialogue bank", () => {
         "hint",
         "demonstration",
         "recovery",
+        // G2 (launch fixes): after the third supported try.
+        "come_back_later",
         "technical_retry",
         "milestone",
         "lesson_completed",

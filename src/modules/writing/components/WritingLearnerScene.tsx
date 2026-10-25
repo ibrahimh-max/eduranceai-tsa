@@ -1,5 +1,5 @@
 import type { RefObject } from "react";
-import { ArrowRight, Eraser, Sparkles } from "lucide-react";
+import { ArrowRight, Eraser, SkipForward, Sparkles } from "lucide-react";
 import {
   EduCharacter,
   FeedbackLayer,
@@ -34,6 +34,9 @@ export function WritingLearnerScene({
   onClear,
   onShowMe,
   onNext,
+  onSkip = () => {},
+  canNext = false,
+  canSkip = false,
   onExit,
   scene = WRITING_STUDIO,
   personal,
@@ -52,6 +55,12 @@ export function WritingLearnerScene({
   onClear: () => void;
   onShowMe: () => void;
   onNext: () => void;
+  /** "Skip for now" after the third supported try (re-queues the item). */
+  onSkip?: () => void;
+  /** Next is drawn only after a success: it never skips an unlearned item. */
+  canNext?: boolean;
+  /** Skip for now is drawn only after the third supported try. */
+  canSkip?: boolean;
   onExit: () => void;
   /** The screen's scene, e.g. with the learner's chosen background. */
   scene?: SceneDefinition;
@@ -146,16 +155,29 @@ export function WritingLearnerScene({
             <Sparkles aria-hidden="true" />
             <span>{demonstrating ? "Watch…" : "Watch me"}</span>
           </button>
-          <button
-            type="button"
-            className="writing-action writing-action--secondary"
-            onClick={onNext}
-            disabled={controlsDisabled}
-            aria-label="Next"
-          >
-            <ArrowRight aria-hidden="true" />
-            <span>Next</span>
-          </button>
+          {canSkip && (
+            <button
+              type="button"
+              className="writing-action writing-action--secondary"
+              onClick={onSkip}
+              disabled={controlsDisabled}
+              aria-label="Skip for now"
+            >
+              <SkipForward aria-hidden="true" />
+              <span>Skip for now</span>
+            </button>
+          )}
+          {canNext && (
+            <button
+              type="button"
+              className="writing-action writing-action--secondary"
+              onClick={onNext}
+              aria-label="Next"
+            >
+              <ArrowRight aria-hidden="true" />
+              <span>Next</span>
+            </button>
+          )}
         </div>
       }
     />

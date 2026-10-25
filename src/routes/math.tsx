@@ -26,11 +26,23 @@ import { useVoiceTutor } from "@/modules/voiceTutor";
 import { PERSIST_WAIT_MS, PLAYBACK_MAX_MS, settleWithin } from "@/modules/voiceTutor/settle";
 import { transcribeReadingAttempt } from "@/lib/readingSpeech.functions";
 import { MathLearnerScene } from "@/modules/math/components/MathLearnerScene";
+import { isMathHandlerAllowed, type MathHandler } from "@/modules/math/actionTable";
 import {
-  isMathHandlerAllowed,
-  isMathRemediation,
-  type MathHandler,
-} from "@/modules/math/actionTable";
+  INITIAL_ITEM_FLOW,
+  LADDER_COPY,
+  SUPPORTED_TRIES,
+  advanceQueue,
+  clearReview,
+  createLessonQueue,
+  currentEntry,
+  isLessonDone,
+  markForReview,
+  reduceItemFlow,
+  requeueCurrent,
+  sequentialLesson,
+  type ItemFlowState,
+  type LessonQueue,
+} from "@/modules/lessonFlow";
 import type { MathPresentationState } from "@/modules/math/presentation";
 import {
   MathTeacherEventMapper,
@@ -96,10 +108,8 @@ function MathRoute() {
   );
 }
 
-const MAX_ATTEMPTS = 2;
-// How long the reveal waits after its audio before moving on. Replay holds it
-// and restarts the full wait when the replay ends.
-const REVEAL_ADVANCE_MS = 600;
+/** Items per queue: "Skip for now" puts an item back near the end of it. */
+const MATH_LESSON_LENGTH = 4;
 
 function debugMathSpeech(event: string, details: Record<string, unknown> = {}) {
   if (import.meta.env.DEV) console.debug(`[math-speech:${event}]`, details);
@@ -148,12 +158,14 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
   const [technicalFailures, setTechnicalFailures] = useState(0);
   const [practice, setPractice] = useState<{ choices: string[]; done: boolean } | null>(null);
   const advanceTimerRef = useRef<number | null>(null);
-  // Replay during the reveal states: replays in flight, the wait to restart when
-  // the last one ends, and a token that stops the automatic reveal audio once
-  // the learner takes over.
-  const replayHeldRef = useRef(0);
-  const resumeAdvanceMsRef = useRef<number | null>(null);
-  const revealSeqRef = useRef(0);
+  // Today's queue and where the current item is on the try ladder (hint,
+  // demonstration, "we'll come back to it later"); see lessonFlow.
+  const [queue, setQueue] = useState<LessonQueue | null>(null);
+  const [flow, setFlow] = useState<ItemFlowState>(INITIAL_ITEM_FLOW);
+  // Changes whenever the item is left or Edu's demonstration is interrupted:
+  // the demonstration stops, and a celebration's delayed advance never fires
+  // for an item already left with Next.
+  const itemSeqRef = useRef(0);
   const requestVersionRef = useRef(0);
   const nextCandidateRef = useRef<AdaptiveCandidate | null>(null);
   const teacherEventsRef = useRef(new MathTeacherEventMapper());
@@ -179,6 +191,19 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
     setBusy(false);
     setCurrentId(restored?.candidate.activityId ?? null);
     setCompletedIds(new Set(restored?.completedIds ?? []));
+    setQueue(
+      restored
+        ? createLessonQueue(
+            sequentialLesson(
+              items.map((i) => i.id),
+              restored.candidate.activityId,
+              MATH_LESSON_LENGTH,
+              new Set(restored.completedIds),
+            ),
+          )
+        : null,
+    );
+    setFlow(INITIAL_ITEM_FLOW);
     setAttempts(0);
     setFeedback(null);
     setSelectedChoice(null);
@@ -191,13 +216,13 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
     lessonGreetingSentRef.current = false;
     seenActivityKindsRef.current = new Set();
     teacher.controller.cancel();
-  }, [restored, teacher.controller]);
+  }, [restored, teacher.controller, items]);
 
   useEffect(
     () => () => {
       requestVersionRef.current++;
+      itemSeqRef.current++;
       if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
-      resumeAdvanceMsRef.current = null;
       teacher.controller.cancel();
     },
     [teacher.controller],
@@ -269,45 +294,56 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
     }
   }, [currentItem, personalSettled, greet, teacher.controller]);
 
+  // Leaves the current item for the queue's next one: only after a success
+  // (`advance`) or "Skip for now" (`handleSkip`). A finished queue starts the
+  // next one from the item after the last.
+  const moveOn = useCallback(
+    (next: LessonQueue, fromId: string) => {
+      itemSeqRef.current++;
+      nextCandidateRef.current = null;
+      setAttempts(0);
+      setFlow(INITIAL_ITEM_FLOW);
+      setFeedback(null);
+      setSelectedChoice(null);
+      setListenIssue(null);
+      setTechnicalFailures(0);
+      setPractice(null);
+      setBusy(false);
+      setPresentationState("question");
+      if (isLessonDone(next)) {
+        const after = getNextMathItem(next.entries.at(-1)?.itemId ?? fromId)?.id ?? fromId;
+        const fresh = createLessonQueue(
+          sequentialLesson(
+            items.map((i) => i.id),
+            after,
+            MATH_LESSON_LENGTH,
+          ),
+        );
+        setQueue(fresh);
+        setCurrentId(currentEntry(fresh)?.itemId ?? fromId);
+        return;
+      }
+      setQueue(next);
+      setCurrentId(currentEntry(next)?.itemId ?? fromId);
+    },
+    [items],
+  );
+
+  // After a success only (spoken, tapped, or tap practice).
   const advance = useCallback(() => {
     if (!currentItem) return;
-    resumeAdvanceMsRef.current = null;
     teacher.controller.cancel();
     mathProgress.markCompleted(currentItem.id, currentItem.kind);
+    clearReview("math", currentItem.id);
     setCompletedIds((prev) => {
       if (prev.has(currentItem.id)) return prev;
       const next = new Set(prev);
       next.add(currentItem.id);
       return next;
     });
-    const fallbackItem = getNextMathItem(currentItem.id);
-    const selected = nextCandidateRef.current;
-    nextCandidateRef.current = null;
-    setAttempts(0);
-    setFeedback(null);
-    setSelectedChoice(null);
-    setListenIssue(null);
-    setTechnicalFailures(0);
-    setPractice(null);
-    setBusy(false);
-    setPresentationState("question");
-    setCurrentId(selected?.activityId ?? fallbackItem?.id ?? currentItem.id);
-  }, [currentItem, teacher.controller]);
-
-  // Arms the auto-advance -- unless a replay is in flight, in which case the
-  // wait is remembered and started when that replay finishes.
-  const scheduleAdvance = useCallback(
-    (ms: number) => {
-      if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
-      advanceTimerRef.current = null;
-      if (replayHeldRef.current > 0) {
-        resumeAdvanceMsRef.current = ms;
-        return;
-      }
-      advanceTimerRef.current = window.setTimeout(advance, ms);
-    },
-    [advance],
-  );
+    if (!queue) return;
+    moveOn(advanceQueue(queue), currentItem.id);
+  }, [currentItem, teacher.controller, queue, moveOn]);
 
   // Records an attempt in the background. The screen never waits on it for
   // longer than PERSIST_WAIT_MS, so a slow network can't strand the child.
@@ -387,7 +423,10 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
       void teacher.controller.handle(
         bigMoment ? { ...teacherEvent, spokenText: celebrate() ?? undefined } : teacherEvent,
       );
+      setFlow((f) => reduceItemFlow(f, { type: "result", result: "success" }).state);
+      const token = itemSeqRef.current;
       await prepareAdaptiveNext(attempt);
+      if (token !== itemSeqRef.current) return; // Next was already pressed
       advanceTimerRef.current = window.setTimeout(advance, 1600);
     },
     [
@@ -401,29 +440,47 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
     ],
   );
 
-  const revealAndAdvance = useCallback(
-    async (attempt: LearningAttemptDraft, teacherEvent: TeacherEvent, neutral = false) => {
+  // Wrong try 2: Edu shows the answer, then the child says it. Bounded, and
+  // stopped as soon as the learner moves on.
+  const demonstrate = useCallback(async (teacherEvent: TeacherEvent) => {
+    if (!currentItem) return;
+    const token = ++itemSeqRef.current;
+    const word = currentItem.spokenText ?? currentItem.label;
+    setFeedback(LADDER_COPY.demonstrating);
+    setPresentationState("help");
+    setBusy(true);
+    teacher.controller.cancel("helping");
+    // "Listen to me first." (the second wrong try's line), then the number.
+    await settleWithin(teacher.controller.handle(teacherEvent), PLAYBACK_MAX_MS);
+    if (token !== itemSeqRef.current) return;
+    await settleWithin(voice.speakClip(`math-number-${currentItem.label}`), PLAYBACK_MAX_MS);
+    if (token !== itemSeqRef.current) return;
+    readyForNextTry({ feedback: LADDER_COPY.repeat(word) });
+  }, [currentItem, readyForNextTry, teacher.controller, voice]);
+
+  // The try ladder after a wrong answer (lessonFlow/itemFlow): a hint, then a
+  // demonstration, then "we'll come back to it later" with Skip for now. It
+  // never moves on by itself.
+  const afterWrongTry = useCallback(
+    (attempt: LearningAttemptDraft) => {
       if (!currentItem) return;
-      setFeedback(
-        neutral
-          ? `Let's listen once more. This is ${currentItem.label}.`
-          : `It's ${currentItem.label} — let's count together!`,
-      );
-      setPresentationState(neutral ? "recovery" : "help");
-      setBusy(true);
-      const persistence = prepareAdaptiveNext(attempt);
-      const sequence = ++revealSeqRef.current;
-      teacher.controller.cancel(neutral ? "idle" : "helping");
-      // Bounded: a clip whose end event never fires must not hold the reveal.
-      await settleWithin(teacher.controller.handle(teacherEvent), PLAYBACK_MAX_MS);
-      // A replay takes over the audio: don't talk over it.
-      if (sequence === revealSeqRef.current) {
-        await settleWithin(voice.speakClip(`math-number-${currentItem.label}`), PLAYBACK_MAX_MS);
+      const { state: next } = reduceItemFlow(flow, { type: "result", result: "wrong" });
+      setFlow(next);
+      const errorEvent = teacherEventsRef.current.genuineError(next.wrongTries);
+      if (next.step === "hint") {
+        readyForNextTry({ feedback: LADDER_COPY.hint(currentItem.spokenText ?? currentItem.label) });
+        void teacher.controller.handle(errorEvent);
+      } else if (next.step === "demonstrate") {
+        void demonstrate(errorEvent);
+      } else {
+        markForReview("math", currentItem.id);
+        readyForNextTry({ feedback: LADDER_COPY.later });
+        setPresentationState("later");
+        void teacher.controller.handle({ type: "come_back_later", context: "math" });
       }
-      await persistence;
-      scheduleAdvance(REVEAL_ADVANCE_MS);
+      void recordAttempt(attempt);
     },
-    [currentItem, scheduleAdvance, prepareAdaptiveNext, teacher.controller, voice],
+    [currentItem, demonstrate, flow, readyForNextTry, recordAttempt, teacher.controller],
   );
 
   const reportTechnicalFailure = useCallback(
@@ -444,33 +501,7 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
 
   const handleListen = useCallback(async () => {
     if (!currentItem || !isAllowed("onListen")) return;
-    if (isMathRemediation(presentationState, busy)) {
-      // The reveal is already running its audio and advance timer. Hold them,
-      // replay (which cancels the clip in progress), then restart the wait. The
-      // state and `busy` are left alone: the learner stays on the reveal.
-      revealSeqRef.current++;
-      replayHeldRef.current++;
-      if (advanceTimerRef.current) {
-        window.clearTimeout(advanceTimerRef.current);
-        advanceTimerRef.current = null;
-        resumeAdvanceMsRef.current = REVEAL_ADVANCE_MS;
-      }
-      teacher.controller.cancel("pointing");
-      try {
-        await voice.speakClip(`math-number-${currentItem.label}`);
-      } finally {
-        teacher.controller.cancel();
-        replayHeldRef.current--;
-        const resumeMs = resumeAdvanceMsRef.current;
-        // `advance` clears the remembered wait, so a replay that outlived its
-        // screen restarts nothing.
-        if (replayHeldRef.current === 0 && resumeMs !== null) {
-          resumeAdvanceMsRef.current = null;
-          advanceTimerRef.current = window.setTimeout(advance, resumeMs);
-        }
-      }
-      return;
-    }
+    itemSeqRef.current++; // a replay ends any demonstration in progress
     teacher.controller.cancel("pointing");
     setPresentationState("instruction");
     setBusy(true);
@@ -480,9 +511,9 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
       await settleWithin(voice.speakClip(`math-number-${currentItem.label}`), PLAYBACK_MAX_MS);
     } finally {
       setBusy(false);
-      setPresentationState("question");
+      setPresentationState(flow.step === "come_back_later" ? "later" : "question");
     }
-  }, [currentItem, isAllowed, presentationState, busy, teacher.controller, voice, advance]);
+  }, [currentItem, isAllowed, teacher.controller, voice, flow.step]);
 
   const handleYourTurn = useCallback(async () => {
     if (!currentItem || !isAllowed("onYourTurn")) return;
@@ -658,47 +689,40 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
           )?.skillId as MathSkillId | undefined)
         : undefined;
 
-      if (!transcript || attemptNumber >= MAX_ATTEMPTS) {
-        const teacherEvent = transcript
-          ? teacherEventsRef.current.genuineError(attemptNumber)
-          : teacherEventsRef.current.technicalRetry();
-        await revealAndAdvance(
+      if (!transcript) {
+        // Nothing was heard after all: never a wrong try.
+        await reportTechnicalFailure(
           createMathSpokenAttempt({
             skillId: currentItem.skillId,
             ...mathAttemptContext(currentItem),
             expectedAnswer: currentItem.label,
-            transcript,
+            transcript: null,
             matchType: "no_match",
             attemptNumber,
             startedAt: new Date(startedAtMs).toISOString(),
             completedAt: new Date(completedAtMs).toISOString(),
             responseTimeMs: completedAtMs - startedAtMs,
-            finalFallback: Boolean(transcript),
-            technicalFailureReason: transcript ? undefined : "transcription",
-            confusedWithSkillId,
+            technicalFailureReason: "transcription",
           }),
-          teacherEvent,
-          !transcript,
+          "technical",
         );
-      } else {
-        const teacherEvent = teacherEventsRef.current.genuineError(attemptNumber);
-        readyForNextTry({});
-        void recordAttempt(
-          createMathSpokenAttempt({
-            skillId: currentItem.skillId,
-            ...mathAttemptContext(currentItem),
-            expectedAnswer: currentItem.label,
-            transcript,
-            matchType: "no_match",
-            attemptNumber,
-            startedAt: new Date(startedAtMs).toISOString(),
-            completedAt: new Date(completedAtMs).toISOString(),
-            responseTimeMs: completedAtMs - startedAtMs,
-            confusedWithSkillId,
-          }),
-        );
-        void teacher.controller.handle(teacherEvent);
+        return;
       }
+      afterWrongTry(
+        createMathSpokenAttempt({
+          skillId: currentItem.skillId,
+          ...mathAttemptContext(currentItem),
+          expectedAnswer: currentItem.label,
+          transcript,
+          matchType: "no_match",
+          attemptNumber,
+          startedAt: new Date(startedAtMs).toISOString(),
+          completedAt: new Date(completedAtMs).toISOString(),
+          responseTimeMs: completedAtMs - startedAtMs,
+          finalFallback: flow.wrongTries + 1 >= SUPPORTED_TRIES,
+          confusedWithSkillId,
+        }),
+      );
     } catch (error) {
       debugMathSpeech("stt-failed", {
         technicalErrorCategory:
@@ -738,10 +762,9 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
     attempts,
     transcribe,
     celebrateAndAdvance,
-    revealAndAdvance,
+    afterWrongTry,
+    flow,
     reportTechnicalFailure,
-    readyForNextTry,
-    recordAttempt,
     items,
     teacher.controller,
   ]);
@@ -781,53 +804,22 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
       }
 
       setAttempts(attemptNumber);
-      const teacherEvent = teacherEventsRef.current.genuineError(attemptNumber);
-
-      if (attemptNumber >= MAX_ATTEMPTS) {
-        await revealAndAdvance(
-          createMathTapAttempt({
-            skillId: currentItem.skillId,
-            ...mathAttemptContext(currentItem),
-            selectedAnswer: choice,
-            expectedAnswer: currentItem.label,
-            attemptNumber,
-            startedAt: new Date(startedAtMs).toISOString(),
-            completedAt: new Date(completedAtMs).toISOString(),
-            responseTimeMs: completedAtMs - startedAtMs,
-            finalFallback: true,
-            confusedWithSkillId,
-          }),
-          teacherEvent,
-        );
-      } else {
-        setBusy(false);
-        setPresentationState("retry");
-        void recordAttempt(
-          createMathTapAttempt({
-            skillId: currentItem.skillId,
-            ...mathAttemptContext(currentItem),
-            selectedAnswer: choice,
-            expectedAnswer: currentItem.label,
-            attemptNumber,
-            startedAt: new Date(startedAtMs).toISOString(),
-            completedAt: new Date(completedAtMs).toISOString(),
-            responseTimeMs: completedAtMs - startedAtMs,
-            confusedWithSkillId,
-          }),
-        );
-        void teacher.controller.handle(teacherEvent);
-      }
+      afterWrongTry(
+        createMathTapAttempt({
+          skillId: currentItem.skillId,
+          ...mathAttemptContext(currentItem),
+          selectedAnswer: choice,
+          expectedAnswer: currentItem.label,
+          attemptNumber,
+          startedAt: new Date(startedAtMs).toISOString(),
+          completedAt: new Date(completedAtMs).toISOString(),
+          responseTimeMs: completedAtMs - startedAtMs,
+          finalFallback: flow.wrongTries + 1 >= SUPPORTED_TRIES,
+          confusedWithSkillId,
+        }),
+      );
     },
-    [
-      attempts,
-      busy,
-      celebrateAndAdvance,
-      currentItem,
-      items,
-      revealAndAdvance,
-      recordAttempt,
-      teacher.controller,
-    ],
+    [attempts, celebrateAndAdvance, currentItem, items, afterWrongTry, flow, teacher.controller],
   );
 
   // Tap practice for a spoken item: offered after repeated problems hearing
@@ -872,44 +864,25 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
     [currentItem, practice, isAllowed, prepareAdaptiveNext, advance],
   );
 
-  // Only rendered for spoken-mode items — tap items have no separate
-  // "Next" affordance, since TapChoices already lets the child act
-  // directly and revealAndAdvance covers the "give up" path after
-  // MAX_ATTEMPTS (same as Reading has no "Next" during a discrimination).
-  const handleNext = useCallback(async () => {
+  // "Next" exists only after a success: it skips the celebration's wait,
+  // never an unlearned item (see lessonFlow/itemFlow).
+  const handleNext = useCallback(() => {
     if (!currentItem || !isAllowed("onNext")) return;
-    teacher.controller.cancel("thinking");
-    setBusy(true);
-    setPresentationState("evaluating");
     if (advanceTimerRef.current) window.clearTimeout(advanceTimerRef.current);
-    const now = new Date().toISOString();
-    await prepareAdaptiveNext(
-      createMathSpokenAttempt({
-        skillId: currentItem.skillId,
-        ...mathAttemptContext(currentItem),
-        expectedAnswer: currentItem.label,
-        transcript: null,
-        matchType: "unmeasured",
-        attemptNumber: Math.max(1, attempts + 1),
-        startedAt: now,
-        completedAt: now,
-        responseTimeMs: null,
-        provider: "manual",
-      }),
-    );
-    const fallbackId = getNextMathItem(currentItem.id)?.id ?? currentItem.id;
-    nextCandidateRef.current =
-      adaptiveCandidates.find((candidate) => candidate.activityId === fallbackId) ?? null;
+    advanceTimerRef.current = null;
     advance();
-  }, [
-    adaptiveCandidates,
-    advance,
-    attempts,
-    busy,
-    currentItem,
-    prepareAdaptiveNext,
-    teacher.controller,
-  ]);
+  }, [advance, currentItem, isAllowed]);
+
+  // "Skip for now": only after the third supported try. The item goes back
+  // near the end of this queue and is due for review tomorrow; it is never
+  // marked as learned.
+  const handleSkip = useCallback(() => {
+    if (!currentItem || !queue || !isAllowed("onSkip")) return;
+    if (reduceItemFlow(flow, { type: "skip" }).effect !== "requeue") return;
+    teacher.controller.cancel();
+    markForReview("math", currentItem.id);
+    moveOn(requeueCurrent(queue), currentItem.id);
+  }, [currentItem, queue, isAllowed, flow, teacher.controller, moveOn]);
 
   if (!restored || !currentItem) {
     return (
@@ -948,6 +921,7 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
       practiceDone={practice?.done}
       onChoose={handleTapChoice}
       onNext={handleNext}
+      onSkip={handleSkip}
       onExit={onExit}
     />
   );
