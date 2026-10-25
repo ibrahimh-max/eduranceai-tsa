@@ -149,19 +149,43 @@ so Your turn / Listen / Continue spilled past the left edge, and Math's Listen
 and Next overlapped. At 320 px Reading's 8-dot progress pill also ran under the
 Back button.
 
-Fix (CSS, portrait up to 480 px wide): a smaller Edu column, controls that
-shrink to the space they have (no fixed minimum widths, labels may wrap),
-Math's controls in two equal columns anchored bottom-left, Edu's speech
-bubble capped so it stops short of the mic, and the compact header Math
-already had, for every learner screen.
+Fix (CSS, portrait up to 480 px wide; reworked after the Samsung report that
+Listen and Next overlapped on "Name the number" and Your turn touched the left
+edge): Edu's column, size and place are left exactly as on main. The action
+buttons wrap onto rows instead (Math's and Writing's main button gets a row of
+its own, the others wrap below it), with no fixed minimum widths, labels that
+may wrap inside the button, a 48 px tap target, the scene's own 16 px side
+gutter, and a bottom row that grows taller when the buttons need it (the board
+above gives up the height). The scene can no longer be scrolled by script or
+focus (`overflow: clip`): with large text, a scrolled scene had shifted every
+control off the side and top. Buttons no longer grow on hover on narrow
+screens (hover sticks after a tap on a phone). The compact header Math already
+had now applies to every learner screen.
 
-Check: `scripts/launch-checks/g6-layout.mjs` at 320, 360, 390, 412, 600, 768
+**Button check** — `scripts/launch-checks/buttons-layout.mjs`: Reading, Math
+and Writing at 320, 360, 390, 412, 600, 768 and 1024 px, each with text at
+100%, 130% and 150% (every element's font size scaled, as a phone's font-size
+setting does), in each state the buttons change (start, ready, after a wrong
+try, "come back later" with Skip for now, after a success with Continue/Next).
+For every visible button: no two buttons' boxes intersect, it stays inside a
+16 px side gutter and on screen, its tap target is at least 44 x 44 px, its
+label is not clipped, and the scene has not scrolled. On origin/main it fails
+(Listen overlaps Next at 412 px / 150%, and Listen sits 6 px from the edge);
+results in `docs/launch-checks/buttons-layout-new.txt` and `-main.txt`.
+Screenshots of Math "Name the number" at 412 px and 150% text:
+`buttons-before-math-412-150.png` (origin/main) and
+`buttons-after-math-412-150.png`.
+
+Not covered: at 320 px with 150% text, Writing's longest speech bubble ("We'll
+come back to this one later") runs up behind the tracing board and is partly
+hidden. The bubble is not a button and its placement is unchanged.
+
+Earlier check: `scripts/launch-checks/g6-layout.mjs` at 320, 360, 390, 412, 600, 768
 and 1024 px, Reading and Math, before speaking / ready / after a wrong try /
 after a success: no two controls (or a control and the speech bubble or the
-progress pill) overlap, nothing is cut off at the sides or off screen, and
-Edu's painted area is not black. 224 checks pass against the production build
-(`docs/launch-checks/g6-layout-browser.txt`; samples in
-`g6-layout-sheet.jpg`; the full screenshot set is recreated by the script).
+progress pill) overlap, nothing is cut off at the sides or off screen.
+224 checks passed against the production build before this rework
+(`docs/launch-checks/g6-layout-browser.txt`).
 
 ### Edu's animation
 

@@ -5021,6 +5021,10 @@
   inset: 0;
   isolation: isolate;
   overflow: hidden;
+  /* Not even scrollable by script or focus: with large text the stage can be
+     taller than the screen, and a scrolled scene shifted every control off
+     the side and top (launch fixes). */
+  overflow: clip;
   font-family: var(--font-learner);
   color: var(--ls-ink);
   background: var(--gradient-practice-bg);
@@ -6564,82 +6568,100 @@
   }
 }
 
-/* ── Narrow phones, portrait (launch fixes G6) ──
-   The controls share the bottom row with Edu. With Edu's 140px column the
-   row left ~112px for a 168-200px button at 320px, so Your turn / Listen /
-   Continue spilled past the left edge and Math's Listen and Next overlapped
-   (Samsung Galaxy A14, 412px, larger display size). Here Edu's column is
-   smaller and every control shrinks to the space it has: no fixed minimum
-   widths, labels may wrap, and Math's controls sit in two equal columns. */
+/* ── Phones, portrait: action buttons wrap, never overlap ──
+   Seen on a Samsung Galaxy A14 (412px, larger text): on "Name the number"
+   Listen and Next overlapped and Listen / Your turn reached the screen edge.
+   The controls share the bottom row with Edu (whose size and place are left
+   exactly as they are), so here they wrap onto rows instead of shrinking or
+   spilling: no fixed minimum widths, labels may wrap inside a button, every
+   button keeps a 48px tap target, and the row grows taller when the buttons
+   need it (the board above gives up the height). The 16px side gutter is the
+   scene's own (--ls-gutter). Checked by scripts/launch-checks/buttons-layout.mjs
+   at 320-1024px with text at 100%, 130% and 150%. */
 @media (orientation: portrait) and (max-width: 480px) {
-  .learner-scene {
-    --ls-edu-w: clamp(92px, 27vw, 128px);
-    --ls-gutter: 12px;
-  }
   .ls-stage {
+    grid-template-rows: minmax(0, 1fr) minmax(var(--ls-actions-h), auto);
     column-gap: 8px;
   }
   .ls-actions-cell {
     min-width: 0;
     padding-right: 4px;
+    justify-content: flex-end;
   }
-  .ls-actions {
-    min-width: 0;
-  }
+  .ls-actions,
   .ls-actions__primary,
   .ls-actions__secondary {
     min-width: 0;
     max-width: 100%;
   }
-  .ls-mic {
-    width: clamp(84px, 26vw, 112px);
-    height: clamp(84px, 26vw, 112px);
-  }
   .ls-primary {
     min-width: 0;
     max-width: 100%;
-    min-height: 60px;
-    padding: 0 18px;
+    min-height: 56px;
+    padding: 8px 18px;
     gap: 8px;
     font-size: 1.1rem;
-  }
-  .ls-secondary,
-  .ls-fallback {
-    max-width: 100%;
-    min-height: 52px;
-    padding: 6px 14px;
-    font-size: 0.95rem;
     white-space: normal;
     text-align: center;
     line-height: 1.15;
   }
-  .learner-scene[data-activity="math"] .math-actions {
-    width: 100%;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+  .ls-secondary,
+  .ls-fallback {
+    max-width: 100%;
+    min-height: 48px;
+    padding: 6px 14px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.15;
   }
-  .learner-scene[data-activity="math"] .math-action {
+  .ls-secondary svg,
+  .ls-fallback svg,
+  .ls-primary svg {
+    flex-shrink: 0;
+  }
+  .math-actions,
+  .writing-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 8px;
     width: 100%;
+  }
+  .math-action,
+  .writing-action {
+    flex: 1 1 auto;
     min-width: 0;
-    padding: 4px 8px;
+    max-width: 100%;
+    min-height: 48px;
+    padding: 6px 14px;
     gap: 6px;
     white-space: normal;
     text-align: center;
-    line-height: 1.1;
+    line-height: 1.15;
   }
-  .learner-scene[data-activity="math"] .math-action--primary {
-    min-width: 0;
+  /* The main action gets a row of its own, first. */
+  .math-action--primary,
+  .writing-action--primary {
+    order: -1;
+    flex-basis: 100%;
+    min-height: 54px;
   }
-  .learner-scene[data-activity="math"] .math-action svg {
+  .math-action svg,
+  .writing-action svg {
     width: 20px;
     height: 20px;
     flex-shrink: 0;
   }
-}
-@media (orientation: portrait) and (max-width: 480px) {
-  /* The header on every learner screen (Math already had this): smaller
-     buttons and a compact progress pill, so a lesson of 8-10 dots fits
-     beside Back and Sound without running under them. */
+  /* No hover grow: on a phone, hover sticks after a tap and the bigger
+     button reached past the gutter. Press feedback stays. */
+  .math-action:hover:not(:disabled),
+  .writing-action:hover:not(:disabled),
+  .ls-primary:hover {
+    transform: none;
+  }
+  /* A compact header for every learner screen, so a lesson of 8-10 dots fits
+     between Back and Sound. */
   .ls-hud {
     grid-template-columns: 48px minmax(0, 1fr) 48px;
     gap: 8px;
@@ -6663,34 +6685,5 @@
   }
   .ls-progress__track {
     width: clamp(56px, 18vw, 86px);
-  }
-  /* Math: the controls sit at the bottom-left of their cell, so Edu's speech
-     bubble (anchored above him, overhanging leftwards) clears them. */
-  .learner-scene[data-activity="math"] .ls-actions-cell {
-    justify-content: flex-end;
-  }
-  .learner-scene[data-activity="math"] .math-action--primary {
-    width: auto;
-    justify-self: start;
-    padding: 4px 16px;
-  }
-}
-@media (orientation: portrait) and (max-width: 480px) {
-  /* Reading: the bubble stops short of the round mic, which is centred in the
-     actions cell: half that cell, plus Edu's column, less half the mic. */
-  .learner-scene .ls-bubble-slot,
-  .learner-scene .ls-bubble-slot:has(.ls-bubble--long) {
-    max-width: calc(
-      (100vw - 2 * var(--ls-gutter) + var(--ls-edu-w) + 12px) / 2 - clamp(84px, 26vw, 112px) / 2 -
-        14px
-    );
-  }
-  .ls-bubble {
-    padding: 9px 14px;
-    font-size: 1rem;
-  }
-  /* Math's controls sit bottom-left: a little more lift clears Your turn. */
-  .learner-scene[data-activity="math"] .ls-bubble-slot {
-    bottom: calc(var(--ls-edu-w) * var(--edu-frame-hw) + 34px);
   }
 }
