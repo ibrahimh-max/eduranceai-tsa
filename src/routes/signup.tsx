@@ -23,6 +23,7 @@ import {
   firstRunDestination,
   gradeForOnboardingLevel,
   levelsForStage,
+  NAME_VOICE_PRIVACY_NOTE,
   nextStepAfterLevel,
   previousStep,
   stageNeedsBoard,
@@ -368,7 +369,11 @@ function ConversationalSignup() {
               placeholder="e.g. Aanya"
               required
               autoFocus
+              aria-describedby="child-name-privacy"
             />
+            <p id="child-name-privacy" className="mt-3 text-xs leading-relaxed text-white/55">
+              {NAME_VOICE_PRIVACY_NOTE}
+            </p>
           </QuestionForm>
         ) : null}
 

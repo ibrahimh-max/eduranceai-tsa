@@ -10,6 +10,12 @@ export type { LearningLevel, LearningStage } from "@/types";
 
 export const ONBOARDING_ENTRY_PATH = "/signup" as const;
 
+/** Shown under the child's name at sign-up (docs/LAUNCH_FIXES.md, G4): the
+ *  first name is sent to the voice provider so Edu can say it. Information
+ *  only; it never blocks sign-up. */
+export const NAME_VOICE_PRIVACY_NOTE =
+  "Edu says your child's first name out loud. To do this, the first name is sent to our voice provider (ElevenLabs) once to make a short audio clip.";
+
 export type OnboardingLevel = LearningLevel;
 
 export type OnboardingStep =

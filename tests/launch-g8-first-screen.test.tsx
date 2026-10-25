@@ -45,6 +45,7 @@ vi.mock("@/modules/onboarding/draft", async () => {
     onboardingDraft: {
       read: () => mocks.draft,
       save: (patch: object) => (mocks.draft = { ...mocks.draft, ...patch }),
+      write: (patch: object) => (mocks.draft = { ...mocks.draft, ...patch }),
       clear: vi.fn(),
       belongsToEmail: () => true,
     },
@@ -124,5 +125,31 @@ describe("G8 the first screen after saving the profile, per option", () => {
       await act(async () => root?.unmount());
       root = undefined;
     }
+  });
+});
+
+import { NAME_VOICE_PRIVACY_NOTE } from "../src/modules/onboarding/flow";
+
+describe("sign-up: the privacy line by the child's name", () => {
+  it("shows under the name field, is linked to it, and never blocks Continue", async () => {
+    mocks.search = { step: "child" };
+    mocks.draft = { step: "child", stage: "building_basics", level: "grade_2", grade: null };
+    const Signup = mocks.routes["/signup"].options.component;
+    await act(async () => {
+      root = create(<Signup />);
+    });
+    const note = root!.root.findByProps({ id: "child-name-privacy" });
+    expect(note.props.children).toBe(NAME_VOICE_PRIVACY_NOTE);
+    expect(NAME_VOICE_PRIVACY_NOTE).toMatch(/first name is sent to our voice provider/);
+    const input = root!.root.findAll((n) => n.type === "input" && n.props.id === "child-name")[0];
+    expect(input.props["aria-describedby"]).toBe("child-name-privacy");
+    // No checkbox or extra step: a name is all Continue needs.
+    expect(root!.root.findAll((n) => n.type === "input" && n.props.type === "checkbox")).toHaveLength(0);
+    await act(async () => input.props.onChange({ target: { value: "Asha" } }));
+    const text = (n: any): string =>
+      (n.children ?? []).map((c: any) => (typeof c === "string" ? c : text(c))).join("");
+    const cont = root!.root.findAll((n) => n.type === "button" && /Continue/.test(text(n)))[0];
+    expect(cont.props.disabled).toBeFalsy();
+    mocks.search = { step: "preparing" };
   });
 });
