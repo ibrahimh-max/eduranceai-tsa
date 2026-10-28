@@ -1,0 +1,125 @@
+{
+  "voiceNote": "same voice as production (ELEVENLABS_VOICE_ID)",
+  "candidates": [
+    {
+      "id": "J1",
+      "letter": "J",
+      "text": "Jay",
+      "seed": 11,
+      "file": "J1.mp3",
+      "model": "eleven_multilingual_v2",
+      "stability": 0.5,
+      "similarity_boost": 0.75
+    },
+    {
+      "id": "J2",
+      "letter": "J",
+      "text": "Jay",
+      "seed": 12,
+      "file": "J2.mp3",
+      "model": "eleven_multilingual_v2",
+      "stability": 0.5,
+      "similarity_boost": 0.75
+    },
+    {
+      "id": "J3",
+      "letter": "J",
+      "text": "Jay",
+      "seed": 13,
+      "file": "J3.mp3",
+      "model": "eleven_multilingual_v2",
+      "stability": 0.5,
+      "similarity_boost": 0.75
+    },
+    {
+      "id": "J4",
+      "letter": "J",
+      "text": "Jay.",
+      "seed": 11,
+      "file": "J4.mp3",
+      "model": "eleven_multilingual_v2",
+      "stability": 0.5,
+      "similarity_boost": 0.75
+    },
+    {
+      "id": "J5",
+      "letter": "J",
+      "text": "Jaye",
+      "seed": 11,
+      "file": "J5.mp3",
+      "model": "eleven_multilingual_v2",
+      "stability": 0.5,
+      "similarity_boost": 0.75
+    },
+    {
+      "id": "J6",
+      "letter": "J",
+      "text": "J",
+      "seed": 12,
+      "file": "J6.mp3",
+      "model": "eleven_multilingual_v2",
+      "stability": 0.5,
+      "similarity_boost": 0.75
+    },
+    {
+      "id": "K1",
+      "letter": "K",
+      "text": "Kay",
+      "seed": 11,
+      "file": "K1.mp3",
+      "model": "eleven_multilingual_v2",
+      "stability": 0.5,
+      "similarity_boost": 0.75
+    },
+    {
+      "id": "K2",
+      "letter": "K",
+      "text": "Kay",
+      "seed": 12,
+      "file": "K2.mp3",
+      "model": "eleven_multilingual_v2",
+      "stability": 0.5,
+      "similarity_boost": 0.75
+    },
+    {
+      "id": "K3",
+      "letter": "K",
+      "text": "Kay",
+      "seed": 13,
+      "file": "K3.mp3",
+      "model": "eleven_multilingual_v2",
+      "stability": 0.5,
+      "similarity_boost": 0.75
+    },
+    {
+      "id": "K4",
+      "letter": "K",
+      "text": "Kay.",
+      "seed": 11,
+      "file": "K4.mp3",
+      "model": "eleven_multilingual_v2",
+      "stability": 0.5,
+      "similarity_boost": 0.75
+    },
+    {
+      "id": "K5",
+      "letter": "K",
+      "text": "Kaye",
+      "seed": 11,
+      "file": "K5.mp3",
+      "model": "eleven_multilingual_v2",
+      "stability": 0.5,
+      "similarity_boost": 0.75
+    },
+    {
+      "id": "K6",
+      "letter": "K",
+      "text": "K",
+      "seed": 12,
+      "file": "K6.mp3",
+      "model": "eleven_multilingual_v2",
+      "stability": 0.5,
+      "similarity_boost": 0.75
+    }
+  ]
+}
