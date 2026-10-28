@@ -12,6 +12,7 @@ import { Sparkles } from "lucide-react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { eduRivePreloadLinks, warmEduRive } from "../lib/eduRivePreload";
 
 function NotFoundComponent() {
   return (
@@ -146,6 +147,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         sizes: "128x128",
         href: "/favicon.png?v=cap-only",
       },
+      // Edu's live animation: start downloading the Rive file and runtime
+      // while the page loads, so Edu is animated as soon as he shows.
+      ...eduRivePreloadLinks(),
     ],
   }),
   shellComponent: RootShell,
@@ -176,6 +180,8 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  // One-time warm-up of Edu's Rive file and runtime (no-op on the server).
+  useEffect(() => warmEduRive(), []);
 
   return (
     <QueryClientProvider client={queryClient}>

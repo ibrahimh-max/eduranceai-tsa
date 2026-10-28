@@ -37,8 +37,11 @@ function fakeSession() {
 
 /** Opens Chromium at a viewport. `profile` is what the local Supabase stub
  *  returns for the learner's profile row (name, grade). */
-export async function openBrowser({ width = 412, height = 915, mobile = true, headless = true, fakeAudio = null } = {}) {
-  const browser = await chromium.launch({
+// `profileDir`: use a real (on-disk) browser profile there instead of an
+// off-the-record context, so large files land in the HTTP disk cache as they
+// do for a visitor. `browser.close()` works the same either way.
+export async function openBrowser({ width = 412, height = 915, mobile = true, headless = true, fakeAudio = null, profileDir = null } = {}) {
+  const launchOptions = {
     headless,
     args: [
       "--use-fake-device-for-media-stream",
@@ -46,8 +49,8 @@ export async function openBrowser({ width = 412, height = 915, mobile = true, he
       "--autoplay-policy=no-user-gesture-required",
       ...(fakeAudio ? [`--use-file-for-fake-audio-capture=${fakeAudio}`] : []),
     ],
-  });
-  const context = await browser.newContext({
+  };
+  const contextOptions = {
     viewport: { width, height },
     deviceScaleFactor: mobile ? 2 : 1,
     isMobile: mobile,
@@ -56,7 +59,11 @@ export async function openBrowser({ width = 412, height = 915, mobile = true, he
     userAgent: mobile
       ? "Mozilla/5.0 (Linux; Android 14; SM-A146B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36"
       : undefined,
-  });
+  };
+  const browser = profileDir
+    ? await chromium.launchPersistentContext(profileDir, { ...launchOptions, ...contextOptions })
+    : await chromium.launch(launchOptions);
+  const context = profileDir ? browser : await browser.newContext(contextOptions);
   await context.addInitScript((session) => {
     try {
       sessionStorage.setItem("edurance.auth", JSON.stringify(session));

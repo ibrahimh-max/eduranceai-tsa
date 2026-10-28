@@ -255,3 +255,36 @@ earliest stage (change `firstRunDestination` in `src/modules/onboarding/flow.ts`
 if it should land on the dashboard instead). A returning learner still goes to
 the dashboard. Tests: `tests/launch-g8-first-screen.test.tsx`, one per option
 through the real sign-up screen, and the Grade 6–10 profile screen.
+
+## Edu's live animation starts loading with the page
+
+Edu's animation file (`/animations/edu/edu-tutor.riv`, 2.7 MB) and the Rive
+runtime (`rive.wasm`, 1.9 MB) used to be requested only once Edu's code had
+loaded, so the still picture showed first. They are now preloaded from the
+root head (`src/lib/eduRivePreload.ts`, used in `src/routes/__root.tsx`), at
+low priority so they never hold up the page's own scripts. When the app
+mounts, the warm-up makes sure the preload links are present; it does not call
+`fetch()` itself, because that used up the preload and the runtime then
+downloaded both files a second time. `vercel.json` gives `/assets/*` a one-year
+immutable cache and `/animations/*` a one-week cache. Edu's rendering files
+are unchanged.
+
+Time from page load to `data-rive-status="ready"` (median; main and this
+branch measured alternately, run by run, fresh profile each run, with the
+`vercel.json` headers applied by a local proxy):
+
+| Page | Normal: main → branch (7 runs) | Slow phone link: main → branch (5 runs) |
+| --- | --- | --- |
+| /math 412×915 | 1,828 → 1,716 ms | 14,711 → 15,140 ms (slower) |
+| /math 1280×800 | 1,995 → 1,870 ms | 15,571 → 11,533 ms |
+| /reading 412×915 | 1,980 → 1,843 ms | 15,241 → 10,678 ms |
+| /reading 1280×800 | 1,952 → 1,901 ms | 15,452 → 14,423 ms |
+| /writing 412×915 | 1,858 → 1,781 ms | 15,670 → 11,456 ms |
+| /writing 1280×800 | 1,931 → 1,847 ms | 15,529 → 12,039 ms |
+
+Slow link: 150 ms latency, 9 Mbit/s, 4× slower CPU. Open issue: on the slow
+link Chrome sometimes does not reuse the preloaded `.riv` when Edu asks for it
+10–15 s in, and downloads it again (seen in 3 of 5 traces, despite the cache
+header). Those runs take about as long as main or longer (up to about 21 s),
+while the others take 10–12 s. Re-measure with
+`node scripts/launch-checks/edu-ready-time.mjs --vercel-headers --against <main URL> [--throttle]`.
