@@ -1,7 +1,7 @@
 // G2: a child is never moved on, or able to skip, without learning.
 // The pure rule (lessonFlow/itemFlow) and the lesson queue (lessonQueue):
 // every path that leaves an item is a success or "Skip for now" after the
-// third supported try, and "Skip for now" puts the item back near the end.
+// third supported try, and "Skip for now" puts the item back at the very end.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   INITIAL_ITEM_FLOW,
@@ -110,11 +110,11 @@ describe("G2 the lesson queue", () => {
     expect(q.succeeded).toEqual(["A"]);
   });
 
-  it("Skip for now puts the item back near the end of the same lesson, not straight away", () => {
+  it("Skip for now puts the item back at the very end, never between the items ahead", () => {
     let q = lesson("ABCDEF");
     q = requeueCurrent(q); // A skipped
     expect(currentEntry(q)?.itemId).toBe("B");
-    expect(q.entries.map((e) => e.itemId)).toEqual(["B", "C", "D", "E", "A", "F"]);
+    expect(q.entries.map((e) => e.itemId)).toEqual(["B", "C", "D", "E", "F", "A"]);
     expect(q.entries.find((e) => e.itemId === "A")?.role).toBe("requeued");
     expect(q.succeeded).toEqual([]); // skipping is never a success
   });

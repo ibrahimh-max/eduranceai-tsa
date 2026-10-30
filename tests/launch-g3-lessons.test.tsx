@@ -12,8 +12,7 @@ import {
   LESSON_MAX_ITEMS,
   LESSON_MIN_ITEMS,
   LESSON_NEW_ITEMS,
-  LESSON_REVIEW_MAX,
-  LESSON_REVIEW_MIN,
+  REVIEW_BLOCK_MAX,
   buildLesson,
   nextLessonStart,
   spacedReviews,
@@ -179,34 +178,35 @@ const letters = (s: string) => s.split("").map((l) => `letter-${l}`);
 const IDS = getReadingItems().map((i) => i.id);
 
 describe("G3 lesson size and the new-plus-review mix are named constants", () => {
-  it("about 4 new, 4 to 6 reviews, 8 to 10 in all", () => {
+  it("at least 4 new, at most 3 reviews, 8 to 10 in all", () => {
     expect(LESSON_NEW_ITEMS).toBe(4);
-    expect([LESSON_REVIEW_MIN, LESSON_REVIEW_MAX]).toEqual([4, 6]);
+    expect(REVIEW_BLOCK_MAX).toBe(3);
     expect([LESSON_MIN_ITEMS, LESSON_MAX_ITEMS]).toEqual([8, 10]);
   });
 
-  it("a returning learner: 4 new letters, 4 spaced reviews, interleaved; the start item first", () => {
+  it("a returning learner: the new letters in order first, then the review block", () => {
     const done = new Set(letters("abcdefghij"));
     const lesson = buildLesson({ orderedIds: IDS, startId: "letter-k", completed: done });
     expect(lesson).toHaveLength(8);
     expect(lesson[0]).toEqual({ itemId: "letter-k", role: "new" });
-    expect(lesson.filter((e) => e.role === "new").map((e) => e.itemId)).toEqual(letters("klmn"));
+    expect(lesson.filter((e) => e.role === "new").map((e) => e.itemId)).toEqual(letters("klmno"));
     const reviews = lesson.filter((e) => e.role === "review").map((e) => e.itemId);
-    expect(reviews).toHaveLength(4);
+    expect(reviews).toHaveLength(3);
     expect(reviews.slice(0, 2)).toEqual(letters("ji")); // the most recent first
     for (const r of reviews) expect(done.has(r)).toBe(true);
+    // No review ever sits between two new items.
     expect(lesson.map((e) => e.role)).toEqual([
-      "new", "review", "new", "review", "new", "review", "new", "review",
+      "new", "new", "new", "new", "new", "review", "review", "review",
     ]);
     expect(new Set(lesson.map((e) => e.itemId)).size).toBe(lesson.length);
   });
 
-  it("items due for review (skipped yesterday) come first, up to 6 reviews", () => {
+  it("items due for review (skipped yesterday) come first, at most 3 of them", () => {
     const done = new Set(letters("abcdefghij"));
     const due = [...letters("cefg"), "letter-a", "letter-b", "letter-d"];
     const lesson = buildLesson({ orderedIds: IDS, startId: "letter-k", completed: done, dueReviews: due });
     const reviews = lesson.filter((e) => e.role === "review").map((e) => e.itemId);
-    expect(reviews).toEqual(due.slice(0, LESSON_REVIEW_MAX));
+    expect(reviews).toEqual(due.slice(0, REVIEW_BLOCK_MAX));
     expect(lesson.length).toBeGreaterThanOrEqual(LESSON_MIN_ITEMS);
     expect(lesson.length).toBeLessThanOrEqual(LESSON_MAX_ITEMS);
   });
@@ -234,7 +234,8 @@ describe("G3 lesson size and the new-plus-review mix are named constants", () =>
     expect(picks.slice(0, 2)).toEqual(letters("po"));
     expect(new Set(picks).size).toBe(4);
     const lesson = buildLesson({ orderedIds: IDS, startId: "letter-k", completed: new Set(letters("abcdefghij")) });
-    expect(nextLessonStart(IDS, lesson, new Set(letters("abcdefghijklmn")))).toBe("letter-o");
+    // The lesson's new items run k..o, so the next one starts after o.
+    expect(nextLessonStart(IDS, lesson, new Set(letters("abcdefghijklmno")))).toBe("letter-p");
   });
 
   it("old progress (completed ids only) still builds a lesson", () => {

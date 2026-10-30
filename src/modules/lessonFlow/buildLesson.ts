@@ -1,14 +1,22 @@
 // Builds the entries of one lesson queue. Pure.
+//
+// ORDER IS THE RULE: the lesson's own items run strictly forward through the
+// curriculum — after item N comes item N+1, never an earlier item. Review of
+// earlier items is NOT mixed in between (it used to be: N R N R N R…, which a
+// returning child read as random skipping back and forth — letters i h j g k e
+// instead of i j k l). Review comes afterwards, as its own block the screen
+// labels "Quick review", capped at REVIEW_BLOCK_MAX items.
 
 import type { QueueEntry } from "./lessonQueue";
 
-/** New items (letters or numbers) in one lesson. */
+/** New items (letters or numbers) in one lesson, at least. */
 export const LESSON_NEW_ITEMS = 4;
-/** Review items from earlier lessons in one lesson, when there are enough. */
-export const LESSON_REVIEW_MIN = 4;
-export const LESSON_REVIEW_MAX = 6;
-/** A lesson is 8 to 10 items. A brand-new learner has nothing to review yet,
- *  so their lesson is topped up with more new items to reach the minimum. */
+/** The review block after the lesson's new items: at most 3, so it stays a
+ *  short, recognisable coda rather than half the lesson. */
+export const REVIEW_BLOCK_MAX = 3;
+/** A lesson is 8 to 10 items. Reviews are capped at REVIEW_BLOCK_MAX, so the
+ *  new items make up the rest (a brand-new learner has nothing to review yet
+ *  and gets all new items). */
 export const LESSON_MIN_ITEMS = 8;
 export const LESSON_MAX_ITEMS = 10;
 /** Reviews always include the most recently learned items (yesterday's new
@@ -50,11 +58,9 @@ export function spacedReviews(learned: readonly string[], count: number): string
   return [...recent, ...picks];
 }
 
-/** One lesson: about LESSON_NEW_ITEMS new items starting at `startId`, and
- *  LESSON_REVIEW_MIN to LESSON_REVIEW_MAX review items from earlier lessons
- *  (items due for review first, then spaced ones), interleaved so the child
- *  meets a review between new items: N R N R N R N R R R. The start item is
- *  always first. */
+/** One lesson: the new items in curriculum order from `startId`, then the
+ *  review block (items due for review first, then spaced ones). The start item
+ *  is always first; no earlier item ever appears between two new ones. */
 export function buildLesson(input: {
   orderedIds: readonly string[];
   startId: string;
@@ -63,36 +69,21 @@ export function buildLesson(input: {
   dueReviews?: readonly string[];
 }): QueueEntry[] {
   const { orderedIds, startId, completed } = input;
-  const fresh = sequentialLesson(orderedIds, startId, LESSON_NEW_ITEMS, completed).map((e) => e.itemId);
-  const freshSet = new Set(fresh);
-  const due = (input.dueReviews ?? []).filter((id) => !freshSet.has(id) && orderedIds.includes(id));
   const startIndex = Math.max(0, orderedIds.indexOf(startId));
+  const ahead = new Set(sequentialLesson(orderedIds, startId, LESSON_MAX_ITEMS, completed).map((e) => e.itemId));
+  const due = (input.dueReviews ?? []).filter((id) => !ahead.has(id) && orderedIds.includes(id));
   const learned = orderedIds.filter(
-    (id, i) => i < startIndex && completed.has(id) && !freshSet.has(id) && !due.includes(id),
+    (id, i) => i < startIndex && completed.has(id) && !ahead.has(id) && !due.includes(id),
   );
-  const reviews = due.slice(0, LESSON_REVIEW_MAX);
-  if (reviews.length < LESSON_REVIEW_MIN) {
-    reviews.push(...spacedReviews(learned, LESSON_REVIEW_MIN - reviews.length));
+  const reviews = due.slice(0, REVIEW_BLOCK_MAX);
+  if (reviews.length < REVIEW_BLOCK_MAX) {
+    reviews.push(...spacedReviews(learned, REVIEW_BLOCK_MAX - reviews.length));
   }
-  // Not enough to review (a new learner): more new items instead.
-  if (fresh.length + reviews.length < LESSON_MIN_ITEMS) {
-    const more = sequentialLesson(
-      orderedIds,
-      startId,
-      LESSON_MIN_ITEMS - reviews.length,
-      completed,
-    ).map((e) => e.itemId);
-    for (const id of more) if (!freshSet.has(id)) (fresh.push(id), freshSet.add(id));
-  }
-  const entries: QueueEntry[] = [];
-  const pending = [...reviews];
-  for (const id of fresh) {
-    entries.push({ itemId: id, role: "new" });
-    const next = pending.shift();
-    if (next) entries.push({ itemId: next, role: "review" });
-  }
-  for (const id of pending) entries.push({ itemId: id, role: "review" });
-  return entries.slice(0, LESSON_MAX_ITEMS);
+  // The new items fill the lesson up to its usual length; the review block is
+  // short, so there is always room for at least LESSON_NEW_ITEMS of them.
+  const newCount = Math.max(LESSON_NEW_ITEMS, LESSON_MIN_ITEMS - reviews.length);
+  const fresh = sequentialLesson(orderedIds, startId, newCount, completed);
+  return [...fresh, ...reviews.map((itemId) => ({ itemId, role: "review" as const }))].slice(0, LESSON_MAX_ITEMS);
 }
 
 /** Where the next lesson starts: the first unfinished item after the
@@ -104,7 +95,7 @@ export function nextLessonStart(
 ): string {
   const furthest = Math.max(
     -1,
-    ...lesson.filter((e) => e.role !== "review").map((e) => orderedIds.indexOf(e.itemId)),
+    ...lesson.filter((e) => e.role === "new").map((e) => orderedIds.indexOf(e.itemId)),
   );
   for (let i = furthest + 1; i < orderedIds.length; i++) {
     if (!completed.has(orderedIds[i])) return orderedIds[i];

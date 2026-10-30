@@ -1,4 +1,5 @@
 import type { RefObject } from "react";
+import { ReviewBlockLabel } from "@/modules/learnerScene/ListenAndRepeatGame";
 import { ArrowRight, Eraser, SkipForward, Sparkles } from "lucide-react";
 import {
   EduCharacter,
@@ -40,6 +41,7 @@ export function WritingLearnerScene({
   onExit,
   scene = WRITING_STUDIO,
   personal,
+  reviewLabel,
 }: {
   item: WritingItem;
   completed: number;
@@ -66,6 +68,8 @@ export function WritingLearnerScene({
   scene?: SceneDefinition;
   /** Bubble text for the learner's name moments; visual only. */
   personal?: EduPersonalMessages;
+  /** "Quick review" when the lesson is revisiting an earlier item. */
+  reviewLabel?: string | null;
 }) {
   const succeeded = state === "success" || state === "complete";
   const demonstrating = state === "demonstration";
@@ -103,6 +107,7 @@ export function WritingLearnerScene({
       character={<EduCharacter eduState={eduBehavior ?? eduStateForWriting(state)} />}
       object={
         <div className="writing-object">
+          {reviewLabel ? <ReviewBlockLabel label={reviewLabel} /> : null}
           <section
             className="writing-board"
             data-writing-state={state}

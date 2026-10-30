@@ -59,10 +59,12 @@ silent until its clip is generated (it is on the regeneration list).
 
 ## G3 — Bigger lessons and a daily plan
 
-- A lesson is about 4 new letters or numbers plus 4 to 6 review items from
-  earlier lessons, 8 to 10 in all (`lessonFlow/buildLesson.ts`). Items skipped
-  yesterday come first; the rest are the two most recent plus picks spread
-  across everything learned before; reviews sit between new items.
+- A lesson is the next new letters or numbers in curriculum order plus a
+  review block of at most 3 earlier items, 8 to 10 in all
+  (`lessonFlow/buildLesson.ts`). Items skipped yesterday come first in the
+  block; the rest are the two most recent plus picks spread across everything
+  learned before. Review comes AFTER the new items, never between them — see
+  "Lessons run strictly in order" below.
 - A brand-new learner has nothing to review yet, so their first lesson is 8
   new items.
 - Reading's lesson-complete moment comes after the whole lesson.
@@ -288,3 +290,41 @@ link Chrome sometimes does not reuse the preloaded `.riv` when Edu asks for it
 header). Those runs take about as long as main or longer (up to about 21 s),
 while the others take 10–12 s. Re-measure with
 `node scripts/launch-checks/edu-ready-time.mjs --vercel-headers --against <main URL> [--throttle]`.
+
+## Lessons run strictly in order, with a labelled review block
+
+A returning child on the Reading letters lesson saw this:
+
+    i h j g k e l b m l n k o h p c q p r o s k t d u v s w n x e y x z
+
+Every other letter is the real lesson (i j k l m n o p q r s t u v w x y z);
+the ones in between are earlier letters coming back as review. Nothing on
+screen said so, so it looked like the app was skipping and jumping at random.
+
+Why it happened, and only to returning users: `buildLesson` built the queue as
+N R N R N R… — one review item after each new one. A brand-new learner has
+nothing learned yet, so there were no review items to interleave and their
+lesson was already in order; a returning user with progress got the mix.
+
+Now:
+
+- The lesson's own items run strictly forward: after item N comes item N+1,
+  and no earlier item appears between two new ones.
+- Review comes afterwards as its own block, capped at 3 items
+  (`REVIEW_BLOCK_MAX`). The screen shows "Quick review" over the board
+  (`ReviewBlockLabel`) and Edu's bubble says it is a review
+  (`REVIEW_BLOCK_COPY`), in Reading, Numbers and Writing.
+- "Skip for now" puts the item at the very END of the lesson, inside that
+  labelled block, instead of a couple of items ahead (which was a second way
+  an earlier item reappeared mid-lesson).
+- A missed item is retried in place, with the "Try again" button — never a
+  silent repeat somewhere later.
+
+Recorded on the production build at 412x915 as a returning user with letters
+a-h finished and b-h marked for review
+(`scripts/launch-checks/lesson-order.mjs`):
+
+    I J K L M H(review) G(review) C(review) N O P Q R M(review) L(review)
+    F(review) S T U V W R(review) Q(review) H(review) X Y
+
+Tests: `tests/lesson-strict-order.test.ts` (letters, numbers and writing).

@@ -34,6 +34,8 @@ import {
   advanceQueue,
   clearReview,
   createLessonQueue,
+  isInReviewBlock,
+  REVIEW_BLOCK_COPY,
   currentEntry,
   isLessonDone,
   markForReview,
@@ -904,10 +906,11 @@ export function MathPage({ onExit = () => {} }: { onExit?: () => void }) {
     <MathLearnerScene
       scene={scene}
       item={currentItem}
+      reviewLabel={queue && isInReviewBlock(queue) ? REVIEW_BLOCK_COPY.label : null}
       completed={completedIds.size}
       total={items.length}
       state={presentationState}
-      feedback={feedback}
+      feedback={feedback ?? (queue && isInReviewBlock(queue) ? REVIEW_BLOCK_COPY.eduLine : null)}
       selectedChoice={selectedChoice}
       busy={busy}
       recording={voice.recording}

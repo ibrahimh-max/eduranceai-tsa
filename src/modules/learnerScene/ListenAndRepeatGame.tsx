@@ -48,6 +48,9 @@ export interface ListenAndRepeatGameProps {
   /** Illustration key, e.g. "cat" → public/illustrations/cat.webp if supplied. */
   illustration?: string;
   mascotPrompt?: string;
+  /** "Quick review" while the lesson is in its review block, so going back
+   *  over earlier items is never a silent jump backwards. */
+  reviewLabel?: string | null;
 
   phase: LearnerPhase;
   /** Caller-supplied line for correct / technical-failure / remediation
@@ -195,6 +198,29 @@ function LessonSummary({ summary }: { summary?: LessonSummaryData }) {
   );
 }
 
+/** The "Quick review" badge over the board. Inline styles: this badge is the
+ *  only place it appears, and styles.css is shared with every other screen. */
+export function ReviewBlockLabel({ label }: { label: string }) {
+  return (
+    <p
+      data-review-label={label}
+      style={{
+        margin: "0 auto 1cqh",
+        padding: "0.4em 0.9em",
+        borderRadius: "999px",
+        background: "rgba(15, 118, 110, 0.12)",
+        color: "#0f766e",
+        font: "600 clamp(12px, 2.2cqh, 16px)/1.2 system-ui, sans-serif",
+        letterSpacing: "0.02em",
+        textAlign: "center",
+        width: "fit-content",
+      }}
+    >
+      {label}
+    </p>
+  );
+}
+
 export function ListenAndRepeatGame({
   content,
   expectedAnswer,
@@ -202,6 +228,7 @@ export function ListenAndRepeatGame({
   audio,
   illustration,
   mascotPrompt = "Let's read this together!",
+  reviewLabel,
   phase,
   feedbackText,
   eduBehavior,
@@ -259,6 +286,17 @@ export function ListenAndRepeatGame({
         <>
           {complete ? (
             <LessonSummary summary={summary} />
+          ) : reviewLabel ? (
+            <div data-skill-id={skillId} className="contents">
+              <ReviewBlockLabel label={reviewLabel} />
+              <LearningObject
+                itemKey={`${skillId}:${content}`}
+                content={content}
+                illustrationSrc={illustrationPath}
+                highlight={highlight}
+                glow={succeeded}
+              />
+            </div>
           ) : (
             <div data-skill-id={skillId} className="contents">
               <LearningObject

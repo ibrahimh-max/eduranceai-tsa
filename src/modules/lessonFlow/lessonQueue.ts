@@ -1,12 +1,20 @@
 // Today's lesson as an ordered queue of items. Pure.
 //
 // The queue only moves forward after a success (`advanceQueue`) or after
-// "Skip for now" (`requeueCurrent`), which puts the item back near the end of
-// the same lesson. An item already put back once is not put back again in the
-// same lesson (it would loop forever at the end); it waits for tomorrow's
-// review instead (see reviewMarks).
+// "Skip for now" (`requeueCurrent`), which puts the item back at the very END
+// of the lesson, inside the labelled review block — never a few items ahead,
+// which would make an earlier item reappear in the middle of the lesson's
+// forward run (see buildLesson). An item already put back once is not put
+// back again in the same lesson (it would loop forever at the end); it waits
+// for tomorrow's review instead (see reviewMarks).
 
 export type QueueRole = "new" | "review" | "requeued";
+
+/** The lesson's own forward items ("new") against everything in the review
+ *  block at the end ("review", and items put back with "Skip for now"). */
+export function isReviewRole(role: QueueRole): boolean {
+  return role !== "new";
+}
 
 export interface QueueEntry {
   itemId: string;
@@ -23,9 +31,6 @@ export interface LessonQueue {
   skipped: string[];
 }
 
-/** Items that come after a put-back item, so it returns "near the end"
- *  rather than straight away. */
-export const REQUEUE_GAP = 2;
 /** How many times one item may be put back in the same lesson. */
 export const MAX_REQUEUES_PER_ITEM = 1;
 
@@ -54,8 +59,9 @@ export function advanceQueue(queue: LessonQueue): LessonQueue {
   };
 }
 
-/** "Skip for now": the current item goes back near the end of this lesson
- *  (at most MAX_REQUEUES_PER_ITEM times), then the next item comes up. */
+/** "Skip for now": the current item goes back to the end of this lesson, in
+ *  the review block (at most MAX_REQUEUES_PER_ITEM times), then the next item
+ *  comes up. */
 export function requeueCurrent(queue: LessonQueue): LessonQueue {
   const current = currentEntry(queue);
   if (!current) return queue;
@@ -66,13 +72,26 @@ export function requeueCurrent(queue: LessonQueue): LessonQueue {
     // Already put back once today: carried to tomorrow's review instead.
     return { ...queue, entries: rest, skipped };
   }
-  const remaining = rest.length - queue.index;
-  const at = queue.index + Math.min(remaining, Math.max(REQUEUE_GAP, remaining - 1));
-  const entries = [...rest.slice(0, at), { itemId: current.itemId, role: "requeued" as const }, ...rest.slice(at)];
-  return { ...queue, entries, skipped };
+  // At the very end: the child meets it again in the review block, not in the
+  // middle of the lesson's forward run.
+  return { ...queue, entries: [...rest, { itemId: current.itemId, role: "requeued" as const }], skipped };
 }
 
 /** "2 of 8" for the lesson progress bar. */
 export function queueProgress(queue: LessonQueue): { completed: number; total: number } {
   return { completed: Math.min(queue.index, queue.entries.length), total: queue.entries.length };
+}
+
+/** Where the review block starts: the first entry that is not a new item.
+ *  `entries.length` when the lesson has no review block. */
+export function reviewBlockStart(queue: LessonQueue): number {
+  const i = queue.entries.findIndex((e) => isReviewRole(e.role));
+  return i < 0 ? queue.entries.length : i;
+}
+
+/** True once the lesson has moved into its labelled review block, so the
+ *  screen can say "Quick review" and Edu can tell the child it is one. */
+export function isInReviewBlock(queue: LessonQueue): boolean {
+  const entry = currentEntry(queue);
+  return entry !== null && isReviewRole(entry.role);
 }

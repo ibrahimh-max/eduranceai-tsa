@@ -10,4 +10,14 @@ export const LADDER_COPY = {
   /** After the third supported try. */
   later: "Good trying! We'll come back to this one later.",
   skip: "Skip for now",
+  /** The item is being tried again right after a miss (never a silent repeat). */
+  tryAgain: "Try again",
+} as const;
+
+/** The review block at the end of a lesson. The child is always told: the
+ *  screen shows the label and Edu says the line, so going back over earlier
+ *  letters never looks like random skipping. */
+export const REVIEW_BLOCK_COPY = {
+  label: "Quick review",
+  eduLine: "Quick review! Let's go over a few we already know.",
 } as const;

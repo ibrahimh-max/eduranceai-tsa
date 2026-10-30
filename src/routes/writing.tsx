@@ -56,6 +56,8 @@ import {
   markForReview,
   reduceItemFlow,
   requeueCurrent,
+  isInReviewBlock,
+  REVIEW_BLOCK_COPY,
   sequentialLesson,
   type ItemFlowState,
   type LessonQueue,
@@ -553,6 +555,7 @@ export function WritingPage({ onExit = () => {} }: { onExit?: () => void }) {
 
   return (
     <WritingLearnerScene
+      reviewLabel={queue && isInReviewBlock(queue) ? REVIEW_BLOCK_COPY.label : null}
       scene={scene}
       item={currentItem}
       completed={completedIds.size}

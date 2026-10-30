@@ -52,6 +52,8 @@ import {
   advanceQueue,
   clearReview,
   createLessonQueue,
+  isInReviewBlock,
+  REVIEW_BLOCK_COPY,
   currentEntry,
   isLessonDone,
   markForReview,
@@ -142,9 +144,10 @@ function ReadingRoute() {
 
 type ReadingBanner = null | { kind: "celebrate" | "together"; text?: string };
 
-/** A lesson is a queue of about 4 new items and 4 to 6 spaced reviews
- *  (lessonFlow/buildLesson: LESSON_NEW_ITEMS, LESSON_REVIEW_MIN/MAX); the
- *  lesson-complete moment comes when the whole queue is done. */
+/** A lesson is a queue of new items in curriculum order, then a short
+ *  labelled review block (lessonFlow/buildLesson: LESSON_NEW_ITEMS,
+ *  REVIEW_BLOCK_MAX); the lesson-complete moment comes when the whole queue
+ *  is done. Review is never mixed in between the new items. */
 /** Never strand the learner on "listen" if playback's end event never fires
  *  (a known speechSynthesis quirk): move on to their turn regardless. */
 const LISTEN_MAX_MS = 6000;
@@ -1231,6 +1234,9 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
   const summaryStageType = lastFinished?.type ?? currentItem.type;
   const summaryStage = getReadingItemsByType(summaryStageType);
   const summaryStageDone = summaryStage.filter((i) => completedIds.has(i.id)).length;
+  // In the review block the screen says so and Edu says so: earlier items are
+  // never shown without telling the child.
+  const inReviewBlock = queue ? isInReviewBlock(queue) : false;
   const isWordLike =
     currentItem.type === "word" || currentItem.type === "blend" || currentItem.type === "sentence";
 
@@ -1242,7 +1248,14 @@ export function ReadingPage({ onExit = defaultExit }: { onExit?: () => void }) {
       skillId={currentItem.skillId}
       audio={currentItem.id}
       illustration={isWordLike ? currentItem.label : undefined}
-      mascotPrompt={isWordLike ? "Let's read this together!" : currentItem.prompt}
+      mascotPrompt={
+        inReviewBlock
+          ? REVIEW_BLOCK_COPY.eduLine
+          : isWordLike
+            ? "Let's read this together!"
+            : currentItem.prompt
+      }
+      reviewLabel={inReviewBlock ? REVIEW_BLOCK_COPY.label : null}
       phase={phase}
       feedbackText={practice ? practice.message : (banner?.text ?? coachText ?? null)}
       eduBehavior={eduBehavior}

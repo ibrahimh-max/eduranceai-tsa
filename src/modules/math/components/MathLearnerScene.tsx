@@ -17,6 +17,7 @@ import {
   type MathPresentationState,
 } from "../presentation";
 import { mathControlsFor } from "../actionTable";
+import { ReviewBlockLabel } from "@/modules/learnerScene/ListenAndRepeatGame";
 import { MathLearningObject } from "./MathLearningObject";
 import { TapChoices } from "./TapChoices";
 
@@ -45,6 +46,7 @@ export function MathLearnerScene({
   offerPractice = false,
   practiceChoices,
   practiceDone = false,
+  reviewLabel,
 }: {
   item: MathItem;
   completed: number;
@@ -75,6 +77,8 @@ export function MathLearnerScene({
   offerPractice?: boolean;
   practiceChoices?: readonly string[];
   practiceDone?: boolean;
+  /** "Quick review" while the lesson is in its review block. */
+  reviewLabel?: string | null;
 }) {
   const defaultMessage = mathPresentationMessage(state, item, feedback);
   const message =
@@ -161,6 +165,7 @@ export function MathLearnerScene({
       character={<EduCharacter eduState={eduBehavior ?? eduStateForMath(state)} />}
       object={
         <div className="math-object-wrap">
+          {reviewLabel ? <ReviewBlockLabel label={reviewLabel} /> : null}
           <MathLearningObject item={item} state={state} />
           <RewardEffects
             burstKey={succeeded ? `${item.id}-${state}` : null}
