@@ -294,16 +294,16 @@
   "category": "letter",
   "text": "N",
   "available": true,
-  "bytes": 10911,
+  "bytes": 10449,
   "measure": {
-   "durationSec": 0.603718820861678,
-   "peakDb": -10.594349546546036,
+   "durationSec": 0.6530612244897959,
+   "peakDb": -3.1950935502649784,
    "clippedShare": 0,
-   "speechDb": -22.451385116792046,
-   "noiseFloorDb": -85.2885639961882,
-   "leadingSilenceSec": 0,
+   "speechDb": -15.285878111427555,
+   "noiseFloorDb": -77.79038253222957,
+   "leadingSilenceSec": 0.02,
    "trailingSilenceSec": 0.24,
-   "voicedSec": 0.38
+   "voicedSec": 0.4
   },
   "problems": []
  },
@@ -338,20 +338,18 @@
   "category": "letter",
   "text": "P",
   "available": true,
-  "bytes": 13835,
+  "bytes": 13374,
   "measure": {
-   "durationSec": 0.7894784580498866,
-   "peakDb": -1.4625616401655186,
+   "durationSec": 0.8359183673469388,
+   "peakDb": -5.771061482310857,
    "clippedShare": 0,
-   "speechDb": -8.589747685703607,
-   "noiseFloorDb": -87.55588817082892,
-   "leadingSilenceSec": 0.04,
-   "trailingSilenceSec": 0.38,
+   "speechDb": -12.91041965280279,
+   "noiseFloorDb": -71.92692522933041,
+   "leadingSilenceSec": 0.06,
+   "trailingSilenceSec": 0.4,
    "voicedSec": 0.38
   },
-  "problems": [
-   "too loud (-8.6 dBFS)"
-  ]
+  "problems": []
  },
  {
   "file": "letter-q.mp3",
@@ -516,14 +514,14 @@
   "category": "letter",
   "text": "X",
   "available": true,
-  "bytes": 11327,
+  "bytes": 10866,
   "measure": {
-   "durationSec": 0.6501587301587302,
-   "peakDb": -1.0341936726313317,
+   "durationSec": 0.6791836734693878,
+   "peakDb": -6.087961533265135,
    "clippedShare": 0,
-   "speechDb": -14.205315256987427,
-   "noiseFloorDb": -69.44112633722744,
-   "leadingSilenceSec": 0,
+   "speechDb": -19.252710343817544,
+   "noiseFloorDb": -66.57724305551753,
+   "leadingSilenceSec": 0.02,
    "trailingSilenceSec": 0.2,
    "voicedSec": 0.36
   },
@@ -665,15 +663,15 @@
   "category": "number",
   "text": "four",
   "available": true,
-  "bytes": 12163,
+  "bytes": 11702,
   "measure": {
-   "durationSec": 0.6965986394557823,
-   "peakDb": -3.040685353872427,
+   "durationSec": 0.7314285714285714,
+   "peakDb": -9.60912829078291,
    "clippedShare": 0,
-   "speechDb": -12.68024814871221,
-   "noiseFloorDb": -82.81086529179632,
-   "leadingSilenceSec": 0.06,
-   "trailingSilenceSec": 0.34,
+   "speechDb": -19.25890445984662,
+   "noiseFloorDb": -62.3993115490652,
+   "leadingSilenceSec": 0.08,
+   "trailingSilenceSec": 0.36,
    "voicedSec": 0.3
   },
   "problems": []

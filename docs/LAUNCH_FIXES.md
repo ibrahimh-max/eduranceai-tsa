@@ -364,3 +364,40 @@ E: "E." at stability 0.5, similarity 0.75, seed 3000 (1 of 16 passed), and it
 beats the old clip on every check, which is why it was replaced.
 Every candidate, including the best "zee" take, is in `audition/z-alternates/`
 and `audition/e-alternates/` to listen to (gitignored).
+
+## Clip volumes levelled (P, N, X and Reading's 4)
+
+`letter-p.mp3` broke the project's own loudness rule at -8.6 dBFS (the ceiling
+for an item is -10), the single failure in the clip check. It is now -12.9,
+which matches its neighbours O (-12.1) and Q (-12.8).
+
+Three more clips sat far outside the band their neighbours span, which a child
+hears as one letter suddenly shouting or mumbling, so they were levelled the
+same way:
+
+| Clip | Before | After | Its neighbours |
+| --- | --- | --- | --- |
+| letter-p.mp3 | -8.6 dBFS | -12.9 | O -12.1, Q -12.8 |
+| letter-n.mp3 | -22.5 dBFS | -15.3 | M -17.1, O -12.1 |
+| letter-x.mp3 | -14.2 dBFS | -19.3 | W -18.5, Y -19.1 |
+| number-4.mp3 | -12.7 dBFS | -19.3 | 3 -19.4, 5 -18.2 |
+
+`scripts/level-clips.ts` does it: one constant gain over the whole clip
+(`gainClip`) and nothing else — no re-recording, no trimming, no filtering, no
+loudness normalisation — held back so the loudest sample stays under -1 dBFS
+(`gainForTarget`), then re-encoded to the same name and format (mono MP3, 128
+kbps). ffmpeg is not installed here, so the gain is applied to the decoded
+samples with the project's own encoder. It picks a clip two ways: it breaks
+the loudness rule in `scripts/audio/measure.ts`, or it is more than 4 dB
+outside its neighbours' band (`--tolerance`). Letters, Reading's numbers and
+Math's numbers were all checked — 57 clips — and a second run selects nothing,
+so no clip is ever gained twice.
+
+Two honest side effects of re-encoding (there is no lossless MP3 gain tool on
+this machine): each levelled clip grew about 0.03-0.05 s of inaudible padding
+silence at the edges, and its noise floor rose to the encoder's own (worst:
+Reading's 4 at -62 dBFS, still 12 dB below the -50 limit). All 175 clips now
+pass `scripts/check-audio-clips.ts`.
+
+Reading's 4 and Math's 4 were the same recording and now differ by 6 dB: each
+is levelled against its own neighbours, and Math's numbers run louder.

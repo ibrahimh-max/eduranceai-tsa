@@ -1,13 +1,11 @@
 # Audio clip check
 
-175 files checked (2026-10-30): 174 pass, 1 fail.
+175 files checked (2026-10-30): 175 pass, 0 fail.
 Rules: short items (letters, numbers, sounds, words) at most 2.5 s with at most 0.35 s of silence before and 0.6 s after; lines (Edu's dialogue, phrases, sentences) at most 8 s; speech level -30 to -10 dBFS RMS; noise floor at most -50 dBFS; no clipping. Pronunciation is not checked by this script.
 
 ## Failing
 
-| File | Text | Length s | Speech dBFS | Peak dBFS | Noise floor | Lead s | Trail s | Result |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| letter-p.mp3 | P | 0.79 | -8.6 | -1.5 | -87.6 | 0.04 | 0.38 | FAIL: too loud (-8.6 dBFS) |
+None.
 
 ## All clips
 
@@ -26,9 +24,9 @@ Rules: short items (letters, numbers, sounds, words) at most 2.5 s with at most 
 | letter-k.mp3 | Kay | 0.88 | -18.5 | -8.4 | -65.2 | 0.14 | 0.28 | pass |
 | letter-l.mp3 | L | 0.56 | -17.8 | -2.1 | -79.0 | 0.02 | 0.20 | pass |
 | letter-m.mp3 | M | 0.70 | -17.1 | -3.2 | -87.2 | 0.14 | 0.24 | pass |
-| letter-n.mp3 | N | 0.60 | -22.5 | -10.6 | -85.3 | 0.00 | 0.24 | pass |
+| letter-n.mp3 | N | 0.65 | -15.3 | -3.2 | -77.8 | 0.02 | 0.24 | pass |
 | letter-o.mp3 | O | 0.60 | -12.1 | -3.4 | -85.4 | 0.00 | 0.24 | pass |
-| letter-p.mp3 | P | 0.79 | -8.6 | -1.5 | -87.6 | 0.04 | 0.38 | FAIL: too loud (-8.6 dBFS) |
+| letter-p.mp3 | P | 0.84 | -12.9 | -5.8 | -71.9 | 0.06 | 0.40 | pass |
 | letter-q.mp3 | Q | 0.56 | -12.8 | -3.5 | -76.6 | 0.08 | 0.24 | pass |
 | letter-r.mp3 | R | 0.51 | -19.2 | -7.4 | -87.3 | 0.00 | 0.24 | pass |
 | letter-s.mp3 | S | 0.79 | -19.7 | -7.9 | -87.2 | 0.16 | 0.30 | pass |
@@ -36,14 +34,14 @@ Rules: short items (letters, numbers, sounds, words) at most 2.5 s with at most 
 | letter-u.mp3 | U | 0.70 | -21.1 | -11.4 | -75.5 | 0.16 | 0.22 | pass |
 | letter-v.mp3 | V | 0.88 | -16.4 | -7.9 | -84.2 | 0.14 | 0.38 | pass |
 | letter-w.mp3 | W | 1.07 | -18.5 | -6.0 | -77.5 | 0.16 | 0.24 | pass |
-| letter-x.mp3 | X | 0.65 | -14.2 | -1.0 | -69.4 | 0.00 | 0.20 | pass |
+| letter-x.mp3 | X | 0.68 | -19.3 | -6.1 | -66.6 | 0.02 | 0.20 | pass |
 | letter-y.mp3 | Y | 0.93 | -19.1 | -9.0 | -86.8 | 0.16 | 0.40 | pass |
 | letter-z.mp3 | Zed | 0.70 | -17.5 | -3.7 | -85.9 | 0.00 | 0.22 | pass |
 | number-0.mp3 | zero | 0.74 | -12.0 | -2.7 | -81.7 | 0.00 | 0.26 | pass |
 | number-1.mp3 | one | 0.79 | -15.6 | -3.4 | -87.8 | 0.00 | 0.32 | pass |
 | number-2.mp3 | two | 0.88 | -15.6 | -8.1 | -85.0 | 0.18 | 0.38 | pass |
 | number-3.mp3 | three | 0.88 | -19.4 | -10.9 | -86.8 | 0.18 | 0.30 | pass |
-| number-4.mp3 | four | 0.70 | -12.7 | -3.0 | -82.8 | 0.06 | 0.34 | pass |
+| number-4.mp3 | four | 0.73 | -19.3 | -9.6 | -62.4 | 0.08 | 0.36 | pass |
 | number-5.mp3 | five | 0.74 | -18.2 | -4.0 | -81.8 | 0.10 | 0.26 | pass |
 | number-6.mp3 | six | 0.88 | -20.6 | -4.9 | -83.9 | 0.10 | 0.34 | pass |
 | number-7.mp3 | seven | 0.98 | -18.5 | -6.3 | -72.2 | 0.14 | 0.24 | pass |

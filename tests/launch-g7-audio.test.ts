@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RULES, clipProblems, measureClip } from "../scripts/audio/measure";
-import { FIX, encodeMp3, ffmpegFixArgs, fixClip } from "../scripts/audio/process";
+import { FIX, encodeMp3, ffmpegFixArgs, fixClip, gainClip, gainForTarget } from "../scripts/audio/process";
 import { REGEN_VARIANTS, REGENERATE } from "../scripts/audio/regenerateList";
 import { planRegeneration, promoteTake, readEnvKey, runRegeneration } from "../scripts/audio/regenerate";
 import { AUDIO_MANIFEST, getAudioClip } from "../src/data/audio/manifest";
@@ -65,6 +65,31 @@ describe("G7 the safe local fix", () => {
   it("never pushes a loud clip past the ceiling", () => {
     const after = measureClip(fixClip(clip({ amp: 0.98 }), RATE), RATE);
     expect(after.peakDb).toBeLessThanOrEqual(FIX.peakCeilingDb + 0.01);
+  });
+
+  it("levelling is one gain change: same length, same shape, only quieter", () => {
+    const before = clip({ lead: 0.1, word: 0.4, trail: 0.2, amp: 0.8 });
+    const m = measureClip(before, RATE);
+    const gainDb = gainForTarget(m.speechDb, -12.5, m.peakDb);
+    const after = gainClip(before, gainDb);
+    expect(after).toHaveLength(before.length);
+    const measured = measureClip(after, RATE);
+    expect(Math.abs(measured.speechDb - -12.5)).toBeLessThan(0.5);
+    expect(measured.durationSec).toBe(m.durationSec);
+    expect(measured.leadingSilenceSec).toBe(m.leadingSilenceSec);
+    expect(measured.trailingSilenceSec).toBe(m.trailingSilenceSec);
+    // Every sample is the same multiple of the original: nothing else moved.
+    const ratios = [...after].map((x, i) => (before[i] === 0 ? null : x / before[i])).filter((r): r is number => r !== null);
+    for (const r of ratios) expect(r).toBeCloseTo(ratios[0], 6);
+  });
+
+  it("never lifts a clip into clipping, however quiet the target asks for", () => {
+    const loud = clip({ amp: 0.95 });
+    const m = measureClip(loud, RATE);
+    // A target 20 dB above where it is: the peak ceiling wins.
+    const after = measureClip(gainClip(loud, gainForTarget(m.speechDb, m.speechDb + 20, m.peakDb)), RATE);
+    expect(after.peakDb).toBeLessThanOrEqual(FIX.peakCeilingDb + 0.01);
+    expect(after.clippedShare).toBe(0);
   });
 
   it("encodes MP3 (frame sync) and has an ffmpeg equivalent", () => {

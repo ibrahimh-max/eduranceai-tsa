@@ -2,6 +2,9 @@
 // speech to a common level (never past -1 dBFS peak), and gently lower the
 // background between and around words. It never touches the words
 // themselves beyond one gain change, so pronunciation is unchanged. Pure.
+//
+// `gainClip` is the smaller tool below it: one constant gain and nothing
+// else, for a clip that only sits at the wrong volume (scripts/level-clips.ts).
 
 import { Mp3Encoder } from "@breezystack/lamejs";
 
@@ -80,6 +83,23 @@ export function fixClip(pcm: Float32Array, rate: number, f = FIX): Float32Array 
     const edge = Math.min(1, i / fade, (out.length - 1 - i) / fade);
     out[i] = Math.max(-1, Math.min(1, out[i] * g * edge));
   }
+  return out;
+}
+
+/** How much gain brings `speechDb` to `targetDb`, held back so the loudest
+ *  sample never passes `ceilingDb`. Positive dB makes a clip louder. */
+export function gainForTarget(speechDb: number, targetDb: number, peakDb: number, ceilingDb = FIX.peakCeilingDb): number {
+  return Math.min(targetDb - speechDb, ceilingDb - peakDb);
+}
+
+/** One constant gain over the whole clip and nothing else: no trimming, no
+ *  gating, no fades, so only the volume changes and the words sound exactly
+ *  as they were recorded. Samples are clamped, which `gainForTarget`'s
+ *  ceiling already makes unnecessary. */
+export function gainClip(pcm: Float32Array, gainDb: number): Float32Array {
+  const g = dbToGain(gainDb);
+  const out = new Float32Array(pcm.length);
+  for (let i = 0; i < pcm.length; i++) out[i] = Math.max(-1, Math.min(1, pcm[i] * g));
   return out;
 }
 
