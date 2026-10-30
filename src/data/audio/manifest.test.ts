@@ -32,8 +32,8 @@ describe("audio manifest coverage", () => {
   });
 
   it("speaks each item's own text, so the TTS fallback still says the right thing", () => {
-    // The only deliberate exceptions are the letter-name clips for A, J and K
-    // (both cases of each), which are respelled — see the tests below.
+    // The only deliberate exceptions are the letter-name clips for A, J, K and
+    // Z (both cases of each), which are respelled — see the tests below.
     const respelled = new Set([
       "letter-a",
       "lowercase-a",
@@ -41,6 +41,8 @@ describe("audio manifest coverage", () => {
       "lowercase-j",
       "letter-k",
       "lowercase-k",
+      "letter-z",
+      "lowercase-z",
     ]);
     for (const item of items.filter((i) => !respelled.has(i.id))) {
       expect(getAudioClip(item.id)?.text).toBe(item.spokenText ?? item.label);
@@ -114,8 +116,10 @@ describe("letter A is spoken as its name, and nothing else changed", () => {
   });
 
   it("leaves every other letter exactly as it was: bare label, own file", () => {
-    const others = letters.filter((i) => !["letter-a", "letter-j", "letter-k"].includes(i.id));
-    expect(others).toHaveLength(23);
+    const others = letters.filter(
+      (i) => !["letter-a", "letter-j", "letter-k", "letter-z"].includes(i.id),
+    );
+    expect(others).toHaveLength(22);
     for (const item of others) {
       const clip = getAudioClip(item.id);
       expect(clip?.text, item.id).toBe(item.label);
@@ -127,7 +131,7 @@ describe("letter A is spoken as its name, and nothing else changed", () => {
     for (const item of items.filter(
       (i) =>
         i.id.startsWith("lowercase-") &&
-        !["lowercase-a", "lowercase-j", "lowercase-k"].includes(i.id),
+        !["lowercase-a", "lowercase-j", "lowercase-k", "lowercase-z"].includes(i.id),
     )) {
       expect(getAudioClip(item.id)?.text, item.id).toBe(item.spokenText ?? item.label);
     }
@@ -151,6 +155,13 @@ describe("letter A is spoken as its name, and nothing else changed", () => {
 });
 
 describe("J and K are spoken as 'jay' and 'kay'", () => {
+  it("Z is respelled to its name too, both cases sharing one clip", () => {
+    expect(getAudioClip("letter-z")?.text).toBe("Zed");
+    expect(getAudioClip("lowercase-z")?.text).toBe("Zed");
+    expect(getAudioClip("lowercase-z")?.file).toBe(getAudioClip("letter-z")?.file);
+    expect(existsSync(join(AUDIO_DIR, "letter-z.mp3"))).toBe(true);
+  });
+
   it("respells both cases and keeps the shared files", () => {
     for (const [id, text, file] of [
       ["letter-j", "Jay", "letter-j.mp3"],

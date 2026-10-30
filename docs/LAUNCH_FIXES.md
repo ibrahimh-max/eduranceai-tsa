@@ -328,3 +328,39 @@ a-h finished and b-h marked for review
     F(review) S T U V W R(review) Q(review) H(review) X Y
 
 Tests: `tests/lesson-strict-order.test.ts` (letters, numbers and writing).
+
+## Letter Z says "zed"; letter E is cleaner
+
+The shipped Z clip said a drawn-out "zaa" with no closing consonant —
+Deepgram was unavailable (no key), so Groq's Whisper stood in, and it heard
+the old clip as "Zo" on all three listens. The manifest now asks for "Zed"
+(`SPOKEN_RESPELLING`), the letter name `LETTER_SAY_AS` already tells the child
+to say; speech recognition already accepted both "zed" and "zee", and
+`tests/letter-z-e-audio.test.ts` pins that.
+
+How the replacements were chosen, with no one listening: 8 candidates per
+pronunciation per round (different written forms, seeds and stability or
+similarity), each transcribed three times, then gated on
+
+- the transcript being the letter in every listen, never "zaa"/"za"/"sir";
+- at most 0.3 s of silence at either end, and no clipping;
+- loudness inside the band the neighbouring clips span — Y to A for Z, D to F
+  for E (those clips are 7 dB and 1.8 dB apart, so a tight window around their
+  average would have been meaningless);
+- "high confidence" calibrated on the 26 shipped letter clips themselves,
+  which score -1.15 to -0.45 avg logprob and 0.01 to 0.82 no-speech: Whisper
+  scores a lone letter poorly however clear it is, so the bar is "heard at
+  least as clearly as the clips already in the app" (>= -0.85 and <= 0.80).
+
+Among those passing, the closest to the neighbours in length and loudness won.
+
+| Clip | Before | After |
+| --- | --- | --- |
+| letter-z.mp3 | 13,836 B / 0.789 s / -20.2 dBFS, heard "Zo" | 12,163 B / 0.697 s / -17.5 dBFS, heard "Zed" |
+| letter-e.mp3 | 8,777 B / 0.549 s / -17.6 dBFS, heard "Eeeeeee" | 9,238 B / 0.511 s / -15.3 dBFS, heard "E." |
+
+Z: "Zed." at stability 0.6, similarity 0.8, seed 3039 (5 of 16 passed).
+E: "E." at stability 0.5, similarity 0.75, seed 3000 (1 of 16 passed), and it
+beats the old clip on every check, which is why it was replaced.
+Every candidate, including the best "zee" take, is in `audition/z-alternates/`
+and `audition/e-alternates/` to listen to (gitignored).

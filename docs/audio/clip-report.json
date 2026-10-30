@@ -96,16 +96,16 @@
   "category": "letter",
   "text": "E",
   "available": true,
-  "bytes": 8777,
+  "bytes": 9238,
   "measure": {
-   "durationSec": 0.5485714285714286,
-   "peakDb": -8.986554114154387,
+   "durationSec": 0.5108390022675737,
+   "peakDb": -6.587590399932958,
    "clippedShare": 0,
-   "speechDb": -17.63060505141901,
-   "noiseFloorDb": -120,
-   "leadingSilenceSec": 0.04,
-   "trailingSilenceSec": 0.04,
-   "voicedSec": 0.48
+   "speechDb": -15.266818267776198,
+   "noiseFloorDb": -85.12552581361768,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.2,
+   "voicedSec": 0.32
   },
   "problems": []
  },
@@ -162,16 +162,16 @@
   "category": "letter",
   "text": "H",
   "available": true,
-  "bytes": 13836,
+  "bytes": 12163,
   "measure": {
-   "durationSec": 0.7894784580498866,
-   "peakDb": -5.955213289470464,
+   "durationSec": 0.6965986394557823,
+   "peakDb": -6.029704636793351,
    "clippedShare": 0,
-   "speechDb": -19.705888181918752,
-   "noiseFloorDb": -84.60851010584305,
-   "leadingSilenceSec": 0.06,
-   "trailingSilenceSec": 0.24,
-   "voicedSec": 0.42
+   "speechDb": -16.20931035622862,
+   "noiseFloorDb": -76.11290444379154,
+   "leadingSilenceSec": 0.02,
+   "trailingSilenceSec": 0.2,
+   "voicedSec": 0.4
   },
   "problems": []
  },
@@ -228,16 +228,16 @@
   "category": "letter",
   "text": "Kay",
   "available": true,
-  "bytes": 16761,
+  "bytes": 15089,
   "measure": {
-   "durationSec": 0.9752380952380952,
-   "peakDb": -7.621888107344769,
+   "durationSec": 0.8823582766439909,
+   "peakDb": -8.391917912614383,
    "clippedShare": 0,
-   "speechDb": -17.83695824924226,
-   "noiseFloorDb": -89.03316501605788,
-   "leadingSilenceSec": 0.22,
-   "trailingSilenceSec": 0.5,
-   "voicedSec": 0.26
+   "speechDb": -18.485766855974813,
+   "noiseFloorDb": -65.19967091991637,
+   "leadingSilenceSec": 0.14,
+   "trailingSilenceSec": 0.28,
+   "voicedSec": 0.48
   },
   "problems": []
  },
@@ -316,16 +316,16 @@
   "category": "letter",
   "text": "O",
   "available": true,
-  "bytes": 14254,
+  "bytes": 10910,
   "measure": {
-   "durationSec": 0.8359183673469388,
-   "peakDb": -7.391482791981703,
+   "durationSec": 0.603718820861678,
+   "peakDb": -3.4237904356646935,
    "clippedShare": 0,
-   "speechDb": -17.24307324824297,
-   "noiseFloorDb": -86.0940679846685,
-   "leadingSilenceSec": 0.16,
-   "trailingSilenceSec": 0.26,
-   "voicedSec": 0.42
+   "speechDb": -12.091108401902513,
+   "noiseFloorDb": -85.39900996181456,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 0.38
   },
   "problems": []
  },
@@ -338,18 +338,20 @@
   "category": "letter",
   "text": "P",
   "available": true,
-  "bytes": 10075,
+  "bytes": 13835,
   "measure": {
-   "durationSec": 0.5572789115646258,
-   "peakDb": -9.427529089100945,
+   "durationSec": 0.7894784580498866,
+   "peakDb": -1.4625616401655186,
    "clippedShare": 0,
-   "speechDb": -17.788805703538173,
-   "noiseFloorDb": -75.53402844359809,
-   "leadingSilenceSec": 0.12,
-   "trailingSilenceSec": 0.24,
-   "voicedSec": 0.2
+   "speechDb": -8.589747685703607,
+   "noiseFloorDb": -87.55588817082892,
+   "leadingSilenceSec": 0.04,
+   "trailingSilenceSec": 0.38,
+   "voicedSec": 0.38
   },
-  "problems": []
+  "problems": [
+   "too loud (-8.6 dBFS)"
+  ]
  },
  {
   "file": "letter-q.mp3",
@@ -470,16 +472,16 @@
   "category": "letter",
   "text": "V",
   "available": true,
-  "bytes": 18852,
+  "bytes": 15089,
   "measure": {
-   "durationSec": 1.1145578231292517,
-   "peakDb": -5.293314542575972,
+   "durationSec": 0.8823582766439909,
+   "peakDb": -7.863654994391177,
    "clippedShare": 0,
-   "speechDb": -14.198193373403319,
-   "noiseFloorDb": -84.72578663456773,
-   "leadingSilenceSec": 0.16,
-   "trailingSilenceSec": 0.26,
-   "voicedSec": 0.54
+   "speechDb": -16.35814682295649,
+   "noiseFloorDb": -84.16079436569686,
+   "leadingSilenceSec": 0.14,
+   "trailingSilenceSec": 0.38,
+   "voicedSec": 0.38
   },
   "problems": []
  },
@@ -492,16 +494,16 @@
   "category": "letter",
   "text": "W",
   "available": true,
-  "bytes": 14254,
+  "bytes": 18015,
   "measure": {
-   "durationSec": 0.8359183673469388,
-   "peakDb": -2.420181931632512,
+   "durationSec": 1.0681179138321995,
+   "peakDb": -6.0034844180792115,
    "clippedShare": 0,
-   "speechDb": -16.00735385137369,
-   "noiseFloorDb": -85.86280134421014,
-   "leadingSilenceSec": 0.12,
-   "trailingSilenceSec": 0.26,
-   "voicedSec": 0.46
+   "speechDb": -18.48976869736704,
+   "noiseFloorDb": -77.52355798433908,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.24,
+   "voicedSec": 0.68
   },
   "problems": []
  },
@@ -514,16 +516,16 @@
   "category": "letter",
   "text": "X",
   "available": true,
-  "bytes": 12164,
+  "bytes": 11327,
   "measure": {
-   "durationSec": 0.6965986394557823,
-   "peakDb": -3.538283012596584,
+   "durationSec": 0.6501587301587302,
+   "peakDb": -1.0341936726313317,
    "clippedShare": 0,
-   "speechDb": -18.730031537981255,
-   "noiseFloorDb": -77.31946121997693,
+   "speechDb": -14.205315256987427,
+   "noiseFloorDb": -69.44112633722744,
    "leadingSilenceSec": 0,
-   "trailingSilenceSec": 0.3,
-   "voicedSec": 0.3
+   "trailingSilenceSec": 0.2,
+   "voicedSec": 0.36
   },
   "problems": []
  },
@@ -536,16 +538,16 @@
   "category": "letter",
   "text": "Y",
   "available": true,
-  "bytes": 11328,
+  "bytes": 15925,
   "measure": {
-   "durationSec": 0.6501587301587302,
-   "peakDb": -7.130665306145602,
+   "durationSec": 0.9287981859410431,
+   "peakDb": -8.958958176721094,
    "clippedShare": 0,
-   "speechDb": -12.524206474099707,
-   "noiseFloorDb": -67.67853077190729,
+   "speechDb": -19.133009479013666,
+   "noiseFloorDb": -86.8271635392393,
    "leadingSilenceSec": 0.16,
-   "trailingSilenceSec": 0.26,
-   "voicedSec": 0.24
+   "trailingSilenceSec": 0.4,
+   "voicedSec": 0.38
   },
   "problems": []
  },
@@ -556,18 +558,18 @@
    "lowercase-z"
   ],
   "category": "letter",
-  "text": "Z",
+  "text": "Zed",
   "available": true,
-  "bytes": 13836,
+  "bytes": 12163,
   "measure": {
-   "durationSec": 0.7894784580498866,
-   "peakDb": -6.861479412996557,
+   "durationSec": 0.6965986394557823,
+   "peakDb": -3.698843849872228,
    "clippedShare": 0,
-   "speechDb": -20.161454837018628,
-   "noiseFloorDb": -73.73254398716753,
-   "leadingSilenceSec": 0.16,
-   "trailingSilenceSec": 0.28,
-   "voicedSec": 0.36
+   "speechDb": -17.489117851963858,
+   "noiseFloorDb": -85.93352559174237,
+   "leadingSilenceSec": 0,
+   "trailingSilenceSec": 0.22,
+   "voicedSec": 0.46
   },
   "problems": []
  },
@@ -663,16 +665,16 @@
   "category": "number",
   "text": "four",
   "available": true,
-  "bytes": 13836,
+  "bytes": 12163,
   "measure": {
-   "durationSec": 0.7894784580498866,
-   "peakDb": -11.052286448221672,
+   "durationSec": 0.6965986394557823,
+   "peakDb": -3.040685353872427,
    "clippedShare": 0,
-   "speechDb": -23.095751290028105,
-   "noiseFloorDb": -67.7635570096291,
-   "leadingSilenceSec": 0.16,
-   "trailingSilenceSec": 0.28,
-   "voicedSec": 0.36
+   "speechDb": -12.68024814871221,
+   "noiseFloorDb": -82.81086529179632,
+   "leadingSilenceSec": 0.06,
+   "trailingSilenceSec": 0.34,
+   "voicedSec": 0.3
   },
   "problems": []
  },
@@ -684,16 +686,16 @@
   "category": "number",
   "text": "five",
   "available": true,
-  "bytes": 15090,
+  "bytes": 12999,
   "measure": {
-   "durationSec": 0.8823582766439909,
-   "peakDb": -8.064217747222406,
+   "durationSec": 0.7430385487528345,
+   "peakDb": -3.9554257659972194,
    "clippedShare": 0,
-   "speechDb": -20.744216874868332,
-   "noiseFloorDb": -86.30078856024494,
-   "leadingSilenceSec": 0.2,
-   "trailingSilenceSec": 0.3,
-   "voicedSec": 0.38
+   "speechDb": -18.228321295668447,
+   "noiseFloorDb": -81.83085487326781,
+   "leadingSilenceSec": 0.1,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.4
   },
   "problems": []
  },
@@ -3340,16 +3342,16 @@
   "category": "math_number",
   "text": "four",
   "available": true,
-  "bytes": 14254,
+  "bytes": 12163,
   "measure": {
-   "durationSec": 0.8359183673469388,
-   "peakDb": -4.666175054728682,
+   "durationSec": 0.6965986394557823,
+   "peakDb": -2.9739641463941706,
    "clippedShare": 0,
-   "speechDb": -14.528008629694224,
-   "noiseFloorDb": -78.64896945476686,
-   "leadingSilenceSec": 0.18,
+   "speechDb": -12.681921252781871,
+   "noiseFloorDb": -82.8108676961142,
+   "leadingSilenceSec": 0.06,
    "trailingSilenceSec": 0.34,
-   "voicedSec": 0.32
+   "voicedSec": 0.3
   },
   "problems": []
  },
@@ -3361,16 +3363,16 @@
   "category": "math_number",
   "text": "five",
   "available": true,
-  "bytes": 15926,
+  "bytes": 12999,
   "measure": {
-   "durationSec": 0.9287981859410431,
-   "peakDb": -3.56909476706905,
+   "durationSec": 0.7430385487528345,
+   "peakDb": -3.9690462916844673,
    "clippedShare": 0,
-   "speechDb": -18.182269769258507,
-   "noiseFloorDb": -62.1031991628803,
-   "leadingSilenceSec": 0.24,
-   "trailingSilenceSec": 0.38,
-   "voicedSec": 0.32
+   "speechDb": -18.22993204686366,
+   "noiseFloorDb": -81.91677064282429,
+   "leadingSilenceSec": 0.1,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.4
   },
   "problems": []
  },
@@ -3466,16 +3468,16 @@
   "category": "math_number",
   "text": "ten",
   "available": true,
-  "bytes": 14254,
+  "bytes": 15089,
   "measure": {
-   "durationSec": 0.8359183673469388,
-   "peakDb": -4.820840393501912,
+   "durationSec": 0.8823582766439909,
+   "peakDb": -4.595222081515034,
    "clippedShare": 0,
-   "speechDb": -14.674843006617353,
-   "noiseFloorDb": -87.67444267849115,
-   "leadingSilenceSec": 0.18,
-   "trailingSilenceSec": 0.28,
-   "voicedSec": 0.38
+   "speechDb": -16.997522122682284,
+   "noiseFloorDb": -79.5108822295959,
+   "leadingSilenceSec": 0.16,
+   "trailingSilenceSec": 0.26,
+   "voicedSec": 0.48
   },
   "problems": []
  },
@@ -3529,15 +3531,15 @@
   "category": "math_number",
   "text": "thirteen",
   "available": true,
-  "bytes": 16762,
+  "bytes": 15089,
   "measure": {
-   "durationSec": 0.9752380952380952,
-   "peakDb": -3.7159246252994746,
+   "durationSec": 0.8823582766439909,
+   "peakDb": -3.867616870973914,
    "clippedShare": 0,
-   "speechDb": -14.788072148189041,
-   "noiseFloorDb": -71.25023603619664,
-   "leadingSilenceSec": 0.1,
-   "trailingSilenceSec": 0.22,
+   "speechDb": -18.751728138834757,
+   "noiseFloorDb": -81.03474365412669,
+   "leadingSilenceSec": 0.08,
+   "trailingSilenceSec": 0.26,
    "voicedSec": 0.52
   },
   "problems": []

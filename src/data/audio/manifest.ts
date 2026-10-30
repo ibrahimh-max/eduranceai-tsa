@@ -111,6 +111,15 @@ const SPOKEN_RESPELLING: Readonly<Record<string, string>> = {
   "lowercase-j": "Jay",
   "letter-k": "Kay",
   "lowercase-k": "Kay",
+  // Z read bare as "zaa" — a drawn-out vowel with no closing consonant
+  // (Whisper heard the shipped clip as "Zo" on every listen). "Zed" gives the
+  // letter name used in Indian and British schooling, which is also what
+  // LETTER_SAY_AS tells the child to say; speech recognition accepts both
+  // "zed" and "zee" (data/speech/spokenForms.ts). The shipped letter-z.mp3 is
+  // one take of "Zed." (eleven_multilingual_v2, stability 0.6, similarity 0.8,
+  // seed 3039), chosen by the measured checks in docs/LAUNCH_FIXES.md.
+  "letter-z": "Zed",
+  "lowercase-z": "Zed",
 };
 
 const fileForSpokenText = new Map<string, string>();
