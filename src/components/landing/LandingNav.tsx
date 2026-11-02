@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { LandingSound } from "./LandingSound";
 import { HoverAction } from "./HoverAction";
 import { ONBOARDING_ENTRY_PATH } from "@/modules/onboarding/flow";
+import { PLAYLAB_URL } from "@/lib/playlab";
 export function LandingNav() {
   return (
     <header className="edu-nav-wrap">
@@ -17,7 +18,8 @@ export function LandingNav() {
           />
         </Link>
         <div className="edu-nav-links">
-          <a href="#how-it-works" data-edu-sound="action">
+          {/* The Play Lab app, not a section of this page: a plain link, same tab. */}
+          <a href={PLAYLAB_URL} data-edu-sound="action">
             The learning lab
           </a>
           <details className="edu-nav-dropdown">
@@ -54,8 +56,8 @@ export function LandingNav() {
             <Menu size={22} />
           </summary>
           <div>
-            <a href="#how-it-works" data-edu-sound="action">
-              How it works
+            <a href={PLAYLAB_URL} data-edu-sound="action">
+              The learning lab
             </a>
             <a href="#features" data-edu-sound="action">
               Learning collection

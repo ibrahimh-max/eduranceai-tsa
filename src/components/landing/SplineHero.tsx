@@ -5,6 +5,7 @@ import { ViolinRobot } from "./ViolinRobot";
 import { preloadSplineScene, SplineScene } from "@/components/ui/splite";
 import { landingAudio, subscribeAudio } from "@/lib/landing-audio";
 import { ONBOARDING_ENTRY_PATH } from "@/modules/onboarding/flow";
+import { PLAYLAB_URL } from "@/lib/playlab";
 
 const WORLDS = [
   {
@@ -121,7 +122,7 @@ export function SplineHero() {
               className="lab-hover-action--hero"
               text="Find my starting point"
             />
-            <a href="#how-it-works" data-edu-sound="action" className="lab-text-link">
+            <a href={PLAYLAB_URL} data-edu-sound="action" className="lab-text-link">
               Experience the loop <ArrowDown size={15} />
             </a>
           </div>
@@ -195,7 +196,7 @@ export function SplineHero() {
           <strong>{selected.label}</strong>
           <p>{selected.detail}</p>
         </div>
-        <a href="#how-it-works" aria-label="Explore the learning lab" className="lab-down">
+        <a href={PLAYLAB_URL} aria-label="Explore the learning lab" className="lab-down">
           <ArrowDown size={21} />
         </a>
       </div>

@@ -198,7 +198,7 @@ The generated Spline/runtime chunks are large (approximately 1.99 MB each before
 | Find my starting point | `/signup` | Existing route, HTTP 200 |
 | Start reading practice | `/signup` | Existing route, HTTP 200 |
 | Final starting-point CTA | `/signup` | Existing route, HTTP 200 |
-| Learning lab | `#how-it-works` | Matching section ID exists |
+| Learning lab | `https://playlab.edurance.in` (`src/lib/playlab.ts`, `VITE_PLAYLAB_URL`) | Opens the Play Lab app; the `#how-it-works` section is still on the page but nothing links to it |
 | Learning collection | `#features` | Matching section ID exists |
 | Progress | `#progress` | Matching section ID exists |
 | Reading practice section | `#reading` | Matching section ID exists |
