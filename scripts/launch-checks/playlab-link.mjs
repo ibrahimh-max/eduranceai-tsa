@@ -1,7 +1,8 @@
-// Clicking "The learning lab" on the landing page must leave this site for the
-// Play Lab app, in the same tab, at phone and desktop widths. Play Lab itself
-// is answered locally, so the check never depends on that deployment being up
-// and never sends a request to it.
+// Clicking "The learning lab" in the landing page's navigation bar must leave
+// this site for the Play Lab app, in the same tab, at phone and desktop
+// widths. The hero's own links are checked too: they must still scroll to the
+// section on this page. Play Lab itself is answered locally, so the check
+// never depends on that deployment being up and never sends a request to it.
 //
 //   node scripts/dev-no-provider-keys.mjs --prod --port 5175   (another terminal)
 //   LAUNCH_CHECK_URL=http://localhost:5175 node scripts/launch-checks/playlab-link.mjs
@@ -12,12 +13,16 @@ const VIEWPORTS = [
   [412, 915],
   [1280, 800],
 ];
-// Each control that should now open Play Lab: how to reach it, and its name.
+// The navigation bar's entry, in its desktop and mobile forms: these open
+// Play Lab. The hero links below them must NOT.
 const CONTROLS = [
   { name: "desktop nav link", mobile: false, find: (page) => page.locator(".edu-nav-links a", { hasText: "The learning lab" }) },
-  { name: "hero text link", mobile: null, find: (page) => page.locator("a.lab-text-link", { hasText: "Experience the loop" }) },
-  { name: "hero arrow", mobile: null, find: (page) => page.locator('a.lab-down[aria-label="Explore the learning lab"]') },
   { name: "mobile menu link", mobile: true, find: (page) => page.locator(".edu-nav-mobile a", { hasText: "The learning lab" }) },
+];
+// Left as they were: still a jump to the section on this page.
+const STAYS = [
+  { name: "hero text link", selector: "a.lab-text-link" },
+  { name: "hero arrow", selector: 'a.lab-down[aria-label="Explore the learning lab"]' },
 ];
 
 const failures = [];
@@ -45,6 +50,13 @@ for (const [width, height] of VIEWPORTS) {
       await page.waitForTimeout(1000);
     }
     await nav.waitFor({ state: "attached", timeout: 30000 });
+    // Read these BEFORE the click: it leaves the page, and they go with it.
+    for (const stay of STAYS) {
+      const href = await page.locator(stay.selector).first().getAttribute("href").catch(() => null);
+      const ok = href === "#how-it-works";
+      console.log(`${width}x${height} ${stay.name.padEnd(18)} href ${href} (unchanged) ${ok ? "PASS" : "FAIL"}`);
+      if (!ok) failures.push(`${width}x${height} ${stay.name}: href ${href}, expected #how-it-works`);
+    }
     const pagesBefore = context.pages().length;
     try {
       if (control.mobile === true) await page.locator(".edu-nav-mobile summary").click();
@@ -82,5 +94,5 @@ for (const [width, height] of VIEWPORTS) {
   }
 }
 
-console.log(failures.length ? `\n${failures.length} failure(s):\n  ${failures.join("\n  ")}` : "\nevery learning-lab control opens Play Lab in the same tab");
+console.log(failures.length ? `\n${failures.length} failure(s):\n  ${failures.join("\n  ")}` : "\nthe navigation bar's learning lab opens Play Lab in the same tab; the hero still scrolls to the section");
 process.exit(failures.length ? 1 : 0);

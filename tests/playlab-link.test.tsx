@@ -1,5 +1,6 @@
-// "The learning lab" opens the Play Lab app (a separate deployment) instead of
-// scrolling to a section of the landing page.
+// "The learning lab" in the navigation bar opens the Play Lab app (a separate
+// deployment) instead of scrolling to a section of the landing page. Only that
+// nav entry changed: the hero links still scroll down the page as they did.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PLAYLAB_URL } from "../src/lib/playlab";
@@ -16,31 +17,25 @@ describe("the learning lab link", () => {
     expect(source).toContain('"https://playlab.edurance.in"');
   });
 
-  it("is used by every learning-lab control, from the one constant", () => {
-    for (const [name, source] of [
-      ["LandingNav", nav],
-      ["SplineHero", hero],
-    ] as const) {
-      expect(source, name).toContain('import { PLAYLAB_URL } from "@/lib/playlab"');
-      expect(source.match(/href=\{PLAYLAB_URL\}/g)?.length, name).toBe(2);
-      // No hard-coded copy of the URL anywhere.
-      expect(source, name).not.toContain("playlab.edurance.in");
-    }
+  it("is the navigation bar's entry, desktop and mobile menu, from the one constant", () => {
+    expect(nav).toContain('import { PLAYLAB_URL } from "@/lib/playlab"');
+    expect(nav.match(/href=\{PLAYLAB_URL\}/g)).toHaveLength(2);
+    expect(nav.match(/The learning lab/g)).toHaveLength(2);
+    // No hard-coded copy of the URL.
+    expect(nav).not.toContain("playlab.edurance.in");
+    // And the nav no longer scrolls to the section.
+    expect(nav).not.toContain('href="#how-it-works"');
   });
 
-  it("no landing control scrolls to the old section any more", () => {
-    for (const source of [nav, hero, sections]) expect(source).not.toContain('href="#how-it-works"');
-  });
-
-  it("opens in the same tab, and keeps the sound and the classes it had", () => {
+  it("opens in the same tab, keeping the sound and the look it had", () => {
     expect(nav).not.toContain('target="_blank"');
-    expect(hero).not.toContain('target="_blank"');
-    expect(nav).toMatch(/href=\{PLAYLAB_URL\} data-edu-sound="action"/);
-    expect(hero).toMatch(/href=\{PLAYLAB_URL\} data-edu-sound="action" className="lab-text-link"/);
-    expect(hero).toMatch(/href=\{PLAYLAB_URL\} aria-label="Explore the learning lab" className="lab-down"/);
+    expect(nav.match(/href=\{PLAYLAB_URL\} data-edu-sound="action"/g)).toHaveLength(2);
   });
 
-  it("the old section is still there, just no longer linked", () => {
+  it("leaves the hero alone: it still scrolls to the section on this page", () => {
+    expect(hero).not.toContain("PLAYLAB_URL");
+    expect(hero).toContain('<a href="#how-it-works" data-edu-sound="action" className="lab-text-link">');
+    expect(hero).toContain('<a href="#how-it-works" aria-label="Explore the learning lab" className="lab-down">');
     expect(sections).toContain('<section id="how-it-works"');
   });
 });
